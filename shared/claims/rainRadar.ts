@@ -1,6 +1,6 @@
-// 雨雲レーダーの言葉に要る状態（1 日の画面の「レーダー：…」・まとめの雨の欄・カードと地図の板の「この先」が使う）。文は shared/words/rainRadar.ts。
+// 雨雲レーダーの短い言葉に要る状態（1 日の画面の「レーダー：…」・まとめの雨の欄が使う）。文は shared/words/rainRadar.ts。
+// カードと地図の板の「雨の見込み」は shared/claims/rainOutlook.ts。
 // - まとめの短い言葉（RadarBrief）：いちばん早い雨の時刻か、雨なしと言える終わり。
-// - この先の言葉（AheadItem）：今／降りはじめ・いちばん強い・やむ／その後と、今後の雨（この先N時間）。段で言う（値そのものは画像から読めない）。
 // 事実（こまの一覧と、地点の段）は shared/rainNow.ts。
 import { clockOf, frameKey, type Level, msOf, RAIN_LEVELS, type RainFrame } from "../rainNow";
 
@@ -59,7 +59,7 @@ const timeOf = (now: string, m: number): RadarTime => {
 };
 /** 強さの段の名前（気象庁の「雨の強さと降り方」：10〜20 やや強い、20〜30 強い、30〜50 激しい、50〜80 非常に激しい、80以上 猛烈な）。 */
 export type RainStrength = "weak" | "plain" | "ratherStrong" | "strong" | "heavy" | "veryHeavy" | "violent";
-const strengthOf = (l: number): RainStrength => (l >= 7 ? "violent" : l >= 6 ? "veryHeavy" : l >= 5 ? "heavy" : l >= 4 ? "strong" : l >= 3 ? "ratherStrong" : l >= 1 ? "plain" : "weak");
+export const strengthOf = (l: number): RainStrength => (l >= 7 ? "violent" : l >= 6 ? "veryHeavy" : l >= 5 ? "heavy" : l >= 4 ? "strong" : l >= 3 ? "ratherStrong" : l >= 1 ? "plain" : "weak");
 /** 段の幅（from 以上 to 未満）。いちばん下の段は from が null、いちばん上の段は to が null。 */
 export type RainBand = { from: null; to: number } | { from: number; to: number | null };
 export function bandOf(l: number): RainBand {
@@ -70,7 +70,6 @@ export interface RainAmount {
   strength: RainStrength;
   band: RainBand;
 }
-const amountOf = (l: number): RainAmount => ({ strength: strengthOf(l), band: bandOf(l) });
 
 /** 雨の始まり：5 分ごとの予報の時刻、1 時間のこまの始まり（正時）、正時でない 1 時間の始まりと終わり。 */
 export type RainStart = { kind: "moment"; clock: string } | { kind: "hour"; hour: number } | { kind: "span"; clock: string; end: string };
@@ -143,117 +142,4 @@ export function radarBriefOf(now: string | null, frames: readonly RainFrame[], h
   }
   if (t <= 0) return { kind: "lost" };
   return { kind: "dry", tomorrow: tomorrow(t), until: clockOf(now, t), beyond: why ?? (ok.length < ls.length ? "lost" : null) };
-}
-
-/** 今後の雨の 1 枚の見出しの時間：穴があれば始まりと終わりの時刻、無ければ「◯時から N 時間」か「この先 N 時間」。 */
-export type HoursTitle = { kind: "range"; from: string; to: string } | { kind: "from"; at: RadarTime; hours: number } | { kind: "ahead"; hours: number };
-/** 今後の雨の 1 枚の答え。missed は読めなかった時間の数（無ければ null）、gap は最初の穴（more はほかにも穴があるか）。 */
-export interface HoursSay {
-  title: HoursTitle;
-  rain: { hours: number; most: { from: string; band: RainBand } } | null;
-  missed: number | null;
-  gap: { from: string; to: string; more: boolean } | null;
-}
-/** この先の 1 枚の状態。reach は 5 分ごとの予報が届いた長さ（分）で、1 時間なら null。inMinutes は今の時計からの分（過ぎたら null）。 */
-export type AheadState =
-  | { kind: "loading" }
-  | { kind: "noNowcast" }
-  | { kind: "now"; amount: RainAmount | null }
-  | { kind: "start"; clock: string; inMinutes: number | null }
-  | { kind: "dry"; reach: number | null; partial: boolean }
-  | { kind: "peak"; clock: string; amount: RainAmount }
-  | { kind: "stop"; clock: string; inMinutes: number | null }
-  | { kind: "until"; clock: string }
-  | { kind: "lost"; reach: number | null; count: number }
-  | { kind: "hoursNone"; listed: boolean }
-  | { kind: "hoursLoading" }
-  | ({ kind: "hours" } & HoursSay);
-/**
- * こま 1 枚の言葉の状態。long は今後の雨（この先N時間）の 1 枚（見出しは届いた長さで替わるので、言葉でなくこれで見分ける。12/16）。
- * span はその言葉が言う時間（今からの分、from〜to）。5 分ごとの予報と今後の雨で、同じ時間を言わないことを
- * 試験で確かめるため（12/17 渡辺さん、段3 中の①）。
- */
-export interface AheadItem {
-  state: AheadState;
-  long?: true;
-  span?: { from: number; to: number };
-}
-
-/** この先の状態：今／降りはじめ・いちばん強い・やむ／その後・この先15時間。nowMs は見ている時計。 */
-export function rainAheadOf(now: string, frames: readonly RainFrame[], hours: readonly RainFrame[], levels: Levels, nowMs: number): AheadItem[] {
-  // 「◯分後」は今の時計から数える（一覧の時刻からではない。時間が過ぎても「5分後」と言い続けない。過ぎたら言わない。12/16 外部の点検 B10）。
-  const passed = Math.max(0, Math.floor((nowMs - msOf(now)) / 60_000));
-  const after = (m: number) => (m - passed > 0 ? m - passed : null);
-  const lv = (f: RainFrame | undefined) => (f ? levels.get(frameKey(f)) : undefined);
-  const cur = frames.find((f) => f.m === 0);
-  const ahead = frames.filter((f) => f.kind === "nowcast");
-  const ls = ahead.map((f) => ({ f, l: lv(f) }));
-  const out: AheadItem[] = [];
-  const add = (state: AheadState) => out.push({ state });
-  // 5 分ごとの予報の見出しは届いた長さで（30 分で終わるなら「この先30分」。1 時間と決めない。12/18 雨のレビュー RN-03）。
-  const end = nowcastEnd(frames);
-  const reach = end > 0 && end < 60 ? end : null;
-  // 一覧の穴（5 分ごとに並ばない時刻）は、読めなかったこまと同じく「取れなかった」に数える（無い所を雨なしと言わない。RN-02）。
-  let holes = 0;
-  for (let m = NOWCAST_STEP_MIN; m <= end; m += NOWCAST_STEP_MIN) if (!ahead.some((f) => f.m === m)) holes++;
-  if (lv(cur) === undefined || ls.some((x) => x.l === undefined)) return [{ state: { kind: "loading" } }];
-  const curL = lv(cur);
-  const lost = ls.filter((x) => typeof x.l !== "number").length + holes;
-  if (!ahead.length) add({ kind: "noNowcast" });
-  else {
-    const rain = ls.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number" && x.l >= 0);
-    if (typeof curL !== "number") add({ kind: "now", amount: null });
-    else if (curL >= 0) add({ kind: "now", amount: amountOf(curL) });
-    else if (rain[0]) add({ kind: "start", clock: clockOf(now, rain[0].f.m), inMinutes: after(rain[0].f.m) });
-    else add({ kind: "dry", reach, partial: lost > 0 });
-    if (rain.length) {
-      const peak = rain.reduce((a, b) => (b.l > a.l ? b : a));
-      add({ kind: "peak", clock: clockOf(now, peak.f.m), amount: amountOf(peak.l) });
-      // 最初の雨から 5 分ごとに続けて読めた所をたどる。次が雨なしなら「やむ」、次が無い・読めないなら、そこまでの雨で、その先は
-      // 分からない（「降り続く」と言い切らない。12/16 外部の点検 B09・B11。穴や読めないこまを飛ばして、やむ・最後まで雨と言わない。RN-02）。
-      const at = (m: number) => ls.find((x) => x.f.m === m);
-      let last = rain[0].f.m;
-      for (let n = at(last + NOWCAST_STEP_MIN); typeof n?.l === "number" && n.l >= 0; n = at(last + NOWCAST_STEP_MIN)) last = n.f.m;
-      const stop = at(last + NOWCAST_STEP_MIN);
-      add(stop?.l === -1 ? { kind: "stop", clock: clockOf(now, stop.f.m), inMinutes: after(stop.f.m) } : { kind: "until", clock: clockOf(now, last) });
-    }
-    if (lost) add({ kind: "lost", reach, count: lost });
-  }
-  // 5 分ごとの予報の言葉が言う時間（今〜届いた終わり）。
-  for (const x of out) x.span = { from: 0, to: end };
-  // 今後の雨：雨の時間の数と、いちばん多い1時間（段で）。5 分ごとの予報の終わりから先の時間だけ（出どころの違う予報は、同じ時間に
-  // ついて言わない。12/17 渡辺さん）。始まりは届いた 5 分ごとの予報の終わりから取る（固定しない）。
-  const next = hoursAfterNowcast(frames, hours).map((f) => ({ f, l: lv(f) }));
-  if (!next.length) out.push({ long: true, state: { kind: "hoursNone", listed: hours.some((f) => f.m > 0) } });
-  else if (next.some((x) => x.l === undefined)) out.push({ long: true, state: { kind: "hoursLoading" } });
-  else {
-    const ok = next.filter((x): x is { f: RainFrame; l: number } => typeof x.l === "number");
-    const missed = next.length - ok.length;
-    const rainy = ok.filter((x) => x.l >= 0);
-    const most = rainy.reduce<{ f: RainFrame; l: number } | null>((a, b) => (a == null || b.l > a.l ? b : a), null);
-    // 見出しは届いた予測の長さで言う（一覧が途中までなら「◯時から7時間」。15 時間と決めて、無い所まで雨なしと言わない。12/16 外部の点検 B08）。
-    // 始まりは 5 分ごとの予報の終わり以降の最初のこまの始まり（「11時から13時間」、12/17）。5 分ごとの予報が無ければ今から（「この先◯時間」）。
-    const from = next.map((x) => x.f.m - 60).sort((a, b) => a - b)[0]!;
-    const to = reachMinutes(next.map((x) => x.f));
-    // 時間の長さは、使った 1 時間のこまの数（割り算で出さない：こまの間は 1 時間とは限らず、発表の違うこまが混ざって
-    // 「12.1666…時間」になった。12/17 実機 15:01）。
-    const hoursLong = next.length;
-    // こまの間に穴があれば「◯から N 時間」と続けて言わない（穴をまたいで 1:05〜2:05 と 2:15〜4:15 を「1:05から3時間」と言った。
-    // 12/18 雨のレビュー RN-01）。そのときは始まりと終わりの時刻を言い、穴を添える。span は始まり〜終わり（穴を含む外枠）。
-    const runs = hourRuns(next.map((x) => x.f));
-    const gaps = runs.slice(1).map((r, k) => ({ from: runs[k]!.to, to: r.from }));
-    const title: HoursTitle = gaps.length ? { kind: "range", from: clockOf(now, from), to: clockOf(now, to) } : from > 0 ? { kind: "from", at: timeOf(now, from), hours: hoursLong } : { kind: "ahead", hours: hoursLong };
-    out.push({
-      long: true,
-      span: { from, to },
-      state: {
-        kind: "hours",
-        title,
-        rain: most && { hours: rainy.length, most: { from: clockOf(now, most.f.m - 60), band: bandOf(most.l) } },
-        missed: missed || null,
-        gap: gaps[0] ? { from: clockOf(now, gaps[0].from), to: clockOf(now, gaps[0].to), more: gaps.length > 1 } : null,
-      },
-    });
-  }
-  return out;
 }

@@ -80,10 +80,11 @@ export async function auditCams(db: Db, station: string, now: number): Promise<H
 export const soramameEnd = (date: string, hour: number) => jstHourIso(dayStart(date) + hour * H);
 
 /** そらまめくん：手前14日の毎時（その1時間の終わり）。 */
-export async function auditSoramame(db: Db, station: string, now: number): Promise<HourAudit & { newest: string | null }> {
+export async function auditSoramame(db: Db, station: string, now: number): Promise<HourAudit & { newest: string | null; newestPm: string | null }> {
   const first = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? ORDER BY date, hour LIMIT 1").bind(station).first<{ date: string; hour: number }>();
   const last = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? ORDER BY date DESC, hour DESC LIMIT 1").bind(station).first<{ date: string; hour: number }>();
-  if (!first) return { ...auditHours([], new Set(), new Set()), newest: null };
+  const lastPm = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? AND pm2_5 IS NOT NULL ORDER BY date DESC, hour DESC LIMIT 1").bind(station).first<{ date: string; hour: number }>();
+  if (!first) return { ...auditHours([], new Set(), new Set()), newest: null, newestPm: null };
   // その1時間の終わりから lateH 時間たった時間まで数える（まだ出ていないかもしれない）。
   const toMs = Math.floor((now - airFeed("soramame").lateH * H) / H) * H;
   const fromMs = Math.max(Date.parse(soramameEnd(first.date, first.hour)), toMs - (AIR_AUDIT_DAYS * 24 - 1) * H);
@@ -99,7 +100,7 @@ export async function auditSoramame(db: Db, station: string, now: number): Promi
       .then((r) => r.results.map((x) => x.item))
       .catch((e) => (/no such table/i.test(String(e)) ? [] : Promise.reject(e))),
   );
-  return { ...auditHours(fromMs <= toMs ? hoursBetween(fromMs, toMs) : [], have, absentSet), newest: last ? soramameEnd(last.date, last.hour) : null };
+  return { ...auditHours(fromMs <= toMs ? hoursBetween(fromMs, toMs) : [], have, absentSet), newest: last ? soramameEnd(last.date, last.hour) : null, newestPm: lastPm ? soramameEnd(lastPm.date, lastPm.hour) : null };
 }
 
 /** 予測：今日の0時から4日先の23時までの96時間に、PM2.5 の値があるか。 */
@@ -121,7 +122,7 @@ export async function auditForecast(db: Db, station: string, now: number): Promi
 
 export interface AirAudits {
   cams: HourAudit;
-  soramame: HourAudit & { newest: string | null };
+  soramame: HourAudit & { newest: string | null; newestPm: string | null };
   forecast: { expected: number; kept: number; pending: string[] };
 }
 
@@ -139,7 +140,7 @@ export async function auditAir(db: Db, now: number): Promise<AirAudits> {
   const none = auditHours([], new Set(), new Set());
   return {
     cams: await soft(() => auditCams(db, station, now), none),
-    soramame: await soft(() => auditSoramame(db, place.soramame.station, now), { ...none, newest: null }),
+    soramame: await soft(() => auditSoramame(db, place.soramame.station, now), { ...none, newest: null, newestPm: null }),
     forecast: await soft(() => auditForecast(db, station, now), { expected: 0, kept: 0, pending: [] }),
   };
 }

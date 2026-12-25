@@ -223,7 +223,8 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/todayBoard.ts": "src/ui/today/TodayBoard.tsx", // 今日のページの札の見出しと添え書き
   "shared/words/daySummary.ts": "src/daySummaryLines.ts", // 1 日のまとめの 6 行
   "shared/words/todaySplit.ts": "src/todaySplit.ts", // 今日の「ここまで／このあと」の 1 行
-  "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉と、この先の言葉
+  "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉
+  "shared/words/rainOutlook.ts": "src/rainRadar.ts", // 雨の見込み（いつ降り出し、いつ上がるか）
   "shared/words/dayTile.ts": "src/ui/day/tileWords.tsx", // 1 日の概要の札の見出しと根拠の行
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
   "shared/words/diffBars.ts": "src/ui/nearBars/barWords.ts", // 気温の差の棒と日の値の棒の言葉
@@ -231,6 +232,9 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/dayInsight.ts": "shared/insightText.ts", // 1 日の気づき
   "shared/words/airSummary.ts": "src/airSummary.ts", // 空気質のまとめの 1 行・実測の名前
   "shared/words/airVerdict.ts": "src/airVerdict.ts", // 空気のひとこと
+  "shared/words/typhoonTag.ts": "src/ui/TyphoonTag.tsx", // 台風の日の印と名前
+  "shared/words/weatherMark.ts": "src/ui/WeatherIcon.tsx", // 天気の絵の「大」の印
+  "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));

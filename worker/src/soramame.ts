@@ -22,7 +22,8 @@ import { ensureCompletenessSchema } from "./completeness";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import type { MeasuredResponse } from "../../shared/airQuality";
-import { addDays } from "../../shared/dates";
+import { soramameStopped } from "../../shared/airSchedule";
+import { addDays, isDay } from "../../shared/dates";
 import { windDirCode, windDirOfWord } from "../../shared/ids/windDir";
 import { USUAL_DAYS, dayUsual, groupByDay, usualItem } from "../../shared/airUsual";
 
@@ -71,7 +72,7 @@ const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts�
 export function ensureSoramameSchema(db: Db): Promise<void> {
   return doneOnce(done, db, async () => {
     for (const q of SORAMAME_SCHEMA) await db.prepare(q).run();
-    // 版1（11/25 ルールの見直し）：取得の記録に、API が返した行の数・値のある最後の時間・形が合わずに捨てた行の数。
+    // 版1（11/25 ルールの見直し）：取得の記録に、API が返した行の数・値のある最後の時間・形が合わずに捨てた行の数（12/25 から、読めない欄のあった行も数える）。
     // 「API が返さなかった」と「こちらが捨てた」を後から見分ける（速報値がどれだけ遅れて出るかを測る）。
     await migrate(db, "soramame", [["ALTER TABLE soramame_fetch_log ADD COLUMN returned INTEGER", "ALTER TABLE soramame_fetch_log ADD COLUMN newest TEXT", "ALTER TABLE soramame_fetch_log ADD COLUMN dropped INTEGER"]]);
   });
@@ -114,6 +115,8 @@ const num = (v: unknown): number | null => {
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
 };
+/** 値なしの書き方（空・空白・"-"）でもなく、数としても読めない欄（書き方が変わった合図。欠測とは分ける、12/25 外部レビュー）。 */
+const unreadable = (v: unknown) => v != null && num(v) == null && !(typeof v === "string" && ["", "-"].includes(v.trim()));
 
 /** 直近7日の1時間値の CSV（サイトの「測定データ表示」の一覧と同じもの。今日の分も約1時間遅れで出る、11/25 確かめ）。 */
 export const soramameRecentUrl = (station: string) => `https://soramame.env.go.jp/data/sokutei/NoudoTime/${station}/7day.csv`;
@@ -128,6 +131,21 @@ interface Hour {
   so2: number | null;
   wd: string | null;
   ws: number | null;
+  /** 読めない書き方の欄があった（風向は別：文字が化けることがあるので見ない）。 */
+  unreadable?: true;
+}
+
+/** 値の1つも無い時間（提供元の空欄・"-"）。 */
+const isBlank = (x: Hour) => x.pm2_5 == null && x.ox == null && x.spm == null && x.no2 == null && x.so2 == null && x.ws == null && !x.wd;
+
+/**
+ * 時刻の確かめ（検索の API と CSV で同じ、12/25 外部レビュー）：暦にある日の 1〜24 の整数の時で、値があるなら、その1時間が
+ * もう終わっていること。合わない行は使わずに数える（先の時刻の値が1つ入ると「最新」が先へ進み、遅れの見張りが黙る）。
+ * 読めない欄のある行は、読めた値だけを使い、これも数える。
+ */
+function screenHours(hours: Hour[], now: number): { hours: Hour[]; dropped: number } {
+  const good = hours.filter((x) => isDay(x.date) && Number.isInteger(x.hour) && x.hour >= 1 && x.hour <= 24 && (isBlank(x) || Date.parse(soramameEnd(x.date, x.hour)) <= now));
+  return { hours: good, dropped: hours.length - good.length + good.filter((x) => x.unreadable).length };
 }
 
 /**
@@ -155,9 +173,10 @@ export function parseRecentCsv(text: string): { hours: Hour[]; rows: number; dro
       continue;
     }
     const v = (k: keyof typeof at) => (at[k] < 0 ? null : num(c[at[k]]));
+    const bad = (Object.keys(at) as (keyof typeof at)[]).some((k) => k !== "wd" && at[k] >= 0 && unreadable(c[at[k]]));
     const w = at.wd < 0 ? "" : (c[at.wd] ?? "").trim();
     const dir = windDirOfWord(w);
-    hours.push({ date: `${y}-${m}-${d}`, hour: h, pm2_5: v("pm2_5"), ox: v("ox"), spm: v("spm"), no2: v("no2"), so2: v("so2"), wd: dir && windDirCode(dir), ws: v("ws") });
+    hours.push({ date: `${y}-${m}-${d}`, hour: h, pm2_5: v("pm2_5"), ox: v("ox"), spm: v("spm"), no2: v("no2"), so2: v("so2"), wd: dir && windDirCode(dir), ws: v("ws"), ...(bad ? { unreadable: true as const } : {}) });
   }
   return { hours, rows: lines.length, dropped };
 }
@@ -210,7 +229,7 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
     );
     const stmts = [];
     for (const x of hours) {
-      if (x.pm2_5 == null && x.ox == null && x.spm == null && x.no2 == null && x.so2 == null && x.ws == null && !x.wd) continue; // まだ出ていない時間
+      if (isBlank(x)) continue; // まだ出ていない時間
       const stamp = `${x.date} ${String(x.hour).padStart(2, "0")}`;
       if (!newest || stamp > newest) newest = stamp;
       if (kept.get(`${x.date} ${x.hour}`) === JSON.stringify([x.pm2_5, x.ox, x.spm, x.no2, x.so2, x.wd, x.ws])) continue;
@@ -234,7 +253,7 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
    * 「出ていない」として data_absent に1度だけ残す（欠けの発見・週の点検で欠けとしない。後で値が入れば、そちらが優先）。
    */
   const markAbsent = async (station: string, hours: Hour[]) => {
-    const blank = hours.filter((x) => x.pm2_5 == null && x.ox == null && x.spm == null && x.no2 == null && x.so2 == null && x.ws == null && !x.wd);
+    const blank = hours.filter((x) => isBlank(x) && !x.unreadable); // 読めない書き方は「出ていない」としない（欠けのまま知らせる）
     const old = blank.map((x) => soramameEnd(x.date, x.hour)).filter((t) => Date.parse(t) <= now - ABSENT_AFTER_H * 3_600_000);
     if (!old.length) return;
     await ensureCompletenessSchema(db);
@@ -269,11 +288,14 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
           }
           const v = Object.fromEntries(Object.entries(ITEMS).map(([k, name]) => [k, num(x[name])])) as Record<keyof typeof ITEMS, number | null>;
           const dir = windDirOfWord(x.WD);
-          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: dir && windDirCode(dir) });
+          const bad = Object.values(ITEMS).some((name) => unreadable(x[name]));
+          hours.push({ date: x.SKT_DATE.replaceAll("/", "-"), hour: Number(x.SKT_TIME), ...v, wd: dir && windDirCode(dir), ...(bad ? { unreadable: true as const } : {}) });
         }
-        await write(s.station, `${want.from}-01`, `${want.to}-31`, hours);
+        const seen = screenHours(hours, now);
+        dropped += seen.dropped;
+        await write(s.station, `${want.from}-01`, `${want.to}-31`, seen.hours);
         // 検索の API で取った月の空欄も（11/25：直近7日より前の空欄に印が無く、週の点検で抜けに数えていた）。
-        await markAbsent(s.station, hours);
+        await markAbsent(s.station, seen.hours);
       } catch (e) {
         error = String(e instanceof Error ? e.message : e).slice(0, 300);
       }
@@ -284,10 +306,11 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
       if (!r.ok) throw new Error(`soramame 7day: HTTP ${r.status}`);
       const p = parseRecentCsv(await textOf(r));
       returned += p.rows;
-      dropped += p.dropped;
-      const dates = p.hours.map((h) => h.date).sort();
-      if (dates.length) await write(s.station, dates[0], dates[dates.length - 1], p.hours);
-      await markAbsent(s.station, p.hours);
+      const seen = screenHours(p.hours, now);
+      dropped += p.dropped + seen.dropped;
+      const dates = seen.hours.map((h) => h.date).sort();
+      if (dates.length) await write(s.station, dates[0], dates[dates.length - 1], seen.hours);
+      await markAbsent(s.station, seen.hours);
     } catch (e) {
       error = String(e instanceof Error ? e.message : e).slice(0, 300);
     }
@@ -304,7 +327,7 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
  * 画面用：その日の介良局の1時間値（速報値）と、ふだん（手前30日、今日と先の日は昨日までの30日。shared/airUsual.ts）。
  * 2026-11-25 渡辺さん：商用利用でないので、そのまま使ってよい（だれにでも出す）。
  */
-export async function readMeasured(db: Db, station: string, name: string, date: string, today: string): Promise<MeasuredResponse> {
+export async function readMeasured(db: Db, station: string, name: string, date: string, today: string, now = Date.now()): Promise<MeasuredResponse> {
   await ensureSoramameSchema(db);
   const rows = (
     await db
@@ -312,11 +335,10 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
       .bind(station, date)
       .all<{ hour: number; pm2_5: number | null; ox: number | null; spm: number | null; no2: number | null; so2: number | null; wd: string | null; ws: number | null; fetched_at: string }>()
   ).results;
-  const checked = await db.prepare("SELECT at, newest FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string | null; newest: string | null }>();
-  // どこまで出ているか：この6時間のうまくいった取得のうち、いちばん新しい時（6時間ごとの検索の回は前日までしか返さないので、1回だけを見ない）。
-  const out = checked?.at
-    ? await db.prepare("SELECT MAX(newest) AS newest FROM soramame_fetch_log WHERE ok = 1 AND at >= ?").bind(new Date(Date.parse(checked.at) - 6 * 3_600_000).toISOString()).first<{ newest: string | null }>()
-    : null;
+  const checked = await db.prepare("SELECT at, returned, dropped FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string; returned: number | null; dropped: number | null }>();
+  // どこまで出ているか：保存した値のうち、いちばん新しい時。取得の記録の newest は使わない（12/25：直近7日の CSV から最後の値が
+  // 外れると null になり、止まりが7日を超えたとき「まだ出ていない」が「実測はありません」に変わる）。
+  const out = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? ORDER BY date DESC, hour DESC LIMIT 1").bind(station).first<{ date: string; hour: number }>();
   const end = date < today ? date : today;
   const from = addDays(end, -USUAL_DAYS);
   const back = (
@@ -326,6 +348,7 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
       .all<{ date: string; pm2_5: number | null; ox: number | null; spm: number | null; no2: number | null; so2: number | null }>()
   ).results;
   const col = (k: "pm2_5" | "ox" | "spm" | "no2" | "so2") => back.map((r) => r[k]).filter((v): v is number => v != null);
+  const newestOut = out ? `${out.date} ${String(out.hour).padStart(2, "0")}` : null;
   return {
     v: 1,
     station,
@@ -333,7 +356,8 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
     date,
     hours: rows.map((r) => ({ hour: r.hour, pm2_5: r.pm2_5, ox: r.ox, spm: r.spm, no2: r.no2, so2: r.so2, wd: r.wd, ws: r.ws, fetchedAt: r.fetched_at })),
     checkedAt: checked?.at ?? null,
-    newestOut: out?.newest ?? null,
+    newestOut,
+    stopped: soramameStopped(newestOut, checked, now),
     usual: {
       from,
       to: addDays(end, -1),

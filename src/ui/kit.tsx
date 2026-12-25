@@ -639,15 +639,28 @@ export function InfoButton({ open, onToggle, what }: { open: boolean; onToggle: 
  * A note that stays short: one line always shown (what you must know, or nothing), and the rest
  * behind ⓘ for whoever wants how it is worked out. The explanation is never in the way of the graph.
  */
-export function InfoNote({ children, more, className }: { children?: ReactNode; more: ReactNode; className?: string }) {
+export function InfoNote({ children, more, className, unusual }: { children?: ReactNode; more: ReactNode; className?: string; /** いつもと違うときだけ：赤い ⓘ のすぐ前に置く短い言葉（「対応待ち」など）。 */ unusual?: ReactNode }) {
   const [open, setOpen] = useState(false);
+  const button = (
+    <button className={unusual ? "info-btn unusual" : "info-btn"} onClick={() => setOpen(!open)} aria-expanded={open} aria-label={`${unusual ? "いつもと違うことの" : ""}${open ? "説明を閉じる" : "説明を開く"}`}>
+      ⓘ
+    </button>
+  );
   return (
     <div className={`info-note${className ? ` ${className}` : ""}`}>
       <p>
         {children}
-        <button className="info-btn" onClick={() => setOpen(!open)} aria-expanded={open} aria-label={open ? "説明を閉じる" : "説明を開く"}>
-          ⓘ
-        </button>
+        {unusual ? (
+          <>
+            {" "}
+            <span className="info-unusual">
+              {unusual}
+              {button}
+            </span>
+          </>
+        ) : (
+          button
+        )}
       </p>
       {open && <p className="info-more">{more}</p>}
     </div>

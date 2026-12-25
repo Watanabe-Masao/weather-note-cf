@@ -105,6 +105,24 @@ describe("見張り：空気のデータ", () => {
     expect(keys(air({ soramame: { pending: [], pendingCount: 0, newest: iso("2026-11-25T11:00:00") } })).notes).toContain("soramameLate");
     expect(keys(air({ soramame: { pending: [], pendingCount: 0, newest: iso("2026-11-24T22:00:00") } })).problems).toContain("soramameLate");
   });
+  it("PM2.5 だけの止まり：6時間を過ぎれば注意、12時間で異常。全体が異常のときは言わない（12/25）", () => {
+    const pm = (newest: string, newestPm: string | null) => keys(air({ soramame: { pending: [], pendingCount: 0, newest: iso(newest), newestPm: newestPm && iso(newestPm) } }));
+    const none = { problems: [], notes: [] };
+    expect(pm("2026-11-25T14:00:00", "2026-11-25T14:00:00")).toEqual(none);
+    expect(pm("2026-11-25T14:00:00", "2026-11-25T09:00:00")).toEqual(none); // ちょうど6時間
+    expect(pm("2026-11-25T14:00:00", null)).toEqual(none);
+    expect(pm("2026-11-25T14:00:00", "2026-11-25T08:00:00")).toEqual({ problems: [], notes: ["soramamePmLate"] });
+    expect(pm("2026-11-25T14:00:00", "2026-11-25T02:00:00")).toEqual({ problems: ["soramamePmLate"], notes: [] });
+    expect(pm("2026-11-25T02:00:00", "2026-11-25T01:00:00")).toEqual({ problems: ["soramameLate"], notes: [] });
+  });
+  it("風だけの行は、PM2.5 の最新にしない", async () => {
+    const db = d1();
+    await ensureSoramameSchema(db);
+    const put = db.raw.prepare("INSERT INTO soramame_hourly (station, date, hour, pm2_5, ox, spm, no2, so2, wd, ws, fetched_at) VALUES ('39201350', '2026-11-25', ?, ?, NULL, NULL, NULL, NULL, 'N', 1, 'x')");
+    put.run(9, 8);
+    put.run(10, null);
+    expect(await auditSoramame(db, "39201350", now)).toMatchObject({ newest: iso("2026-11-25T10:00:00"), newestPm: iso("2026-11-25T09:00:00") });
+  });
   it("欠けと予測の不足は注意", () => {
     expect(keys(air({ cams: { pending: [iso("2026-11-24T05:00:00")], pendingCount: 1 } })).notes).toContain("airGap");
     expect(keys(air({ forecast: { expected: 96, kept: 60 } })).notes).toContain("airForecastShort");

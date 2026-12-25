@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "c64529f",
- "at": "2026-12-20T14:24:37.907Z",
+ "head": "49f02e67",
+ "at": "2026-12-25T01:08:05.353Z",
  "results": [
   {
    "rule": "D2",
@@ -1112,14 +1112,14 @@
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '最高気温は1日前より2.6℃以下高い。' to be '1日前の最高気温は12.4℃。' // Object.is equality",
+     "message": "AssertionError: expected '最高気温は1日前より2.6℃以上高い。' to be '1日前の最高気温は12.4℃。' // Object.is equality",
      "received": [
-      "最高気温は1日前より2.6℃以下高い。"
+      "最高気温は1日前より2.6℃以上高い。"
      ],
-     "reason": "狙った誤答で落ちた"
+     "reason": "誤答を含まない失敗"
     }
    ],
-   "verdict": "守られている"
+   "verdict": "無効な検出"
   },
   {
    "rule": "D13",
@@ -2348,19 +2348,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "この先7時間",
+   "wrong": "あす 0時台に雨の見込み",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-     "wrong": "この先7時間",
+     "file": "test/ui/radar-brief.test.ts",
+     "test": "雨雲レーダーのチップの言葉 RN-02：またぐこまが雨なら埋めず、5 分ごとの予報の終わり（あす 0:15）まで。その雨は今後の雨の言葉に使わない（D27）",
+     "wrong": "あす 0時台に雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'この先7時間' to be '0:15から6時間' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0時台に雨の見込み' to be '雨なし（あす 0:15 まで。その先は分からない）' // Object.is equality",
      "received": [
-      "この先7時間"
+      "あす 0時台に雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2370,23 +2370,23 @@
   {
    "rule": "D22",
    "mutation": "D22-c",
-   "why": "「◯分後」を一覧の時刻から数える（前の形：時間が過ぎても同じ分を言い続ける）",
+   "why": "古い一覧（60 分より前）のまま、雨の見込みを言う",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "30分後",
+   "wrong": "雨の予報なし／予報は 4:15 まで",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 B10：「◯分後」は今の時計から。一覧から 10 分たてば 30 分後は「20分後」、過ぎたら言わない",
-     "wrong": "30分後",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける どれも読めなければ「取れなかった」、1 こまでも読み込み中なら「読み込み中」、60 分より古い一覧なら「一覧が古い」（どれも雨なしと言わない）",
+     "wrong": "雨の予報なし／予報は 4:15 まで",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '30分後' to be '20分後' // Object.is equality",
+     "message": "AssertionError: expected '雨の予報なし／予報は 4:15 まで' to be '一覧が古い／雨の見込みは、新しい一覧が届いてから出します' // Object.is equality",
      "received": [
-      "30分後"
+      "雨の予報なし／予報は 4:15 まで"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2396,23 +2396,23 @@
   {
    "rule": "D22",
    "mutation": "D22-d",
-   "why": "予測の終わりまで雨のとき、その先も降り続くと言い切る（前の形）",
+   "why": "予報の終わりまで雨のとき、その先も降り続くと言い切る（前の形）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "0:15以降も",
+   "wrong": "あす 4:15ごろまで雨の見込み／いまは雨／その先も降り続く見込み",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 B09・B11：予測の終わりまで雨なら「◯まで雨の予測」で、その先は分からない（降り続くと言い切らない）",
-     "wrong": "0:15以降も",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込みの一言 B09・B11：60 分続く雨なしが無ければ、上がるとも降り続くとも言わず、読めた雨の終わりまで",
+     "wrong": "あす 4:15ごろまで雨の見込み／いまは雨／その先も降り続く見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '0:15以降も' to be '0:15まで雨の予測' // Object.is equality",
+     "message": "AssertionError: expected 'あす 4:15ごろまで雨の見込み／いまは雨／その先も降り続く見込み' to be 'あす 4:15ごろまで雨の見込み／いまは雨／その先は分からない' // Object.is equality",
      "received": [
-      "0:15以降も"
+      "あす 4:15ごろまで雨の見込み／いまは雨／その先も降り続く見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2422,23 +2422,23 @@
   {
    "rule": "D22",
    "mutation": "D22-e",
-   "why": "見出しを 15 時間と決め打ちにする（前の形）",
+   "why": "短い晴れ間も「上がる」と言う",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "0:15から15時間",
+   "wrong": "23:30までに上がる見込み／いまは雨／23:55ごろからまた雨の見込み",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-     "wrong": "0:15から15時間",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込みの一言 短い晴れ間（60 分より短い雨なし）を「上がる」と言わない",
+     "wrong": "23:30までに上がる見込み／いまは雨／23:55ごろからまた雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '0:15から15時間' to be '0:15から6時間' // Object.is equality",
+     "message": "AssertionError: expected '23:30までに上がる見込み／いまは雨／23:55ごろからまた雨の見込み' to be 'あす 0:15までに上がる見込み／いまは雨' // Object.is equality",
      "received": [
-      "0:15から15時間"
+      "23:30までに上がる見込み／いまは雨／23:55ごろからまた雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2448,23 +2448,23 @@
   {
    "rule": "D22",
    "mutation": "D22-f",
-   "why": "今後の雨の 1 枚に long の印を付けない（カードが見出しの言葉で探すと、「この先7時間」のときに見つからない。12/16 CI の e2e RN0 で見つかった）",
+   "why": "5 分ごとの予報の終わりがまだ雨でも、同じ時刻までに上がると言う",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "印なし",
+   "wrong": "あす 0:15までに上がる見込み／いまは雨",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-     "wrong": "印なし",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込みの一言 5 分ごとの予報の終わりがまだ雨なら、その時刻までに上がるとは言わない（同じ時刻を雨とも上がるとも言わない）",
+     "wrong": "あす 0:15までに上がる見込み／いまは雨",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '印なし' to be '0:15から6時間' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0:15までに上がる見込み／いまは雨' to be 'あす 0:20までに上がる見込み／いまは雨' // Object.is equality",
      "received": [
-      "印なし"
+      "あす 0:15までに上がる見込み／いまは雨"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2474,23 +2474,23 @@
   {
    "rule": "D22",
    "mutation": "D22-g",
-   "why": "1 日の画面のカードが、今後の雨の 1 枚を見出しの言葉で探す（12/17：カードの側に試験が無かった所）",
+   "why": "段をまだ読んでいないこまを、読み込み中と言わずに進める",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "この先1時間",
+   "wrong": "雨の予報なし／あす 1:15 まで。その先は一部取れず",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "この先の言葉 1 日の画面のカードの 2 枚（cardPair）",
-     "wrong": "この先1時間",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける どれも読めなければ「取れなかった」、1 こまでも読み込み中なら「読み込み中」、60 分より古い一覧なら「一覧が古い」（どれも雨なしと言わない）",
+     "wrong": "雨の予報なし／あす 1:15 まで。その先は一部取れず",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'この先1時間' to be 'この先1時間／0:15から6時間' // Object.is equality",
+     "message": "AssertionError: expected '雨の予報なし／あす 1:15 まで。その先は一部取れず' to be '読み込み中…' // Object.is equality",
      "received": [
-      "この先1時間"
+      "雨の予報なし／あす 1:15 まで。その先は一部取れず"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2500,23 +2500,23 @@
   {
    "rule": "D22",
    "mutation": "D22-h",
-   "why": "時間の長さを始まりと終わりの割り算で出す（こまの間が 1 時間でないと「12.1666…時間」、12/17 実機 15:01）。12/18：穴が無ければ割り算とこまの数は同じなので、穴の分かれ道ごと前の形に戻して壊す",
+   "why": "強まるかを、1 時間の量も混ぜて決める（R4：mm/h と mm を比べる）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "1:05から3.1666666666666665時間",
+   "wrong": "あす 1:15までに上がる見込み／いまは雨。0:15ごろから激しい雨",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） 1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）",
-     "wrong": "1:05から3.1666666666666665時間",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込みの一言 R4：強まるかは 5 分ごとの強さの中だけで決める（1 時間の量がどれだけ多くても「強まる」と言わない）",
+     "wrong": "あす 1:15までに上がる見込み／いまは雨。0:15ごろから激しい雨",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '1:05から3.1666666666666665時間' to be '1:05〜4:15の予報' // Object.is equality",
+     "message": "AssertionError: expected 'あす 1:15までに上がる見込み／いまは雨。0:15ごろから激しい雨' to be 'あす 1:15までに上がる見込み／いまは雨' // Object.is equality",
      "received": [
-      "1:05から3.1666666666666665時間"
+      "あす 1:15までに上がる見込み／いまは雨。0:15ごろから激しい雨"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -2982,23 +2982,23 @@
   {
    "rule": "D27",
    "mutation": "D27-a",
-   "why": "1 時間のこまが 5 分ごとの予報の終わりを 1 分またいでも使う（1 分重なる）",
+   "why": "雨の見込みの並びで、終わりをまたぐ 1 時間のこまを頭から使う（5 分ごとの予報と重なる）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "重なる：-1",
+   "wrong": "5分ごと〜60・1時間 59〜119・119〜179",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 1 時間のこまが 5 分ごとの終わりを 1 分またぐ（そのこまは使わない）",
-     "wrong": "重なる：-1",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "5 分ごとの予報と 1 時間の量は、同じ時間について言わない 時ちょうど・終わりをまたぐこま・短い予報のどれも、5 分ごとの予報の終わりから先だけ",
+     "wrong": "5分ごと〜60・1時間 59〜119・119〜179",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '重なる：-1' to be '重ならない' // Object.is equality",
+     "message": "AssertionError: expected '5分ごと〜60・1時間 59〜119・119〜179' to be '5分ごと〜60・1時間 60〜119・119〜179' // Object.is equality",
      "received": [
-      "重なる：-1"
+      "5分ごと〜60・1時間 59〜119・119〜179"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3012,19 +3012,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "重なる：-60",
+   "wrong": "あす 0時台に雨の見込み",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨あり（降りはじめ）・1 時間のこまは時ちょうど",
-     "wrong": "重なる：-60",
+     "file": "test/ui/radar-brief.test.ts",
+     "test": "雨雲レーダーのチップの言葉 RN-02：またぐこまが雨なら埋めず、5 分ごとの予報の終わり（あす 0:15）まで。その雨は今後の雨の言葉に使わない（D27）",
+     "wrong": "あす 0時台に雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '重なる：-60' to be '重ならない' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0時台に雨の見込み' to be '雨なし（あす 0:15 まで。その先は分からない）' // Object.is equality",
      "received": [
-      "重なる：-60"
+      "あす 0時台に雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3038,19 +3038,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "あす 0時台に雨",
+   "wrong": "あす 0時台に雨の見込み",
    "catch": [
     {
      "file": "test/ui/radar-brief.test.ts",
      "test": "雨雲レーダーのチップの言葉 RN-02：またぐこまが雨なら埋めず、5 分ごとの予報の終わり（あす 0:15）まで。その雨は今後の雨の言葉に使わない（D27）",
-     "wrong": "あす 0時台に雨",
+     "wrong": "あす 0時台に雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'あす 0時台に雨' to be '雨なし（あす 0:15 まで。その先は分からない）' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0時台に雨の見込み' to be '雨なし（あす 0:15 まで。その先は分からない）' // Object.is equality",
      "received": [
-      "あす 0時台に雨"
+      "あす 0時台に雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3060,23 +3060,23 @@
   {
    "rule": "D27",
    "mutation": "D27-d",
-   "why": "5 分ごとの予報の言葉に、言う時間を持たせない（重なりを確かめられない）",
+   "why": "5 分ごとの予報の最後のこまを、終わりより 5 分先まで延ばす（1 時間の量の時間に食い込む）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "重なる：時間の無いこまがある",
+   "wrong": "5分ごと〜65・1時間 65〜120・120〜180",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨なし・1 時間のこまは時ちょうど",
-     "wrong": "重なる：時間の無いこまがある",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "5 分ごとの予報と 1 時間の量は、同じ時間について言わない 時ちょうど・終わりをまたぐこま・短い予報のどれも、5 分ごとの予報の終わりから先だけ",
+     "wrong": "5分ごと〜65・1時間 65〜120・120〜180",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '重なる：時間の無いこまがある' to be '重ならない' // Object.is equality",
+     "message": "AssertionError: expected '5分ごと〜65・1時間 65〜120・120〜180' to be '5分ごと〜60・1時間 60〜120・120〜180' // Object.is equality",
      "received": [
-      "重なる：時間の無いこまがある"
+      "5分ごと〜65・1時間 65〜120・120〜180"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3086,23 +3086,23 @@
   {
    "rule": "D28",
    "mutation": "D28-a",
-   "why": "穴をまたいで、こまの数を続いた時間にする（RN-01：1:05〜2:05 と 2:15〜4:15 を「1:05から3時間」）",
+   "why": "こまの間の穴を持たない（つながっていることにする、RN-01）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "1:05から3時間",
+   "wrong": "雨の予報なし／予報は あす 2:05 まで",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） 1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）",
-     "wrong": "1:05から3時間",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-01・RN-02：穴や読めないこまの先は、雨なしの範囲に入れない",
+     "wrong": "雨の予報なし／予報は あす 2:05 まで",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '1:05から3時間' to be '1:05〜4:15の予報' // Object.is equality",
+     "message": "AssertionError: expected '雨の予報なし／予報は あす 2:05 まで' to be '雨の予報なし／あす 2:05 まで。その先は一部予報なし' // Object.is equality",
      "received": [
-      "1:05から3時間"
+      "雨の予報なし／予報は あす 2:05 まで"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3116,19 +3116,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "雨の予測なし｜undefined",
+   "wrong": "+0",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） RN-01：こまの間に穴があれば、こまの数を続いた時間にしない。雨なしは「一部予報なし」で、穴の時刻を添える",
-     "wrong": "雨の予測なし｜undefined",
+     "file": "test/data/rain-now-graph.test.ts",
+     "test": "1時間の降水量の、途中の値の無い時間 間が空けば、その間だけ底の線を点線にする",
+     "wrong": "+0",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected '雨の予測なし｜undefined' to be '雨の予測なし（一部予報なし）｜2:05〜2:15は予報なし' // Object.is equality",
+     "message": "AssertionError: expected +0 to be 1 // Object.is equality",
      "received": [
-      "雨の予測なし｜undefined"
+      "+0"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3190,23 +3190,23 @@
   {
    "rule": "D28",
    "mutation": "D28-e",
-   "why": "5 分ごとの予報の見出しを 1 時間に決め打ちにする（前の形、RN-03）",
+   "why": "雨なしを、届いた予報の終わりまで言う（途中の穴をまたぐ、RN-02）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "この先1時間｜雨の予測なし",
+   "wrong": "雨の予報なし／あす 4:15 まで。その先は一部予報なし",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報の見出しと途中の穴 RN-03：5 分ごとの予報が 30 分で終われば、見出しは「この先30分」（1 時間と言わない）",
-     "wrong": "この先1時間｜雨の予測なし",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-01・RN-02：穴や読めないこまの先は、雨なしの範囲に入れない",
+     "wrong": "雨の予報なし／あす 4:15 まで。その先は一部予報なし",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'この先1時間｜雨の予測なし' to be 'この先30分｜雨の予測なし' // Object.is equality",
+     "message": "AssertionError: expected '雨の予報なし／あす 4:15 まで。その先は一部予報なし' to be '雨の予報なし／あす 2:05 まで。その先は一部予報なし' // Object.is equality",
      "received": [
-      "この先1時間｜雨の予測なし"
+      "雨の予報なし／あす 4:15 まで。その先は一部予報なし"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3216,23 +3216,23 @@
   {
    "rule": "D28",
    "mutation": "D28-f",
-   "why": "5 分ごとの予報の一覧の穴を数えない（無い所を雨なしと言う、RN-02）",
+   "why": "取れなかったこまがあることを添えない（RN-02）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "この先1時間｜雨の予測なし",
+   "wrong": "23:30までに上がる見込み／いまは雨",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報の見出しと途中の穴 RN-02：5 分ごとの予報の一覧に穴があれば、雨なしに「一部取れず」と、取れなかったこまの数を添える",
-     "wrong": "この先1時間｜雨の予測なし",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-02：穴の先の雨なしは「までに上がる」の時刻にはなるが、穴の手前で上がったとは言わない",
+     "wrong": "23:30までに上がる見込み／いまは雨",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'この先1時間｜雨の予測なし' to be 'この先1時間｜雨の予測なし（一部取れず）／この先1時間｜1こま取れなかった' // Object.is equality",
+     "message": "AssertionError: expected '23:30までに上がる見込み／いまは雨' to be '23:30までに上がる見込み／いまは雨／一部のこまは取れなかった' // Object.is equality",
      "received": [
-      "この先1時間｜雨の予測なし"
+      "23:30までに上がる見込み／いまは雨"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3242,23 +3242,23 @@
   {
    "rule": "D28",
    "mutation": "D28-g",
-   "why": "雨のあと、読めないこまや穴を飛ばして次の雨なしを「やむ」と言う（前の形に近い、RN-02）",
+   "why": "読めた最後の雨の終わりを、その先の穴まで延ばす（RN-02）",
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "やむ｜23:30ごろ",
+   "wrong": "あす 0:15ごろまで雨の見込み／いまは雨／その先は分からない",
    "catch": [
     {
-     "file": "test/data/rain-ahead.test.ts",
-     "test": "5 分ごとの予報の見出しと途中の穴 RN-02：雨のあと一覧に穴があれば、穴の先の雨なしを「やむ」と言わない",
-     "wrong": "やむ｜23:30ごろ",
+     "file": "test/data/rain-outlook.test.ts",
+     "test": "雨の見込みの一言 B09・B11：60 分続く雨なしが無ければ、上がるとも降り続くとも言わず、読めた雨の終わりまで",
+     "wrong": "あす 0:15ごろまで雨の見込み／いまは雨／その先は分からない",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'やむ｜23:30ごろ' to be 'その後｜23:20まで雨の予測' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0:15ごろまで雨の見込み／いまは雨／その先は分からない' to be '23:20ごろまで雨の見込み／いまは雨／その先は分からない' // Object.is equality",
      "received": [
-      "やむ｜23:30ごろ"
+      "あす 0:15ごろまで雨の見込み／いまは雨／その先は分からない"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3272,19 +3272,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "あす 0:10ごろ雨",
+   "wrong": "あす 0:10ごろ雨の見込み",
    "catch": [
     {
      "file": "test/ui/radar-brief.test.ts",
      "test": "雨雲レーダーのチップの言葉 RN-06：「あす」は見ている時計の日で決める（23:55 の一覧を 0:05 に見たら、0:10 の雨は「あす」でない）",
-     "wrong": "あす 0:10ごろ雨",
+     "wrong": "あす 0:10ごろ雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'あす 0:10ごろ雨' to be '0:10ごろ雨' // Object.is equality",
+     "message": "AssertionError: expected 'あす 0:10ごろ雨の見込み' to be '0:10ごろ雨の見込み' // Object.is equality",
      "received": [
-      "あす 0:10ごろ雨"
+      "あす 0:10ごろ雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3298,19 +3298,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "あす 1時台に雨",
+   "wrong": "あす 1時台に雨の見込み",
    "catch": [
     {
      "file": "test/ui/radar-brief.test.ts",
      "test": "雨雲レーダーのチップの言葉 RN-06：1 時間のこまの始まりが正時でなければ「◯時台」と言わず、その 1 時間を言う（1:05〜2:05 を「1時台」と言わない）",
-     "wrong": "あす 1時台に雨",
+     "wrong": "あす 1時台に雨の見込み",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'あす 1時台に雨' to be 'あす 1:05〜2:05に雨' // Object.is equality",
+     "message": "AssertionError: expected 'あす 1時台に雨の見込み' to be 'あす 1:05〜2:05に雨の見込み' // Object.is equality",
      "received": [
-      "あす 1時台に雨"
+      "あす 1時台に雨の見込み"
      ],
      "reason": "狙った誤答で落ちた"
     }
@@ -3534,7 +3534,7 @@
  "noMutation": [],
  "strayFills": [],
  "areaVerdict": "済んでいない",
- "areaWhy": "D9-a（守られていない）、D9-c（守られていない）、D11-a（守られていない）",
+ "areaWhy": "D9-a（守られていない）、D9-c（守られていない）、D11-a（守られていない）、D12-e（無効な検出）",
  "unverified": [],
  "excluded": [],
  "areaDone": false

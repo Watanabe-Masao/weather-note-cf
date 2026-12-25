@@ -31,7 +31,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
 /** shared の直下の、事実のファイル。 */
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
-  "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
+  "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",

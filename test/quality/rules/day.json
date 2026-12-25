@@ -2049,10 +2049,10 @@
   },
   {
    "id": "D22",
-   "rule": "雨雲レーダーの「この先」は、届いた予測の範囲でだけ言う。雨なしは「雨なし（予測は ◯:◯◯ まで）」と終わりを添え（12/18 rd-25 渡辺さん「勧めで」で「◯:◯◯まで雨なし」から言い方を変えた：5 時から降るように読めた）、見出しの時間の長さも届いたこまから決める。予測の終わりまで雨なら「降り続く」と言い切らず「◯まで雨の予測／その先は分からない」。「◯分後」は今の時計から数え、過ぎたら言わない（12/16 外部の点検 B08〜B11、段3 中の決まり①）",
+   "rule": "雨雲レーダーの言葉は、届いた予測の範囲でだけ言う。雨なしは「雨なし（予測は ◯:◯◯ まで）」と終わりを添える（12/18 rd-25 渡辺さん「勧めで」で「◯:◯◯まで雨なし」から言い方を変えた：5 時から降るように読めた）。雨の見込み（12/25 渡辺さん「新しい案で直す」で 4 枚の札から一言と帯 1 本に）は、雨なしが 60 分以上続く所があるときだけ「◯時までに上がる見込み」と言い、無ければ「◯ごろまで雨の見込み／その先は分からない」（降り続くと言い切らない）。強まるかは 5 分ごとの強さの中だけで決める。読み込み中・古い一覧を雨なしと言わない（12/16 外部の点検 B08〜B11、段3 中の決まり①）",
    "weight": "必須",
    "source": "12/16 外部の点検「24時間予報の境界と影響範囲」B08〜B11（メインが b739a756 で再現）。12:43 渡辺さん「簡単に直せる部分はさっと直しておきましょう」",
-   "scope": "shared/claims/rainRadar.ts radarBriefOf・reachMinutes・rainAheadOf／shared/words/rainRadar.ts／src/rainRadar.ts cardPair／src/ui/rainNow/RainNowCard.tsx（long の印で選ぶ）",
+   "scope": "shared/claims/rainRadar.ts radarBriefOf・reachMinutes／shared/claims/rainOutlook.ts rainOutlookOf／shared/words/rainRadar.ts・rainOutlook.ts／src/rainRadar.ts",
    "canon": {
     "define": "shared/claims/rainRadar.ts reachMinutes",
     "compute": "shared/claims/rainRadar.ts radarBriefOf",
@@ -2085,99 +2085,99 @@
      "replace": ".sort((a, b) => a - b).at(0) ?? 0;",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-       "wrong": "この先7時間",
+       "file": "test/ui/radar-brief.test.ts",
+       "test": "雨雲レーダーのチップの言葉 RN-02：またぐこまが雨なら埋めず、5 分ごとの予報の終わり（あす 0:15）まで。その雨は今後の雨の言葉に使わない（D27）",
+       "wrong": "あす 0時台に雨の見込み",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-c",
-     "why": "「◯分後」を一覧の時刻から数える（前の形：時間が過ぎても同じ分を言い続ける）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const after = (m: number) => (m - passed > 0 ? m - passed : null);",
-     "replace": "const after = (m: number) => (m > 0 ? m : null);",
+     "why": "古い一覧（60 分より前）のまま、雨の見込みを言う",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "if ((nowMs - msOf(now)) / 60_000 > RADAR_STALE_MIN) return only(\"old\");",
+     "replace": "",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B10：「◯分後」は今の時計から。一覧から 10 分たてば 30 分後は「20分後」、過ぎたら言わない",
-       "wrong": "30分後",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける どれも読めなければ「取れなかった」、1 こまでも読み込み中なら「読み込み中」、60 分より古い一覧なら「一覧が古い」（どれも雨なしと言わない）",
+       "wrong": "雨の予報なし／予報は 4:15 まで",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-d",
-     "why": "予測の終わりまで雨のとき、その先も降り続くと言い切る（前の形）",
-     "file": "shared/words/rainRadar.ts",
-     "find": "value: say`${sayClock(s.clock)}まで雨の予測`, sub: say`その先は分からない` }",
-     "replace": "value: say`${sayClock(s.clock)}以降も`, sub: say`降り続く見込み` }",
+     "why": "予報の終わりまで雨のとき、その先も降り続くと言い切る（前の形）",
+     "file": "shared/words/rainOutlook.ts",
+     "find": "unknown: say`その先は分からない`",
+     "replace": "unknown: say`その先も降り続く見込み`",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B09・B11：予測の終わりまで雨なら「◯まで雨の予測」で、その先は分からない（降り続くと言い切らない）",
-       "wrong": "0:15以降も",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込みの一言 B09・B11：60 分続く雨なしが無ければ、上がるとも降り続くとも言わず、読めた雨の終わりまで",
+       "wrong": "あす 4:15ごろまで雨の見込み／いまは雨／その先も降り続く見込み",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-e",
-     "why": "見出しを 15 時間と決め打ちにする（前の形）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const hoursLong = next.length;",
-     "replace": "const hoursLong = 15;",
+     "why": "短い晴れ間も「上がる」と言う",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "export const DRY_RUN_MIN = 60;",
+     "replace": "export const DRY_RUN_MIN = 10;",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-       "wrong": "0:15から15時間",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込みの一言 短い晴れ間（60 分より短い雨なし）を「上がる」と言わない",
+       "wrong": "23:30までに上がる見込み／いまは雨／23:55ごろからまた雨の見込み",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-f",
-     "why": "今後の雨の 1 枚に long の印を付けない（カードが見出しの言葉で探すと、「この先7時間」のときに見つからない。12/16 CI の e2e RN0 で見つかった）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "      long: true,\n      span: { from, to },",
-     "replace": "      span: { from, to },",
+     "why": "5 分ごとの予報の終わりがまだ雨でも、同じ時刻までに上がると言う",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "wetEnd && r.from === split ?",
+     "replace": "false ?",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 B08：今後の雨の一覧が 7 時間分（0:15 まで 5 分ごと、そのあと 6 時間）しか無ければ「0:15から6時間」（15 時間と言わない）",
-       "wrong": "印なし",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込みの一言 5 分ごとの予報の終わりがまだ雨なら、その時刻までに上がるとは言わない（同じ時刻を雨とも上がるとも言わない）",
+       "wrong": "あす 0:15までに上がる見込み／いまは雨",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-g",
-     "why": "1 日の画面のカードが、今後の雨の 1 枚を見出しの言葉で探す（12/17：カードの側に試験が無かった所）",
-     "file": "src/rainRadar.ts",
-     "find": "return [items.find((x) => !x.long), items.find((x) => x.long)]",
-     "replace": "return [items.find((x) => !x.long), items.find((x) => x.label === \"この先15時間\")]",
+     "why": "段をまだ読んでいないこまを、読み込み中と言わずに進める",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "if (l === undefined) return false;",
+     "replace": "",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "この先の言葉 1 日の画面のカードの 2 枚（cardPair）",
-       "wrong": "この先1時間",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける どれも読めなければ「取れなかった」、1 こまでも読み込み中なら「読み込み中」、60 分より古い一覧なら「一覧が古い」（どれも雨なしと言わない）",
+       "wrong": "雨の予報なし／あす 1:15 まで。その先は一部取れず",
        "exact": true
       }
      ]
     },
     {
      "id": "D22-h",
-     "why": "時間の長さを始まりと終わりの割り算で出す（こまの間が 1 時間でないと「12.1666…時間」、12/17 実機 15:01）。12/18：穴が無ければ割り算とこまの数は同じなので、穴の分かれ道ごと前の形に戻して壊す",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const title: HoursTitle = gaps.length ? { kind: \"range\", from: clockOf(now, from), to: clockOf(now, to) } : from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: hoursLong } : { kind: \"ahead\", hours: hoursLong };",
-     "replace": "const title: HoursTitle = from > 0 ? { kind: \"from\", at: timeOf(now, from), hours: (to - from) / 60 } : { kind: \"ahead\", hours: (to - from) / 60 };",
+     "why": "強まるかを、1 時間の量も混ぜて決める（R4：mm/h と mm を比べる）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "rains.filter((s) => s.source === \"five\" && (!stopRun",
+     "replace": "rains.filter((s) => (!stopRun",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） 1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）",
-       "wrong": "1:05から3.1666666666666665時間",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込みの一言 R4：強まるかは 5 分ごとの強さの中だけで決める（1 時間の量がどれだけ多くても「強まる」と言わない）",
+       "wrong": "あす 1:15までに上がる見込み／いまは雨。0:15ごろから激しい雨",
        "exact": true
       }
      ]
@@ -2521,31 +2521,31 @@
   },
   {
    "id": "D27",
-   "rule": "出どころの違う予報は、同じ時間について言わない：雨雲レーダーの 5 分ごとの予報（降水ナウキャスト）と今後の雨（1 時間の量）。今後の雨の 1 枚とチップの言葉は、届いた 5 分ごとの予報の終わりから先の 1 時間のこまだけで言い、見出しは「◯時から◯時間」（始まりは固定しない）。1 時間のこまが終わりをまたぐなら、そのこまは使わない（12/17 渡辺さん、段3 中の①）。12/18（雨のレビューの PR-A、渡辺さん）：チップの「◯まで雨なし」だけは、終わりをまたぐこまが雨なしなら、5 分ごとの予報の終わりからそのこまの終わりまでを雨なしの根拠にしてよい（雨の言葉には使わない。どちらも雨なしで、逆のことを言わない）",
+   "rule": "出どころの違う予報は、同じ時間について言わない：雨雲レーダーの 5 分ごとの予報（降水ナウキャスト）と今後の雨（1 時間の量）。届いた 5 分ごとの予報の終わりから先だけを、1 時間のこまで言う（始まりは固定しない。12/17 渡辺さん、段3 中の①）。チップの言葉は、終わりをまたぐ 1 時間のこまを使わない。ただし「◯まで雨なし」だけは、またぐこまが雨なしなら、5 分ごとの予報の終わりからそのこまの終わりまでを雨なしの根拠にしてよい（12/18 雨のレビューの PR-A、渡辺さん）。雨の見込みの一言と帯は、またぐこまの、終わりから先の分だけを使う（12/25 渡辺さん「新しい案で直す」：捨てると 8:40〜9:40 の強い雨が言葉に出なかった）",
    "weight": "必須",
    "source": "12/17 実機（10:04、1 日の画面で「降りはじめ 10:20ごろ」の隣に「この先14時間 雨の予測なし」）。12:43 渡辺さん「A で直してください」",
-   "scope": "shared/claims/rainRadar.ts nowcastEnd・hoursAfterNowcast・radarBriefOf・rainAheadOf",
+   "scope": "shared/claims/rainRadar.ts nowcastEnd・hoursAfterNowcast・radarBriefOf／shared/claims/rainOutlook.ts rainLineOf",
    "canon": {
     "define": "shared/claims/rainRadar.ts hoursAfterNowcast",
     "compute": "shared/claims/rainRadar.ts hoursAfterNowcast",
     "use": [
-     "shared/claims/rainRadar.ts rainAheadOf",
-     "shared/claims/rainRadar.ts radarBriefOf"
+     "shared/claims/rainRadar.ts radarBriefOf",
+     "shared/claims/rainOutlook.ts rainLineOf"
     ]
    },
    "answers": [],
    "mutations": [
     {
      "id": "D27-a",
-     "why": "1 時間のこまが 5 分ごとの予報の終わりを 1 分またいでも使う（1 分重なる）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "return hours.filter((h) => h.m > 0 && h.m - 60 >= end);",
-     "replace": "return hours.filter((h) => h.m > 0 && h.m - 60 >= end - 1);",
+     "why": "雨の見込みの並びで、終わりをまたぐ 1 時間のこまを頭から使う（5 分ごとの予報と重なる）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "const from = Math.max(start, end);",
+     "replace": "const from = start;",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 1 時間のこまが 5 分ごとの終わりを 1 分またぐ（そのこまは使わない）",
-       "wrong": "重なる：-1",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "5 分ごとの予報と 1 時間の量は、同じ時間について言わない 時ちょうど・終わりをまたぐこま・短い予報のどれも、5 分ごとの予報の終わりから先だけ",
+       "wrong": "5分ごと〜60・1時間 59〜119・119〜179",
        "exact": true
       }
      ]
@@ -2558,9 +2558,9 @@
      "replace": "return hours.filter((h) => h.m > 0);",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨あり（降りはじめ）・1 時間のこまは時ちょうど",
-       "wrong": "重なる：-60",
+       "file": "test/ui/radar-brief.test.ts",
+       "test": "雨雲レーダーのチップの言葉 RN-02：またぐこまが雨なら埋めず、5 分ごとの予報の終わり（あす 0:15）まで。その雨は今後の雨の言葉に使わない（D27）",
+       "wrong": "あす 0時台に雨の見込み",
        "exact": true
       }
      ]
@@ -2582,15 +2582,15 @@
     },
     {
      "id": "D27-d",
-     "why": "5 分ごとの予報の言葉に、言う時間を持たせない（重なりを確かめられない）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "for (const x of out) x.span = { from: 0, to: end };",
-     "replace": "",
+     "why": "5 分ごとの予報の最後のこまを、終わりより 5 分先まで延ばす（1 時間の量の時間に食い込む）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "Math.min(f.m + NOWCAST_STEP_MIN, split)",
+     "replace": "f.m + NOWCAST_STEP_MIN",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報と今後の雨は、同じ時間について言わない 5 分ごとに雨なし・1 時間のこまは時ちょうど",
-       "wrong": "重なる：時間の無いこまがある",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "5 分ごとの予報と 1 時間の量は、同じ時間について言わない 時ちょうど・終わりをまたぐこま・短い予報のどれも、5 分ごとの予報の終わりから先だけ",
+       "wrong": "5分ごと〜65・1時間 65〜120・120〜180",
        "exact": true
       }
      ]
@@ -2599,30 +2599,30 @@
   },
   {
    "id": "D28",
-   "rule": "雨雲レーダーの言葉は、一覧の穴（こまの無い時間）や読めないこまをまたいで続けて言わない。今後の雨の見出しは、こまの間に穴があれば「◯から N 時間」と言わず始まりと終わりの時刻を言い穴を添える。チップの雨なしは今から穴なく続けて読めた所まで。5 分ごとの予報の見出しは届いた長さ。やむ・最後まで雨は、続けて読めたこまでだけ言う。「あす」は見ている時計の日、正時でない 1 時間は「◯時台」と言わない（12/18 雨のレビュー RN-01・02・03・06）",
+   "rule": "雨雲レーダーの言葉は、一覧の穴（こまの無い時間）や読めないこまをまたいで続けて言わない。雨なしは、今から穴なく続けて読めた所まで。「◯までに上がる」は、穴の先でも 60 分続く雨なしを読めた時刻だけで言い、穴の手前で上がったとは言わない。取れなかったこまがあれば添える。グラフと帯の穴は底の点線。「あす」は見ている時計の日、正時でない 1 時間は「◯時台」と言わない（12/18 雨のレビュー RN-01・02・03・06、12/25 に雨の見込みの形へ移した）",
    "weight": "必須",
    "source": "12/18 渡辺さんから届いた雨の時間区間の外部レビュー（RN-01〜06）。メインのスレッドの外の雨のレビューのスレッドが main 17f1e8e のコードで確かめた。渡辺さん「今 PR-A で直す」を選択（12/18）。答えは 23:15 から手で数えた",
-   "scope": "shared/claims/rainRadar.ts radarBriefOf・hourRuns・rainAheadOf",
+   "scope": "shared/claims/rainRadar.ts radarBriefOf・hourRuns／shared/claims/rainOutlook.ts／src/ui/rainNow/RainNowGraph.tsx",
    "canon": {
     "define": "shared/claims/rainRadar.ts hourRuns",
     "compute": "shared/claims/rainRadar.ts radarBriefOf",
     "use": [
-     "shared/claims/rainRadar.ts rainAheadOf"
+     "src/ui/rainNow/RainNowGraph.tsx"
     ]
    },
    "answers": [],
    "mutations": [
     {
      "id": "D28-a",
-     "why": "穴をまたいで、こまの数を続いた時間にする（RN-01：1:05〜2:05 と 2:15〜4:15 を「1:05から3時間」）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const title: HoursTitle = gaps.length ?",
-     "replace": "const title: HoursTitle = false ?",
+     "why": "こまの間の穴を持たない（つながっていることにする、RN-01）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "if (from > end) holes.push({ from: end, to: from });",
+     "replace": "",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） 1 時間のこまの間が 1 時間でないとき（発表の違うこまが混ざる）も、長さを割り算で出さない（「12.1666…時間」にしない）",
-       "wrong": "1:05から3時間",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-01・RN-02：穴や読めないこまの先は、雨なしの範囲に入れない",
+       "wrong": "雨の予報なし／予報は あす 2:05 まで",
        "exact": true
       }
      ]
@@ -2635,9 +2635,9 @@
      "replace": "if (last) last.to = Math.max(last.to, m);",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "今後の雨の 1 枚の見出しの時間の長さ（12/17 実機 15:01） RN-01：こまの間に穴があれば、こまの数を続いた時間にしない。雨なしは「一部予報なし」で、穴の時刻を添える",
-       "wrong": "雨の予測なし｜undefined",
+       "file": "test/data/rain-now-graph.test.ts",
+       "test": "1時間の降水量の、途中の値の無い時間 間が空けば、その間だけ底の線を点線にする",
+       "wrong": "+0",
        "exact": true
       }
      ]
@@ -2674,45 +2674,45 @@
     },
     {
      "id": "D28-e",
-     "why": "5 分ごとの予報の見出しを 1 時間に決め打ちにする（前の形、RN-03）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const reach = end > 0 && end < 60 ? end : null;",
-     "replace": "const reach = null;",
+     "why": "雨なしを、届いた予報の終わりまで言う（途中の穴をまたぐ、RN-02）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "until: time(run.said), beyond",
+     "replace": "until: time(end), beyond",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報の見出しと途中の穴 RN-03：5 分ごとの予報が 30 分で終われば、見出しは「この先30分」（1 時間と言わない）",
-       "wrong": "この先1時間｜雨の予測なし",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-01・RN-02：穴や読めないこまの先は、雨なしの範囲に入れない",
+       "wrong": "雨の予報なし／あす 4:15 まで。その先は一部予報なし",
        "exact": true
       }
      ]
     },
     {
      "id": "D28-f",
-     "why": "5 分ごとの予報の一覧の穴を数えない（無い所を雨なしと言う、RN-02）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "const lost = ls.filter((x) => typeof x.l !== \"number\").length + holes;",
-     "replace": "const lost = ls.filter((x) => typeof x.l !== \"number\").length;",
+     "why": "取れなかったこまがあることを添えない（RN-02）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "partial: slots.some((s) => s.level === null) || holes.some((h) => h.from < split),",
+     "replace": "partial: false,",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報の見出しと途中の穴 RN-02：5 分ごとの予報の一覧に穴があれば、雨なしに「一部取れず」と、取れなかったこまの数を添える",
-       "wrong": "この先1時間｜雨の予測なし",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込み：雨なし・取れなかった・読み込み中を分ける RN-02：穴の先の雨なしは「までに上がる」の時刻にはなるが、穴の手前で上がったとは言わない",
+       "wrong": "23:30までに上がる見込み／いまは雨",
        "exact": true
       }
      ]
     },
     {
      "id": "D28-g",
-     "why": "雨のあと、読めないこまや穴を飛ばして次の雨なしを「やむ」と言う（前の形に近い、RN-02）",
-     "file": "shared/claims/rainRadar.ts",
-     "find": "for (let n = at(last + NOWCAST_STEP_MIN); typeof n?.l === \"number\" && n.l >= 0; n = at(last + NOWCAST_STEP_MIN)) last = n.f.m;\n      const stop = at(last + NOWCAST_STEP_MIN);",
-     "replace": "for (let n = at(last + NOWCAST_STEP_MIN); typeof n?.l === \"number\" && n.l >= 0; n = at(last + NOWCAST_STEP_MIN)) last = n.f.m;\n      const stop = ls.find((x) => x.f.m > last && x.l === -1);",
+     "why": "読めた最後の雨の終わりを、その先の穴まで延ばす（RN-02）",
+     "file": "shared/claims/rainOutlook.ts",
+     "find": "until: time(saidEnd(last)),",
+     "replace": "until: time(end),",
      "catch": [
       {
-       "file": "test/data/rain-ahead.test.ts",
-       "test": "5 分ごとの予報の見出しと途中の穴 RN-02：雨のあと一覧に穴があれば、穴の先の雨なしを「やむ」と言わない",
-       "wrong": "やむ｜23:30ごろ",
+       "file": "test/data/rain-outlook.test.ts",
+       "test": "雨の見込みの一言 B09・B11：60 分続く雨なしが無ければ、上がるとも降り続くとも言わず、読めた雨の終わりまで",
+       "wrong": "あす 0:15ごろまで雨の見込み／いまは雨／その先は分からない",
        "exact": true
       }
      ]

@@ -5,6 +5,7 @@
 //   湿度＝輪／気圧＝折れ線（1 日の流れ）。
 import type { ReactNode } from "react";
 import { INSUFFICIENT, isInsufficient } from "../../../shared/availability";
+import { splitOf } from "../../../shared/daySplit";
 import { dayValueClaim } from "../../../shared/claims/day";
 import { usualScaleAt } from "../../../shared/usual";
 import { formatNumber, NO_VALUE } from "../../../shared/numbers";
@@ -24,7 +25,7 @@ import { DATA } from "../../design/tokens";
 import { dayText } from "../../sourceTag";
 import type { Item } from "../DayBars";
 import { FactCard } from "../figures/FactCard";
-import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing, withBandNote } from "../figures/figures";
+import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing, SoFarBar, withBandNote } from "../figures/figures";
 import { niceScale } from "../figures/scale";
 import { useRadarSay } from "../rainNow/RainNowCard";
 import { SaidText } from "../SaidText";
@@ -71,6 +72,9 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
   const rainC = tap(`glance.${date}.rain`, store, dayValueClaim(row, station, "rain"));
   const rainHours = hourOf("rain");
   const rainRule = ruled(axisOf(rainHours, 0, true), 2);
+  // 今日は「◯時まで」と「このあと」を 1 本の棒で（12/25 渡辺さん）。時間ごとの棒は上の「1 日の流れ」にある。
+  const rainSplit = splitOf(row, "rain");
+  const rainParts = rainSplit && rainSplit.seen + rainSplit.rest > 0 ? rainSplit : null;
   const radarSay = date === today && radar ? <>レーダー：<SaidText said={radar.said} /></> : null;
 
   const sun = num(row.sun);
@@ -100,7 +104,9 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
     <div className="dg-tiles day-tiles">
       {tempCard("max")}
       {tempCard("min")}
-      <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={<AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={radarSay ?? "1時間ごと"} note={radarSay ? undefined : rainSeen(rainC) ?? ""} {...press("rain")} />
+      <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={rainParts ? <SoFarBar color={DATA.rain} seen={rainParts.seen} rest={rainParts.rest} start={`${rainParts.upTo}時まで`} end="このあと" label="今日の雨の、観測した分とこのあとの予報" /> : <AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={rainParts ? <b>{f1(rainParts.seen)}</b> : radarSay ?? "1時間ごと"} note={rainParts ? <b>{f1(rainParts.rest)}</b> : radarSay ? undefined : rainSeen(rainC) ?? ""} {...press("rain")}>
+        {rainParts && radarSay && <div className="fact-basis">{radarSay}</div>}
+      </FactCard>
       <FactCard tone={DATA.sun} label="日照" answer={sun == null ? NO_VALUE : v("sun", UNIT.hours)} unit={UNIT.hours} none={sun == null} figure={<AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={usable("sun")} label="日照時間と昼の長さ" />} basis={short("sun") ?? (sunShare != null ? <SaidText said={sunShareSaid(sunShare)} /> : undefined)} note="右端＝昼の長さ" {...press("sun")} />
       <FactCard tone={DATA.wind} label="風" answer={windMean == null ? NO_VALUE : v("wind", UNIT.wind)} unit={UNIT.wind} none={windMean == null} figure={<AmountPair size="m" color={DATA.wind} max={windRule?.scale.hi ?? 1} ticks={windRule?.ticks} maxLabel={`${windRule?.scale.hi ?? 1}${UNIT.wind}`} target={usable("wind")} compare={usable("windMax")} label={`平均風速と最大風速。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />} basis={[short("wind", "windMax"), windMax == null ? "1日の平均" : `枠＝最大 ${v("windMax", UNIT.wind)}`].filter(Boolean).join("・")} note={wind?.mode != null ? <SaidText said={mainWindSaid({ dir: wind.mode })} /> : undefined} {...press("wind")} />
       <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={humShare == null ? null : humShare / 100} label="平均湿度" />} basis="1日の平均" note={short("humidity")} {...press("humidity")} />

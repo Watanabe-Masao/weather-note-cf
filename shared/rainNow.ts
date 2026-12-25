@@ -81,7 +81,7 @@ export interface RainNowResponse {
   now: string | null;
   frames: RainFrame[];
   /**
-   * グラフの下の段（1時間の量）：これまでは解析雨量（毎正時、6時間前まで）、これからは今後の雨（地図のこまと違い、
+   * グラフの下の段（1時間の量）：これまでは解析雨量（1時間ずつ、6時間前まで）、これからは今後の雨（地図のこまと違い、
    * 雨雲の動きの予測と重なる1時間も入れる）。
    */
   hours: RainFrame[];
@@ -104,6 +104,8 @@ const onHour = (t: string) => t.slice(10, 14) === "0000";
 /** 15時間先まで（今後の雨）。過去の1時間の量は6時間前まで（グラフの24時間の幅の左端）。 */
 export const HOURLY_AHEAD_MIN = 15 * 60;
 export const PAST_HOURS_MIN = 6 * 60;
+/** 一覧の時刻の刻み（分）：今より先のいちばん近いこま。 */
+const STEP_MIN = 5;
 
 /**
  * 1時間の量を重ならないように1時間ずつ選ぶ：最初の1時間は始まりが `from` 分以降、次は前の終わりから60分以上あと。
@@ -126,7 +128,8 @@ export function hourlyChain<T extends { m: number; i: JmaListItem }>(cands: T[],
  * - 実況：N1 の basetime = validtime、3時間前まで、5分ごと。いちばん新しいものが「今」。
  * - 雨雲の動きの予測：N2 のいちばん新しい basetime の、今より先、1時間先まで。
  * - 今後の雨：時刻ごとにそれを含むいちばん新しい発表を使い、正時を優先して1時間ずつ。雨雲の動きの予測の先（重なりは30分まで）、15時間先まで（1時間の量）。
- * - グラフの1時間の量：解析（basetime = validtime）の毎正時、6時間前〜今と、今後の雨の15時間先まで全部。
+ * - グラフの1時間の量：今後の雨の、いま進んでいる1時間から15時間先までと、その始まりから1時間ずつさかのぼる解析（basetime = validtime）、
+ *   6時間前まで。解析の一覧は30分ごとと、いちばん新しい発表の時刻なので、残る切れ目は30分より短い。
  * 同じ時刻が2つあるときは member の名前の順で最初のもの（none があれば none）。
  */
 export function buildFrames(obs: JmaListItem[], nowcast: JmaListItem[], rasrf: JmaListItem[]) {
@@ -171,12 +174,18 @@ export function buildFrames(obs: JmaListItem[], nowcast: JmaListItem[], rasrf: J
     .filter((c) => c.m > 0 && c.m <= HOURLY_AHEAD_MIN)
     .sort((a, b) => a.m - b.m);
   const toFrame = (c: { i: JmaListItem; m: number }): RainFrame => ({ m: c.m, kind: "hourly", product: "rasrf", basetime: c.i.basetime, validtime: c.i.validtime, member: c.i.member ?? "none" });
-  // 地図：雨雲の動きの予測と重なるのは30分まで。グラフ：今からの1時間ずつ全部。
+  // 地図：雨雲の動きの予測と重なるのは30分まで。グラフ：いま進んでいる1時間（始まりが今より前）から先を全部。
   for (const c of hourlyChain(cands, Math.max(0, nowcastEnd - 30))) frames.push(toFrame(c));
-  for (const c of hourlyChain(cands, 0)) hours.push(toFrame(c));
-  for (const i of pick(rr.filter((i) => i.basetime === i.validtime && onHour(i.validtime)))) {
+  const ahead = hourlyChain(cands, STEP_MIN - 60);
+  for (const c of ahead) hours.push(toFrame(c));
+  // これまで：これからの最初の1時間の始まりから、解析を1時間ずつさかのぼる。毎正時だけを選ぶと、これからの1時間が正時で
+  // 区切れない発表（7:40 など）のとき、間が最長で1時間半ほど空いて「雨なし」に見えた（12/25 渡辺さんの実機）。
+  let end = Math.min(0, (ahead[0]?.m ?? 60) - 60);
+  for (const i of pick(rr.filter((i) => i.basetime === i.validtime)).reverse()) {
     const m = minutesBetween(now, i.validtime);
-    if (m <= 0 && m >= -PAST_HOURS_MIN) hours.push({ m, kind: "hourly", product: "rasrf", basetime: i.basetime, validtime: i.validtime, member: i.member ?? "none" });
+    if (m > end || m < -PAST_HOURS_MIN) continue;
+    hours.push(toFrame({ i, m }));
+    end = m - 60;
   }
   frames.sort((a, b) => a.m - b.m);
   hours.sort((a, b) => a.m - b.m);

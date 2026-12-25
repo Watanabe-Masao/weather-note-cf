@@ -35,7 +35,7 @@ import type { WeatherStore } from "../data/store";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { hourSeries } from "../dayDetail";
 import { formatValue, METRICS, type MetricId } from "../metrics";
-import { kindLabel } from "./CompareBoard";
+import { kindLabel, KindWord } from "./CompareBoard";
 import { DaySummaryContext } from "./daySummaryPress";
 import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
@@ -49,7 +49,7 @@ import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
 import { hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
-import { RainNowBoard } from "./rainNow/RainNowBoard";
+import { RainNowBoard } from "./lazyScreens";
 import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
@@ -315,7 +315,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
               <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} compound /> : dayMissing ? null : <span className="skeleton icon" />}</span>
               {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">{dayMissing ?? "…"}</p>}
               <span className="dd-kind">
-                {kindLabel(store, station, date)}
+                <KindWord tag={kindLabel(store, station, date)} />
                 {conf && <Conf value={conf} jma={isJmaConfidence(row)} />}
                 {row && (
                   <button className="info-btn" onClick={() => setProvOpen(!provOpen)} aria-expanded={provOpen} aria-label={provOpen ? "出どころの説明を閉じる" : "出どころの説明を開く"}>

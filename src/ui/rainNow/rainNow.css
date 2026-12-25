@@ -4,12 +4,15 @@
 .rn-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .rn-credit { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 
-/* この先1時間・15時間：沈んだ面のカード 2 枚 */
-.rn-say { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
-.rn-say-item { display: grid; align-content: start; gap: 0; padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); min-width: 0; }
-.rn-say-item small { font-size: var(--size-xs); color: var(--ink-tertiary); }
-.rn-say-item b { font-size: var(--size-md); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
-.rn-say-item span { font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 雨の見込みの答え：大きな一言・いまの様子・今から先の帯。沈んだ面のカード 1 枚 */
+.rn-say { display: grid; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-inset); min-width: 0; }
+.rn-say-answer { font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.rn-say > span { font-size: var(--size-sm); color: var(--ink-secondary); }
+.rn-say > small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.rn-band svg { display: block; }
+.rn-band { min-width: 0; overflow: hidden; margin-block: var(--space-2) var(--space-1); }
+.rn-band .rn-gap, .rn-band .rn-none { stroke: var(--surface-inset); }
+.rn-split { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 2; }
 
 /* 地図 */
 .rn-map { position: relative; margin: 0; border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
@@ -54,7 +57,8 @@
 .rn-tick { fill: var(--ink-tertiary); }
 .rn-tick.now { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 .rn-row { fill: var(--ink-secondary); }
-.rn-none { fill: var(--ink-tertiary); }
+.rn-none { fill: var(--ink-tertiary); paint-order: stroke; stroke: var(--surface-raised); stroke-width: var(--space-1); stroke-linejoin: round; }
+.rn-gap { stroke: var(--surface-raised); stroke-width: var(--stroke-focus); stroke-dasharray: 3 3; }
 .rn-now { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .rn-sel { fill: var(--accent-wash); stroke: var(--accent-base); stroke-width: var(--stroke-hair); }
 .rn-missbox { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 3 2; }

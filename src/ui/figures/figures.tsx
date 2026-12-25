@@ -205,6 +205,40 @@ export function PositionFigure({
   );
 }
 
+/**
+ * 今日のたまった量（12/25 渡辺さん）：1 本の棒が今日の合計で、塗り＝ここまでの観測、網かけ＝このあとの予報。端の字は呼ぶ側が渡す
+ * （「7時まで」「このあと」）。合計が 0 の日には使わない。
+ */
+export function SoFarBar({ color, seen, rest, start, end, label }: { color: string; seen: number; rest: number; start: string; end: string; label: FigureName }) {
+  const hatch = useId();
+  return (
+    <Frame size="m" label={label} kind="so-far">
+      {(g) => {
+        const { bar, gap, rest: mix } = FIGURE.soFar;
+        const y = (g.h - bar) / 2;
+        const cut = g.x0 + share(seen, { lo: 0, hi: seen + rest }) * (g.x1 - g.x0);
+        const half = seen > 0 && rest > 0 ? gap / 2 : 0;
+        const next = { x: cut + half, y, width: Math.max(0, g.x1 - cut - half), height: bar, rx: FIGURE.cell.radius };
+        return (
+          <>
+            <defs>
+              <ForecastHatch id={hatch} />
+            </defs>
+            {seen > 0 && <rect data-part="seen" x={g.x0} y={y} width={Math.max(0, cut - half - g.x0)} height={bar} rx={FIGURE.cell.radius} fill={color} />}
+            {rest > 0 && (
+              <>
+                <rect data-part="rest" {...next} fill={`color-mix(in srgb, ${color} ${mix}%, var(--surface-inset))`} />
+                <rect {...next} fill={`url(#${hatch})`} />
+              </>
+            )}
+            <Ruler g={g} start={start} end={end} />
+          </>
+        );
+      }}
+    </Frame>
+  );
+}
+
 // ---- 棒 2 本：たまった量（この日と比べる日） -------------------------------------------------------------
 
 export function AmountPair({

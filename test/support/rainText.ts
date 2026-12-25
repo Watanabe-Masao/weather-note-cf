@@ -4,13 +4,9 @@ import { readSaid } from "../../shared/said";
 import * as radar from "../../src/rainRadar";
 
 type Levels = ReadonlyMap<string, Level>;
-export interface AheadText {
-  label: string;
-  value: string;
-  sub?: string;
-  long?: true;
-  span?: { from: number; to: number };
-}
 export const radarBrief = (now: string | null, frames: RainFrame[], hours: RainFrame[], levels: Levels, nowMs: number): string => readSaid(radar.radarSay({ now, frames, hours }, levels, nowMs).said);
-export const aheadItems = (now: string, frames: RainFrame[], hours: RainFrame[], levels: Levels, nowMs: number): AheadText[] =>
-  radar.aheadItems(now, frames, hours, levels, nowMs).map((x) => ({ label: readSaid(x.label), value: readSaid(x.value), ...(x.sub ? { sub: readSaid(x.sub) } : {}), ...(x.long ? { long: x.long } : {}), ...(x.span ? { span: x.span } : {}) }));
+/** 雨の見込み：大きな一言と小さな行を「／」でつなぐ。帯があれば、下の 2 行も。 */
+export const rainOutlookText = (now: string, frames: RainFrame[], hours: RainFrame[], levels: Levels, nowMs: number): { say: string; band: string | null } => {
+  const { answer, notes, band } = radar.rainOutlook({ now, frames, hours }, levels, nowMs);
+  return { say: [answer, ...notes].map(readSaid).join("／"), band: band && [band.scale, band.foot].flatMap((x) => (x ? [readSaid(x)] : [])).join("／") };
+};

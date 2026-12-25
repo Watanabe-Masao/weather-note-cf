@@ -6,7 +6,7 @@ import { frameKey, type Level, RAIN_LEVELS, type RainFrame } from "../../shared/
 import { readSaid } from "../../shared/said";
 import { bandSaid } from "../../shared/words/rainRadar";
 import { RADAR_LOADING, RADAR_LOST, radarSay } from "../../src/rainRadar";
-import { aheadItems } from "../support/rainText";
+import { rainOutlookText } from "../support/rainText";
 
 const NOW = "20261127030000"; // 12:00
 const NOW_MS = Date.UTC(2026, 10, 27, 3, 0);
@@ -18,17 +18,17 @@ describe("雨雲レーダーの言葉", () => {
   it("段の幅の字は、凡例の字（RAIN_LEVELS の label）と同じ", () => {
     expect(RAIN_LEVELS.map((_, l) => readSaid(bandSaid(bandOf(l))))).toEqual(RAIN_LEVELS.map((l) => l.label));
   });
-  it("強さの呼び方と段：いまの雨", () => {
-    const now = (l: number) => aheadItems(NOW, frames, [], levels(l, -1, -1), NOW_MS)[0]!;
-    expect(RAIN_LEVELS.map((_, l) => now(l)).map((x) => `${x.label} ${x.value} ${x.sub}`)).toEqual([
-      "今 弱い雨 1未満mm/h",
-      "今 雨 1〜5mm/h",
-      "今 雨 5〜10mm/h",
-      "今 やや強い雨 10〜20mm/h",
-      "今 強い雨 20〜30mm/h",
-      "今 激しい雨 30〜50mm/h",
-      "今 非常に激しい雨 50〜80mm/h",
-      "今 猛烈な雨 80以上mm/h",
+  it("強さの呼び方：いまの雨（段は言わず、呼び方だけ）", () => {
+    const now = (l: number) => rainOutlookText(NOW, frames, [], levels(l, -1, -1), NOW_MS).say.split("／")[1];
+    expect(RAIN_LEVELS.map((_, l) => now(l))).toEqual([
+      "いまは弱い雨",
+      "いまは雨",
+      "いまは雨",
+      "いまはやや強い雨",
+      "いまは強い雨",
+      "いまは激しい雨",
+      "いまは非常に激しい雨",
+      "いまは猛烈な雨",
     ]);
   });
   it("雨のことを言うのは、いま雨・このあと雨だけ（雨なし・取れず・読み込み中・古い は言わない）", () => {

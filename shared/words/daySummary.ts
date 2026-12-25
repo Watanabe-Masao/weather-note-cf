@@ -106,6 +106,8 @@ function sunSaid(s: NonNullable<SkyState["sun"]>): Said {
       return say`日照は資料不足`;
     case "little":
       return s.outlook ? say`日差しはほとんどない見込み` : say`日差しはほとんどなし`;
+    case "soFar":
+      return say`日照 ${s.seen === null ? say`` : say`ここまで ${sayNumber(s.seen, 1)}時間、`}このあと ${sayNumber(s.rest, 1)}時間の見込み`;
     case "hours":
       return say`日照 ${sayNumber(s.v, 1)}時間${s.outlook ? say`の見込み` : say``}`;
   }
