@@ -450,7 +450,7 @@
      "why": "晴れの日の日数：資料不足の値も数える（台帳の数えを通さない。12/13 完了審査 RM30。数の誤りと下限の印の両方を壊す。数だけの誤りは test/data/month-count-review.test.ts の T01・T02・T05 が落とす）",
      "file": "src/monthStats.ts",
      "find": "    sunnyDays: count(\"period.sunnyDays\", \"sunnyDays\"),",
-     "replace": "    sunnyDays: rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length,",
+     "replace": "    sunnyDays: rows.map((r) => r?.sun ?? null).filter((v): v is number => v != null).filter((v) => v >= 6).length,",
      "catch": [
       {
        "file": "test/data/month-report-words.test.ts",
