@@ -31,24 +31,6 @@ export function observedExtremes(hours: WeatherRow[]): Observed {
   return out;
 }
 
-/**
- * 今日の雨の合計：ここまでの観測＋このあとの予報（1〜24 時の値が全部そろい、観測が 1 時間以上あるときだけ）。そろわなければ null
- * （日の予報の値のまま。欠けた時間を 0 と数えない）。
- */
-export function rainOfHours(hours: WeatherRow[]): number | null {
-  const at = new Map(hours.map((r) => [r.n, r]));
-  let sum = 0;
-  let seen = false;
-  for (let n = 1; n <= 24; n++) {
-    const r = at.get(n);
-    const v = r ? num(r.rain) : null;
-    if (v == null) return null;
-    if (r!.type !== "forecast") seen = true;
-    sum += v;
-  }
-  return seen ? Math.round(sum * 10) / 10 : null;
-}
-
 /** 今日の予報の行に、予報に届いた観測（同じ値も含む）を重ねる。替えるものが無ければ同じ行。 */
 export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): WeatherRow | null {
   if (!row || row.type !== "forecast" || !hours.length) return row;
@@ -58,8 +40,7 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): We
   const take: Observed = {};
   if (seen.max && (max == null || seen.max.v >= max)) take.max = seen.max;
   if (seen.min && (min == null || seen.min.v <= min)) take.min = seen.min;
-  const rain = rainOfHours(hours);
-  if (!take.max && !take.min && rain == null) return row;
+  if (!take.max && !take.min) return row;
   const out: WeatherRow = { ...row, raw: { ...row.raw }, quality: { ...row.quality }, origin: { ...((row.origin as object) ?? {}) } };
   const origin = out.origin as Record<string, string>;
   const sources = row.jmaSources && typeof row.jmaSources === "object" ? { ...(row.jmaSources as JmaSources) } : null;
@@ -73,11 +54,6 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): We
     if (sources) delete sources[field];
   }
   if (sources) out.jmaSources = sources;
-  if (rain != null) {
-    out.rain = rain;
-    out.raw.rain = String(rain);
-  }
-  if (!take.max && !take.min) return out;
   out.observed = { ...take, ...(seen.upTo != null ? { upTo: seen.upTo } : {}) };
   return out;
 }

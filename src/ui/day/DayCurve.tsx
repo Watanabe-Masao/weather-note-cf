@@ -107,10 +107,8 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
               </g>
             )}
             {rain.map((v, i) => v != null && v > 0 && <rect key={i} data-rain x={xOf(i) - step / 2 + 1} y={D.rainBase - rainH(v)} width={step - 2} height={rainH(v)} rx={FIGURE.cell.radius} fill={DATA.rain} />)}
-            {/* 上の端を超えた時間は「上に続く」印（同じ高さの棒が同じ雨に見えないように。MiniDayChart と同じ）。 */}
-            {rain.map((v, i) => v != null && v > rainTop && <path key={`over${i}`} data-rain-over={i + 1} d={`M${xOf(i) - step / 4},${D.rainBase - rainH(v) - 3}l${step / 4},-4l${step / 4},4`} fill="none" stroke={DATA.rain} strokeWidth={lineLook("target", DATA.rain, { weight: "minor" }).strokeWidth} strokeLinecap="round" strokeLinejoin="round" />)}
             {rainPeak != null && rp != null && rp > 0 && (
-              <text x={xOf(rainPeak)} y={D.rainBase - rainH(rp) - (rp > rainTop ? 9 : 5)} textAnchor={anchor(rainPeak)} className="day-curve-rain" fill={DATA.rain}>
+              <text x={xOf(rainPeak)} y={D.rainBase - rainH(rp) - 5} textAnchor={anchor(rainPeak)} className="day-curve-rain" fill={DATA.rain}>
                 {f1(rp)}
                 {UNIT.rain}
               </text>

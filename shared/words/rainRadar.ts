@@ -104,7 +104,7 @@ export function aheadSaid(s: AheadState): AheadSaid {
     case "stop":
       return { label: say`やむ`, value: say`${sayClock(s.clock)}ごろ`, sub: afterSaid(s.inMinutes) };
     case "until":
-      return { label: say`その後`, value: say`${sayClock(s.clock)}まで雨の予測`, sub: say`5分ごとの予測はここまで` };
+      return { label: say`その後`, value: say`${sayClock(s.clock)}まで雨の予測`, sub: say`その先は分からない` };
     case "lost":
       return { label: nearSaid(s.reach), value: say`${s.count}こま取れなかった`, sub: null };
     case "hoursNone":
