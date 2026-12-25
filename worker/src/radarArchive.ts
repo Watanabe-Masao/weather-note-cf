@@ -164,3 +164,17 @@ export async function saveRadar(db: Db, bucket: Bucket, now = Date.now(), get: F
   await db.prepare("DELETE FROM radar_fetch_log WHERE at < ?").bind(new Date(now - LOG_DAYS * 86_400_000).toISOString()).run();
   return { saved: done, waiting, ok: !error };
 }
+
+/** 保存した雨雲レーダー・解析雨量の絵を1枚返す（読むだけ。保存した名前のとおりの鍵だけ。2026-12-25 前日の振り返りの材料に）。 */
+const RADAR_FILE = /^\/api\/radar-file\/(radar\/(?:hrpns\/\d{4}-\d{2}\/\d{14}|rasrf\/\d{4}-\d{2}\/\d{14}\/[a-z]+)\/\d{1,2}\/\d{1,5}\/\d{1,5}\.png)$/;
+/** The saved tiles never change (a name is one time's tile), so the edge and the phone keep them. */
+const RADAR_FILE_TTL = 365 * 24 * 3600;
+export async function radarFile(pathname: string, bucket: Bucket | undefined): Promise<Response> {
+  const plain = (status: number, text: string) => new Response(text, { status, headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" } });
+  const m = RADAR_FILE.exec(pathname);
+  if (!m) return plain(400, "雨雲の絵の指定が正しくありません。");
+  if (!bucket) return plain(503, "保存した雨雲の絵を読めません。");
+  const got = await bucket.get(m[1]);
+  if (!got) return plain(404, "この雨雲の絵は保存されていません。");
+  return new Response(await got.arrayBuffer(), { headers: { "content-type": "image/png", "cache-control": `public, max-age=${RADAR_FILE_TTL}, immutable` } });
+}

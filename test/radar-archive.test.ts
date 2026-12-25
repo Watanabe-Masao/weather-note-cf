@@ -5,7 +5,7 @@
 import { describe, expect, it } from "vitest";
 import { judgeHealth } from "../shared/healthJudge";
 import { isKeptRadarTime, jstOfRadarTime, radarTiles, tileOf } from "../shared/radar";
-import { RADAR_PRODUCTS, radarKey, rasrfKey, saveRadar } from "../worker/src/radarArchive";
+import { RADAR_PRODUCTS, radarFile, radarKey, rasrfKey, saveRadar } from "../worker/src/radarArchive";
 
 const HRPNS = [RADAR_PRODUCTS[0]];
 import { d1 } from "./d1";
@@ -218,5 +218,25 @@ describe("雨雲レーダー：障害のあと", () => {
     await saveRadar(faulty(db, { cutAfterWrites: 4 }).db, b, now, fetcher(list(times)).get, 9, HRPNS).catch(() => {});
     for (let k = 1; k <= 3; k++) await saveRadar(db, b, now + k * 300_000, fetcher(list(times)).get, 9, HRPNS);
     expect(db.raw.prepare("SELECT COUNT(*) AS n, COUNT(DISTINCT key) AS d FROM radar_saved").get()).toEqual({ n: 18, d: 18 });
+  });
+});
+
+describe("保存した雨雲の絵を返す道", () => {
+  const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+  const kept = ["radar/hrpns/2026-11/20261117030000/8/222/102.png", "radar/rasrf/2026-11/20261117030000/none/8/222/102.png"];
+  const bucket = { put: async () => undefined, get: async (k: string) => (kept.includes(k) ? { arrayBuffer: async () => png.slice().buffer } : null) };
+  it("serves a kept tile for a long time", async () => {
+    for (const k of kept) {
+      const r = await radarFile(`/api/radar-file/${k}`, bucket);
+      expect(r.status).toBe(200);
+      expect(r.headers.get("content-type")).toBe("image/png");
+      expect(r.headers.get("cache-control")).toContain("immutable");
+    }
+  });
+  it("serves only radar tiles by their kept names", async () => {
+    for (const p of ["/api/radar-file/telegrams/x.xml.gz", "/api/radar-file/radar/hrpns/2026-11/../x.png", "/api/radar-file/miss/model/2026-12/a.json.gz", "/api/radar-file/radar/hrpns/2026-11/20261117030000/8/222/102.json", "/api/radar-file/wxchart/forecast/2026-11/a.png"])
+      expect((await radarFile(p, bucket)).status).toBe(400);
+    expect((await radarFile("/api/radar-file/radar/hrpns/2026-11/20261117033000/8/222/102.png", bucket)).status).toBe(404);
+    expect((await radarFile(`/api/radar-file/${kept[0]}`, undefined)).status).toBe(503);
   });
 });

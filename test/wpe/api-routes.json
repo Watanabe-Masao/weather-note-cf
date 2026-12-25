@@ -65,6 +65,7 @@
     "exact /api/push/subscribe",
     "exact /api/push/test",
     "exact /api/push/unsubscribe",
+    "prefix /api/radar-file/",
     "exact /api/rain-asof",
     "exact /api/rain-now",
     "prefix /api/rain-tile/",
