@@ -38,7 +38,7 @@ describe("折ってよい所", () => {
     for (const w of JOIN) expect(show(`今日は${w}の話です`), w).toContain(w);
   });
   it("天気の変わり目と「ここまで」の前で折れる（狭い表の欄）", () => {
-    expect(show("晴れのち一時曇り")).toBe("晴れ|のち|一時曇り");
+    expect(show("晴れのち一時曇り")).toBe("晴れ|のち|一時|曇り");
     expect(show("曇り時々晴れ")).toBe("曇り|時々|晴れ");
     expect(show("今日ここまでの最低")).toBe("今日|ここまでの|最低");
   });
