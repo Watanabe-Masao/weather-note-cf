@@ -281,6 +281,22 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "D28r",
+    how: "札の置き場が、判定の記録を読む",
+    rules: ["record.only"],
+    edits: [
+      { file: "worker/src/cards/zz.ts", create: "export { runForecastMoves as zz } from \"../records/forecastMove\";\n" },
+    ],
+  },
+  {
+    id: "D28s",
+    how: "判定の記録の置き場が、札選びを読む",
+    rules: ["record.only"],
+    edits: [
+      { file: "worker/src/records/zz.ts", create: "export { selectToday as zz } from \"../../../shared/todaySelect\";\n" },
+    ],
+  },
+  {
     id: "D29",
     how: "Worker の取得のファイルが、向きの文を作る",
     rules: ["worker.sentence"],

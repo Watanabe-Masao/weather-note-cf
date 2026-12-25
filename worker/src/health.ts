@@ -268,6 +268,7 @@ const TABLES: [string, string | null][] = [
   ["air_forecast_fetch_log", "at"],
   ["sky_forecast_values", "fetched_at"],
   ["sky_forecast_receipts", "at"],
+  ["forecast_move_log", "judged_at"],
   ["soramame_hourly", "fetched_at"],
   ["soramame_fetch_log", "at"],
   ["longrange_telegrams", "fetched_at"],

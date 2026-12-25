@@ -10,10 +10,11 @@
 //   card   … Worker の札の置き場（札を決めるのは Worker：2026-12-23 渡辺さん）。渡された事実を状態と言葉へ渡すだけで、データは読まない
 //   door   … 札の出口（worker/src/cardDoor.ts）と、端末までの道の名前と形（shared/cardWire.ts）。札を端末へ返す所はここだけ
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
+//   record … 判定の記録の置き場（worker/src/records/）。画面に出さず、事実を状態に渡して答えを表に残すだけ。呼ぶのは定時処理だけ
 //   join   … 気づきに文を付ける所（shared/insightText.ts）。端末と、AI の言い回しを作る Worker が同じ文を持つための 1 か所。状態を言葉に渡すだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
 //   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
-export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "join" | "fact" | "server";
+export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "record" | "join" | "fact" | "server";
 
 const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/words\//, "words"],
@@ -27,6 +28,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
   [/^worker\/src\/cards\//, "card"],
   [/^(worker\/src\/cardDoor|shared\/cardWire)\.ts$/, "door"],
   [/^worker\/src\/notices\//, "notice"],
+  [/^worker\/src\/records\//, "record"],
 ];
 /** shared の直下の、事実のファイル。 */
 const FACT = new Set([
@@ -46,7 +48,7 @@ const SERVER = new Set([
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
   "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "r2Archive", "radarArchive", "rainForecastArchive", "rainNow",
-  "refetch", "retry", "modelForecasts", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "refetch", "retry", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));
 
