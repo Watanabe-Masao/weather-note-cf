@@ -72,6 +72,13 @@ export const AIR_FEEDS: AirFeed[] = [
 
 export const airFeed = (id: AirFeed["id"]) => AIR_FEEDS.find((f) => f.id === id)!;
 
+/**
+ * そらまめくんの PM2.5 だけが止まったと見るまでの時間（12/25 渡辺さん）。ほかの項目が出ていても、画面に出すのは PM2.5。
+ * PM2.5 だけが 1〜2 時間抜けることはふだんからある（12/18〜23 の CSV で 9 時間、続いたのは最長 2 時間）ので、lateH より長くする。
+ * 異常にするのは、ほかと同じ stopH。
+ */
+export const SORAMAME_PM_LATE_H = 6;
+
 /** 欠けを確かめる長さ（日）。予報の電文・雨雲の欠けの発見（completeness.ts）と同じ14日。 */
 export const AIR_AUDIT_DAYS = 14;
 /** 予測で、そろっているはずの時間（今日の0時から4日先の23時まで。5日目は計算の時刻しだいで途中まで）。 */

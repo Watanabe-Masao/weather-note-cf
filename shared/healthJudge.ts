@@ -16,7 +16,7 @@
 // (11/25, test/health-check-node.test.ts).
 
 import { BUDGET } from "./budgets.ts";
-import { airFeed } from "./airSchedule.ts";
+import { SORAMAME_PM_LATE_H, airFeed } from "./airSchedule.ts";
 
 export interface Finding {
   /** Stays the same while the same thing is wrong (e.g. "forecastStale", "cronFailed:notify"). */
@@ -79,7 +79,7 @@ export interface HealthView {
       /** 空気のデータ（worker/src/airAudit.ts、11/25）。pending は新しい順。 */
       air?: {
         cams: { pending: string[]; pendingCount: number };
-        soramame: { pending: string[]; pendingCount: number; newest: string | null };
+        soramame: { pending: string[]; pendingCount: number; newest: string | null; /** PM2.5 の値のある最後の時。古い health には無い。 */ newestPm?: string | null };
         forecast: { expected: number; kept: number };
       } | null;
     };
@@ -223,6 +223,13 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
           const late = ago(a.soramame.newest);
           if (sora.stopH != null && late > sora.stopH) problem("soramameLate", `大気汚染の実測（そらまめくん）の最新は ${jstClock(a.soramame.newest)}（ふだん約1時間遅れ。${sora.stopH}時間を過ぎた）。`);
           else if (late > sora.lateH) note("soramameLate", `大気汚染の実測（そらまめくん）の最新は ${jstClock(a.soramame.newest)}（ふだん約1時間遅れ）。`);
+        }
+        // PM2.5 だけの止まり（12/25）：全体が異常のときは、上の1つで足りる（同じ止まりを2つに言わない）。
+        const pm = a.soramame.newestPm;
+        if (pm && a.soramame.newest && pm !== a.soramame.newest && !(sora.stopH != null && ago(a.soramame.newest) > sora.stopH)) {
+          const say = `大気汚染の実測（そらまめくん）で、PM2.5 だけ ${jstClock(pm)} のあとの値がありません（ほかの項目は ${jstClock(a.soramame.newest)} まで）。`;
+          if (sora.stopH != null && ago(pm) > sora.stopH) problem("soramamePmLate", say);
+          else if (ago(pm) > SORAMAME_PM_LATE_H) note("soramamePmLate", say);
         }
         const gaps = [
           a.cams.pendingCount ? `CAMS の終わった日 ${a.cams.pendingCount}時間（${jstClock(a.cams.pending[0])} など。いつでも取り直せる）` : "",
