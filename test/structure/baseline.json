@@ -198,7 +198,7 @@
   "src/ui/BandTrend.tsx": 24,
   "src/ui/CalendarModal.tsx": 98,
   "src/ui/ChangeBars.tsx": 33,
-  "src/ui/Chart.tsx": 142,
+  "src/ui/Chart.tsx": 129,
   "src/ui/CompareBoard.tsx": 51,
   "src/ui/CompareSummary.tsx": 45,
   "src/ui/ConditionSheet.tsx": 72,

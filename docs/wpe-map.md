@@ -205,8 +205,8 @@ Worker の振り分けの形（`switch (url.pathname)` の case・`pathname.star
 | localStorage | `weather-note-sky-beta` | `src/ui/SunSheet.tsx` |
 | localStorage | `weather-note-theme` | `src/design/theme.ts` |
 | localStorage | `weather-note:admin-tab` | `src/account/AdminPage.tsx` |
-| localStorage | `weather-note:chart-hidden` | `src/ui/Chart.tsx` |
-| localStorage | `weather-note:chart-look` | `src/ui/Chart.tsx` |
+| localStorage | `weather-note:chart-hidden` | `src/ui/chart/chartPrefs.ts` |
+| localStorage | `weather-note:chart-look` | `src/ui/chart/chartPrefs.ts` |
 | localStorage | `weather-note:feel` | `src/feelSettings.ts` |
 | localStorage | `weather-note:frost-shelter` | `src/account/FrostSurvey.tsx` |
 | localStorage | `weather-note:hour-average` | `src/ui/HourCompare.tsx` |

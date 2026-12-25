@@ -6,12 +6,12 @@
 import { dayStateOf, hoursStateOf } from "../data/dayStates";
 import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
-import { useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useContext, useRef } from "react";
 import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
 import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
-import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
-import { Button, Chip, ForecastHatch, GraphReadout, GuideLines, guideTags, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
+import { barLook, barPath, lineLook, RADIUS, SHAPE } from "../design/tokens";
+import { Button, ForecastHatch, GraphReadout, GuideLines, guideTags, BarSample, InfoNote, LineSample, RangeSample, Segmented } from "./kit";
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { seriesInsufficient } from "../compareBoardRead";
@@ -31,6 +31,12 @@ import { ValueLabels } from "./ValueLabels";
 import { comparable } from "../../shared/availability";
 import { todayAnswerSays } from "../todayAnswer";
 import { formatNumber, roundJma } from "../../shared/numbers";
+import { useHidden, useLook } from "./chart/chartPrefs";
+import { COLORS, type Point, RangeBars, rangeWidth, runsOf, Spread } from "./chart/ChartMarks";
+import { ChartNotes } from "./chart/ChartNotes";
+import { ChartChips } from "./chart/ChartChips";
+import { useChartRoom } from "./chart/useChartRoom";
+import { BUFFER, useScrub } from "./chart/useScrub";
 
 interface Props {
   store: WeatherStore | null;
@@ -54,61 +60,12 @@ interface Props {
   /** 画面の上に今日の答え（src/todayAnswer.ts）が出ているとき、その相手の日（出ていなければ null）。同じ差の 1 文をここで言わない（todayAnswerSays）。 */
   todayAnswered?: string | null;
 }
-
-// 差の 1 文は chartDiff.ts（試験のため .ts に分けた）。これまでの読み込み先のために、ここからも出す。
-
-/** Data colours from the design tokens. */
-const COLORS = DATA;
-const HIDDEN_KEY = "weather-note:chart-hidden";
-const LOOK_KEY = "weather-note:chart-look";
 // Bottom: two rows of dates (the target days, then their comparison days).
 const PAD = { left: 34, right: 10, top: 14, bottom: 44 };
 /** The band under the plot with one row of dates (the comparison days are the same dates). */
 const DATE_ROW_ONE = 26;
 /** Height of one row of small numbers under the plot (spread, rain chance, snow). */
 const UNDER_ROW = 13;
-
-interface Point {
-  x: number;
-  v: number | null;
-  forecast: boolean;
-}
-
-/** Which lines of an item are turned off, remembered per item on this device (a convenience only). */
-function useHidden(metric: ChartMetric) {
-  const read = (): Record<string, string[]> => {
-    try {
-      return JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "{}");
-    } catch {
-      return {};
-    }
-  };
-  const [all, setAll] = useState(read);
-  const hidden = new Set(all[metric.id] ?? metric.hiddenByDefault ?? []);
-  useEffect(() => {
-    try {
-      localStorage.setItem(HIDDEN_KEY, JSON.stringify(all));
-    } catch {
-      // Not remembering the choice is harmless.
-    }
-  }, [all]);
-  const toggle = (key: string) => {
-    const next = new Set(hidden);
-    if (!next.delete(key)) next.add(key);
-    setAll({ ...all, [metric.id]: [...next] });
-  };
-  const reset = () => {
-    const { [metric.id]: _, ...rest } = all;
-    setAll(rest);
-  };
-  return { shown: (key: string) => !hidden.has(key), toggle, reset };
-}
-
-/**
- * 気温 drawn as lines (線) or as each day's 最高〜最低 bar (幅), remembered on this device (a
- * convenience only, like the lines turned off).
- */
-type Look = "line" | "range";
 
 /**
  * Items that can be drawn as each day's range (幅): which series are its top, bottom and mean, and the
@@ -118,33 +75,10 @@ const RANGE: Partial<Record<ChartMetric["id"], { top: string; bottom: string; me
   temp: { top: "max", bottom: "min", mean: "temp", meanName: "平均", from: "hot", to: "cold", what: "最高（上）から最低（下）", name: "気温" },
   visibility: { top: "visibilityMax", bottom: "visibilityMin", mean: "visibilityMedian", meanName: "中央値", from: "visibility", to: "visibility", what: "最大（上）から最小（下）", name: "視程" },
 };
-function useLook(): [Look, (l: Look) => void] {
-  const [look, setLook] = useState<Look>(() => {
-    try {
-      return localStorage.getItem(LOOK_KEY) === "range" ? "range" : "line";
-    } catch {
-      return "line";
-    }
-  });
-  const set = (l: Look) => {
-    setLook(l);
-    try {
-      localStorage.setItem(LOOK_KEY, l);
-    } catch {
-      // Not remembering the choice is harmless.
-    }
-  };
-  return [look, set];
-}
 
 /** The plot is never smaller than this (a short sheet scrolls instead), nor the graph taller than MAX_SVG. */
 const MIN_PLOT = 150;
 const MAX_SVG = 640;
-
-/** Days drawn beyond each edge, so a swipe reveals real data instead of blank space. */
-const BUFFER = 4;
-/** Hold this long (ms) without moving to scrub instead of panning. */
-const LONG_PRESS = 280;
 
 /** 表の 1 行の値と差を、読み取りの枠に渡す形に。 */
 const withDiffText = ({ a, b, diff }: ReturnType<typeof tableCells>) => ({ a, b, diff: signedDiffText(diff) });
@@ -161,31 +95,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   // In 幅 the bar is the 最高〜最低 itself: those two are drawn by it, whatever their chips said.
   const ranged = (key: string) => range && (key === rk!.top || key === rk!.bottom);
   const ref = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(320);
-  // The graph fills what the sheet has left, so the whole face fits without scrolling: the sheet's
-  // body less everything else in it (the card, the switches, the legend, the chips, the notes) —
-  // measured, not guessed. Null until measured (then `height` from the sheet's size is used).
-  const [fit, setFit] = useState<number | null>(null);
-  useLayoutEffect(() => {
-    const el = ref.current!;
-    const body = el.closest<HTMLElement>(".sheet-body");
-    const measure = () => {
-      setW(el.clientWidth);
-      const svg = el.querySelector<SVGSVGElement>(":scope > svg");
-      if (!body || !svg) return;
-      // The content's foot, margins and all, from the body's top (scrolled or not).
-      const top = body.getBoundingClientRect().top - body.scrollTop;
-      const foot = Math.max(...[...body.children].map((c) => c.getBoundingClientRect().bottom));
-      const content = Math.ceil(foot - top + parseFloat(getComputedStyle(body).paddingBottom));
-      const others = content - svg.getBoundingClientRect().height;
-      setFit(Math.floor(body.clientHeight - others));
-    };
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    if (body) ro.observe(body);
-    measure();
-    return () => ro.disconnect();
-  }, []);
+  const { w, fit } = useChartRoom(ref);
 
   // Seven visible days plus a buffer on each side; index BUFFER is the first visible day.
   const days = Array.from({ length: 7 + 2 * BUFFER }, (_, i) => addDays(target, i - 3 - BUFFER));
@@ -199,69 +109,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const step = (w - frame.left - PAD.right) / 7;
   const xOf = (i: number) => frame.left + step * (i - BUFFER + 0.5);
   // Long press (or mouse hover) scrubs: a guide follows the finger and the card above reads that day.
-  const [scrub, setScrub] = useState<number | null>(null);
   const scrubbing = useRef(false);
-  const scrubbedAt = useRef(0);
   const pan = useDrumPan(ref, step, onShiftDays, () => scrubbing.current);
-  const dayAt = (clientX: number) => {
-    const r = ref.current!.getBoundingClientRect();
-    const i = Math.floor((clientX - r.left - frame.left) / step) + BUFFER;
-    return Math.max(BUFFER, Math.min(BUFFER + 6, i));
-  };
-  useEffect(() => {
-    const el = ref.current!;
-    let timer = 0;
-    let start: { x: number; y: number } | null = null;
-    const stop = () => {
-      window.clearTimeout(timer);
-      start = null;
-      if (scrubbing.current) {
-        scrubbing.current = false;
-        scrubbedAt.current = performance.now();
-        setScrub(null);
-      }
-    };
-    const ts = (e: TouchEvent) => {
-      if (e.touches.length !== 1) return stop();
-      const t = e.touches[0];
-      start = { x: t.clientX, y: t.clientY };
-      timer = window.setTimeout(() => {
-        if (!start) return;
-        scrubbing.current = true;
-        setScrub(dayAt(start.x));
-        navigator.vibrate?.(8);
-      }, LONG_PRESS);
-    };
-    const tm = (e: TouchEvent) => {
-      const t = e.touches[0];
-      if (scrubbing.current) {
-        e.preventDefault();
-        setScrub(dayAt(t.clientX));
-      } else if (start && Math.hypot(t.clientX - start.x, t.clientY - start.y) > 8) {
-        window.clearTimeout(timer);
-        start = null;
-      }
-    };
-    const pm = (e: PointerEvent) => e.pointerType === "mouse" && !e.buttons && setScrub(dayAt(e.clientX));
-    const pl = (e: PointerEvent) => e.pointerType === "mouse" && setScrub(null);
-    el.addEventListener("touchstart", ts, { passive: true });
-    el.addEventListener("touchmove", tm, { passive: false });
-    el.addEventListener("touchend", stop);
-    el.addEventListener("touchcancel", stop);
-    el.addEventListener("pointermove", pm);
-    el.addEventListener("pointerleave", pl);
-    return () => {
-      stop();
-      el.removeEventListener("touchstart", ts);
-      el.removeEventListener("touchmove", tm);
-      el.removeEventListener("touchend", stop);
-      el.removeEventListener("touchcancel", stop);
-      el.removeEventListener("pointermove", pm);
-      el.removeEventListener("pointerleave", pl);
-    };
-    // dayAt reads the current layout through refs.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [step]);
+  const { scrub, scrubbedAt } = useScrub(ref, scrubbing, step, frame.left);
 
   const read = (date: string | null, s: ChartMetric["series"][number]): { v: number | null; forecast: boolean } => {
     if (!date) return { v: null, forecast: false };
@@ -686,172 +536,8 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         </span>
       </InfoNote>
       {(lines.length > 1 || metric.spread) && (
-        <div className="chip-row chip-row-scroll" role="group" aria-label="表示する線">
-          {/* Line switches: the chip shows the line's colour; off is dimmed. */}
-          {lines.filter((s) => !ranged(s.key)).map((s) => (
-            <Chip
-              key={s.key}
-              size="sm"
-              on={shown(s.key)}
-              tone={COLORS[s.tone]}
-              onClick={() => {
-                // 肌感: 肌感（日なた） → 肌感（日かげ） → オフ → 肌感（日なた） …
-                if (s.key !== "feel" || !onToggleSun) return toggle(s.key);
-                if (!shown("feel")) {
-                  if (!feel.sun) onToggleSun();
-                  toggle("feel");
-                } else if (feel.sun) onToggleSun();
-                else toggle("feel");
-              }}
-              label={s.key === "feel" && onToggleSun ? `肌感の線：${!shown("feel") ? "オフ" : feel.sun ? "肌感（日なた）" : "肌感（日かげ）"}（タップで切り替え）` : undefined}
-            >
-              <i className="dot" style={{ background: COLORS[s.tone] }} />
-              {s.key === "feel" ? (feel.sun ? "肌感（日なた）" : "肌感（日かげ）") : s.label}
-            </Chip>
-          ))}
-          {metric.spread && (
-            <Chip size="sm" on={spreadOn} tone={COLORS.hot} onClick={() => toggle("spread")}>
-              <i className="dot band" />
-              {metric.spread}
-            </Chip>
-          )}
-        </div>
+        <ChartChips lines={lines.filter((s) => !ranged(s.key))} spread={metric.spread} spreadOn={spreadOn} shown={shown} toggle={toggle} onToggleSun={onToggleSun} />
       )}
     </div>
-  );
-}
-
-/** What the graph's marks mean, behind the legend's ⓘ: 信頼度 and the item's own notes. */
-function ChartNotes({ metric, range, meanName, spread, feel, mean }: { metric: ChartMetric; range: string | null; meanName: string; spread: boolean; feel: boolean; mean: boolean }) {
-  const notes = [
-    range && `棒は${range}まで${mean ? `、白い印は${meanName}` : ""}。`,
-    spread && "寒暖差は最高−最低。",
-    feel && "肌感は日中（昼前・昼過ぎ・夕方）の平均。",
-    metric.under?.some((r) => r.key === "probability") && "降水確率は予報の日だけ、雪は降った日だけ。",
-    metric.under?.some((r) => r.key === "gust") && "線は平均風速、数字は最大瞬間風速。",
-    metric.under?.some((r) => r.key === "sun") && "棒は日射量、数字は日照時間。",
-    "予報の日の A・B・C は信頼度。気象庁の予報の日は気象庁の信頼度（確度：A が高い、B がやや高い、C がやや低い）、補完の日は Weather Note がアンサンブルのばらつきから計算した印（気象庁の信頼度ではない）。",
-  ].filter(Boolean);
-  return (
-    <>
-      {notes.map((n) => (
-        <span key={n as string} className="chart-key-note">
-          {n}
-        </span>
-      ))}
-    </>
-  );
-}
-
-/** The band between the first two series of the target days (max and min): its height is the spread. */
-function Spread({ top, low, yOf }: { top: Point[]; low: Point[]; yOf: (v: number) => number }) {
-  const runs: Point[][][] = [];
-  let run: Point[][] = [];
-  top.forEach((p, i) => {
-    const q = low[i];
-    if (p.v == null || q.v == null) {
-      if (run.length) runs.push(run);
-      run = [];
-    } else run.push([p, q]);
-  });
-  if (run.length) runs.push(run);
-  return (
-    <>
-      {runs
-        .filter((r) => r.length > 1)
-        .map((r, k) => (
-          <polygon
-            key={k}
-            className="chart-spread-band"
-            points={[...r.map(([p]) => `${p.x},${yOf(p.v!)}`), ...[...r].reverse().map(([, q]) => `${q.x},${yOf(q.v!)}`)].join(" ")}
-          />
-        ))}
-    </>
-  );
-}
-
-/** Unbroken runs of a line's points (a missing day breaks the line; it is never bridged). */
-function runsOf(points: Point[]): Point[][] {
-  const runs: Point[][] = [];
-  let run: Point[] = [];
-  for (const p of points) {
-    if (p.v == null) {
-      if (run.length) runs.push(run);
-      run = [];
-    } else run.push(p);
-  }
-  if (run.length) runs.push(run);
-  // A lone day has no line, only its dot.
-  return runs.filter((r) => r.length > 1);
-}
-
-/** Width of a 幅 bar: a share of a day, at most SHAPE.range.maxWidth. */
-const rangeWidth = (step: number) => Math.min(SHAPE.range.maxWidth, step * SHAPE.range.share);
-
-/**
- * 幅: each day's 最高〜最低 as one rounded bar — the target filled from the 最高 colour down to the
- * 最低 colour, the comparison day outlined beside it — with the target's 平均 as a short white mark.
- * Which day by fill / outline, what by colour (tokens.ts); the round ends lie inside the bar.
- */
-function RangeBars({
-  id,
-  colors,
-  step,
-  yOf,
-  target,
-  compare,
-}: {
-  id: string;
-  /** Top and bottom colours (気温: 最高の色から最低の色へ; 視程: one colour). */
-  colors: [string, string];
-  step: number;
-  yOf: (v: number) => number;
-  target: { max: Point[]; min: Point[]; mean: Point[] | null };
-  compare: { max: Point[]; min: Point[] };
-}) {
-  const bw = rangeWidth(step);
-  const R = SHAPE.range;
-  const capsule = (x: number, hi: number, lo: number) => {
-    const y = yOf(hi);
-    return { x: x - bw / 2, y, width: bw, height: Math.max(bw, yOf(lo) - y), rx: bw / 2 };
-  };
-  const meanLook = lineLook("target", COLORS.mean, { kind: "reference" });
-  return (
-    <g className="range-bars">
-      <defs>
-        <linearGradient id={`range-${id}`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={colors[0]} />
-          <stop offset="1" stopColor={colors[1]} />
-        </linearGradient>
-      </defs>
-      {target.max.map((p, i) => {
-        const tMax = p.v;
-        const tMin = target.min[i].v;
-        const cMax = compare.max[i].v;
-        const cMin = compare.min[i].v;
-        // The target left of the day's centre, the comparison right (as the amount bars).
-        const xT = p.x - bw * SHAPE.range.offset;
-        const xC = p.x + bw * SHAPE.range.offset;
-        const mean = target.mean?.[i].v ?? null;
-        const c = barLook("compare", colors[0]);
-        return (
-          <g key={i}>
-            {cMax != null && cMin != null && <rect {...capsule(xC, cMax, cMin)} fill="none" stroke={`url(#range-${id})`} strokeWidth={R.compareStroke} opacity={c.opacity} />}
-            {tMax != null && tMin != null && <rect {...capsule(xT, tMax, tMin)} fill={`url(#range-${id})`} />}
-            {mean != null && tMax != null && tMin != null && (
-              <line
-                x1={xT - bw / 2 - R.meanOverhang}
-                x2={xT + bw / 2 + R.meanOverhang}
-                y1={yOf(mean)}
-                y2={yOf(mean)}
-                stroke={meanLook.stroke}
-                strokeWidth={R.meanWidth}
-                strokeLinecap="round"
-              />
-            )}
-          </g>
-        );
-      })}
-    </g>
   );
 }
