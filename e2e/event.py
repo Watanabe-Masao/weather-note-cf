@@ -330,6 +330,15 @@ with sync_playwright() as p:
     pg.keyboard.press("Escape"); pg.wait_for_selector(".moon-story", state="detached")
     check("物語の間は後ろの画面を描かず、通り過ぎた場面も描かない。戻る・閉じると元どおりで、開いたボタンへ戻る", mid and past and back_ and pg.evaluate("getComputedStyle(document.querySelector('.event-sheet')).visibility") == "visible" and "fm-book-btn" in pg.evaluate("document.activeElement.className"), (mid, past, back_))
     ctx.close()
+    # 読めなかった絵は、読み直して出す（12/25、iPhone の録画：表紙の満月だけが、その回ずっと出なかった）。1 回目は画面に組み込む前の失敗、2 回目は組み込んだあとの失敗。
+    ctx, pg, asked = page(b, "2027-01-22T11:00:00Z", "navy")
+    lost = []
+    ctx.route("**/event/story/wolf/moon.webp*", lambda r: (lost.append(1), r.abort() if len(lost) <= 2 else r.fallback())[1])
+    pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
+    pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
+    back = until(pg, lambda: len(lost) > 2 and pg.locator(".moon-story [data-broken]").count() == 0, 8.0)
+    check("一度読めなかった物語の絵は、読み直して出す", back, (len(lost), pg.locator(".moon-story [data-broken]").count()))
+    ctx.close()
     # 読んでいる途中で 5:00 を過ぎても、物語と説明は閉じない。閉じたあと、次の満月の予告で勝手に開かない。Esc は手前の 1 つだけを閉じる。
     later = """(ms) => { const D = Date; globalThis.Date = class extends D { constructor(...a) { super(...(a.length ? a : [D.now() + ms])) } static now() { return D.now() + ms } };
       document.dispatchEvent(new Event('visibilitychange')) }"""
