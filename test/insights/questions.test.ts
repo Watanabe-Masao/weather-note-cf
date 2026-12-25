@@ -3,6 +3,7 @@
 // 主張とつながる確かめ（表が指す主張が作られ、画面の文字がその言葉と同じか）は、段3 で画面に置くときに作る（第 7 版 3 章の 7）。
 import { describe, expect, it } from "vitest";
 import { QUESTIONS } from "../../shared/claims/questions";
+import { QUESTION_SAY } from "../support/questionSay";
 
 describe("4 つの問いの対応表（段2 工程8a）", () => {
   it("今日の答えは最高・最低・雨の全部（12/14 渡辺さん）、この先は最高気温（J8）", () => {
@@ -15,7 +16,7 @@ describe("4 つの問いの対応表（段2 工程8a）", () => {
   it("押す回数の線（J5）：今日 0・この先 0・今月 1・今年 1", () => {
     expect(QUESTIONS.map((q) => q.taps)).toEqual([0, 0, 1, 1]);
   });
-  for (const q of QUESTIONS)
+  for (const q of QUESTIONS.map(({ id }) => ({ id, ...QUESTION_SAY[id] })))
     it(`${q.name}：3 つの状態の言い方が、段 0 の決まりに合う`, () => {
       // 相手を段 0 で言う（前年の同じ日・前年同曜日・前年）。
       for (const s of Object.values(q.say)) expect(s, s).toMatch(/前年/);
