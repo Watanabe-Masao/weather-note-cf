@@ -1,4 +1,5 @@
 // 月の概要のレポートの部品（src/ui/MonthReview.tsx から移した、12/12 段1 月年 rd-1c）。
+import { dayRangeOf } from "../shared/claims/dayRange";
 import { addDays } from "../shared/dates";
 import { isInsufficient } from "../shared/availability";
 import { formatNumber } from "../shared/numbers";
@@ -42,7 +43,7 @@ export function standoutsOf(rows: readonly (WeatherRow | null)[], days: readonly
   return [
     pick("いちばん暑い日", (r) => nv(r, "max"), "max", (v) => `最高 ${formatNumber(v, 1)}℃`),
     pick("いちばん寒い日", (r) => nv(r, "min"), "min", (v) => `最低 ${formatNumber(v, 1)}℃`),
-    pick("寒暖差がいちばん大きい日", (r) => (nv(r, "max") != null && nv(r, "min") != null ? nv(r, "max")! - nv(r, "min")! : null), "max", (v) => `${formatNumber(v, 1)}℃`),
+    pick("寒暖差がいちばん大きい日", (r) => dayRangeOf(nv(r, "max"), nv(r, "min")), "max", (v) => `${formatNumber(v, 1)}℃`),
     pick("前の日からいちばん変わった日", (r, i) => (nv(r, "max") != null && nv(rows[i - 1], "max") != null ? Math.abs(nv(r, "max")! - nv(rows[i - 1], "max")!) : null), "max", (v) => `最高が ${formatNumber(v, 1)}℃ 変化`, prevIn),
     pick("雨がいちばん多い日", (r) => nv(r, "rain"), "max", (v) => `${formatNumber(v, 1)}mm`),
   ];

@@ -3,6 +3,7 @@
 // comparison day as a strip in every cell. Opened from a 肌感 bar.
 
 import { type CSSProperties, type ReactNode, useContext, useEffect, useRef, useState } from "react";
+import { dayRangeOf } from "../../shared/claims/dayRange";
 import { addDays } from "../../shared/dates";
 import { formatNumber, roundJma } from "../../shared/numbers";
 import { clockOf, dayParts, PARTS } from "../../shared/dayParts";
@@ -17,7 +18,7 @@ import { BandTrend } from "./BandTrend";
 import { useDrumPan } from "./useDrumPan";
 import { CloseIcon } from "./icons";
 import { DayLabel, IconButton, SectionHead, Segmented } from "./kit";
-import { monthDay } from "../design/format";
+import { monthDay, num } from "../design/format";
 import { bandsFor, FeelContext, legendOf, levelColor, levelName } from "./FeelBar";
 import { feelFillLook } from "../design/tokens";
 
@@ -73,7 +74,7 @@ function Summary({ store, station, target, partner }: Props) {
   const feelSpread = shown ? spread(shown) : null;
   // The air-temperature spread is the day's 最高−最低, the same as the table's 寒暖差.
   const dayRow = store?.getDay(station, target).row;
-  const tempSpread = typeof dayRow?.max === "number" && typeof dayRow?.min === "number" ? dayRow.max - dayRow.min : null;
+  const tempSpread = dayRangeOf(num(dayRow?.max), num(dayRow?.min));
 
   const diffRow = (label: string, diffs: (number | null)[]) =>
     diffs.some((d) => d != null) && (

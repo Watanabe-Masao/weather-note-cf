@@ -27,6 +27,12 @@ describe("月のレポート：寒暖差 10℃ 以上の日数", () => {
   it("そろえば日数だけ", () => {
     expect(sentence(text(days.map((d, i) => (i < 3 ? wide(d) : row(d)))), "寒暖差")).toBe("寒暖差 10℃以上の日が 3日。");
   });
+  it("差は見せる桁（0.1℃）にそろえて比べる：16.4℃ と 6.4℃（そのまま引くと 9.999…）は 10.0℃ なので数え、9.9℃ は数えない（12/25）", () => {
+    expect(16.4 - 6.4).toBeLessThan(10);
+    const at = (max: number, min: number) => sentence(text(days.map((d, i) => (i === 4 ? row(d, { max, min }) : row(d)))), "寒暖差");
+    expect(at(16.4, 6.4)).toBe("寒暖差 10℃以上の日が 1日。");
+    expect(at(16.4, 6.5)).toBeUndefined();
+  });
   it("最低が欠けた日があれば「少なくとも」（欠けた日を寒暖差の小さい日と数えない）", () => {
     expect(sentence(text(days.map((d, i) => (i < 3 ? wide(d) : i === 10 ? row(d, { min: null as unknown as number }) : row(d)))), "寒暖差")).toBe("寒暖差 10℃以上の日が 少なくとも 3日。");
   });

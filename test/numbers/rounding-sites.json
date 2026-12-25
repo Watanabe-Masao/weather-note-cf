@@ -735,10 +735,6 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/chartMetrics.ts#value:Math.round": {
-  "kind": "unclassified",
-  "n": 1
- },
  "src/chartMetrics.ts#format:Math.round": {
   "kind": "ratio",
   "n": 1,
