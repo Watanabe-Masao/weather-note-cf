@@ -72,7 +72,8 @@ export function DiffFigure({ id, caption, here, hereValue, rows, label, children
                 <SaidText said={r.sub} />
               </text>
               {d != null && len > 0 && <rect x={x0} y={y + 2} width={len} height={18} fill={r.fc ? `url(#nb-hatch-${id})` : color} stroke={color} className="nb-bar" />}
-              <text x={d == null ? MID + 8 : d > 0 ? MID + len + 6 : d < 0 ? MID - len - 6 : MID + 8} y={y + 15} textAnchor={d != null && d < 0 ? "end" : "start"} className={d == null ? "chart-tick" : "nb-d"} style={color ? { fill: color } : undefined}>
+              {/* 予報の行は 2 段目（「予報 9.0（今日の予報 18）」）が長いので、左に出る差の数は名前の段に置く（重なりをさける）。 */}
+              <text x={d == null ? MID + 8 : d > 0 ? MID + len + 6 : d < 0 ? MID - len - 6 : MID + 8} y={y + (r.fc && d != null && d < 0 ? 10 : 15)} textAnchor={d != null && d < 0 ? "end" : "start"} className={d == null ? "chart-tick" : "nb-d"} style={color ? { fill: color } : undefined}>
                 {r.word}
               </text>
             </g>

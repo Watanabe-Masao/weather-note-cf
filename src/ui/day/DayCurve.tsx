@@ -56,10 +56,13 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
           const p = i == null ? null : pts[i];
           const v = i == null ? null : temp[i];
           if (!p || v == null) return null;
+          // いまの線のすぐ横の数は、線をまたがないよう反対の側へ寄せる（いまの数とも重ならない）。
+          const near = nowP && i !== now && Math.abs(p.x - nowP.x) < D.markHalf;
+          const side = near ? (p.x < nowP.x ? "end" : "start") : anchor(p.i);
           return (
             <g data-mark={below ? "trough" : "peak"}>
               <circle cx={p.x} cy={p.y} r={D.dot} fill={color} />
-              <text x={i === now ? p.x + (nowLeft ? D.now + 3 : -D.now - 3) : p.x} y={below ? p.y + D.text + 3 : p.y - 8} textAnchor={i === now ? (nowLeft ? "start" : "end") : anchor(p.i)} className="day-curve-num" fill={color}>
+              <text x={i === now ? p.x + (nowLeft ? D.now + 3 : -D.now - 3) : p.x} y={below ? p.y + D.text + 3 : p.y - 8} textAnchor={i === now ? (nowLeft ? "start" : "end") : side} className="day-curve-num" fill={color}>
                 {f1(v)}
                 {UNIT.temp}
               </text>

@@ -43,7 +43,7 @@
    右は残りの幅で折り、6 字ぶんも残らなければ下の行へ送る。左が 1 行に入らないときだけ、左も行の幅で折る。 */
 .fact-basis { display: flex; flex-wrap: wrap; justify-content: space-between; gap: var(--space-1) var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
 .fact-basis > :first-child { flex: 0 0 auto; max-width: 100%; }
-.fact-basis > :last-child:not(:first-child) { flex: 1 1 6em; text-align: right; }
+.fact-basis > :last-child:not(:first-child) { flex: 1 1 auto; text-align: right; }
 .fact-basis b { font-family: var(--font-numeric); color: var(--ink-primary); }
 
 /* 統計の図：真ん中の値の線、散布図のほかの日の点。 */
@@ -100,6 +100,8 @@ button.issue-v[data-on] { box-shadow: 0 0 0 var(--stroke-select) var(--ink-prima
 .issue-move { display: block; height: var(--size-xs); font-style: normal; font-size: var(--size-xs); line-height: 1; }
 
 /* 統計のものさしの図：行の名前・日数・右の言葉、端までの線、平年の点線の枠、この日の点（面の色で縁取る）。 */
+/* 帯の名前：線の上に描くので、字のふちを面の色で抜く（.chart-value と同じ）。 */
+.chart-tick.stand-band-name { stroke: var(--surface-inset); }
 .stand-name { font-size: var(--size-sm); font-weight: var(--weight-bold); fill: var(--ink-primary); }
 .stand-n { font-size: var(--size-xs); font-weight: var(--weight-regular); fill: var(--ink-tertiary); }
 .stand-say { font-size: var(--size-sm); font-weight: var(--weight-bold); }

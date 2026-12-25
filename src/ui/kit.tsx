@@ -380,6 +380,8 @@ export function GuideLines({
     .map((p, i) => ({ ...p, i, ty: p.y }))
     .filter((p) => p.label)
     .sort((a, b) => a.y - b.y);
+  // いちばん上の札は、軸の上の単位（top の 6 上）に触れない所まで下げる。
+  if (tags.length) tags[0].ty = Math.max(tags[0].ty, top + TAG_H / 2 - 4);
   for (let k = 1; k < tags.length; k++) tags[k].ty = Math.max(tags[k].ty, tags[k - 1].ty + TAG_H + 1);
   const overflow = tags.length ? tags[tags.length - 1].ty - (bottom - TAG_H / 2) : 0;
   if (overflow > 0) for (const t of tags) t.ty -= overflow;

@@ -37,7 +37,7 @@ export const FIGURE = {
    * 1 日の流れ（src/ui/day/DayCurve.tsx）：全体の高さ、気温の線を描く上端と下端、日照の帯の高さ、雨の棒の下端と高さ、
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
-  dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
+  dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5, markHalf: 28 },
   /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
   issueTable: { icon: 20 },
   /**
@@ -53,7 +53,7 @@ export const FIGURE = {
   /** 前の日との差を日付の順に並べた棒（src/ui/ChangeBars.tsx）：全体の高さ、上と下の余白（数の字）、軸の字の行、ほかの日の棒の濃さ、吹き出しの天気の絵。 */
   changeBars: { height: 132, pad: 16, axis: 18, dim: 0.42, icon: 28 },
   /** 統計の面の日々の流れ（StandFlow）：高さ、描く所の上下、線の下の面の濃さ（上・下 %）、点、この日の点、数の字。 */
-  standFlow: { height: 184, top: 18, bottom: 160, area: [32, 0], dot: 2.5, self: 6, text: 14 },
+  standFlow: { height: 184, top: 18, bottom: 160, area: [32, 0], dot: 2.5, self: 6, text: 14, bandName: 150 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */

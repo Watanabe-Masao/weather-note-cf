@@ -561,6 +561,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             yOf={yOf}
             top={PAD.top}
             bottom={H - bottom}
+            tagAt={days.findIndex((d) => store?.getDay(station, d).row?.type === "forecast")}
             items={series
               .filter(({ s, compare }) => !compare && s.valueLabel)
               .map(({ s, points }) => ({
@@ -790,7 +791,10 @@ function ValueLabels({
   yOf,
   top,
   bottom,
+  tagAt,
 }: {
+  /** 「予報」の字を置く日：その日の数は、字の段まで上げない。 */
+  tagAt: number;
   items: { key: string; side: "above" | "below" | "auto"; color: string; digits: number; points: Point[]; dx?: number; floor?: (number | null)[] }[];
   yOf: (v: number) => number;
   top: number;
@@ -810,7 +814,7 @@ function ValueLabels({
           }
           const foot = floor?.[i] != null ? Math.max(y, floor[i]!) : y;
           let base = up ? y - above : foot + below;
-          if (up && base - (below - above) < top) base = foot + below;
+          if (up && base - (below - above) < (i === tagAt ? top + above : top)) base = foot + below;
           else if (!up && base > bottom - 1) base = y - above;
           return (
             <text key={`${key}-${i}`} x={p.x + dx} y={base} textAnchor="middle" className="chart-value" fill={color}>
