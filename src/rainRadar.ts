@@ -1,10 +1,12 @@
-// 雨雲レーダーの言葉の入口：状態（shared/claims/rainRadar.ts）を作り、言葉（shared/words/rainRadar.ts）で書く。
+// 雨雲レーダーの言葉の入口：状態（shared/claims/rainRadar.ts・rainOutlook.ts）を作り、言葉（shared/words/ の同じ名前）で書く。
 // 1 日の画面の「レーダー：…」（DayGlance.tsx・day/DayTiles.tsx）、まとめの雨の欄と雨の見込みのカード（rainNow/RainNowCard.tsx）、
 // 地図の板（rainNow/RainNowBoard.tsx）がここを通る。
-import { type AheadItem, type RadarBrief, radarBriefOf, rainAheadOf } from "../shared/claims/rainRadar";
-import type { Level, RainFrame, RainNowResponse } from "../shared/rainNow";
+import { amountRuns, type OutlookView, rainOutlookOf } from "../shared/claims/rainOutlook";
+import { type RadarBrief, radarBriefOf } from "../shared/claims/rainRadar";
+import { clockOf, type Level, type RainNowResponse } from "../shared/rainNow";
 import type { Said } from "../shared/said";
-import { aheadSaid, type AheadSaid, radarSaid } from "../shared/words/rainRadar";
+import { amountSaid, bandNotes, type BandSaid, DRY_SAID, NOW_SAID, type OutlookSaid, outlookSaid } from "../shared/words/rainOutlook";
+import { radarSaid } from "../shared/words/rainRadar";
 
 /** 短い言葉と、雨のこと（いま雨・このあと雨）を言うものか。 */
 export interface RadarSay {
@@ -16,18 +18,27 @@ export const RADAR_LOADING = sayOf({ kind: "loading" });
 export const RADAR_LOST = sayOf({ kind: "lost" });
 export const radarSay = ({ now, frames, hours }: Pick<RainNowResponse, "now" | "frames" | "hours">, levels: ReadonlyMap<string, Level>, nowMs = Date.now()): RadarSay => sayOf(radarBriefOf(now, frames, hours, levels, nowMs));
 
-/** この先の言葉の 1 枚。id は 1 枚ごとに違う名前（見出しは同じになることがある）。 */
-export interface Ahead extends AheadSaid, Pick<AheadItem, "long" | "span"> {
-  id: string;
+/** 雨の見込みの言葉と、帯の図に描くもの。band は雨が無い・読めないときは null。 */
+export interface OutlookSay extends OutlookSaid {
+  band: RainBandData | null;
 }
-/** この先の言葉：今／降りはじめ・いちばん強い・やむ／その後・この先15時間。 */
-export const aheadItems = (now: string, frames: RainFrame[], hours: RainFrame[], levels: ReadonlyMap<string, Level>, nowMs = Date.now()): Ahead[] =>
-  rainAheadOf(now, frames, hours, levels, nowMs).map(({ state, long, span }) => ({ id: state.kind, ...aheadSaid(state), long, span }));
-
-/**
- * 1 日の画面のカードに出す 2 枚：今に近い 1 枚と、今後の雨（この先N時間）の 1 枚。今後の雨は見出しの言葉でなく long の印で選ぶ
- * （見出しは届いた長さで「この先7時間」などに替わる。12/16 e2e RN0、#1123）。板と同じ並び。こまの詳しい言葉は地図の板で。
- */
-export function cardPair<T extends { long?: true }>(items: T[]): T[] {
-  return [items.find((x) => !x.long), items.find((x) => x.long)].filter((x): x is T => x != null);
+export interface RainBandData extends BandSaid {
+  now: string;
+  line: NonNullable<OutlookView["line"]>;
+  to: number;
+  stopAt: number | null;
+  amounts: { from: number; to: number; level: number; said: Said }[];
+  dry: Said;
+  nowSaid: Said;
+}
+export function rainOutlook({ now, frames, hours }: { now: string } & Pick<RainNowResponse, "frames" | "hours">, levels: ReadonlyMap<string, Level>, nowMs = Date.now()): OutlookSay {
+  const { outlook, line, to, stopAt } = rainOutlookOf(now, frames, hours, levels, nowMs);
+  const said = outlookSaid(outlook);
+  if (!line || to === null) return { ...said, band: null };
+  const notes = bandNotes(outlook, {
+    split: line.split > 0 ? { clock: clockOf(now, line.split), hour: null, tomorrow: false } : null,
+    hasHours: line.slots.some((s) => s.source === "hour"),
+    hasHole: line.holes.some((h) => h.from < to),
+  });
+  return { ...said, band: { ...notes, now, line, to, stopAt, amounts: amountRuns(line.slots.filter((s) => s.from < to)).map(({ band, ...r }) => ({ ...r, said: amountSaid(band) })), dry: DRY_SAID, nowSaid: NOW_SAID } };
 }

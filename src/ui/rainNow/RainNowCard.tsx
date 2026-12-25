@@ -1,14 +1,14 @@
 // 今日の 1日モードの「雨の見込み」(2026-11-18 渡辺さん「天気図や雨予報を移しましょう」)：雨の見込みは選んだ日ではなく
-// 「今」のもの（3時間前〜15時間後）なので、今日の 1日モードにだけ出す。この先1時間・15時間の言葉（地図の板と同じ
-// aheadItems）と、「直近の雨雲レーダー」ボタン（2026-11-18 渡辺さんの言葉）。押すと雨の見込みのシート（地図・再生・グラフ）が開く。過去・先の日には出さない
+// 「今」のもの（3時間前〜15時間後）なので、今日の 1日モードにだけ出す。いつ上がるか・いつ降り出すかの答えと、今から先の雨の
+// 帯（地図の板と同じ RainOutlook）と、「直近の雨雲レーダー」ボタン（2026-11-18 渡辺さんの言葉）。押すと雨の見込みのシート（地図・再生・グラフ）が開く。過去・先の日には出さない
 // （その日の雨と取り違えないように）。
 import { useMemo } from "react";
 import { rainPlace } from "../../../shared/rainNow";
-import { aheadItems, cardPair, RADAR_LOADING, RADAR_LOST, type RadarSay as RadarWords, radarSay } from "../../rainRadar";
+import { RADAR_LOADING, RADAR_LOST, type RadarSay as RadarWords, radarSay, rainOutlook } from "../../rainRadar";
 import { Button, Chip, SectionHead } from "../kit";
 import { SaidText } from "../SaidText";
-import { AheadSay } from "./AheadSay";
 import { useLevels, useRainNow } from "./rainNowData";
+import { RainOutlook } from "./RainOutlook";
 
 /**
  * まとめの雨の行の横のチップ（#551、11/29）：「雨雲レーダー：あす 0:00ごろ雨」。行（1 時間ごとの予報）とは出どころを分け、
@@ -73,5 +73,5 @@ export function RainNowCard({ station, onOpen }: { station: string; onOpen: () =
 function Say({ station, data }: { station: string; data: NonNullable<Extract<ReturnType<typeof useRainNow>[0], { s: "ok" }>["data"]> }) {
   const all = useMemo(() => [...data.frames.filter((f) => f.kind !== "hourly"), ...data.hours], [data.frames, data.hours]);
   const levels = useLevels(station, all);
-  return <AheadSay items={cardPair(aheadItems(data.now!, data.frames, data.hours, levels))} />;
+  return <RainOutlook say={rainOutlook({ ...data, now: data.now! }, levels)} />;
 }

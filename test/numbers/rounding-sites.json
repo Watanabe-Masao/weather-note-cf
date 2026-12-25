@@ -64,11 +64,6 @@
   "why": "観測が届いた時刻を、その日の何時までか（時間の数）にする",
   "n": 1
  },
- "shared/claims/rainRadar.ts#rainAheadOf:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "一覧の時刻からの経過の分（「◯分後」を今の時計から数える）"
- },
  "shared/claims/shownDiff.ts#pairDiffState:Math.floor": {
   "kind": "other",
   "n": 1,

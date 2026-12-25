@@ -223,7 +223,8 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/todayBoard.ts": "src/ui/today/TodayBoard.tsx", // 今日のページの札の見出しと添え書き
   "shared/words/daySummary.ts": "src/daySummaryLines.ts", // 1 日のまとめの 6 行
   "shared/words/todaySplit.ts": "src/todaySplit.ts", // 今日の「ここまで／このあと」の 1 行
-  "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉と、この先の言葉
+  "shared/words/rainRadar.ts": "src/rainRadar.ts", // 雨雲レーダーの短い言葉
+  "shared/words/rainOutlook.ts": "src/rainRadar.ts", // 雨の見込み（いつ降り出し、いつ上がるか）
   "shared/words/dayTile.ts": "src/ui/day/tileWords.tsx", // 1 日の概要の札の見出しと根拠の行
   "shared/words/dayDiff.ts": "src/dayDiff.ts", // 差の 1 文と、今日ここまでの添え書き
   "shared/words/diffBars.ts": "src/ui/nearBars/barWords.ts", // 気温の差の棒と日の値の棒の言葉
