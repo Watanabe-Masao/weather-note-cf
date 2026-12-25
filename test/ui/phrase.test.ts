@@ -8,6 +8,7 @@ import { BREAK, cutsOf } from "../../src/ui/phrase/cuts";
 import { JOIN } from "../../src/ui/phrase/join";
 import * as dev from "../../src/ui/phrase/jsx-dev-runtime";
 import * as runtime from "../../src/ui/phrase/jsx-runtime";
+import { appCss } from "../support/appCss";
 
 const kids = (type: unknown, children: ReactNode) => (withBreaks(type, { children }) as { children: ReactNode }).children;
 const show = (s: string) => String(kids("p", s)).replaceAll(BREAK, "|");
@@ -86,7 +87,7 @@ describe("どの部品の文も通る（書き忘れようがない）", () => {
     const vite = readFileSync("vite.config.ts", "utf8");
     expect(vite).toMatch(/react\(\{ jsxImportSource: "@phrase" \}\)/);
     for (const f of ["jsx-runtime", "jsx-dev-runtime"]) expect(vite).toContain(`"@phrase/${f}": phraseJsx("${f}.ts")`);
-    const body = readFileSync("src/styles.css", "utf8").match(/^body \{[^}]*\}/m)?.[0] ?? "";
+    const body = appCss().match(/^body \{[^}]*\}/m)?.[0] ?? "";
     expect(body).toMatch(/word-break: keep-all;[^}]*overflow-wrap: break-word;/s);
   });
   it("jsx の入口を通らない道は、絵本の字幕と、文の無い絵（SVG）だけ", () => {

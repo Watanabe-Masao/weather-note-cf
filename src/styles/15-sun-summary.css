@@ -1,0 +1,380 @@
+/* 太陽 (SunSheet, #151): the day's sun against the horizon and the three twilights. */
+.sun-chart { width: 100%; height: auto; display: block; touch-action: pan-y; cursor: ew-resize; }
+.sun-horizon { stroke: var(--ink-secondary); stroke-width: 1.2; }
+.sun-depth { stroke: var(--ink-tertiary); stroke-opacity: 0.45; stroke-dasharray: calc(var(--stroke-hair) * 3) calc(var(--stroke-hair) * 3); }
+/* The size is set on the text (SunSheet.tsx): xs on screen, whatever width the drawing is shown at. */
+.sun-tick { fill: var(--ink-tertiary); font-family: var(--font-numeric); }
+.sun-curve { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-focus); stroke-linecap: round; }
+.sun-curve.day { stroke-width: 2.5; }
+.sun-cursor { stroke: var(--ink-secondary); stroke-dasharray: 2 3; }
+.sun-mark { fill: var(--ink-primary); stroke: var(--surface-page); stroke-width: var(--stroke-hair); }
+.sun-mark.rise { fill: var(--ink-primary); }
+.sun-dot { fill: var(--surface-base); stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
+.sun-dot.day { fill: var(--ink-primary); stroke: var(--surface-base); }
+.sun-now { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-3); }
+.sun-now-sky { width: 28px; height: 28px; border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; flex: none; }
+.sun-now-time { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-lg); font-weight: var(--weight-bold); min-width: 3.2em; }
+.sun-now-phase { display: grid; font-size: var(--size-base); color: var(--ink-primary); line-height: 1.25; }
+.sun-now-phase small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.sun-now-cloud { font-style: normal; font-size: var(--size-xs); margin-left: var(--space-2); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-inset); color: var(--ink-secondary); white-space: nowrap; }
+.sun-now-alt { margin-left: auto; font-size: var(--size-sm); color: var(--ink-secondary); font-family: var(--font-numeric); }
+.moon-curve { fill: none; stroke-width: var(--stroke-focus); stroke-dasharray: 4 3; stroke-linecap: round; }
+.moon-dot { stroke: var(--surface-base); stroke-width: var(--stroke-hair); }
+.moon-dark { fill: var(--surface-inset); stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+/* 影の側：同じ絵をうっすら（明るい側との差で形が読める） */
+.moon-shade { opacity: 0.16; }
+.moon-glyph { display: block; flex: none; }
+.sun-play { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); }
+/* 時刻の操作（11/19）：◀ つまみ ▶ の行と、現在時刻・▶ の組。狭い画面では2段に。 */
+.time-row { display: flex; align-items: center; gap: var(--space-2); flex: 1 1 220px; min-width: 0; }
+.time-row .sun-slider { flex: 1; min-width: 0; }
+.time-acts { display: flex; align-items: center; gap: var(--space-3); margin-left: auto; }
+.sun-now.moon { margin-top: var(--space-2); }
+.sun-now-from { margin: var(--space-1) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.moon-sky-note { display: block; margin-top: var(--space-1); }
+.sun-now-moon { display: block; flex: none; width: 28px; height: 28px; }
+.sun-now-moon canvas { display: block; }
+.sun-now-alt small { display: block; text-align: right; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.sun-keys.moon { margin-top: var(--space-2); }
+.sky-view { width: 100%; height: auto; display: block; margin-top: var(--space-3); }
+.sky-ground { fill: var(--surface-inset); }
+.sky-stage { position: relative; width: 100%; margin-top: var(--space-3); border-radius: var(--radius-md); overflow: hidden; background: var(--surface-inset); touch-action: pan-x pan-y; }
+.sky-pan { touch-action: none; cursor: grab; border-radius: var(--radius-md); }
+.sky-pan:active { cursor: grabbing; }
+.sky-stage .sky-view { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; }
+.sky-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.sky-stage.camera .sun-horizon, .sky-stage.camera .sky-alt { stroke: var(--ink-on-feel); }
+.sky-stage.camera .sky-dir, .sky-stage.camera .sky-heading, .sky-stage.camera .sky-edge text { fill: var(--ink-on-feel); paint-order: stroke; stroke: var(--surface-page); stroke-width: var(--stroke-focus); }
+.sky-full { position: fixed; inset: 0; z-index: var(--layer-popover); background: var(--surface-page); }
+.sky-stage.full { position: absolute; inset: 0; margin: 0; border-radius: 0; aspect-ratio: auto; height: 100%; }
+.sky-full-sky { position: absolute; inset: 0; }
+/* 横向き（11/19）：操作は右の縦の欄に（幅は SunSheet の FULL_SIDE と同じ 300px）。空はその左。 */
+.sky-full.land .sky-full-bottom { left: auto; top: 0; width: 300px; overflow-y: auto; align-content: start; padding: calc(env(safe-area-inset-top, 0px) + var(--space-9)) calc(env(safe-area-inset-right, 0px) + var(--space-5)) calc(env(safe-area-inset-bottom, 0px) + var(--space-5)) var(--space-5); border-radius: var(--radius-lg) 0 0 var(--radius-lg); }
+.sky-full.land .sky-full-bottom .sun-play { flex-wrap: wrap; }
+.sky-full.land .sky-full-bottom .sun-slider { flex: 1 1 100%; }
+.sky-full-top { z-index: 1; }
+.sky-full-top { position: absolute; top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); right: calc(env(safe-area-inset-right, 0px) + var(--space-4)); }
+.sky-full-bottom { position: absolute; left: 0; right: 0; bottom: 0; display: grid; gap: var(--space-3); padding: var(--space-5) max(var(--space-7), env(safe-area-inset-right, 0px)) calc(env(safe-area-inset-bottom, 0px) + var(--space-5)) max(var(--space-7), env(safe-area-inset-left, 0px)); background: var(--surface-overlay); box-shadow: var(--shadow-float); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+.sky-full-read { margin: 0; display: grid; gap: var(--space-1); font-size: var(--size-sm); color: var(--ink-primary); }
+.sky-full-read b { font-family: var(--font-numeric); font-size: var(--size-md); margin-right: var(--space-3); }
+.sky-full-read small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.moon-open { margin-left: auto; }
+.moon-today { display: flex; align-items: center; gap: var(--space-6); padding: var(--space-4); border-radius: var(--radius-md); background: var(--surface-inset); }
+.moon-today-text { display: grid; gap: var(--space-1); min-width: 0; }
+.moon-today-text small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.moon-today-text b { font-size: var(--size-md); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.moon-today-text span { font-size: var(--size-sm); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.moon-old { margin-left: var(--space-3); font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.moon-cal-head { display: flex; align-items: center; justify-content: center; gap: var(--space-6); margin-top: var(--space-4); }
+.moon-cal-head b { font-size: var(--size-base); font-variant-numeric: tabular-nums; }
+.moon-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-1); margin-top: var(--space-2); }
+.moon-cal-wd { text-align: center; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.moon-cal-day { display: grid; justify-items: center; gap: 0; min-height: var(--tap-min); padding: var(--space-1) 0; border: var(--stroke-hair) solid transparent; border-radius: var(--radius-sm); background: none; color: var(--ink-primary); }
+.moon-cal-day.on { border-color: var(--accent-base); background: var(--accent-wash); }
+.moon-cal-n { font-size: var(--size-xs); font-variant-numeric: tabular-nums; }
+/* 月相の印（11/20）：新月・上弦・満月・下弦の日に、アイコンと短い名前。 */
+.moon-cal-mark { display: inline-flex; align-items: center; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.2; white-space: nowrap; }
+.moon-cal-mark.k2 { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.phase-icon { display: inline-block; flex: none; vertical-align: -1px; }
+.phase-icon-dark { fill: var(--surface-inset); }
+.moon-next-kind { display: inline-flex; align-items: center; gap: var(--space-1); }
+.moon-day-head { display: flex; align-items: center; gap: var(--space-4); }
+.moon-day-head > div { display: grid; gap: var(--space-1); }
+.moon-day-title { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--size-lg); }
+.moon-day-full { font-size: var(--size-base); color: var(--ink-primary); }
+.moon-day-head small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.moon-day-size { margin: var(--space-3) 0 var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
+/* 満月の呼び名のページ（11/20） */
+.fm-open-btn { margin-top: var(--space-3); }
+.fm-open-row { display: flex; justify-content: flex-end; margin-top: var(--space-2); padding-bottom: var(--space-3); }
+.fm-note { margin-bottom: var(--space-2); }
+.fm-list { list-style: none; margin: var(--space-3) 0 0; padding: 0; display: grid; gap: var(--space-2); }
+.fm-row { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; align-items: start; gap: var(--space-3); width: 100%; min-height: var(--tap-min); padding: var(--space-3); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-inset); color: var(--ink-primary); text-align: left; }
+.fm-row.on { border-color: var(--accent-base); }
+.fm-when { font-size: var(--size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink-secondary); }
+.fm-name { display: grid; gap: var(--space-1); }
+.fm-name b { font-size: var(--size-base); }
+.fm-name small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.fm-tags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.fm-tags em { font-style: normal; font-size: var(--size-xs); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--ink-primary); }
+.fm-open { padding: var(--space-2) var(--space-3) var(--space-3); }
+.fm-detail h5 { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); color: var(--ink-primary); }
+.fm-detail p, .fm-eclipse { margin: 0 0 var(--space-2); font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
+.fm-gloss { color: var(--ink-primary) !important; }
+/* 月のこよみ：カレンダーと推移のグラフは同じ枠に重ね、高いほうの高さを取る（切り替えで下の月相が動かない） */
+.moon-sheet .seg { margin-top: var(--space-4); }
+.moon-body { display: grid; }
+.moon-pane { grid-area: 1 / 1; min-width: 0; }
+.moon-pane.off { visibility: hidden; }
+.moon-trend { margin-top: var(--space-3); }
+.moon-trend-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); font-size: var(--size-xs); color: var(--ink-secondary); }
+.moon-trend-legend span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.moon-trend-key { display: inline-block; width: var(--space-6); border-radius: var(--radius-xs); }
+.moon-trend-key.size { height: var(--stroke-focus); }
+.moon-trend-key.lit { height: var(--space-3); background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-soft); }
+.moon-trend-chart { width: 100%; height: auto; display: block; margin-top: var(--space-2); touch-action: pan-y; cursor: ew-resize; }
+.moon-trend-grid { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
+.moon-trend-lit { fill: var(--surface-inset); stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.moon-trend-size { fill: none; stroke-width: var(--stroke-focus); stroke-linejoin: round; }
+.moon-trend-dot { stroke: var(--surface-base); stroke-width: var(--stroke-hair); }
+.moon-trend-mark { fill: var(--ink-secondary); }
+.moon-next { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-2); margin-top: var(--space-4); }
+.moon-next span { display: grid; justify-items: center; padding: var(--space-2) 0; border-radius: var(--radius-sm); background: var(--surface-inset); }
+.moon-play { margin-top: var(--space-2); }
+/* その日の月の高さ（つまみの時刻と組み合わせて読む） */
+.moon-day { width: 100%; height: auto; display: block; margin-top: var(--space-3); touch-action: pan-y; cursor: ew-resize; }
+.moon-day-up { fill: none; stroke-width: 2.5; stroke-linecap: round; }
+.moon-today { display: block; }
+/* 観測の予測（11/19）：大きな月の舞台（大きさが替わっても枠は動かない）と、その時刻の読み。 */
+.moon-obs { display: flex; align-items: flex-start; gap: var(--space-4); margin-top: var(--space-3); }
+.moon-obs-stage { position: relative; flex: none; display: grid; place-items: center; width: 132px; height: 132px; border-radius: var(--radius-md); background: var(--surface-inset); }
+.moon-obs-stage > * { grid-area: 1 / 1; }
+/* 月の舞台と、その下の描き方の切り替え（見え方／月の全体） */
+.sun-foot { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.sun-here { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.moon-obs-foot { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.moon-obs-side { display: grid; gap: var(--space-2); flex: none; width: 132px; }
+.moon-obs-side .seg { margin-top: 0; }
+.moon-obs-ring { pointer-events: none; }
+
+.moon-obs-ring circle { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 2 3; }
+.moon-obs-none { font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* 雲で見えにくい（11/20）：月の絵の下の端に、空の上の色の札。 */
+.moon-obs-cloud { align-self: end; margin-bottom: var(--space-2); font-size: var(--size-xs); padding: 0 var(--space-2); border-radius: var(--radius-pill); background: var(--surface-raised); color: var(--ink-primary); }
+.moon-obs-text { display: grid; gap: var(--space-1); min-width: 0; font-size: var(--size-xs); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.moon-obs-text small { color: var(--ink-tertiary); }
+.moon-obs-text > b { font-size: var(--size-sm); color: var(--ink-primary); }
+.moon-obs-text span b { color: var(--ink-primary); }
+.moon-obs-text .seg { margin-top: var(--space-1); }
+.moon-next-name { white-space: nowrap; }
+.moon-next small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.moon-next b { font-size: var(--size-sm); font-variant-numeric: tabular-nums; white-space: nowrap; letter-spacing: -0.02em; }
+.sky-sensor { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.sky-sensor-state { font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* コンパス補正（2026-11-19）：開くと行いっぱいの目盛り。真ん中の線が今の方位。 */
+/* 方位を直す（11/19）：長押しの間だけ、窓の下の端に重ねて目盛りを開く。離すとすっと閉じる。 */
+.sky-sensor { position: relative; }
+.sky-sensor-break { flex-basis: 100%; height: 0; }
+.compass-hold { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.compass-pop { position: absolute; left: 0; right: 0; bottom: calc(100% + var(--space-2)); display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-2) 0; border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-lift); opacity: 0; transform: translateY(var(--space-2)); transition: opacity var(--motion-quick) var(--ease-standard), transform var(--motion-quick) var(--ease-standard); pointer-events: none; z-index: 2; }
+.compass-pop.open { opacity: 1; transform: none; }
+.compass-pop svg { display: block; width: 100%; }
+.compass-pop-value { font-size: var(--size-xs); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.compass-trim-tick { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
+.compass-trim-dir { fill: var(--ink-secondary); font-size: var(--size-xs); }
+.compass-trim-center { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
+.sky-edge path { fill: var(--ink-primary); }
+.sky-edge text { fill: var(--ink-primary); font-size: var(--size-xs); }
+.sky-heading { fill: var(--ink-primary); font-size: var(--size-xs); }
+.sky-alt { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; }
+/* 球の基準線（11/19）：高さの輪と方位の線。45° ごとの方位の線は少し濃く。 */
+.sky-grid { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); opacity: 0.6; }
+.sky-grid.major { stroke: var(--ink-tertiary); }
+.sky-stage.camera .sky-grid { stroke: var(--ink-on-feel); opacity: 0.35; }
+.sky-alt-label, .sky-dir { font-size: var(--size-xs); }
+.sky-alt-label { fill: var(--ink-secondary); }
+.sky-stage.camera .sky-alt-label { fill: var(--ink-on-feel); paint-order: stroke; stroke: var(--surface-page); stroke-width: var(--stroke-focus); }
+/* 拡大（11/19）：窓の右下に − 倍 ＋。全画面では左上。 */
+.sky-aim line, .sky-aim circle { fill: none; stroke: var(--accent-base); stroke-width: var(--stroke-focus); }
+.sky-mag { position: absolute; right: var(--space-3); top: var(--space-3); padding: var(--space-1) var(--space-3); border-radius: var(--radius-pill); background: var(--surface-overlay); font-size: var(--size-xs); color: var(--ink-secondary); font-variant-numeric: tabular-nums; pointer-events: none; }
+.sky-stage.full .sky-mag { right: auto; left: calc(env(safe-area-inset-left, 0px) + var(--space-4)); top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); }
+.sky-pan.full { position: absolute; inset: 0; }
+.sky-sun { stroke: none; }
+/* 本当の大きさの太陽と月に添える輪と名前（11/19）：小さくても見つけられるように */
+.sky-view.window.aiming { cursor: crosshair; outline: var(--stroke-focus) dashed var(--accent-base); outline-offset: calc(-1 * var(--stroke-focus)); }
+.sky-ground-note { fill: var(--ink-secondary); font-size: var(--size-xs); }
+.sky-body-ring { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-hair); opacity: 0.7; }
+.sky-body-name { fill: var(--ink-primary); font-size: var(--size-xs); }
+.sky-stage.camera .sky-view.window.aiming { cursor: crosshair; outline: var(--stroke-focus) dashed var(--accent-base); outline-offset: calc(-1 * var(--stroke-focus)); }
+.sky-body-ring { stroke: var(--ink-on-feel); }
+.sky-stage.camera .sky-body-name { fill: var(--ink-on-feel); paint-order: stroke; stroke: var(--surface-page); stroke-width: var(--stroke-focus); }
+.sun-card .seg { width: 100%; margin-bottom: var(--space-2); }
+/* 太陽と月の出入り（11/19）：1行ずつ。左に名前、時刻の順に3つ。行が1枚の面。 */
+.sun-keys { display: grid; grid-template-columns: 2.4em repeat(3, minmax(0, 1fr)); align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); }
+.moon-sheet .sun-keys, .moon-day-sheet .sun-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.sun-keys-name { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+.sun-key { display: grid; justify-items: center; gap: 0; padding: var(--space-1) 0; }
+.sun-keys .fold { margin-top: var(--space-2); }
+.sun-key small { font-size: var(--size-xs); color: var(--ink-tertiary); white-space: nowrap; }
+.sun-sheet .fold { margin-top: var(--space-3); }
+.sun-key b { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-md); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.sun-tw { width: 100%; border-collapse: collapse; margin-top: var(--space-3); font-variant-numeric: tabular-nums; }
+.sun-tw th, .sun-tw td { padding: var(--space-2) var(--space-2); text-align: right; font-weight: var(--weight-regular); border-bottom: var(--stroke-hair) solid var(--line-soft); }
+.sun-tw thead th { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.sun-tw tbody th, .sun-tw tfoot th { text-align: left; font-size: var(--size-sm); color: var(--ink-secondary); }
+.sun-tw td { font-family: var(--font-numeric); font-size: var(--size-md); color: var(--ink-primary); }
+.sun-tw thead th:first-child { text-align: left; }
+.sun-tw tfoot th, .sun-tw tfoot td { border-bottom: 0; }
+.sun-info { margin-top: var(--space-2); padding-bottom: var(--space-7); } /* ⓘ の押せる範囲（44px）が下へはみ出してスクロールが出ないように */
+.sun-info-tw { display: block; margin-top: var(--space-2); }
+.sun-info-tw b { color: var(--ink-primary); }
+.sun-swatch { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; margin-right: var(--space-3); vertical-align: -1px; }
+
+/* 強風／暴風 (#175, shared/storm.ts): a small round tag on the weather picture's shoulder. Amber, the
+   warning colour: outlined for 強風 (注意報の基準), filled for 暴風 (警報の基準). */
+.wx-with-storm { position: relative; display: inline-grid; place-items: center; }
+.storm-mark {
+  position: absolute;
+  top: -5px;
+  right: -9px;
+  display: grid;
+  place-items: center;
+  width: 15px;
+  height: 15px;
+  border-radius: 50%;
+  color: var(--status-warning);
+  background: var(--surface-base);
+  box-shadow: 0 0 0 1.2px var(--status-warning) inset;
+}
+.storm-mark.storm { color: var(--surface-base); background: var(--status-warning); box-shadow: none; }
+/* In a calendar day the number sits right above the picture: the tag goes to the picture's side. */
+.cal-day .storm-mark { top: 50%; right: -15px; transform: translateY(-50%); }
+/* The tag's own picture keeps its size wherever weather pictures are sized (.cell-icon svg …). */
+.wx-with-storm .storm-mark svg { width: 10px; height: 10px; }
+/* Under the comparison day's smaller picture, the tag a size smaller too. */
+.band-wx-other .storm-mark { transform: scale(0.8); top: calc(-1 * var(--space-3)); right: calc(-1 * var(--space-5)); }
+
+/* その日の要約 (#176): opened by a long press on a day's weather picture. まとめ (a raised face: the
+   picture, weather, status and the day in words), then the readout (a sunk face), and on a 強風／暴風
+   day how far the wind went past the criteria (a sunk face). Text keeps the five roles (TEXT_ROLES). */
+/* Where a long press opens a summary: no text selection, callout or magnifier on the way. */
+.band-wx,
+.calendar-grid [data-summary] { -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.ds-lead { display: grid; gap: var(--space-4); margin: 0 var(--space-1) var(--space-3); }
+.ds-head { display: flex; align-items: center; gap: var(--space-4); }
+.ds-head svg { width: 30px; height: 30px; }
+.ds-head .wx-with-storm { margin-right: var(--space-4); }
+.ds-word { font-size: var(--size-base); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.ds-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.cal-pair-side .cal-pair-holiday { color: var(--day-holiday); }
+.ds-head .badge { margin-left: auto; }
+.ds-comment { display: grid; gap: var(--space-1); margin: 0; font-size: var(--size-base); line-height: 1.5; color: var(--ink-primary); }
+.ds-storm-title { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--status-warning); }
+.ds-storm-title .storm-mark { position: static; }
+.ds-wind { display: grid; gap: var(--space-5); }
+.ds-meter { display: grid; gap: var(--space-2); }
+.ds-meter-label,
+.ds-line-label { font-size: var(--size-sm); color: var(--ink-secondary); }
+.ds-meter-label { display: flex; justify-content: space-between; align-items: baseline; }
+.ds-meter-label .num,
+.ds-line > .num { font-size: var(--size-md); }
+.ds-meter-bar { position: relative; height: 8px; margin-bottom: var(--space-7); border-radius: var(--radius-xs); background: var(--line-soft); }
+.ds-meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: var(--radius-xs); }
+.ds-meter-fill.fill-wind { background: var(--data-wind); }
+.ds-meter-fill.fill-gust { background: var(--data-gust); }
+.ds-meter-tick { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; background: var(--status-warning); }
+.ds-meter-tick small { position: absolute; top: 15px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: var(--size-xs); font-style: normal; color: var(--ink-tertiary); font-family: var(--font-numeric); }
+.ds-line { display: flex; align-items: baseline; gap: var(--space-4); margin: 0; }
+.ds-line > .num { margin-left: auto; }
+.ds-line-other { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ds-line-other .num { font-size: var(--size-base); color: var(--ink-primary); }
+.ds-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.nowrap { white-space: nowrap; }
+
+/* 慣れの比べ方（テスト） */
+.history-cmp-facts { display: grid; gap: var(--space-1); margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.history-cmp-facts b { color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.history-cmp-diff td { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.history-cmp-reasons { margin: 0; padding-left: 1.2em; font-size: var(--size-sm); color: var(--ink-secondary); }
+/* 学習あり版を比べる（テスト） */
+.learned-verdict { display: grid; gap: var(--space-1); margin: 0; font-size: var(--size-base); color: var(--ink-primary); }
+.learned-verdict small { font-size: var(--size-sm); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.learned-name { text-align: left !important; white-space: normal !important; }
+
+/* Today in the tables: the weekday filled, as a calendar marks today; the column keeps its width. */
+.cell-date.is-today small {
+  display: block;
+  width: fit-content;
+  margin: 0 auto;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-pill);
+  background: var(--ink-primary);
+  color: var(--surface-page);
+  font-weight: var(--weight-bold);
+}
+
+/* Read out, not shown. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The day's weather by time band in the daily graph's card (PartsWeather): a name column as the
+   rows' labels, then the 8 parts of the day (sun basis, 11/30), the shown day large and the comparison day small beside it. */
+.parts-wx {
+  display: grid;
+  grid-template-columns: auto repeat(8, minmax(0, 1fr));
+  align-items: end;
+  gap: 0 var(--space-2);
+  margin-top: var(--space-3);
+  padding-top: var(--space-3);
+  border-top: var(--stroke-hair) solid var(--line-soft);
+}
+.parts-wx-name {
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  padding-bottom: 3px;
+}
+.parts-wx-cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+}
+.parts-wx-cell small {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  line-height: 1;
+}
+.parts-wx-icons {
+  display: inline-flex;
+  align-items: flex-end;
+  gap: 1px;
+  height: 20px;
+}
+.parts-wx .none {
+  font-size: var(--size-sm);
+  color: var(--ink-disabled);
+}
+
+/* その日の要約: the hours at a glance (沈んだ面, as the values). */
+.ds-hours .line-legend { margin-top: var(--space-2); }
+.mini-day { width: 100%; }
+.mini-day svg { display: block; }
+
+/* The daily graph's foot (#151 すっきり): one line of legend with ⓘ at its end (信頼度 and the notes
+   behind it), then the line switches on one row that scrolls sideways instead of wrapping. */
+.chart-key {
+  margin: var(--space-3) var(--space-3) 0;
+}
+.chart-key > p {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.chart-key .line-legend {
+  margin: 0;
+}
+.chart-key .info-more {
+  display: grid;
+  gap: var(--space-1);
+}
+.chip-row.chip-row-scroll {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: var(--space-1);
+  /* the last chip fades at the edge, so more to the right reads as more */
+  mask-image: linear-gradient(90deg, var(--ink-primary) calc(100% - 24px), transparent);
+}
+.chip-row.chip-row-scroll::-webkit-scrollbar {
+  display: none;
+}
+.chip-row.chip-row-scroll > * {
+  flex: none;
+}

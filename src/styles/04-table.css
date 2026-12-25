@@ -1,0 +1,538 @@
+/* The item bar (2026-11-22 渡辺さん): a rounded bar floating at the bottom of the screen, the same in both
+   modes; the graph sheet stands on it (bottom: var(--itembar-h)). The items are in four groups; only the
+   chosen group is open with its items, the others show their name. One row, no sideways scrolling. The
+   chosen item is filled with the theme's colour (the items' own colours are for the graph lines). */
+.metrics.item-bar {
+  position: fixed;
+  left: var(--space-4);
+  right: var(--space-4);
+  bottom: calc(var(--space-3) + env(safe-area-inset-bottom, 0px));
+  max-width: 568px;
+  margin: 0 auto;
+  z-index: var(--layer-sheet);
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-1) var(--space-1);
+  border-radius: var(--radius-xl);
+  border: var(--stroke-hair) solid var(--line-soft);
+  background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-raised);
+  box-shadow: var(--shadow-sheet);
+}
+.ib-cat,
+.metrics .chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-1);
+  min-height: 48px;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--size-xs);
+  white-space: nowrap;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.ib-cat { flex: 1 1 0; min-width: 44px; padding: 0; color: var(--ink-tertiary); transition: color var(--motion-quick) var(--ease-standard); }
+.ib-cat:active { transform: scale(0.96); }
+.ib-cat .item-icon,
+.metrics .chip .item-icon { color: inherit; }
+/* 開いた仲間：テーマの色の枠で囲み、上の縁に仲間の名前（枠の切れ目に置く見出し）。中の項目が一つの仲間だと見える。 */
+.ib-open {
+  position: relative;
+  flex: 0 1 auto;
+  display: flex;
+  gap: var(--space-1);
+  padding: var(--space-1);
+  border-radius: var(--radius-lg);
+  border: var(--stroke-select) solid var(--accent-base);
+  margin-top: var(--space-1);
+  background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--surface-inset);
+  box-shadow: 0 0 var(--space-4) var(--accent-glow);
+}
+.ib-open.multi { padding-top: var(--space-3); }
+.ib-legend {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -60%);
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--accent-base);
+  color: var(--surface-base);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1.5;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ib-open.multi { animation: ib-open-in var(--motion-base) var(--ease-standard); }
+}
+@keyframes ib-open-in { from { transform: scaleX(0.9); } to { transform: none; } }
+/* 閉じた仲間：中の項目の数だけ小さな点 */
+/* 狭い幅（#569、11/30）：開いた仲間は選んでいる項目1つ。押して項目を並べている間だけ、閉じた仲間を細くして場所を空ける
+   （選ぶとすぐ戻る。並べている間は閉じた仲間を押す場面ではない）。 */
+.ib-open.ib-one { padding: 0; margin-top: 0; border: none; background: none; box-shadow: none; flex: 1 1 0; min-width: 44px; }
+.item-bar.ib-spread .ib-cat { min-width: 0; overflow: hidden; }
+.item-bar.ib-spread .ib-cat span { white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.ib-dots { display: flex; gap: var(--space-1); height: var(--space-1); }
+.ib-dots i { width: var(--space-1); height: var(--space-1); border-radius: 50%; background: currentColor; }
+/* 11/25：帯の仲間が5つ（＋まとめ）になったので、開いた仲間の項目は 48px から（押せる範囲 44px 以上、幅 360 で1行に収まる）。 */
+.metrics .chip { flex: 1 1 0; min-width: 48px; min-height: 44px; padding: 0 var(--space-2); }
+.metrics .chip.on {
+  color: var(--surface-base);
+  background: var(--accent-base);
+  box-shadow: 0 var(--space-1) var(--space-4) var(--accent-glow);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- tables ----------------------------------------------------------------------------------- */
+
+.board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.side {
+  background: linear-gradient(180deg, var(--surface-raised), var(--surface-base));
+  border: var(--stroke-hair) solid var(--line-soft);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+/* The comparison side sits a shade deeper: the target is the subject, the comparison the reference. */
+.side-compare {
+  background: linear-gradient(180deg, var(--surface-base), var(--surface-inset));
+}
+
+.date-nav {
+  display: grid;
+  grid-template-columns: auto auto auto minmax(0, 1fr) auto;
+  align-items: center;
+  justify-content: start;
+  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
+  border-bottom: var(--stroke-hair) solid var(--line-soft);
+}
+
+.date-nav-extra {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.today-slot {
+  min-height: 26px;
+  display: flex;
+  justify-content: flex-end;
+  overflow: hidden;
+  padding-right: var(--space-2);
+}
+
+.today-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  background: transparent;
+  border: var(--stroke-hair) solid color-mix(in srgb, var(--accent-base) 60%, transparent);
+  color: var(--accent-base);
+  border-radius: var(--radius-pill);
+  padding: var(--space-1) 9px;
+  font-size: var(--size-sm);
+  white-space: nowrap;
+  animation: fade-in var(--motion-base) var(--ease-standard);
+}
+
+.arrow-wrap {
+  position: relative;
+}
+
+.arrow {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: none;
+  width: 32px;
+  height: 34px;
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.arrow:disabled {
+  opacity: 0.25;
+}
+
+/* Long-press on ◀ ▶: the date shows the landing day (accent), and a badge over the header's right
+   end says how far. Both stay above the finger, which slides down. */
+.date-nav { position: relative; }
+.week-preview { color: var(--accent-base); }
+.week-badge {
+  position: absolute;
+  right: var(--space-4);
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: var(--accent-base);
+  color: var(--ink-on-accent);
+  font-weight: var(--weight-bold);
+  font-size: var(--size-md);
+  white-space: nowrap;
+  z-index: var(--layer-popover);
+  box-shadow: var(--shadow-pinned);
+  pointer-events: none;
+  animation: fade-in var(--motion-quick) var(--ease-standard);
+}
+.week-badge em { font-style: normal; font-size: var(--size-xs); font-weight: var(--weight-regular); opacity: 0.8; }
+
+.date-button {
+  background: transparent;
+  border: none;
+  border-bottom: var(--stroke-hair) dashed var(--ink-tertiary);
+  font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: 0.02em;
+  padding: var(--space-1) var(--space-1);
+}
+
+.side-compare .chip.sm {
+  font-size: var(--size-sm);
+  padding: 3px 7px;
+  min-height: 26px;
+}
+
+.side-compare select.chip.sm.mode {
+  max-width: 84px;
+  padding-right: 18px;
+}
+
+@media (max-width: 380px) {
+  .side-compare select.chip.sm.mode {
+    max-width: 74px;
+  }
+}
+
+.link-toggle svg {
+  margin-right: 1px;
+}
+
+.side-body {
+  display: flex;
+}
+
+.labels,
+.cell-stack {
+  display: grid;
+  grid-template-rows: var(--row-date) var(--row-icon) var(--row-kind) repeat(auto-fill, var(--row-value));
+  grid-auto-rows: var(--row-value);
+  align-items: center;
+}
+
+.labels {
+  width: var(--label-w);
+  flex: none;
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+  padding-left: var(--space-4);
+  border-right: var(--stroke-hair) solid var(--line-soft);
+}
+
+/* One line per row, all in the same grey: the colour is the numbers' to carry (#151). */
+.label-value {
+  line-height: 1.05;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+/* The table's unit, once, on the row of 実績／予報 just above the numbers. */
+.label-unit {
+  align-self: end;
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+/* Only a row whose unit differs from the table's names it, under its label. */
+.label-value .unit {
+  display: block;
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  margin: 0;
+}
+
+.label-value.minor { color: var(--ink-tertiary); }
+
+/* 肌感 switches 日なた ⇄ 日かげ: it wears the chips' face (a 進む/選ぶ button, not a heading), small
+   enough to keep inside the 52px column. Not blue: blue is for the one chosen, and this is a switch. */
+button.label-feel {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: var(--space-1);
+  height: 22px;
+  margin-left: calc(-1 * var(--space-3));
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-pill);
+  border: var(--stroke-hair) solid var(--line-strong);
+  background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-raised);
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  white-space: nowrap;
+}
+
+/* The word's box is trimmed to its letters (cap height to baseline) so it centres by what is
+   drawn, the same in Hiragino and in Noto; without text-box the em box is near enough. */
+button.label-feel .feel-word {
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+}
+/* The drawn sun sits 1px inside its 12px box on each side; giving back 1px on the right evens the
+   ink with the 4px on the left of the word. */
+button.label-feel svg { flex: none; display: block; margin-right: -1px; }
+button.label-feel:active { transform: scale(0.97); }
+
+.strip-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.strip {
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+  overscroll-behavior-x: contain;
+  -webkit-overflow-scrolling: touch;
+}
+
+.strip::-webkit-scrollbar {
+  display: none;
+}
+
+.strip.following {
+  scroll-snap-type: none;
+}
+
+.strip-pad {
+  flex: none;
+  width: calc(var(--col) * var(--pad, 3));
+}
+
+.strip-col {
+  flex: none;
+  width: var(--col);
+  scroll-snap-align: center;
+  text-align: center;
+}
+
+.cell-stack {
+  justify-items: center;
+}
+
+.cell-stack.tappable {
+  cursor: pointer;
+}
+
+.cell-stack.tappable:active {
+  background: var(--accent-wash);
+}
+
+.cell-date {
+  font-size: var(--size-base);
+  line-height: 1.1;
+}
+
+.cell-date small {
+  display: block;
+  font-family: var(--font-family);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+.cell-icon {
+  display: grid;
+  place-items: center;
+  /* A long press opens the day's summary (#176): no text selection or iOS callout on the way. */
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+.cell-icon svg {
+  width: 22px;
+  height: 22px;
+}
+
+.cell-note {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  writing-mode: vertical-rl;
+}
+
+/* The selected column's values step forward a little. */
+.strip-col.is-center .cell-value {
+  font-weight: var(--weight-bold);
+}
+
+.cell-kind {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+}
+
+.cell-value {
+  font-size: var(--size-md);
+}
+
+/* The grid (#151 一文字ずつ): in each day's column the numbers are right-aligned on one line, a
+   "00.0" wide box centred in the column, so 19.7 and 9.8 keep their decimal points one above the
+   other (centred, they slid by a digit). Every row of a column has the same decimals (a unit's). */
+.strip-col .cell-value {
+  justify-self: stretch;
+  text-align: right;
+  padding-right: max(var(--space-1), calc((var(--col) - 34px) / 2));
+  font-variant-numeric: tabular-nums;
+}
+.strip-col .cell-value:has(> .grid-none),
+.strip-col .cell-value:has(> .no-value),
+.strip-col .cell-value:has(> .skeleton) { text-align: center; padding-right: 0; }
+
+.cell-value.minor {
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+}
+
+/* Five characters or more (−10.7): a step down so its column still holds it, two below 375 wide. */
+.cell-value.long {
+  font-size: var(--size-base);
+}
+.cell-value.longer { font-size: var(--size-sm); } /* 6 文字以上（1016.4 hPa、12/12）：一段下げる。374 幅以下は xs で、列の余白も外す（同じ行はどれも 6 文字なので小数点はそろう） */ .cell-value:has(> .ins-mark) { position: relative; } .ins-mark { position: absolute; right: 0; font-size: var(--size-xs); }
+@media (max-width: 374px) {
+  .cell-value.long, .cell-value.cell-diff.long { font-size: var(--size-sm); }
+  .cell-value.longer, .cell-value.cell-diff.longer { font-size: var(--size-xs); } .strip-col .cell-value.longer { padding-right: 0; }
+}
+
+.cell-feel {
+  width: 100%;
+  padding: 0 var(--space-2);
+}
+
+.cell-feel.tappable-feel {
+  cursor: pointer;
+}
+
+.cell-feel.tappable-feel:active {
+  opacity: 0.7;
+}
+
+/* The 肌感 band (FeelBar, tokens.ts FEEL_BAND): one strip with soft corners. The colours are the
+   strip's own gradient (blended at the borders); each band is a cell over it that carries only its
+   divider, its forecast hatch and today's ring. */
+.feel-bar {
+  display: grid;
+  height: 12px;
+  border-radius: var(--radius-xs);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-shade);
+}
+
+.feel-bar i {
+  display: block;
+  position: relative;
+}
+
+/* A thin divider of the face between the bands: they still count, without hard tiles. */
+.feel-bar i + i {
+  box-shadow: inset var(--feel-band-divider) 0 0 color-mix(in srgb, var(--surface-page) 70%, transparent);
+}
+
+.feel-bar i:first-child {
+  border-radius: var(--radius-xs) 0 0 var(--radius-xs);
+}
+
+.feel-bar i:last-child {
+  border-radius: 0 var(--radius-xs) var(--radius-xs) 0;
+}
+
+/* Forecast (or partly forecast) bands: a fine hatch, light enough to keep the colour. */
+.feel-bar i.forecast {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--surface-page) 12%, transparent) 0 1.5px, transparent 1.5px 5px);
+}
+
+/* Today: the band the time is in now, ringed in the primary ink (over its neighbours' dividers). */
+.feel-bar i.now {
+  z-index: 1;
+  border-radius: var(--radius-tick);
+  box-shadow: 0 0 0 var(--feel-band-ring) var(--ink-primary);
+}
+
+.feel-bar i.now + i {
+  box-shadow: none;
+}
+
+/* Estimate from the daily row until hourly data arrives. */
+.feel-bar.estimate {
+  outline: var(--stroke-hair) dashed var(--ink-tertiary);
+  outline-offset: 2px;
+  opacity: 0.85;
+}
+
+.feel-none,
+.icon-none {
+  color: var(--ink-disabled);
+  font-size: var(--size-sm);
+}
+
+.state-outside,
+.cell-stack.state-outside {
+  opacity: 0.32;
+}
+
+.empty-partner {
+  opacity: 0.4;
+  font-size: var(--size-sm);
+}
+
+/* ---- centre band ---------------------------------------------------------------------------- */
+
+.board.linked-band {
+  position: relative;
+}
+
+/* One band joins the selected pair across both tables (and the gap between them). */
+.center-band {
+  position: absolute;
+  z-index: var(--layer-band);
+  pointer-events: none;
+  border: var(--stroke-select) solid var(--accent-base);
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-base) 8%, transparent), color-mix(in srgb, var(--accent-base) 3%, transparent));
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-base) 8%, transparent),
+    0 0 22px var(--accent-glow);
+  transition:
+    top var(--motion-base) var(--ease-standard),
+    height var(--motion-base) var(--ease-standard);
+}
+
+/* 個別: two separate frames, quieter — the days move on their own. */
+.center-band.apart {
+  border-style: dashed;
+  border-color: color-mix(in srgb, var(--accent-base) 60%, transparent);
+  box-shadow: none;
+}

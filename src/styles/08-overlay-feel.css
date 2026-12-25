@@ -1,0 +1,448 @@
+/* ---- overlay sheets --------------------------------------------------------------------------- */
+
+.msheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: var(--effect-backdrop);
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  z-index: var(--layer-overlay-backdrop);
+  opacity: 0;
+}
+
+.msheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  width: 100%;
+  max-width: 600px;
+  max-height: 90vh;
+  margin: 0 auto;
+  z-index: var(--layer-overlay);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 14px max(18px, env(safe-area-inset-bottom));
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  border: var(--stroke-hair) solid var(--line-soft);
+  border-bottom: none;
+  background:
+    linear-gradient(180deg, var(--effect-gloss), transparent 120px),
+    var(--surface-overlay);
+  box-shadow: var(--shadow-overlay);
+  outline: none;
+  will-change: transform;
+  transform: translateY(100%);
+}
+
+/* Views (肌感マップ, 似た日, 設定) open exactly as tall as the graph sheet at its highest. */
+.msheet.full {
+  height: var(--sheet-max, 88vh);
+  max-height: none;
+}
+
+/* A short picker (カレンダー) is as tall as its content. */
+.msheet.fit {
+  max-height: 90vh;
+}
+
+.msheet .sheet-handle {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  margin: 0 -14px;
+  padding: var(--space-5) var(--space-7) var(--space-2);
+  background: linear-gradient(180deg, var(--surface-overlay) 70%, transparent);
+}
+
+/* Every overlay: title at the left, × at the right (the one way to show how to close). */
+.msheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: 0 0 var(--space-5);
+}
+
+.msheet-head h2 {
+  flex: 1;
+  margin: 0;
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.msheet h3 {
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+  margin: var(--space-8) 0 var(--space-4);
+  font-weight: var(--weight-bold);
+}
+
+/* ---- feel map & trend ---------------------------------------------------------------------- */
+
+.band-face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding: 0 var(--space-1) var(--space-6);
+}
+
+.band-face > .seg {
+  align-self: flex-start;
+}
+
+.band-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.band-phrase {
+  font-size: var(--size-lg);
+  font-weight: var(--weight-bold);
+}
+
+.band-phrase small,
+.band-spread small {
+  font-weight: var(--weight-regular);
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+}
+
+.band-spread {
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+}
+
+.band-spread b {
+  color: var(--ink-primary);
+  font-size: var(--size-lg);
+  font-family: var(--font-numeric);
+}
+
+.band-most {
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+}
+
+.band-most b {
+  margin-left: var(--space-3);
+  font-size: var(--size-md);
+}
+
+.band-diff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-5);
+  font-size: var(--size-sm);
+  font-variant-numeric: tabular-nums;
+}
+
+.band-diff-label {
+  color: var(--ink-tertiary);
+  width: 4.5em;
+}
+
+/* Differences are never coloured (red and blue mean 最高 and 最低); a big one is just bolder. */
+.band-diff .big { color: var(--ink-primary); font-weight: var(--weight-bold); }
+
+/* The map's drum: the days slide under the label column (left) and past the edge (right). */
+.bm-drum {
+  --bm-label: 38px;
+  --bm-gap: 3px;
+  position: relative;
+  overflow: hidden;
+  touch-action: pan-y;
+  /* The days at the two ends fade a little, as on a drum. */
+  mask-image: linear-gradient(
+    90deg,
+    black var(--bm-label),
+    color-mix(in srgb, black 55%, transparent) calc(var(--bm-label) + 1px),
+    black calc(var(--bm-label) + var(--bm-step) * 0.6),
+    black calc(100% - var(--bm-step) * 0.6),
+    color-mix(in srgb, black 55%, transparent)
+  );
+}
+
+.bm-drum .bm-day {
+  transform: translateX(calc(-4 * var(--bm-step))) var(--bm-pan, translateX(0));
+  transition: var(--bm-ease, none);
+  will-change: transform;
+}
+
+.band-map-label,
+.band-map-corner {
+  position: relative;
+  z-index: 1;
+  background: var(--surface-overlay);
+  /* Cover the gap too, so a day passing under the labels does not show in it. */
+  box-shadow: var(--bm-gap) 0 0 var(--surface-overlay);
+}
+
+.band-map {
+  display: grid;
+  grid-template-columns: var(--bm-label) repeat(var(--bm-days), calc(var(--bm-step) - var(--bm-gap)));
+  gap: var(--bm-gap);
+  align-items: stretch;
+}
+
+.band-map-date {
+  text-align: center;
+  font-size: var(--size-sm);
+  line-height: 1.15;
+  padding: var(--space-1) 0;
+  font-family: var(--font-numeric);
+  border-radius: var(--radius-sm);
+}
+
+.band-map-date small {
+  display: block;
+  font-family: var(--font-family);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+/* The centre day is marked by its frame, like the tables — not by a colour on the text. */
+.band-map-date.center {
+  font-weight: var(--weight-bold);
+}
+
+/* The fixed frame over the middle column of the drum (header and the five rows). */
+.bm-center-frame {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--bm-label) + var(--bm-gap) + 3 * var(--bm-step) - var(--space-1));
+  width: calc(var(--bm-step) - var(--bm-gap) + 4px);
+  border: var(--stroke-select) solid var(--accent-base);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-glow);
+  pointer-events: none;
+}
+
+.band-map-label {
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.band-map-label small {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  font-family: var(--font-numeric);
+  white-space: nowrap;
+}
+
+/* A cell: the target day's band on top, the comparison day's as a strip along the bottom. */
+.band-cell {
+  height: 46px;
+  border: none;
+  border-radius: var(--radius-sm);
+  display: grid;
+  grid-template-rows: 1fr 15px;
+  overflow: hidden;
+  padding: 0;
+  background: var(--surface-inset);
+  color: var(--ink-on-feel);
+  box-shadow: var(--shadow-lift);
+  transition: transform var(--motion-quick) var(--ease-standard);
+}
+
+.band-cell:active:not(:disabled) {
+  transform: scale(0.96);
+}
+/* In the drum the press keeps the cell where the drum has put it. */
+.bm-drum .band-cell.bm-day:active:not(:disabled) {
+  transform: translateX(calc(-4 * var(--bm-step))) var(--bm-pan, translateX(0)) scale(0.96);
+}
+
+.band-cell:disabled {
+  cursor: default;
+}
+
+.bm-a,
+.bm-b {
+  display: grid;
+  place-items: center;
+  line-height: 1;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+/* 畳む・開く（Fold）：高さを 0 から中身の高さへなめらかに（grid の行で、中身の高さを測らずに）。 */
+.fold { display: grid; }
+/* 子の組み合わせ（>）で：畳みの中の畳み（根拠と記録の中の「前の発表も見る」）が、外の畳みといっしょに開かないように（2026-11-24）。 */
+.fold.open > .fold-body > .fold-inner { padding-top: var(--space-3); }
+.fold-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--motion-enter) var(--ease-standard);
+}
+.fold.open > .fold-body {
+  grid-template-rows: 1fr;
+}
+.fold-inner { min-height: 0; overflow: hidden; }
+.fold-btn { justify-self: center; }
+@media (prefers-reduced-motion: reduce) {
+  .fold-body { transition: none; }
+}
+
+/* 肌感の塗り（面）：段の色の上に白い数字、枠の内側に少し明るい色のぼかし（feelFillLook と組。design-system 2.0b）。 */
+.feel-fill {
+  color: var(--ink-on-feel);
+  box-shadow: inset 0 0 var(--feel-cell-edge-blur) var(--feel-cell-edge-spread) var(--feel-edge, transparent);
+}
+
+/* 肌感マップのマス：肌感の塗りに、上端の光を重ねる（下の比較の段は縁を細く）。 */
+.bm-a {
+  box-shadow: var(--shadow-swatch-top), inset 0 0 var(--feel-cell-edge-blur) var(--feel-cell-edge-spread) var(--feel-edge, transparent);
+}
+
+.bm-b {
+  box-shadow: inset 0 0 var(--feel-cell-edge-blur) calc(var(--feel-cell-edge-spread) / 2) var(--feel-edge, transparent);
+}
+
+.bm-a b {
+  font-size: var(--size-md);
+}
+
+/* The comparison strip: a hairline gap, a little darker, its value small. */
+.bm-b {
+  border-top: var(--stroke-select) solid color-mix(in srgb, var(--surface-page) 75%, transparent);
+  filter: saturate(0.85) brightness(0.88);
+}
+
+.bm-b small {
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  opacity: 0.85;
+}
+
+.bm-a.none,
+.bm-b.none {
+  color: var(--ink-disabled);
+  font-size: var(--size-xs);
+  filter: none;
+}
+
+.bm-a.forecast,
+.bm-b.forecast {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--surface-page) 16%, transparent) 0 2px, transparent 2px 6px) !important;
+}
+
+/* An estimate from the daily values (as in the table): lighter, dashed. */
+.bm-a.estimate,
+.bm-b.estimate {
+  opacity: 0.6;
+  outline: var(--stroke-hair) dashed color-mix(in srgb, var(--surface-page) 65%, transparent);
+  outline-offset: -3px;
+}
+
+.band-cell.selected {
+  box-shadow: 0 0 0 2.5px var(--ink-primary);
+}
+
+.band-cell.error {
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: var(--stroke-hair) solid var(--status-error);
+  color: var(--status-error);
+}
+
+.band-cell .skeleton {
+  width: 60%;
+}
+
+.band-map-date em {
+  display: block;
+  font-style: normal;
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  margin-top: 1px;
+  opacity: 0.85;
+}
+
+.line-legend .bm-key-a,
+.line-legend .bm-key-b {
+  width: 14px;
+  border: none;
+  border-radius: var(--radius-tick);
+  background: var(--ink-tertiary);
+}
+
+.line-legend .bm-key-a { height: 10px; }
+.line-legend .bm-key-b { height: 4px; opacity: 0.7; }
+
+.line-legend .ls-estimate {
+  width: 14px;
+  height: 10px;
+  border: var(--stroke-hair) dashed var(--ink-tertiary);
+  border-radius: var(--radius-tick);
+}
+
+.map-legend {
+  margin: 0;
+}
+
+.map-hint {
+  margin: 0;
+}
+
+.band-detail-day {
+  margin: var(--space-4) 0 var(--space-1) !important;
+  font-size: var(--size-sm) !important;
+  font-weight: var(--weight-bold);
+  color: var(--ink-secondary);
+}
+
+.band-detail {
+  background: var(--surface-inset);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+  font-size: var(--size-sm);
+}
+
+.band-detail header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: var(--space-2);
+}
+/* The time span by the band's name: xs (a bare <small> is the browser's "smaller", 10px here). */
+.band-detail header small { font-size: var(--size-xs); }
+
+.band-detail table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+
+.band-detail th,
+.band-detail td {
+  text-align: right;
+  padding: 3px var(--space-1);
+  border-bottom: var(--stroke-hair) solid var(--line-soft);
+}
+
+.band-detail th:first-child,
+.band-detail td:first-child {
+  text-align: left;
+}
+
+.band-detail p {
+  margin: var(--space-2) 0 0;
+  font-size: var(--size-xs);
+}
+
+.band-trend svg {
+  display: block;
+}
+
+.band-trend .chip.on {
+  color: var(--chip-tone);
+}

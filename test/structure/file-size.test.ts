@@ -5,7 +5,7 @@
 //     それを超えたら、先に分ける（答えを変えずに移す PR：engineering-principles 8章「移すだけの変更と意味を変える変更を混ぜない」）
 //   - 上限を下回ったら一覧から外す（一覧がいつも本当の数であるため）
 // 作り直す：FILESIZE_WRITE=1 npx vitest run test/structure/file-size.test.ts（書いた why は残す）
-// 上限と SLACK の値は案（渡辺さんの判断）。styles.css と e2e.py も数える（どちらも 1 つで数千行ある）。
+// 上限と SLACK の値は案（渡辺さんの判断）。CSS と e2e.py も数える（e2e.py は 1 つで数千行ある）。
 import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";

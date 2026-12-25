@@ -1,0 +1,443 @@
+/* イベントの見出しの確かめ（11/20、管理者だけ、docs/event-banner.md 5章）。帯は見出しと同じ大きさ（.brand のまま）。.ev-brand の幅は帯の基準の幅で決める：iPhone（WebKit）は中の絵の元の大きさで幅を取り、右の名前を画面の外へ押し出していた（12/25 の録画）。 */
+.ev-h { margin: var(--space-6) 0 var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
+.ev-day { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.ev-day input { min-height: var(--tap-min); padding: 0 var(--space-3); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink-primary); font: inherit; }
+.ev-year, .ev-kinds { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.ev-year .btn { justify-content: flex-start; gap: var(--space-3); }
+.ev-date { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: left; }
+.ev-name { flex: 1; text-align: left; }
+.ev-kinds li { display: flex; align-items: center; gap: var(--space-4); min-height: var(--tap-min); }
+.ev-brand { flex: none; } .ev-brand:has(.brand-art) { width: calc((32px + var(--space-2)) * 4); }
+.ev-meta { display: grid; min-width: 0; font-size: var(--size-sm); }
+.ev-meta small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* イベントの説明（11/20 渡辺さん「特別感」）：帯の絵を大きく → 瞬間とあと何時間 → 物語 → その日の見え方と天気 → 札。 */
+/* 舞台（11/20 渡辺さん「もっともっと演出を特別感を」）：テーマによらず夜空。瞬く星・ときどき流れ星・せり上がる絵・
+   脈打つ月の光・あとから浮かぶ名前・秒読み。色は空の上の色（onSkyVars）。動きを減らす設定では止める。 */
+.event-stage { position: relative; overflow: hidden; display: grid; justify-items: center; gap: var(--space-2); margin: 0 0 var(--space-4); padding: var(--space-7) var(--space-4) var(--space-6); border-radius: var(--radius-lg); text-align: center; color: var(--ink-primary); box-shadow: var(--shadow-card); }
+.event-stars { position: absolute; inset: 0; pointer-events: none; }
+.event-stars i { position: absolute; border-radius: 50%; background: var(--ev-star); opacity: 0.25; animation: ev-twinkle 3.2s ease-in-out infinite; }
+.event-shoot { position: absolute; top: 10%; left: -30%; width: 30%; height: 1.5px; background: linear-gradient(90deg, transparent, var(--ev-star)); opacity: 0; transform: rotate(16deg); transform-origin: right center; animation: ev-shoot 8s ease-in 2s infinite; }
+.event-stage-pic { position: relative; width: 148px; height: 148px; animation: ev-rise 900ms var(--ease-standard) both; }
+.event-pic { display: block; width: 100%; height: 100%; }
+img.event-pic { object-fit: contain; }
+/* 四角い絵が無い種類：帯の絵の左（天体と主役）を四角く切り出す。文字は見せない。 */
+.event-pic.crop { overflow: hidden; border-radius: var(--radius-lg); }
+.event-pic.crop img, .event-pic.crop svg { display: block; height: 100%; width: auto; max-width: none; margin-left: -15%; }
+.event-glow { position: absolute; inset: -25%; border-radius: 50%; background: radial-gradient(circle at 56% 40%, var(--ev-glow) 0, transparent 38%); opacity: 0.35; mix-blend-mode: screen; pointer-events: none; animation: ev-pulse 2.7s ease-in-out infinite; }
+.event-stage-text { display: grid; gap: var(--space-1); animation: ev-fade 900ms var(--ease-standard) 350ms both; }
+.event-stage-text small { font-size: var(--size-xs); letter-spacing: 0.12em; color: var(--ink-secondary); }
+.event-stage-text b { font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.15; letter-spacing: 0.04em; text-shadow: 0 0 var(--space-6) var(--ev-glow); text-wrap: balance; }
+.event-stage-text span { font-size: var(--size-sm); letter-spacing: 0.18em; color: var(--ink-secondary); }
+.event-count { margin-top: var(--space-1); padding: var(--space-1) var(--space-5); border-radius: var(--radius-pill); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; font-size: var(--size-md); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; letter-spacing: 0.04em; color: var(--ink-primary); }
+.event-count.now { box-shadow: 0 0 0 var(--stroke-hair) var(--ev-glow) inset, 0 0 var(--space-5) var(--ev-glow); animation: ev-halo 2.7s ease-in-out infinite; }
+/* 白と緑のテーマ：夜空にせず、テーマの地に。名前のにじみは控えめに、光る札は線の色で縁取る。 */
+.event-stage.light .event-stage-text b { text-shadow: none; }
+.event-stage.light .event-count.now, .event-night.light .event-verdict.good { box-shadow: 0 0 0 var(--stroke-focus) var(--ev-line) inset; animation: none; }
+.event-stage.light .event-glow { mix-blend-mode: normal; }
+/* 瞬間のカード（14:28「ここにちょっとアクセント」、14:35 渡辺さんの見本）：舞台の中の一枚。左に見出しと時刻（光の色で
+   大きく、月・日は小さく）と秒読み、右にその瞬間の月（日食は太陽）と雲。アプリのアクセント色ではなく、その日の光の色。 */
+.event-moment-card { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--space-4); width: 100%; margin-top: var(--space-4); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; text-align: left; animation: ev-fade 900ms var(--ease-standard) 600ms both; }
+.emc-text { display: grid; justify-items: start; gap: var(--space-1); min-width: 0; }
+.emc-text small { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); }
+.emc-dot { width: var(--space-3); height: var(--space-3); border-radius: 50%; background: var(--ev-line); }
+.emc-time { font-size: var(--size-xl); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; line-height: 1.15; color: var(--ev-line); white-space: nowrap; }
+.emc-time i { font-style: normal; font-size: var(--size-base); margin: 0 var(--space-1) 0 0; }
+.event-stage:not(.light) .emc-time { text-shadow: 0 0 var(--space-5) var(--ev-glow); }
+.emc-sky { position: relative; flex: none; display: grid; place-items: center; width: 88px; height: 72px; }
+.emc-sky > canvas, .emc-sky > img, .emc-sun { filter: drop-shadow(0 0 var(--space-4) var(--ev-glow)); }
+.emc-sun { width: 64px; height: 64px; }
+.emc-sun-disc { fill: var(--ev-glow); }
+.emc-corona { fill: none; stroke: var(--ev-glow); stroke-width: var(--stroke-focus); opacity: 0.6; }
+.emc-clouds { position: absolute; left: -10%; right: -10%; bottom: -4%; width: 120%; height: auto; }
+.emc-clouds path { fill: var(--surface-base); opacity: 0.85; }
+.event-stage:not(.light) .emc-clouds path { fill: var(--ink-tertiary); opacity: 0.35; }
+.event-moment-card .event-count { margin-top: var(--space-2); }
+.event-stage.light .event-count { background: var(--ev-line); color: var(--surface-base); box-shadow: none; }
+.event-stage.light .event-count.now { box-shadow: 0 0 0 var(--stroke-focus) var(--surface-base) inset; }
+.event-stage:not(.light) .event-count { box-shadow: 0 0 0 var(--stroke-select) var(--ev-glow) inset; }
+/* 満月の物語（11/20 渡辺さん「GSAP + ScrollTrigger Apple風の複雑なスクロール演出」）：全画面・テーマによらず夜の色
+   （onSkyVars）。動きは src/ui/MoonStory.tsx（GSAP）。動きを減らす設定では、全部を最初から見せる。 */
+.moon-story { word-break: normal; line-break: auto; overflow-wrap: normal; position: fixed; inset: 0; z-index: var(--layer-story); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); background-attachment: local; color: var(--ink-primary); outline: none; }
+/* 物語が画面をおおっている間、後ろのページと説明は描かない（12/25、iPhone のメモリ。置き場所はそのまま。閉じると元どおり）。 */
+body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
+/* 空の色が進む（11/21）：--sky-0 / --sky-1 を物語のスクロールで夕方 → 夜 → 深夜へ（MoonStory）。動きを減らす設定では夜のまま。 */
+.ms-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); right: var(--space-4); z-index: 3; }
+.ms-topband { position: fixed; inset: 0 0 auto; z-index: 2; height: calc(env(safe-area-inset-top, 0px) + var(--space-4) * 2 + var(--tap-min) + var(--space-4)); background: linear-gradient(var(--bk-night-1), transparent); opacity: 0.85; pointer-events: none; }
+/* 満月の物語の書体（11/20 19:52 渡辺さん「システムフォントは雰囲気台無し」）：しっぽり明朝と Cormorant Garamond（どちらも OFL）。
+   物語で使う字だけに絞った woff2（scripts/story-fonts.py）。物語を開いたときだけ読む（/event/ の下、版つき）。 */
+@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-500.woff2?v=9") format("woff2"); font-weight: 400 500; font-display: block; }
+@font-face { font-family: "Story Mincho"; src: url("/event/story/fonts/shippori-mincho-600.woff2?v=9") format("woff2"); font-weight: 600 700; font-display: block; }
+@font-face { font-family: "Story Engrave"; src: url("/event/story/fonts/zen-old-mincho-700.woff2?v=8") format("woff2"); font-weight: 400 900; font-display: block; }
+@font-face { font-family: "Story Garamond"; src: url("/event/story/fonts/cormorant-garamond.woff2?v=1") format("woff2"); font-weight: 300 700; font-style: normal; font-display: block; }
+@font-face { font-family: "Story Garamond"; src: url("/event/story/fonts/cormorant-garamond-italic.woff2?v=1") format("woff2"); font-weight: 300 700; font-style: italic; font-display: block; }
+/* 本（11/20 渡辺さんの見本：紺の革の表紙・金の飾り・生成りの紙）。テーマによらず一つ（色は src/design/story）。
+   16:23 渡辺さん「カタカナがドンと見えるのがダサい」：表紙の主役は英語の名前を細い欧文の斜体で、日本語は小さく字間を
+   広く。光のにじみは使わない。「ページが離れていく動きが不自然」：表紙は背（左の端）でつながったまま開き、見開きが画面に
+   収まる。開くほど表紙は暗く、ページに落ちた表紙の影が消える。 */
+.ms-book { position: relative; height: 420svh; }
+/* 本の舞台は、下から上がってくる場面の上に重ね（地は夜の色で塞ぐ）、本の終わりに消す。 */
+.ms-book > .ms-sticky { z-index: 1; background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); }
+/* 高さは今の画面の高さ（dvh）：iPhone の Safari で svh だと下に隙間ができ、次の場面の空が見えていた（11/20 23:45 渡辺さん）。 */
+.ms-sticky { position: sticky; top: 0; height: 100svh; height: 100dvh; overflow: hidden; display: grid; place-items: center; }
+.bk { position: relative; width: min(84vw, 340px); aspect-ratio: 5 / 7; will-change: transform; }
+.bk-page, .bk-front, .bk-back { position: absolute; inset: 0; border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm); overflow: hidden; }
+.bk-page { background: radial-gradient(circle at 50% 40%, var(--bk-paper-0) 55%, var(--bk-paper-1)); color: var(--bk-ink); box-shadow: 0 var(--space-5) var(--space-8) var(--bk-night-1), inset var(--space-3) 0 var(--space-4) calc(var(--space-3) * -1) var(--bk-paper-1); }
+.bk-inner { position: absolute; inset: 0; display: grid; place-items: center; }
+.bk-page-text { display: grid; justify-items: center; gap: var(--space-4); padding: var(--space-6); text-align: center; font-family: var(--font-story); }
+.bk-page-text small { font-size: var(--size-xs); letter-spacing: 0.3em; color: var(--bk-gold-1); }
+.bk-window { width: 78%; aspect-ratio: 5 / 6; overflow: hidden; border-radius: 50% 50% var(--radius-sm) var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) var(--bk-gold-1), 0 0 0 var(--space-1) var(--bk-paper-0), 0 0 0 calc(var(--space-1) + var(--stroke-hair)) var(--bk-gold-1); }
+.bk-window > svg, .bk-window > img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.bk-window > img.wide { object-position: 12% center; }
+.bk-page-text h3 { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 2; letter-spacing: 0.08em; text-wrap: balance; max-inline-size: 78%; }
+.bk-page-text h3.bk-refrain span { display: inline-block; }
+.bk-page-text span { font-size: var(--size-xs); letter-spacing: 0.4em; color: var(--bk-gold-1); }
+.bk-page-shadow { position: absolute; inset: 0; background: linear-gradient(90deg, var(--bk-night-1), transparent 75%); opacity: 0; pointer-events: none; }
+.bk-cover { position: absolute; inset: 0; transform-origin: left center; will-change: transform; }
+/* 表紙（11/20 18:19 渡辺さんの見本）：紺の革のしぼ（--bk-leather を重ねる）、金の枠、Weather Note の印、明朝の金の名前、
+   型押しの満月（絵を革に押したように：輝度だけを重ね、内側に影）、ひと言。光のにじみは使わない。 */
+.bk-front { display: grid; justify-items: center; align-content: center; gap: var(--space-2); padding: var(--space-7) var(--space-6) var(--space-8); text-align: center; color: var(--bk-gold-0); background: linear-gradient(90deg, transparent 4.5%, var(--bk-engrave-soft) 5.5%, var(--bk-shine-faint) 6.5%, transparent 8%), radial-gradient(ellipse at 50% 42%, transparent 55%, var(--bk-engrave-soft)), var(--bk-leather), radial-gradient(circle at 40% 28%, var(--bk-cover-0), var(--bk-cover-1) 78%); background-size: auto, auto, 180px 180px, auto; background-blend-mode: normal, normal, multiply, normal; box-shadow: var(--stroke-hair) var(--stroke-hair) 0 var(--bk-paper-1), var(--space-1) var(--space-1) 0 var(--bk-paper-0), calc(var(--space-1) + var(--stroke-hair)) calc(var(--space-1) + var(--stroke-hair)) 0 var(--bk-cover-1), 0 var(--space-6) var(--space-8) var(--bk-engrave), inset var(--space-2) 0 var(--space-3) var(--bk-night-1), inset 0 0 var(--space-7) var(--bk-engrave); --bk-seed: var(--bk-cover-1); }
+/* 金の箔押しの字（11/20 20:09 渡辺さん「フォントや金の縁など立体感」）：上から光る金のグラデーションを字の形に切り、下に押した溝の影、
+   上の縁に光。 */
+.bk-front h2, .bk-en, .ms-spine b span, .ms-spine small, .ms-flybook b { background: linear-gradient(180deg, var(--bk-gold-shine) 0%, var(--bk-gold-0) 36%, var(--bk-gold-1) 60%, var(--bk-gold-0) 80%, var(--bk-gold-deep) 100%); -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 var(--stroke-hair) 0 var(--bk-engrave)) drop-shadow(0 calc(var(--stroke-hair) * -1) 0 var(--bk-shine-soft)); }
+.ms-spine b span { background-image: linear-gradient(90deg, var(--bk-gold-1) 0%, var(--bk-gold-shine) 40%, var(--bk-gold-0) 60%, var(--bk-gold-deep) 100%); }
+.bk-mark { display: grid; justify-items: center; gap: 0; }
+.bk-cloud { width: 2.4em; height: auto; color: var(--bk-gold-0); }
+.bk-mark small { font-family: var(--font-latin); font-size: var(--size-sm); font-weight: var(--weight-bold); letter-spacing: 0.16em; color: var(--bk-gold-0); filter: drop-shadow(0 var(--stroke-hair) 0 var(--bk-engrave)); }
+.ms-book .bk-front h2 { margin: var(--space-1) 0 0; font-family: var(--font-engrave); font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.04em; line-height: 1.25; }
+.bk-en { display: flex; align-items: center; gap: var(--space-3); margin-top: calc(var(--space-1) * -1); font-family: var(--font-latin); font-size: var(--size-lg); font-weight: var(--weight-bold); letter-spacing: 0.06em; line-height: 1.2; font-variant-numeric: lining-nums; }
+.bk-en::before, .bk-en::after { content: ""; width: var(--space-6); height: var(--stroke-hair); background: var(--bk-gold-0); }
+.bk-tag { margin: var(--space-1) 0 0; font-family: var(--font-story); font-size: var(--size-sm); font-weight: var(--weight-bold); letter-spacing: 0.1em; line-height: 1.6; color: var(--bk-gold-0); text-wrap: balance; filter: drop-shadow(0 var(--stroke-hair) 0 var(--bk-engrave)); }
+.bk-sub { font-family: var(--font-latin); font-style: italic; font-size: var(--size-sm); font-weight: var(--weight-medium); letter-spacing: 0.04em; color: var(--bk-gold-0); filter: drop-shadow(0 var(--stroke-hair) 0 var(--bk-engrave)); }
+.bk-cover-shade { position: absolute; inset: 0; background: var(--bk-night-1); opacity: 0; pointer-events: none; }
+.bk-back { left: auto; right: 100%; width: 100%; transform-origin: right center; transform: scaleX(0); will-change: transform; border-radius: var(--radius-lg) var(--radius-sm) var(--radius-sm) var(--radius-lg); display: grid; place-items: center; background: radial-gradient(circle at 60% 40%, var(--bk-cover-0), var(--bk-cover-1) 80%); box-shadow: inset calc(var(--space-3) * -1) 0 var(--space-4) var(--bk-night-1); }
+.bk-back img { width: 58%; aspect-ratio: 1; border-radius: 50%; object-fit: cover; opacity: 0.85; box-shadow: 0 0 0 var(--stroke-hair) var(--bk-gold-0), 0 0 0 var(--space-2) var(--bk-cover-1), 0 0 0 calc(var(--space-2) + var(--stroke-hair)) var(--bk-gold-1); }
+.bk-back img.wide { object-position: 12% center; }
+.bk-back-shade { position: absolute; inset: 0; background: var(--bk-night-1); opacity: 0; pointer-events: none; }
+.bk-frame { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bk-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.bk-flourish { width: 7em; height: auto; }
+.bk-medal { position: relative; width: 66%; aspect-ratio: 1; display: grid; place-items: center; margin: var(--space-2) 0; border-radius: 50%; background: var(--bk-cover-1); box-shadow: inset 0 var(--space-1) var(--space-3) var(--bk-night-1), inset 0 calc(var(--space-1) * -1) var(--space-2) var(--bk-cover-0), 0 0 0 var(--stroke-hair) var(--bk-gold-1); overflow: hidden; }
+.bk-medal > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: luminosity; opacity: 0.5; filter: grayscale(1) contrast(1.2); }
+.bk-medal > img.wide { object-position: 12% center; }
+.bk-medal-emblem { position: absolute; right: 8%; bottom: 8%; width: 22%; height: auto; color: var(--bk-gold-0); filter: drop-shadow(0 1px 0 var(--bk-night-1)); }
+.bk-medal-glow { position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 38% 32%, var(--bk-emboss-0), transparent 60%); mix-blend-mode: soft-light; opacity: 0.35; }
+/* 素材を重ねた表紙の絵（BeaverCoverArt）：夜の地に、上に満月、下に水面の月の道、左右に紅葉、真ん中に巣の上のビーバー。 */
+/* 表紙の絵（11/20 19:52 渡辺さんの見本の book_cover）：枠を持たず、四方を革へ溶かした横長の場面。 */
+.bk-medal.art { width: 100%; aspect-ratio: 300 / 240; margin: 0; border-radius: 0; background: none; box-shadow: none; overflow: visible; }
+.bca { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 四隅の紅葉の枝（素材）。 */
+.bk-corner { position: absolute; top: var(--space-5); width: 24%; height: auto; pointer-events: none; filter: drop-shadow(0 1px var(--space-1) var(--bk-night-1)); }
+.bk-corner.l { left: var(--space-5); transform: scaleX(-1) rotate(-8deg); }
+.bk-corner.r { right: var(--space-5); transform: rotate(-8deg); }
+.sp-moon.art { background: none; box-shadow: none; opacity: 1; height: auto; }
+.sp-emblem.art { width: 74%; filter: none; }
+.ms-dive-wrap { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+.ms-endbook { position: relative; height: 240svh; }
+.ms-endbook > .ms-sticky { background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); }
+.ms-endbook-cover { align-content: space-between; padding: var(--space-8) var(--space-6); }
+.ms-endbook-cover .bk-tag { margin: 0 0 var(--space-6); }
+.ms-endbook-medal { width: 46%; }
+.ms-endbook-art { width: 64%; aspect-ratio: 1; }
+.ms-endbook-relief { display: contents; }
+.ms-endbook-relief img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: url(#bk-emboss); mix-blend-mode: overlay; }
+.ms-endbook-relief img.wide { object-position: 12% center; }
+.ms-endbook-fin { margin: 0; font-family: var(--font-story); font-size: var(--size-lg); letter-spacing: 0.3em; color: var(--bk-ink); }
+.ms-book-dive { position: absolute; inset: 0; background: var(--bk-night-0); opacity: 0; pointer-events: none; }
+.ms-book-dive.scene { background: var(--ms-scene-sky); }
+/* 絵本の場面：一文ごとに一コマ。前の本の終わり（紙の色）に重ねて始め、紙が真ん中から溶けて絵が現れる。
+   文（16:23「物語部分のフォントやエフェクトの見直し」）：明朝の縦書きで空に置き、一字ずつにじみから浮かぶ。 */
+.ms-world { position: relative; height: calc(var(--beats) * 110svh + 100svh); margin-top: -100svh; }
+.ms-world-stage { background: var(--bk-night-1); }
+.ms-world-stage .bw, .ms-world-stage .cw, .ms-world-stage .ww { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* 金の枠は、上の「物語をとばす」・閉じると、下のドットに掛からない所に（11/21 レビュー）。 */
+.ms-world-frame { position: absolute; inset: calc(env(safe-area-inset-top, 0px) + var(--tap-min) + var(--space-4)) var(--space-3) calc(env(safe-area-inset-bottom, 0px) + var(--tap-min) + var(--space-3)); opacity: 0; pointer-events: none; }
+/* 縦書きの文は、最後のコマで入ってくる金の枠（内の線は端から約 18px）の内側に収まる位置を基準に（11/20 22:14 渡辺さん）。 */
+.ms-caps { position: absolute; top: calc(env(safe-area-inset-top, 0px) + var(--space-4) * 2 + var(--tap-min) + var(--space-5)); right: calc(var(--space-9) + var(--space-3)); height: 48svh; width: 60%; pointer-events: none; }
+.ms-cap { position: absolute; top: 0; right: 0; height: 100%; margin: 0; opacity: 0; writing-mode: vertical-rl; font-family: var(--font-story); font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 2.1; letter-spacing: 0.14em; color: var(--bk-paper-0); text-shadow: 0 0 var(--space-3) var(--bk-night-1), 0 0 var(--space-1) var(--bk-night-1); }
+/* 縦書きの列（11/21 レビュー：行が列に収まらず折り返し、句点だけが次の列の頭に来ていた）：いちばん長い行が列の高さに
+   収まる字の大きさを、字の大きさの段（lg → md → sm）から選ぶ（MoonStory の fitCaps）。sm でも収まらない小さい画面だけ、
+   行頭の句点を避ける決まりのまま折り返す。 */
+.ms-cap.fit-md { font-size: var(--size-md); }
+.ms-cap.fit-sm { font-size: var(--size-sm); }
+/* 文の出し方と時間を秒で決める本（ビーバームーン、第2次品質改善 11/26 確定）の字幕（11/25 承認 T1）：しっぽり明朝 500、
+   19〜22px（--size-story、画面の幅で。作品全体でそろえ、ページごとに縮めない）、字間 0.08em、行間 1.9。影は弱く、字を
+   背景から少しだけ分ける。作品名（結末 E4）は同じ書体・太さ・色で約 12% 大きく、字間を少し広く。 */
+.ms-caps[data-directed] .ms-cap { font-size: var(--size-story); font-weight: var(--weight-medium); letter-spacing: 0.08em; line-height: 1.9; text-shadow: 0 var(--space-1) var(--space-3) color-mix(in srgb, var(--bk-night-1) 55%, transparent), 0 0 var(--space-4) color-mix(in srgb, var(--bk-night-1) 25%, transparent); }
+.ms-caps[data-directed] .ms-cap.ms-cap-title { font-size: var(--size-story-title); letter-spacing: 0.12em; }
+/* 背の低い画面（11/25 23:24 承認の順、MoonStory の fitDirected）：1 意味のまとまりの改行（本文の "/"、行が列に収まらない
+   ときだけ .on）→ 2 字幕の領域（.fit-area：列を下へは伸ばさず、右の余白を詰めて横へ。絵の主役は画面の中ほどから下）→
+   3 列の間（.fit-tight）→ 4 作品全体で同じ大きさに縮める（--size-story を字幕の箱で上書き）。 */
+.ms-cap .ms-soft { display: none; }
+.ms-cap .ms-soft.on { display: inline; }
+/* 位置を変えるのは動きのある形だけ（動きを減らす設定では字幕は流れの中の箱で、right を付けると左へずれる。11/26 コードの独立確認）。 */
+@media (prefers-reduced-motion: no-preference) { .ms-caps[data-directed].fit-area { right: var(--space-5); width: calc(100% - var(--space-5) * 2); } }
+.ms-caps[data-directed].fit-tight .ms-cap:not(.ms-cap-title) { line-height: 1.7; }
+/* いちばん幅の狭い画面（320px 前後）：字幕を右の余白へ少し寄せる（11/26 独立レビュー：320×568 の8ページで、月と字の
+   最小のすき間が 2〜3px。右の余白 30px → 20px で 13px。ほかのページも月から遠ざかるだけ。375px 以上は変えない）。 */
+@media (prefers-reduced-motion: no-preference) and (max-width: 374px) { .ms-caps[data-directed] { right: var(--space-8); } }
+.ms-ch { display: inline; }
+/* 文の後ろの薄い夜（16:27 のレビュー「文章が背景に埋もれている」）：空が明るい夕暮れでも読める。 */
+.ms-caps-veil { position: absolute; top: 0; right: 0; width: 80%; height: 64svh; background: radial-gradient(ellipse at 78% 34%, var(--bk-night-1), transparent 68%); opacity: 0.6; pointer-events: none; }
+/* 字の後ろを少しだけ沈める場面（StoryScene.capShade、コールドムーン）：白い幹の上でも字が背景から分かれるように。 */
+.ms-shade .ms-caps-veil { width: 92%; height: 70svh; background: radial-gradient(ellipse 58% 48% at 72% 38%, var(--bk-night-1), transparent 100%); opacity: 0.72; }
+.ms-shade .ms-cap { text-shadow: 0 0 var(--space-3) var(--bk-night-1), 0 0 var(--space-2) var(--bk-night-1), 0 0 var(--space-1) var(--bk-night-1); }
+/* 物語をとばす（今夜の情報へ）。 */
+.ms-flymoon { position: fixed; left: 0; top: 0; z-index: 1; width: 0; height: 0; border-radius: 50%; opacity: 0; pointer-events: none; background: radial-gradient(circle at 40% 36%, var(--bk-moon-0), var(--bk-moon-1) 70%, var(--bk-moon-2)); box-shadow: 0 0 var(--space-7) var(--bk-moon-1); will-change: transform; }
+.ms-skip { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); left: var(--space-4); z-index: 3; display: flex; gap: var(--space-2); transition: opacity var(--motion-quick) var(--ease-standard); }
+.ms-skip.gone { opacity: 0; pointer-events: none; }
+/* 締めくくり：ひと言をもう一度（明朝、余白を大きく）。 */
+.ms-epilogue { padding-top: 26svh; padding-bottom: 10svh; gap: var(--space-5); }
+.ms-epilogue p { margin: 0; font-family: var(--font-story); font-size: var(--size-xl); line-height: 2; letter-spacing: 0.12em; color: var(--bk-paper-0); text-wrap: balance; }
+/* 窓の外の月（11/21）：締めくくりの下に小さく、いまの空の一言。 */
+.ms-epilogue p.ms-window { margin-top: var(--space-4); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.1em; color: var(--bk-gold-0); opacity: 0.9; }
+.ms-epilogue small { font-family: var(--font-story); font-size: var(--size-sm); letter-spacing: 0.5em; color: var(--bk-gold-0); }
+/* 物語から今夜の情報へ移る間の一言（11/20 20:45）：金の箔の明朝。動きを減らす設定では、そのまま見せる。 */
+/* きらめき（11/20 20:42 渡辺さん）：締めくくりの文のまわりと飾りの菱形、今夜の情報のカードの月のそば。小さく、間をおいて。 */
+.ms-glints { position: absolute; inset: 0; pointer-events: none; }
+.ms-glint { position: absolute; left: var(--x); top: var(--y); width: calc(var(--space-6) * var(--s, 1)); height: auto; color: var(--bk-gold-shine); opacity: 0; filter: drop-shadow(0 0 var(--space-2) var(--bk-gold-0)); }
+.ms-flourish-glint { position: relative; display: grid; place-items: center; }
+.ms-glint.lead { left: 50%; top: 50%; width: var(--space-7); margin: calc(var(--space-7) / -2) 0 0 calc(var(--space-7) / -2); }
+/* 今夜の情報のカード：光の帯がときどき表を渡り、月のそばで星が瞬く（物語のページの中だけ）。 */
+.ms-info .event-moment-card::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); pointer-events: none; background: linear-gradient(105deg, transparent 38%, var(--bk-shine-faint) 47%, var(--bk-shine-soft) 50%, var(--bk-shine-faint) 53%, transparent 62%) no-repeat; background-size: 300% 100%; background-position: 100% 0; mix-blend-mode: screen; }
+.ms-info .emc-sky::before, .ms-info .emc-sky::after { content: ""; position: absolute; width: var(--space-5); aspect-ratio: 1; background: var(--bk-gold-shine); clip-path: polygon(50% 0, 56% 44%, 100% 50%, 56% 56%, 50% 100%, 44% 56%, 0 50%, 44% 44%); opacity: 0; pointer-events: none; }
+.ms-info .emc-sky::before { left: 6%; top: 8%; }
+.ms-info .emc-sky::after { right: 2%; top: 58%; width: var(--space-4); }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-glint { animation: ms-glint 4.8s var(--ease-standard) var(--d, 0s) infinite; }
+  .ms-glint.lead { animation-delay: 0.8s; }
+  .ms-info .event-moment-card::after { animation: ms-sheen 7s var(--ease-standard) 1.8s infinite; }
+  .ms-info .emc-sky::before { animation: ms-glint 4.8s var(--ease-standard) 2.4s infinite; }
+  .ms-info .emc-sky::after { animation: ms-glint 4.8s var(--ease-standard) 4.2s infinite; }
+}
+@keyframes ms-glint { 0%, 100% { opacity: 0; transform: scale(0.2) rotate(0deg); } 12% { opacity: 1; transform: scale(1) rotate(45deg); } 26% { opacity: 0; transform: scale(0.3) rotate(90deg); } }
+@keyframes ms-sheen { 0% { background-position: 100% 0; } 22%, 100% { background-position: 0 0; } }
+.ms-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* 下のドット（場面のコマ。11/20 20:17 渡辺さん「ドットと区切りを 1:1、押しても同じ動き」）：列が一つのボタン（高さ 44px）。
+   いまのコマが灯る（ページ送りの区切りが変わったとき）。 */
+.ms-beats { position: absolute; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-2)); transform: translateX(-50%); display: flex; align-items: center; justify-content: center; gap: calc(var(--tap-min) / 2); min-height: var(--tap-min); padding: 0 var(--space-6); border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ms-beats:focus-visible { outline: var(--stroke-focus) solid var(--bk-gold-0); border-radius: var(--radius-pill); }
+.ms-beat { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--bk-gold-0); opacity: 0.3; transition: opacity var(--motion-quick) var(--ease-standard), transform var(--motion-quick) var(--ease-standard); }
+.ms-beat.on { opacity: 1; transform: scale(1.5); }
+/* 今夜の情報（16:23「物語の最後には情報も」）：イベントの説明と同じカードを、物語の夜の上に。 */
+.ms-info { gap: var(--space-4); }
+.ms-info .ms-sky-btn { align-self: center; }
+.ms-info h3 { font-family: var(--font-story); font-weight: var(--weight-regular); letter-spacing: 0.1em; text-wrap: balance; }
+.ms-info h3 .ms-name { white-space: nowrap; }
+.ms-card { width: 100%; text-align: left; }
+/* 紙を重ねる（11/21）：外が沈み、内が滑り込む。後の紙ほど上に重なる（文書の順に描く）。 */
+.ms-world-stage[data-away] { visibility: hidden; } .ms-sheet { position: relative; width: 100%; }
+.ms-card .event-moment-card { margin-top: 0; }
+.ms-card .emc-time { text-shadow: 0 0 var(--space-5) var(--ev-glow); }
+.ms-card .emc-clouds path { fill: var(--ink-tertiary); opacity: 0.35; }
+.ms-card .event-count { box-shadow: 0 0 0 var(--stroke-select) var(--ev-glow) inset; }
+.ms-card .event-night { margin: 0; }
+/* 知識の章（11/20 20:43「古文書をイメージした紙質と文字」、20:56 の見本）：古い紙（繊維とむら、淡いしみ、縁の焼け）、
+   角を内に丸く切った形（--notch）に金の二重の枠。字はにじませずに澄んだ墨色、最初の字だけ大きく金茶。象徴の言葉は小さな絵と
+   並べた札、間に細い線。ページの下に淡いセピアの絵（場面ごと、PaperArt）。 */
+/* 紙の影：章の全体（画面の何枚分もの高さ）に影の filter をかけると、中の紙や字が動くたびに章ごと描き直す（12/25、iPhone で紙が入る所で落ちた）。角の丸い紙は箱の影で。角を切り欠いた紙（絵本の形でない満月）だけ、紙の外の .ms-sheet に影の filter。 */ .ms-text .ms-sheet:not(:has(.ms-paper.origin)) { filter: drop-shadow(0 var(--space-5) var(--space-6) var(--bk-night-1)); }
+.ms-paper { --notch: var(--space-8); position: relative; display: grid; gap: var(--space-4); justify-items: center; width: 100%; padding: var(--space-9) var(--space-8) var(--space-8); color: var(--bk-ink); font-family: var(--font-story); background: radial-gradient(ellipse 34% 20% at 12% 20%, var(--bk-stain), transparent 70%), radial-gradient(ellipse 26% 16% at 88% 62%, var(--bk-stain), transparent 72%), var(--bk-paper-tex), radial-gradient(ellipse at 50% 38%, var(--bk-paper-0) 55%, var(--bk-paper-1) 120%); background-size: auto, auto, 320px 320px, auto; background-blend-mode: normal, normal, multiply, normal; box-shadow: inset 0 0 var(--space-8) var(--bk-stain); -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at 100% 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom right / 51% 51% no-repeat; mask: radial-gradient(circle at 0 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at 100% 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom right / 51% 51% no-repeat; }
+/* 金の二重の枠：外は太く、内は細く。角は紙の角を中心にした円弧（紙の切り欠きと平行に、枠の線をつなぐ）。 */
+.ms-paper::before, .ms-paper::after { --at: var(--space-3); --bw: var(--stroke-select); --R: calc(var(--notch) + var(--at)); content: ""; position: absolute; inset: var(--at); pointer-events: none; border: var(--bw) solid var(--bk-gold-1); -webkit-mask: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom right / 51% 51% no-repeat; mask: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom right / 51% 51% no-repeat; background: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) bottom right / 51% 51% no-repeat; background-origin: border-box; background-clip: border-box; }
+.ms-paper::after { --at: var(--space-5); --bw: var(--stroke-hair); opacity: 0.75; }
+.ms-paper h3 { margin: 0; font-family: var(--font-engrave); font-weight: var(--weight-bold); color: var(--bk-ink); letter-spacing: 0.12em; text-indent: 0.12em; text-shadow: 0 var(--stroke-hair) 0 var(--bk-shine-soft); }
+/* 絵本の形のページ（11/21）：あとがきの上の小さな「物語のあとがき」、自然と科学の小見出し。 */
+.ms-text .ms-paper h3 { text-wrap: balance; white-space: pre-line; }
+.ms-paper-kicker { margin-bottom: calc(var(--space-2) * -1); font-family: var(--font-story); font-size: var(--size-sm); letter-spacing: 0.24em; text-indent: 0.24em; color: var(--bk-gold-deep); }
+.ms-text .ms-paper h4.ms-paper-sub { justify-self: stretch; margin: var(--space-3) 0 calc(var(--space-2) * -1); font-family: var(--font-engrave); font-size: var(--size-md); font-weight: var(--weight-bold); letter-spacing: 0.1em; color: var(--bk-gold-deep); text-align: left; }
+.ms-leafrule { width: 62%; height: auto; margin-top: calc(var(--space-2) * -1); color: var(--bk-gold-1); }
+.ms-text .ms-paper p { position: relative; margin: 0; font-size: var(--size-md); font-weight: var(--weight-medium); line-height: 1.95; letter-spacing: 0.04em; color: var(--bk-ink); text-align: left; text-indent: 1em; }
+/* 最初の字を大きく（見本の「ビ」）。 */
+.ms-text .ms-paper p.lead { text-indent: 0; }
+.ms-text .ms-paper p.lead::first-letter { margin-right: var(--space-1); font-family: var(--font-engrave); font-size: var(--size-display); font-weight: var(--weight-bold); line-height: 1; color: var(--bk-gold-deep); text-shadow: 0 var(--stroke-hair) 0 var(--bk-shine-soft); }
+.ms-text .ms-paper p.ms-symbols { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: var(--space-3); margin-top: var(--space-3); text-indent: 0; }
+.ms-paper .ms-symbols em { display: inline-flex; align-items: center; gap: var(--space-2); padding: var(--space-2) var(--space-6) var(--space-2) var(--space-5); font-style: normal; font-size: var(--size-sm); letter-spacing: 0.12em; color: var(--bk-ink); background: var(--bk-tag); border: var(--stroke-hair) solid var(--bk-gold-1); border-radius: var(--radius-pill); box-shadow: inset 0 var(--stroke-hair) 0 var(--bk-shine-soft); }
+.ms-paper .ms-symbols em + em::before { content: none; }
+.ms-paper .ms-symbols em + em { position: relative; margin-left: var(--space-3); }
+.ms-paper .ms-symbols em + em::after { content: ""; position: absolute; left: calc(var(--space-4) * -1); top: 15%; bottom: 15%; width: var(--stroke-hair); background: var(--bk-gold-1); opacity: 0.6; }
+.ms-symbol-icon { width: 1.3em; height: 1.3em; color: var(--bk-gold-deep); }
+/* 紙のページの枠（21:04 の見本、21:14 で二枚ともこの形に）：角は丸く（切り欠かない）、金の二重の枠も丸く、四隅に唐草、上に月の満ち欠け。 */
+.ms-paper.origin { border-radius: var(--radius-lg); -webkit-mask: none; mask: none; padding-top: var(--space-8); box-shadow: inset 0 0 var(--space-8) var(--bk-stain), 0 var(--space-5) var(--space-8) var(--bk-night-1); }
+.ms-paper.origin.nature { padding-top: var(--space-9); }
+.ms-paper.origin::before, .ms-paper.origin::after { -webkit-mask: none; mask: none; background: none; border-radius: var(--radius-md); }
+.ms-paper.origin::after { border-radius: var(--radius-sm); }
+.ms-paper-corner { position: absolute; width: var(--space-9); height: auto; color: var(--bk-gold-1); pointer-events: none; }
+.ms-paper-corner.tl { left: var(--space-4); top: var(--space-4); }
+.ms-paper-corner.tr { right: var(--space-4); top: var(--space-4); transform: scaleX(-1); }
+.ms-paper-corner.bl { left: var(--space-4); bottom: var(--space-4); transform: scaleY(-1); }
+.ms-paper-corner.br { right: var(--space-4); bottom: var(--space-4); transform: scale(-1); }
+.ms-phases { width: 46%; height: auto; color: var(--bk-gold-1); }
+.ms-paper .bk-flourish { width: 62%; color: var(--bk-gold-1); margin-top: calc(var(--space-2) * -1); }
+/* 締めくくりの小さな金の枯れ枝。 */
+.ms-twig { width: 6.5em; height: auto; color: var(--bk-gold-0); }
+/* ページの下の淡い絵（場面ごと）：紙に刷ったセピア。枠の内側いっぱいに、上は紙へ溶かす。 */
+.ms-paper.with-art { padding-bottom: 0; }
+.ms-paper-art { display: block; width: calc(100% + var(--space-8) * 2); margin: calc(var(--space-7) * -1) calc(var(--space-8) * -1) 0; aspect-ratio: 400 / 150; mix-blend-mode: multiply; }
+.ms-paper-art > svg { display: block; width: 100%; height: 100%; }
+.bpa-ink { filter: sepia(1) saturate(0.5) brightness(0.9); }
+.ms-tale, .ms-tale-line { font-family: var(--font-story); }
+/* 止まって数秒さわらないときの「上にスワイプ」：下のドットの上に、ふわりと出て上へ小さく誘う。 */
+.ms-swipe-hint { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--tap-min) + var(--space-6)); z-index: 3; display: inline-flex; flex-direction: column; align-items: center; gap: var(--space-1); transform: translateX(-50%); padding: var(--space-2) var(--space-5); border-radius: var(--radius-pill); background: var(--bk-engrave-soft); font-family: var(--font-story); font-size: var(--size-xs); letter-spacing: 0.2em; color: var(--bk-paper-0); opacity: 0; pointer-events: none; transition: opacity var(--motion-base) var(--ease-standard); }
+.ms-swipe-hint.on { opacity: 1; }
+.ms-swipe-hint .ms-hint-tap, .ms-swipe-hint.tap .ms-hint-swipe { display: none; }
+.ms-swipe-hint.tap .ms-hint-tap { display: inline; }
+@media (prefers-reduced-motion: no-preference) {
+  .ms-swipe-hint.on .glyph { animation: ms-nudge 1.6s var(--ease-standard) infinite; }
+}
+@keyframes ms-nudge { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(calc(var(--space-2) * -1)); } }
+.ms-hero-hint { position: absolute; bottom: calc(env(safe-area-inset-bottom, 0px) + var(--space-5)); display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--size-xs); letter-spacing: 0.2em; color: var(--ink-tertiary); }
+/* カードとカードの間（11/21 0:36 渡辺さん「半分ぐらいに」）：上下 18svh → 9svh。 */
+.ms-chapter { position: relative; overflow: hidden; display: grid; justify-items: center; gap: var(--space-5); padding: 9svh var(--space-6); text-align: center; }
+.ms-chapter > * { position: relative; max-width: 30em; }
+.ms-chapter h3 { margin: 0; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.04em; }
+.ms-chapter > small { font-size: var(--size-sm); letter-spacing: 0.16em; color: var(--ink-secondary); }
+.ms-text { text-align: left; justify-items: stretch; }
+.ms-text > * { margin-left: auto; margin-right: auto; width: 100%; }
+.ms-text p { margin: 0; font-size: var(--size-lg); line-height: 1.9; color: var(--ink-primary); }
+.ms-symbols { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-1); margin: 0; }
+/* 象徴の言葉：押せる札に見えないよう、枠を付けず「・」でつなぐ文に（11/20 17:58 渡辺さん）。 */
+.ms-symbols em { font-style: normal; font-size: var(--size-sm); letter-spacing: 0.12em; color: var(--ink-secondary); }
+.ms-symbols em + em::before { content: "・"; margin-right: var(--space-1); color: var(--ink-tertiary); }
+.ms-fact { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-6) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
+.ms-fact small { font-size: var(--size-xs); letter-spacing: 0.12em; color: var(--ink-tertiary); }
+.ms-fact b { font-size: var(--size-title); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; color: var(--ev-glow); }
+.ms-fact span { font-size: var(--size-sm); color: var(--ink-secondary); }
+.ms-fact.hot { box-shadow: 0 0 0 var(--stroke-focus) var(--ev-glow) inset; }
+/* 季節の物語：ひと言を大きく、物語は一段落ずつ大きめの文で、間を空けて（スクロールで明るくなる）。 */
+.ms-tale { padding-top: 22svh; padding-bottom: 22svh; gap: var(--space-7); }
+.ms-tale h3 { font-size: var(--size-title); line-height: 1.5; text-shadow: 0 0 var(--space-6) var(--ev-glow); }
+.ms-tale-line { width: 100%; margin: 0; font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.9; text-align: left; }
+/* 本棚（11/20 18:19 渡辺さんの見本）：木目の棚と、上の飾り板（Weather Note・満月の物語の本棚・The Full Moon Stories・小枝）。
+   背は革のしぼ・丸みの陰・金の帯・型押しの月・紋・名前・日付・山並み。次の満月の本には、しおりのリボン。
+   押すと棚から持ち上がり、表紙を向けて真ん中へ出る（MoonStory の pull）。 */
+.ms-tonight { padding-top: 8svh; }
+.ms-chapter > .ms-case { width: calc(100% + var(--space-6) * 2); max-width: none; margin-inline: calc(var(--space-6) * -1); }
+.ms-crest { display: grid; justify-items: center; gap: 0; margin-bottom: var(--space-3); color: var(--bk-gold-0); }
+.ms-crest-cloud { width: 2em; height: auto; }
+.ms-crest small { font-family: var(--font-latin); font-size: var(--size-xs); letter-spacing: 0.14em; }
+.ms-chapter .ms-crest h3 { margin: var(--space-1) 0; font-family: var(--font-story); font-size: var(--size-xl); font-weight: var(--weight-medium); letter-spacing: 0.16em; color: var(--bk-gold-0); text-shadow: 0 1px 0 var(--bk-night-1); }
+.ms-crest-sub { display: inline-flex; align-items: center; gap: var(--space-2); font-family: var(--font-latin); font-size: var(--size-xs); letter-spacing: 0.06em; }
+.ms-sprig { width: 2.2em; height: auto; color: var(--bk-gold-1); }
+/* 本棚の絵を枠として伸ばす：上の飾り・左右の柱・下の台はそのまま、中の二段の棚は伸びる。柱の太さは、背が 44px 以上になるよう狭い画面で細く。中の棚板は中の高さの 45〜52%。 */
+.ms-shelf { --bw: clamp(20px, calc((100vw - 308px) * 0.51), 35px); display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); grid-template-rows: minmax(0, 45.3fr) minmax(0, 7fr) minmax(0, 47.7fr); height: calc(476px + var(--bw) * 3.94); padding: 0 1px; border-style: solid; border-width: calc(var(--bw) * 2.17) calc(var(--bw) * 0.94) calc(var(--bw) * 1.77) var(--bw); border-image-source: var(--ms-shelf-img); border-image-slice: var(--ms-shelf-slice); border-image-repeat: stretch; }
+.ms-slot:nth-child(-n + 7) { grid-row: 1; }
+.ms-slot:nth-child(n + 8) { grid-row: 3; }
+.ms-slot { display: flex; align-items: flex-end; justify-content: center; min-width: 0; padding: 0 1px; }
+.ms-spine { --bk-seed: var(--spine); position: relative; display: flex; flex-direction: column; align-items: center; gap: var(--space-1); width: 100%; min-width: var(--tap-min); height: 94%; padding: var(--space-4) 0 var(--space-1); border: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; background: linear-gradient(90deg, var(--bk-engrave), transparent 18%, var(--bk-shine-faint) 38%, transparent 62%, var(--bk-engrave)), var(--bk-leather), var(--spine); background-size: auto, 180px 180px, auto; background-blend-mode: normal, multiply, normal; color: var(--bk-gold-0); box-shadow: 0 var(--space-1) var(--space-2) var(--bk-engrave), inset 0 0 0 var(--stroke-hair) var(--bk-engrave), inset 0 var(--stroke-hair) 0 var(--bk-shine-faint); cursor: pointer; transition: transform var(--motion-quick) var(--ease-standard); font-family: var(--font-story); }
+/* 背の上下の金の帯（背の丸い角より内側から。11/20 20:10 渡辺さん「細部」）：二本の金の線に、押した溝の影と光。 */
+.sp-band { display: block; flex: none; width: 100%; height: var(--space-2); border-block: var(--stroke-hair) solid var(--bk-gold-0); background: linear-gradient(var(--bk-engrave-soft), transparent); box-shadow: 0 var(--stroke-hair) 0 var(--bk-engrave), 0 calc(var(--stroke-hair) * -1) 0 var(--bk-shine-soft); }
+.sp-moon { display: block; flex: none; width: 40%; aspect-ratio: 1; margin-top: var(--space-1); border-radius: 50%; filter: drop-shadow(0 var(--stroke-hair) var(--stroke-hair) var(--bk-engrave)); }
+.sp-emblem { flex: none; width: 38%; height: auto; }
+/* 日本語の呼び名：縦一列（7字まで）か、「〇〇／ムーン」の二列。列の間をあけ、語の途中で折らない。 */
+/* 背の並び（11/20 20:26 渡辺さん「横は中央揃え、縦は上詰め、装飾と日付は下に固定」）：月・英語・線・日本語の頭は全冊同じ高さ、
+   日本語は線から一定の余白で上詰め（字の数で上下にずらさない）。紋・日付・山並みは下に固定（日本語の長さに左右されない）。 */
+.ms-spine b { display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-start; gap: var(--space-2); flex: 1; min-height: 0; padding-top: var(--space-3); font-family: var(--font-engrave); font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.ms-spine b span { writing-mode: vertical-rl; white-space: nowrap; letter-spacing: 0; line-height: 1; }
+.ms-spine small { font-family: var(--font-latin); font-size: var(--size-xs); font-weight: var(--weight-bold); font-variant-numeric: lining-nums tabular-nums; letter-spacing: 0.02em; line-height: 1; }
+.ms-spine small .sp-year { display: block; margin-bottom: var(--space-1); opacity: 0.8; }
+.sp-hills { flex: none; width: 86%; height: var(--space-3); }
+/* 背の欧文（英語の呼び名・月の略）と細い金の線（11/20 19:52 見本の背）。 */
+.sp-latin { display: block; width: 90%; height: auto; flex: none; margin-top: var(--space-1); font-family: var(--font-latin); font-weight: var(--weight-bold); letter-spacing: 0.02em; font-variant-numeric: lining-nums; overflow: visible; }
+.sp-rule { display: block; flex: none; width: 46%; height: var(--stroke-hair); background: var(--bk-gold-0); box-shadow: 0 var(--stroke-hair) 0 var(--bk-engrave); }
+.sp-ribbon { position: absolute; top: calc(var(--space-5) * -1); right: 16%; width: var(--space-2); height: var(--space-6); background: var(--bk-ribbon); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 78%, 0 100%); box-shadow: 0 1px 0 var(--bk-night-1); pointer-events: none; }
+.ms-spine.next { box-shadow: 0 0 var(--space-4) var(--bk-gold-1), inset 0 0 0 var(--stroke-hair) var(--bk-night-1); }
+.ms-spine:hover:not(:disabled) { transform: translateY(calc(var(--space-2) * -1)); }
+.ms-spine:focus-visible { outline: var(--stroke-focus) solid var(--bk-gold-0); outline-offset: var(--stroke-focus); }
+.ms-spine:disabled { opacity: 0.4; cursor: default; }
+.ms-spine-gap { position: relative; display: block; width: 100%; min-width: var(--tap-min); height: 94%; }
+.ms-spine-gap::before { content: ""; position: absolute; inset: 0; border-radius: var(--radius-sm) var(--radius-sm) 0 0; box-shadow: inset 0 0 0 var(--stroke-hair) var(--bk-gold-1); opacity: 0.4; }
+/* 読み終わりのしおり（11/21）：抜けた所の上から下りる金の細い帯（先は燕尾）。 */
+.ms-bookmark { position: absolute; left: 50%; top: 0; width: 26%; height: 62%; margin-left: -13%; background: linear-gradient(90deg, var(--bk-gold-deep), var(--bk-bookmark) 45%, var(--bk-gold-0) 60%, var(--bk-bookmark)); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 86%, 0 100%); transform-origin: 50% 0; filter: drop-shadow(0 var(--stroke-hair) var(--space-1) var(--bk-engrave)); }
+.ms-shelf-hint { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.ms-flybook { position: fixed; left: 0; top: 0; z-index: 3; display: grid; place-content: center; justify-items: center; gap: var(--space-3); transform-origin: 0 0; border-radius: var(--radius-sm) var(--radius-lg) var(--radius-lg) var(--radius-sm); background: var(--bk-leather), radial-gradient(circle at 40% 30%, var(--spine), var(--bk-cover-1) 85%); background-size: 180px 180px, auto; background-blend-mode: multiply, normal; color: var(--bk-gold-0); box-shadow: 0 var(--space-5) var(--space-8) var(--bk-night-1); pointer-events: none; will-change: transform; }
+.ms-flybook b { font-family: var(--font-engrave); font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.06em; }
+.ms-flybook[hidden] { display: none; }
+.ms-flybook span { font-family: var(--font-latin); font-size: var(--size-sm); letter-spacing: 0.08em; }
+.ms-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.ms-note { max-width: 30em; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
+@media (prefers-reduced-motion: reduce) {
+  /* 上の帯（#525、12/01 iPhone）：文が横書きで上へ流れるので、上から透明へ薄れる下地だと、「物語をとばす」「止める」「×」の
+     下に字が透けて重なっていた。ボタンの下端の少し下（帯の下端から --space-4 上）までページの夜の色で透けさせず、下端だけ
+     短く薄れる。帯の高さは変えない（止まる所は帯の下にそろえてある、storyStops）。 */
+  .ms-topband { opacity: 1; background: linear-gradient(var(--bk-night-1) calc(100% - var(--space-4)), transparent); }
+  .ms-book { height: auto; }
+  .ms-book .ms-sticky { position: relative; height: auto; padding: 16svh var(--space-5) var(--space-7); }
+  .ms-endbook { height: auto; }
+  .ms-endbook .ms-sticky { position: relative; height: auto; padding: 16svh var(--space-5); }
+  .bk-page, .ms-hero-hint, .ms-book-dive, .ms-beats, .ms-caps-veil, .ms-flymoon { display: none; }
+  .bk-cover { position: relative; aspect-ratio: 5 / 7; }
+  .ms-world { height: auto; margin-top: 0; }
+  .ms-world-stage { position: relative; height: auto; display: block; }
+  .ms-world-stage .bw, .ms-world-stage .cw, .ms-world-stage .ww { position: relative; display: block; height: 100svh; }
+  .ms-caps { position: relative; top: auto; right: auto; width: auto; height: auto; display: grid; gap: var(--space-5); padding: var(--space-7) var(--space-6); background: var(--bk-night-1); }
+  .ms-cap { position: relative; height: auto; opacity: 1; writing-mode: horizontal-tb; font-size: var(--size-lg); }
+  /* 横書きで折り返すときは、字の間ではなく、空白か組版の印（"/"、wbr）の所で折る。320 で「す。」だけが次の行に落ちていた
+     （11/26）。それでも収まらない長い行だけ、字の間で折る。 */
+  .ms-caps .ms-cap { word-break: keep-all; overflow-wrap: anywhere; }
+  /* 物語の中心の絵（場面の stills）を、そのページの文の前に止まった絵で。 */
+  .ms-caps .ms-still { display: block; width: 100%; max-width: 22rem; aspect-ratio: 1; margin: var(--space-3) auto 0; border-radius: var(--radius-md); object-fit: cover; }
+}
+.ms-still { display: none; }
+.moon-story [data-broken] { visibility: hidden !important; } /* 読めなかった絵（src/ui/storyArt.ts）。演出が付ける visibility より強く。 */
+@keyframes ev-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.95; } }
+@keyframes ev-shoot { 0% { opacity: 0; transform: translateX(0) rotate(16deg); } 2% { opacity: 1; } 9% { opacity: 0; transform: translateX(260%) rotate(16deg); } 100% { opacity: 0; transform: translateX(260%) rotate(16deg); } }
+@keyframes ev-rise { from { opacity: 0; transform: translateY(var(--space-6)) scale(0.92); } to { opacity: 1; transform: none; } }
+@keyframes ev-fade { from { opacity: 0; transform: translateY(var(--space-3)); } to { opacity: 1; transform: none; } }
+@keyframes ev-pulse { 0%, 100% { opacity: 0.25; } 50% { opacity: 0.6; } }
+@keyframes ev-halo { 0%, 100% { box-shadow: 0 0 0 var(--stroke-hair) var(--ev-glow) inset, 0 0 var(--space-2) var(--ev-glow); } 50% { box-shadow: 0 0 0 var(--stroke-hair) var(--ev-glow) inset, 0 0 var(--space-6) var(--ev-glow); } }
+@media (prefers-reduced-motion: reduce) {
+  .event-stars i, .event-shoot, .event-stage-pic, .event-glow, .event-stage-text, .event-moment-card, .event-count.now, .event-path-peak .halo { animation: none; }
+  .event-shoot { display: none; }
+}
+/* 物語（11/20「ここの工夫」）：引用のように。左に細い線、象徴の札を添える。 */
+.event-story { margin: 0 0 var(--space-4); padding: var(--space-1) 0 var(--space-1) var(--space-4); border-left: var(--stroke-focus) solid var(--line-soft); }
+.event-story p { margin: 0; font-size: var(--size-base); line-height: 1.7; color: var(--ink-primary); }
+.event-story p + p { margin-top: var(--space-2); }
+.event-symbols { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1); }
+.event-story .event-symbols { margin-top: var(--space-2); }
+.event-symbols em { font-style: normal; font-size: var(--size-xs); letter-spacing: 0.08em; color: var(--ink-secondary); }
+.event-symbols em + em::before { content: "・"; margin-right: var(--space-1); color: var(--ink-tertiary); }
+/* その夜の空：舞台と同じ夜空に、通り道と見込み。 */
+.event-night { margin: 0 0 var(--space-4); padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-lg); color: var(--ink-primary); box-shadow: var(--shadow-card); }
+.event-night-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); flex-wrap: wrap; }
+.event-night-head h4 { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.event-verdict { padding: var(--space-1) var(--space-4); border-radius: var(--radius-pill); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.event-verdict.good { box-shadow: 0 0 0 var(--stroke-hair) var(--ev-glow) inset, 0 0 var(--space-4) var(--ev-glow); }
+.event-verdict.unknown { font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.event-path { display: block; width: 100%; height: auto; margin-top: var(--space-2); overflow: visible; }
+.event-path-ground { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
+.event-path-mark { fill: var(--ink-secondary); }
+.event-path-label { fill: var(--ink-tertiary); }
+.event-path-label.strong { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+.event-path-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.event-path-line.clear { stroke: var(--ev-line); stroke-width: var(--stroke-focus); filter: drop-shadow(0 0 var(--space-2) var(--ev-glow)); }
+.event-path-line.cloud { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); stroke-dasharray: 2 5; }
+.event-path-line.unknown { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); opacity: 0.6; }
+.event-path-line.span { stroke-width: calc(var(--stroke-focus) * 2); }
+.event-path-peak .dot { fill: var(--ev-line); }
+.event-path-peak .halo { fill: var(--ev-glow); opacity: 0.35; animation: ev-pulse 2.7s ease-in-out infinite; }
+.event-night-legend { display: flex; flex-wrap: wrap; gap: var(--space-4); margin: var(--space-1) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.event-night-legend span::before { content: ""; display: inline-block; width: var(--space-6); height: 0; margin-right: var(--space-2); vertical-align: middle; border-top: var(--stroke-focus) solid var(--ev-line); }
+.event-night-legend .cloud::before { border-top: var(--stroke-select) dotted var(--ink-tertiary); }
+.event-night-legend .unknown::before { border-top: var(--stroke-select) solid var(--ink-secondary); opacity: 0.6; }
+.event-sheet .event-keys { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.event-night .event-keys { margin-top: var(--space-3); background: transparent; box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
+.event-night-wx { display: block; margin-top: var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.event-tags { margin-top: var(--space-3); }
+.event-sheet .fm-open-btn { display: flex; margin: var(--space-3) 0 var(--space-2); }
+/* 物語の入口の小さな本（11/21 渡辺さん「物語のボタンの UI 案」）：左に金の縁の小さな本（表紙は主役の四角い絵、左に背の影）、
+   右に名前と「絵本をひらく」。画面に入ると表紙に光が一度だけ走る。押すと少し沈む。 */
+.fm-book-btn { position: relative; display: flex; align-items: center; gap: var(--space-5); width: 100%; min-height: var(--tap-min); margin: var(--space-4) 0 var(--space-3); padding: var(--space-3) var(--space-5) var(--space-3) var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); font: inherit; text-align: left; cursor: pointer; transition: transform 0.18s var(--ease-standard); -webkit-tap-highlight-color: transparent; }
+.fm-book-btn:active { transform: scale(0.98); }
+.fm-book-btn > svg:last-child { flex: none; margin-left: auto; color: var(--ev-line); }
+.fm-book-cover { position: relative; flex: none; width: calc(var(--tap-min) * 1.15); aspect-ratio: 3 / 4; overflow: hidden; border-radius: var(--radius-xs) var(--radius-sm) var(--radius-sm) var(--radius-xs); box-shadow: 0 0 0 var(--stroke-select) var(--ev-line), 0 var(--space-1) var(--space-3) var(--line-shade); transform: rotate(-4deg); }
+.fm-book-cover .event-pic { width: 100%; height: 100%; object-fit: cover; border-radius: 0; }
+.fm-book-cover .event-pic.crop img, .fm-book-cover .event-pic.crop svg { margin-left: -40%; }
+.fm-book-cover::before { content: ""; position: absolute; inset: 0 auto 0 0; width: 14%; z-index: 1; background: linear-gradient(90deg, var(--line-shade), transparent); pointer-events: none; }
+.fm-book-cover::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(105deg, transparent 35%, var(--ev-glow) 50%, transparent 65%) no-repeat; background-size: 300% 100%; background-position: 100% 0; mix-blend-mode: screen; opacity: 0.8; pointer-events: none; }
+.fm-book-text { display: grid; gap: var(--space-1); min-width: 0; }
+.fm-book-text b { font-size: var(--size-md); font-weight: var(--weight-bold); letter-spacing: 0.06em; }
+.fm-book-text small { font-size: var(--size-sm); letter-spacing: 0.12em; color: var(--ev-line); }
+@media (prefers-reduced-motion: no-preference) {
+  .fm-book-btn.seen .fm-book-cover::after { animation: fm-book-sheen 1.6s var(--ease-standard) 0.3s 1 both; }
+}
+@keyframes fm-book-sheen { from { background-position: 100% 0; } to { background-position: 0 0; } }

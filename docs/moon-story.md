@@ -186,7 +186,7 @@
 
 ### 文と書体
 - 書体は物語だけの3つ（`public/event/story/fonts/`、どれも OFL）：名前・見出しは Zen Old Mincho の太字（`--font-engrave`）、物語の文はしっぽり明朝（`--font-story`）、欧文は Cormorant Garamond（`--font-latin`、数字はライニング）。システムの書体に頼らない。
-- 書体は使う字だけに絞ってある。**文（`tale`・`book`・由来・自然）を足したら `python3 scripts/story-fonts.py <ttf のフォルダ>` を走らせ直し、`styles.css` の `?v=` を一つ上げる**（字が無いと、そこだけ別の書体で出る）。
+- 書体は使う字だけに絞ってある。**文（`tale`・`book`・由来・自然）を足したら `python3 scripts/story-fonts.py <ttf のフォルダ>` を走らせ直し、`src/styles/03-event-story.css` の `?v=` を一つ上げる**（字が無いと、そこだけ別の書体で出る）。
 - 金の字は「金のグラデーションを字の形に切る＋下に溝の影＋上の縁に光」。金の SVG の飾りは `filter={BEVEL}`（`GoldDefs` が物語のページに一つ）。物語の外で使う部品には付けない（定義が無いと消える）。
 - 物語の文・ひと言・`book` は毎年使える言葉だけ。その年だけのこと（月食・ブルームーン・最接近）は計算の側で出す。
 
@@ -287,7 +287,7 @@
 - **絵が先のページ**（`pictureFirst`）：そのページの「絵が先に見える時間」の頭の拍を、合図として場面に渡す（月の出・初雪）。
 - **絵の動きは言葉の合図で**（`cues`）：合図の言葉は本文にあること（`test/data/story-direction.test.ts`）。言葉を本文から
   消しても、動きは残す（例：6ページの見上げる姿は「光の道」のあとに絵だけで）。
-- **組版**：字幕の大きさ・書体・字間・行間は `src/styles.css` の `.ms-caps[data-directed] .ms-cap`（`--size-story`、しっぽり明朝、
+- **組版**：字幕の大きさ・書体・字間・行間は `src/styles/03-event-story.css` の `.ms-caps[data-directed] .ms-cap`（`--size-story`、しっぽり明朝、
   値はそこが正）。本文の "/" は、列に収まらない画面だけで折る所（意味のまとまり）で、時間には関わらない。
   背の低い画面で収める順と、字の大きさの下限は基準書 5章。コードでは `fitDirected`（`src/ui/MoonStory.tsx`）がその順で
   収め、字が切れないよう自動では 15px まで縮めるが、下限を下回った画面は字幕の箱の `data-small` に残る（見つかったら

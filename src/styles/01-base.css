@@ -1,0 +1,380 @@
+/* ---- base ---------------------------------------------------------------------------------- */
+
+:root {
+  color-scheme: dark;
+  --label-w: 52px;
+  --row-date: 34px;
+  --row-icon: 28px;
+  --row-kind: 13px;
+  --row-value: 26px;
+  font-family: var(--font-family);
+  -webkit-text-size-adjust: 100%;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  background: var(--surface-page);
+}
+
+body {
+  margin: 0;
+  color: var(--ink-primary);
+  font-size: var(--size-base);
+  line-height: 1.45;
+  /* 日本語は文節の切れ目（src/ui/phrase が入れる幅の無い印）でだけ折る。1 語が欄より長いときだけ、語の中で折る。
+     anywhere にしない：札の中の並びが 1 字の幅まで縮み、「ふ／つう」と割れる（12/25）。 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
+  overscroll-behavior-y: none;
+  /* A faint light from the top: depth without decoration. */
+  background:
+    radial-gradient(120% 60% at 50% -10%, color-mix(in srgb, var(--accent-base) 9%, transparent), transparent 60%),
+    var(--surface-page);
+  background-attachment: fixed;
+  min-height: 100vh;
+}
+
+/* The browser's bold is 700; ours is the token (iOS Semibold), on every <b> and <strong>. */
+b,
+strong,
+th {
+  font-weight: var(--weight-bold);
+}
+
+button,
+select,
+input {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+:focus-visible {
+  outline: var(--stroke-focus) solid var(--line-focus);
+  outline-offset: 2px;
+}
+
+/* Nothing in the app is text to copy: a long press (the graph's guide) must never bring up the
+   iOS loupe, selection or the copy menu. Only fields people type into keep selection. */
+html {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+input,
+textarea,
+select {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+p {
+  margin: 0;
+}
+
+/* ---- type & tones -------------------------------------------------------------------------- */
+
+/* Values read as numbers: rounded, tabular, slightly heavier than labels. */
+.num,
+.cell-value,
+.cs-val,
+.cs-line,
+.date-button,
+.cell-date,
+.band-cell b {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+
+.unit,
+.num small {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  margin-left: 1px;
+  font-weight: var(--weight-regular);
+}
+
+/* Data colours: one colour, one meaning (tokens: DATA). */
+.tone-hot { color: var(--data-hot); }
+.tone-cold { color: var(--data-cold); }
+.tone-temp { color: var(--data-temp); }
+.tone-mean { color: var(--data-mean); }
+.tone-rain { color: var(--data-rain); }
+.tone-snow { color: var(--data-snow); }
+.tone-sun { color: var(--data-sun); }
+.tone-radiation { color: var(--data-radiation); }
+.tone-humidity { color: var(--data-humidity); }
+.tone-humidityLow { color: var(--data-humidity-low); }
+.tone-visibility { color: var(--data-visibility); }
+.tone-pm25 { color: var(--data-pm25); }
+.tone-dust { color: var(--data-dust); }
+.tone-wind { color: var(--data-wind); }
+.tone-gust { color: var(--data-gust); }
+.tone-pressure { color: var(--data-pressure); }
+.tone-pressureHigh { color: var(--data-pressure-high); }
+.tone-pressureLow { color: var(--data-pressure-low); }
+.tone-feel { color: var(--data-feel); }
+
+/* Day tones: only on dates and weekdays. */
+.tone-saturday,
+.tone-saturday small { color: var(--day-saturday); }
+.tone-holiday,
+.tone-holiday small { color: var(--day-holiday); }
+
+.muted { color: var(--ink-secondary); }
+
+.hint {
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+  margin: var(--space-2) 0 var(--space-5);
+}
+
+/* ---- kit ------------------------------------------------------------------------------------ */
+
+/* Chip: a choice. Off is quiet; on is lit with the accent (or the line's own colour). */
+.chip {
+  --chip-tone: var(--accent-base);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: none;
+  white-space: nowrap;
+  min-height: 32px;
+  padding: 5px 13px;
+  border-radius: var(--radius-pill);
+  border: var(--stroke-hair) solid var(--line-strong);
+  background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--size-base);
+  line-height: 1.2;
+  transition:
+    background-color var(--motion-quick) var(--ease-standard),
+    border-color var(--motion-quick) var(--ease-standard),
+    color var(--motion-quick) var(--ease-standard),
+    transform var(--motion-quick) var(--ease-standard);
+}
+
+.chip:active {
+  transform: scale(0.97);
+}
+
+.chip.on {
+  color: var(--chip-tone);
+  border-color: color-mix(in srgb, var(--chip-tone) 55%, transparent);
+  background: color-mix(in srgb, var(--chip-tone) 13%, var(--surface-raised));
+  box-shadow: 0 0 0 var(--stroke-hair) color-mix(in srgb, var(--chip-tone) 18%, transparent) inset;
+}
+
+/* 中身がまだ無い（天気図の出ていない時刻）：線を点線に、文字を控えめに。選んでいれば選んだ色のまま点線。 */
+.chip.muted { border-style: dashed; }
+.chip.muted:not(.on) { color: var(--ink-tertiary); background: transparent; }
+
+.chip.sm {
+  min-height: 28px;
+  padding: 3px var(--space-5);
+  font-size: var(--size-sm);
+}
+
+.chip .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.chip .dot.band {
+  width: 12px;
+  height: 7px;
+  border-radius: var(--radius-tick);
+  background: color-mix(in srgb, var(--data-hot) 40%, transparent) !important;
+}
+
+.chip:not(.on) .dot {
+  opacity: 0.45;
+}
+
+select.chip {
+  appearance: none;
+  padding-right: var(--space-9);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--ink-tertiary) 50%),
+    linear-gradient(135deg, var(--ink-tertiary) 50%, transparent 50%),
+    linear-gradient(180deg, var(--effect-gloss), transparent);
+  background-position:
+    calc(100% - 13px) 55%,
+    calc(100% - 8.5px) 55%,
+    0 0;
+  background-size:
+    4.5px 4.5px,
+    4.5px 4.5px,
+    100% 100%;
+  background-repeat: no-repeat;
+  background-color: var(--surface-raised);
+  text-overflow: ellipsis;
+}
+
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.chip-row-end {
+  margin-left: auto;
+}
+
+/* Segmented switch: the selected segment is raised and bright (one rule everywhere). */
+.seg {
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: var(--space-1);
+  padding: 3px;
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+  flex: none;
+}
+
+.seg button {
+  border: none;
+  background: none;
+  border-radius: var(--radius-sm);
+  padding: 5px var(--space-6);
+  min-height: 28px;
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  transition:
+    background-color var(--motion-base) var(--ease-standard),
+    color var(--motion-base) var(--ease-standard);
+}
+
+.seg button[aria-selected="true"] {
+  background: linear-gradient(180deg, var(--effect-gloss-strong), transparent), var(--surface-overlay);
+  color: var(--ink-primary);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-lift);
+}
+
+/* Icon button: a 36 px target; `sm` keeps the target at 32 px. */
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: none;
+  border-radius: 50%;
+  border: var(--stroke-hair) solid var(--line-strong);
+  background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-raised);
+  color: var(--ink-secondary);
+  padding: 0;
+  transition: transform var(--motion-quick) var(--ease-standard);
+}
+
+.icon-btn:active {
+  transform: scale(0.94);
+}
+
+/* 押せる範囲（44px、#296、2026-11-18）：丸い見た目（36・32px）はそのまま、押せる範囲だけを TAP.min の円に広げる。 */
+.icon-btn {
+  position: relative;
+}
+
+.icon-btn::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: var(--tap-min);
+  height: var(--tap-min);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.icon-btn.sm {
+  width: 32px;
+  height: 32px;
+}
+
+/* Close (×): always at the right end of an overlay sheet's header. */
+.icon-btn.close {
+  width: 32px;
+  height: 32px;
+  border-color: transparent;
+  background: var(--surface-inset);
+  color: var(--ink-secondary);
+}
+
+/* Badge: the status of a day's values, and 今日/昨日/明日. */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  height: 17px;
+  padding: 0 var(--space-3);
+  border-radius: var(--radius-sm);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  border: var(--stroke-hair) solid var(--line-strong);
+  color: var(--ink-tertiary);
+  flex: none;
+}
+
+.badge.forecast {
+  color: var(--status-forecast);
+  border-color: color-mix(in srgb, var(--status-forecast) 50%, transparent);
+}
+
+.badge.provisional {
+  color: var(--status-provisional);
+  border-color: color-mix(in srgb, var(--status-provisional) 45%, transparent);
+}
+
+.badge.relative {
+  border: none;
+  background: var(--accent-base);
+  color: var(--ink-on-accent);
+  font-weight: var(--weight-bold);
+}
+
+.num.none {
+  color: var(--ink-disabled);
+}
+
+.day-label .wd {
+  /* A step under the date it follows, never under xs. */
+  font-size: max(var(--size-xs), 0.86em);
+}
+
+/* Back (‹ 日別): in-sheet navigation, never a close. */
+/* ‹ 日別: the chevron's drawn part starts 7px into its 18px box, so the box steps 6px left and the
+   ink lines up with the sheet's left edge of text. */
+.back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin-left: calc(-1 * var(--space-3));
+  border: none;
+  background: none;
+  color: var(--accent-base);
+  font-size: var(--size-base);
+  padding: var(--space-3) var(--space-2) var(--space-3) 0;
+  min-height: 32px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}

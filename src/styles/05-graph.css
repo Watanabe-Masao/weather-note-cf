@@ -1,0 +1,470 @@
+/* ---- graph sheet ------------------------------------------------------------------------------ */
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  background:
+    linear-gradient(180deg, var(--effect-gloss), transparent 90px),
+    var(--surface-base);
+  border: var(--stroke-hair) solid var(--line-soft);
+  border-bottom: none;
+  border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  z-index: var(--layer-sheet);
+  bottom: var(--itembar-h, 0px);
+  box-shadow: var(--shadow-sheet);
+  will-change: height;
+  contain: layout paint;
+}
+
+/* The page under the sheet's top edge fades out, so half-hidden headers never peek through. */
+.sheet::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: -28px;
+  height: 28px;
+  background: linear-gradient(180deg, transparent, color-mix(in srgb, var(--surface-page) 85%, transparent));
+  pointer-events: none;
+}
+
+.sheet.dragging {
+  cursor: grabbing;
+}
+
+.sheet[data-detent="max"] {
+  box-shadow: var(--shadow-overlay);
+}
+
+/* The page behind dims (and softens) while the sheet is above the middle height. */
+.sheet-handle-reach {
+  position: fixed;
+  left: 0;
+  right: 0;
+  max-width: 600px;
+  margin: 0 auto;
+  /* 引き手（高さ 25）と合わせて 44 を超える */
+  height: var(--space-8);
+  z-index: var(--layer-sheet);
+  touch-action: none;
+  cursor: grab;
+}
+
+.sheet-scrim {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: var(--effect-scrim);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  z-index: var(--layer-scrim);
+  opacity: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.sheet-handle {
+  touch-action: none;
+  padding: 9px var(--space-7) 5px;
+  cursor: grab;
+}
+
+.grabber {
+  display: block;
+  width: 38px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--ink-tertiary);
+  opacity: 0.55;
+  margin: 0 auto var(--space-3);
+  transition:
+    width var(--motion-base) var(--ease-standard),
+    opacity var(--motion-base) var(--ease-standard),
+    background-color var(--motion-base) var(--ease-standard);
+}
+
+/* The grabber answers the finger: wider and brighter while held. */
+.sheet.dragging .grabber,
+.msheet.dragging .grabber,
+.sheet-handle:active .grabber {
+  width: 48px;
+  opacity: 0.95;
+  background: var(--ink-primary);
+}
+
+.sheet-tabs-wrap {
+  touch-action: none;
+}
+
+.sheet-title {
+  font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+}
+
+/* The sheet's head says what it shows; the compare menu sits at its end. */
+.sheet-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  min-height: 36px;
+  padding: 0 var(--space-6) var(--space-4);
+  border-bottom: var(--stroke-hair) solid var(--line-soft);
+}
+
+.sheet-head-title {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.sheet-head-text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.sheet-head-hint {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sheet-head-end {
+  margin-left: auto;
+  display: inline-flex;
+}
+
+.sheet-head select.chip.sm.mode {
+  max-width: 108px;
+}
+/* 比べ方の名前が長くなった（11/29）：360 ではシートの見出しを切らないように、選ぶ所のほうを詰める（名前の全部は表の上の 1 行に）。 */
+@media (max-width: 380px) {
+  .sheet-head select.chip.sm.mode {
+    max-width: 96px;
+  }
+}
+
+/* The header row is tight at 360: its small button gives up 2 px of each side. */
+.sheet-head .btn.sm {
+  padding: 0 var(--space-5);
+}
+
+.sheet-body {
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: var(--space-5) var(--space-4) var(--space-6);
+}
+
+/* ---- daily graph ---------------------------------------------------------------------------- */
+
+.chart {
+  position: relative;
+  /* Its children's margins stay inside it, so its box is all the room it takes (the sheet measures it). */
+  display: flow-root;
+}
+
+.chart svg {
+  display: block;
+  touch-action: pan-y;
+}
+
+/* The grid steps back behind the values: finer dots, a little lighter (質感, design-system.md 4.1). */
+.chart-grid {
+  stroke: var(--chart-grid);
+  stroke-dasharray: 2 5;
+}
+
+/* The target day's values by its points: the item's colour, haloed in the face behind (a line
+   crossing a label never cuts a digit). */
+.chart-value,
+.stand-band-name {
+  paint-order: stroke;
+  stroke: var(--surface-base);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+.chart-value {
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+
+/* 線／幅 (気温): a small switch at the right, between the readout and the graph. */
+.chart-look {
+  display: flex;
+  justify-content: flex-end;
+  margin: var(--space-2) 0 calc(-1 * var(--space-2));
+}
+
+.chart-tick,
+.chart-unit {
+  fill: var(--ink-tertiary);
+  font-size: var(--size-xs);
+  font-family: var(--font-numeric);
+}
+
+.chart-unit {
+  font-size: var(--size-xs);
+}
+
+.chart-x {
+  fill: var(--ink-primary);
+  font-size: var(--size-sm);
+  font-family: var(--font-numeric);
+}
+
+.chart-x.tone-holiday { fill: var(--day-holiday); }
+.chart-x.tone-saturday { fill: var(--day-saturday); }
+
+.chart-x.partner {
+  font-size: var(--size-xs);
+  opacity: 0.6;
+}
+
+.chart-x-side {
+  fill: var(--ink-tertiary);
+  font-size: var(--size-xs);
+}
+
+/* The selected day in a graph: a frame, as in the tables — the background is kept for 予報. */
+.chart-center {
+  fill: none;
+  stroke: var(--accent-base);
+  stroke-width: var(--stroke-select);
+  opacity: 0.75;
+}
+
+.chart-hit {
+  fill: transparent;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.chart-hit:active {
+  fill: var(--accent-wash);
+}
+
+.chart-spread-band {
+  fill: color-mix(in srgb, var(--data-hot) 11%, transparent);
+}
+
+.chart-spread {
+  fill: var(--ink-primary);
+  font-size: var(--size-xs);
+  font-family: var(--font-numeric);
+}
+
+.chart-spread.other {
+  fill: var(--ink-tertiary);
+  font-size: var(--size-xs);
+}
+
+.chart-spread.label {
+  fill: var(--ink-tertiary);
+  font-size: var(--size-xs);
+}
+
+/* A short note, with the rest behind ⓘ (kit: InfoNote). */
+.info-note p {
+  margin: 0;
+  font-size: var(--size-xs);
+  line-height: 1.55;
+  color: var(--ink-tertiary);
+}
+
+.info-btn {
+  display: inline-grid;
+  place-items: center;
+  width: 32px;
+  height: 28px;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) calc(-1 * var(--space-3)) 0;
+  border: none;
+  background: none;
+  color: var(--ink-tertiary);
+  font-size: var(--size-base);
+  vertical-align: middle;
+}
+
+/* いつもと違うとき（提供元の止まりなど、12/25 渡辺さん）：短い言葉と印だけ赤。わけは必ず横の文でも言う。言葉と印は離さない。 */
+.info-unusual { display: inline-block; white-space: nowrap; }
+.info-unusual, .info-btn.unusual { color: var(--status-error); }
+
+.info-note .info-more {
+  margin-top: var(--space-2);
+  padding: var(--space-4) var(--space-5);
+  border-radius: var(--radius-sm);
+  background: var(--surface-inset);
+}
+
+.chart-note {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  margin: var(--space-2) var(--space-3);
+}
+
+.chart .chip-row {
+  margin: var(--space-3) var(--space-2) 0;
+}
+
+/* 凡例と ⓘ を1行に（ⓘ の説明は開くと下に全幅）。 */
+.legend-row { display: flex; flex-wrap: wrap; align-items: center; margin: var(--space-3) var(--space-3) 0; }
+.legend-row .line-legend { flex: 1 1 0; min-width: 0; margin: 0; }
+.legend-row .info-note { display: contents; }
+.legend-row .info-note > p { margin: 0; display: inline-flex; align-items: center; }
+.legend-row .info-note > p .info-btn { margin: 0; }
+.legend-row .info-note .info-more { flex-basis: 100%; }
+/* 1日だけ：名前を短くして（日付・手前）凡例・平均・ⓘ を1列に（2026-11-18 渡辺さん「一列になりませんか」）。 */
+.legend-row.one .line-legend { column-gap: var(--space-5); white-space: nowrap; }
+/* 幅の狭い画面（360px）：1日モードの列を枠の幅に収めた（11/19）ので、凡例の間を詰めて1列のままにする。 */
+@media (max-width: 374px) {
+  .legend-row.one .line-legend { column-gap: var(--space-3); }
+  .legend-row.one .avg-window { padding: 0 var(--space-3); }
+}
+
+/* Legends speak in the graph's own marks. */
+.line-legend,
+.level-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) 14px;
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  margin: var(--space-3) var(--space-3) 0;
+}
+
+.line-legend span,
+.level-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.line-legend i {
+  display: inline-block;
+  width: 18px;
+  border-top: var(--stroke-focus) solid var(--ink-secondary);
+}
+
+/* A line's name you can tap: sets the line aside (grey) or brings it back. A 32 px target. */
+.line-legend .legend-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  margin: calc(-1 * var(--space-3)) calc(-1 * var(--space-3));
+  padding: 0 var(--space-3);
+  border: none;
+  border-radius: var(--radius-pill);
+  background: none;
+  color: var(--ink-secondary);
+  font-size: var(--size-xs);
+  transition: color var(--motion-quick) var(--ease-standard);
+}
+
+.line-legend .legend-line:active {
+  background: var(--surface-raised);
+}
+
+.line-legend .legend-line.off {
+  color: var(--ink-disabled);
+}
+
+/* The averages' span: 1週 → 2週 → 1か月 on each tap. */
+.line-legend .avg-window {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 0 var(--space-5);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-pill);
+  background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-raised);
+  color: var(--ink-secondary);
+  font-size: var(--size-xs);
+}
+
+.line-legend .avg-window b {
+  color: var(--ink-primary);
+}
+
+.line-legend .avg-window .steps {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.line-legend .avg-window .steps i {
+  width: 5px;
+  height: 5px;
+  border: none;
+  border-radius: 50%;
+  background: var(--line-strong);
+}
+
+.line-legend .avg-window .steps i.on {
+  background: var(--ink-primary);
+}
+
+/* Forecast: the hatch the graphs draw behind forecast days and hours. */
+.ls-forecast {
+  width: 14px;
+  height: 10px;
+  border: none;
+  border-radius: var(--radius-tick);
+  background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--status-forecast) 55%, transparent) 0 1.5px, color-mix(in srgb, var(--status-forecast) 8%, transparent) 1.5px 4px);
+}
+
+/* Hatch in the 予報 grey (the label's colour): forecast is "not yet measured", so it has no hue of its own;
+   the accent blue is kept for the chosen day (#151). */
+.hatch-bg { fill: color-mix(in srgb, var(--status-forecast) 4%, transparent); }
+.hatch-line { stroke: var(--chart-hatch); stroke-width: 1.4; }
+
+.chart-forecast-label {
+  fill: var(--status-forecast);
+  font-size: var(--size-xs);
+  opacity: 0.9;
+}
+
+.level-legend i,
+.feel-legend i {
+  display: inline-block;
+  width: 10px;
+  height: 8px;
+  border-radius: var(--radius-tick);
+}
+
+.feel-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 3px var(--space-5);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+.feel-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.feel-legend i.dashed {
+  outline: var(--stroke-hair) dashed var(--ink-tertiary);
+  outline-offset: -1px;
+}

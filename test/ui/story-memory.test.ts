@@ -1,10 +1,10 @@
 // 物語の終わりでアプリが落ちた件（2026-12-25、iPhone の録画：ウルフムーンの額縁からあとがきへ移る所）：紙のページが持つ層を減らした形を守る。
 // 層の数そのものは画面の試験でしか測れないので、ここでは、また増える書き方が戻っていないかを見る。
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { appCss } from "../support/appCss";
 import { dropBlur } from "../../src/ui/storyInk";
 
-const css = readFileSync("src/styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = appCss().replace(/\/\*[\s\S]*?\*\//g, "");
 const rule = (sel: string) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((s) => s.trim() === sel)).map((m) => m[2]).join(";");
 
 describe("物語の紙のページは、重い層をためない", () => {

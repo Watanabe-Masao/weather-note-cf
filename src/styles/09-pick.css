@@ -1,0 +1,361 @@
+/* ---- 条件から選ぶ ------------------------------------------------------------------------------- */
+
+.cond-face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-7);
+  padding: 0 var(--space-1) var(--space-7);
+}
+
+.cond-origin {
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+}
+
+/* The conditions: one card, a line each; the open line holds its controls. */
+.cond-list {
+  overflow: hidden;
+}
+
+.cond-line + .cond-line {
+  border-top: var(--stroke-hair) solid color-mix(in srgb, var(--line-strong) 70%, transparent);
+}
+
+.cond-line.open {
+  background: var(--effect-gloss);
+}
+
+.cond-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-6);
+  width: 100%;
+  min-height: 50px;
+  padding: 0 var(--space-7);
+  border: none;
+  background: none;
+  color: inherit;
+  text-align: left;
+}
+
+.cond-bar {
+  width: 3px;
+  height: 16px;
+  border-radius: var(--radius-tick);
+  background: currentColor;
+  flex: none;
+}
+
+.cond-label {
+  width: 30px;
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+}
+
+.cond-value {
+  flex: 1;
+  min-width: 0;
+  text-align: right;
+  font-size: var(--size-md);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cond-value.off {
+  color: var(--ink-disabled);
+}
+
+.cond-caret {
+  color: var(--ink-disabled);
+  font-size: var(--size-md);
+  transition: transform var(--motion-base) var(--ease-standard);
+}
+
+.cond-line.open .cond-caret {
+  transform: rotate(90deg);
+}
+
+.cond-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: 0 var(--space-7) var(--space-7);
+}
+
+.cond-body .seg {
+  display: grid;
+}
+
+.cond-body .seg button {
+  padding: var(--space-2) var(--space-3);
+  min-height: 30px;
+}
+
+/* Several parts of the day can be on at once: pressed reads as selected. */
+.seg.multi button[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--effect-gloss-strong), transparent), var(--surface-overlay);
+  color: var(--ink-primary);
+  font-weight: var(--weight-bold);
+  box-shadow: var(--shadow-lift);
+}
+
+.seg.multi small {
+  margin-left: 3px;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-regular);
+  opacity: 0.6;
+}
+
+/* 雨の時間帯（太陽基準の8つ、2026-11-30）：4つずつ2段。名前の下に基準の日の始まりの時刻。 */
+.cond-body .seg.cond-parts {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.cond-body .seg.cond-parts button {
+  flex-direction: column;
+  line-height: 1.25;
+  padding-inline: var(--space-1);
+}
+.seg.cond-parts small {
+  display: block;
+  margin-left: 0;
+  font-variant-numeric: tabular-nums;
+}
+.cond-all {
+  align-self: flex-start;
+}
+.cond-note {
+  margin: 0;
+  font-size: var(--size-xs);
+  color: var(--ink-secondary);
+}
+
+/* kit Slider (#151): thin track, plain thumbs; the native ranges share one track and only the
+   thumbs take the finger. The span takes the colour of what it sets (tone-…). */
+.slider {
+  position: relative;
+  height: 32px;
+  margin: var(--space-1) var(--space-5) 0;
+}
+
+.slider .track,
+.slider .fill {
+  position: absolute;
+  top: 15px;
+  height: 2px;
+  border-radius: var(--radius-tick);
+}
+
+.slider .track {
+  left: 0;
+  right: 0;
+  background: var(--line-strong);
+}
+
+.slider .fill {
+  background: currentColor;
+}
+
+.slider .tick {
+  position: absolute;
+  top: 11px;
+  width: 1px;
+  height: 10px;
+  background: var(--ink-tertiary);
+}
+
+.slider input {
+  position: absolute;
+  left: calc(-1 * var(--space-5));
+  right: calc(-1 * var(--space-5));
+  top: var(--space-3);
+  width: calc(100% + 20px);
+  height: 20px;
+  margin: 0;
+  background: none;
+  pointer-events: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+
+.slider input::-webkit-slider-runnable-track {
+  height: 20px;
+  background: none;
+}
+
+.slider input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--ink-primary);
+  box-shadow: var(--shadow-lift);
+}
+
+.slider input::-moz-range-thumb {
+  pointer-events: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: none;
+  background: var(--ink-primary);
+}
+
+.slider input:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 3px var(--accent-glow);
+}
+
+.cond-scale {
+  display: flex;
+  justify-content: space-between;
+  font-size: var(--size-xs);
+  color: var(--ink-disabled);
+}
+
+.cond-result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* 合う日 7 日 in the section head: the count is the one number that matters here. */
+.cond-count b {
+  font-size: var(--size-lg);
+  color: var(--ink-primary);
+}
+
+.cond-result .section-note.loading {
+  font-size: var(--size-xs);
+  color: var(--accent-base);
+}
+
+/* Days as columns; the labels and the target stay put while the days scroll. */
+.cond-table {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.cond-table::-webkit-scrollbar {
+  display: none;
+}
+
+.cond-fixed {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-rule), var(--shadow-edge);
+}
+
+.cond-col {
+  flex: none;
+  width: 54px;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+
+.cond-col.labels {
+  width: 40px;
+}
+
+.cond-col > span {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: var(--size-base);
+  border-top: var(--stroke-hair) solid color-mix(in srgb, var(--line-strong) 55%, transparent);
+}
+
+.cond-col.labels > span {
+  justify-content: flex-start;
+  padding-left: var(--space-6);
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+}
+
+.cond-col > span.head {
+  height: 42px;
+  flex-direction: column;
+  gap: 1px;
+  border-top: none;
+  border-bottom: var(--stroke-hair) solid var(--line-strong);
+}
+
+.cond-col > span.head + span {
+  border-top: none;
+}
+
+.cond-col .head small {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+/* The grid (#151): 最高・最低 right-aligned in a "00.0" box centred in the column, so 19.7 and 9.8
+   keep their decimal points one above the other. 雨 (words: 朝・夕…) stays centred. */
+.cond-col > span.num.grid {
+  justify-content: flex-end;
+  padding-right: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.cond-col.origin .num {
+  font-weight: var(--weight-bold);
+}
+
+.cond-col.day.current {
+  background: var(--accent-wash);
+}
+
+.cond-col.day.current .head {
+  border-bottom-color: var(--accent-base);
+}
+
+.cond-note {
+  padding: 0 var(--space-2);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+/* 台風の行の説明（出典と判定）: the note's size, under the choice. */
+.cond-help {
+  margin: var(--space-3) 0 0;
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  line-height: 1.6;
+}
+
+.cond-toast {
+  position: sticky;
+  bottom: var(--space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+  min-height: 44px;
+  padding: 0 var(--space-3) 0 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-overlay);
+  box-shadow: var(--shadow-float), 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+  font-size: var(--size-base);
+}
+
+.cond-toast > span {
+  flex: 1;
+}
+
+.cond-toast button {
+  border: none;
+  background: none;
+  padding: var(--space-5);
+  color: var(--accent-base);
+  font-weight: var(--weight-bold);
+}
