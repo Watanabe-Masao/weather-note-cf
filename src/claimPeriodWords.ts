@@ -1,6 +1,7 @@
 // 月・年の概要だけが使う主張の言葉（段2、移すだけ）：組の差の文字と、日のカードの欄。src/claimWords.ts（ひと目も使う）と分けたのは、
 // 最初に読む JS の予算（scripts/bundle-budget.json）に収めるため（12/13 #1018：ひと目が月の言葉まで読み込んで 7 バイト超えた）。
-import { dayValueClaim, type DayBandMiss } from "../shared/claims/day";
+import type { BandMiss } from "../shared/claims/bandMiss";
+import { dayValueClaim } from "../shared/claims/day";
 import type { Claim } from "../shared/claims/types";
 import { NO_VALUE } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
@@ -28,12 +29,12 @@ export function claimCardRow<R extends { key: string; a?: unknown; b?: unknown }
   r: R,
   a: WeatherRow | null,
   b: WeatherRow | null,
-  at: { place: string; bands: Iterable<string> | null; missing?: { a?: Partial<Record<string, DayBandMiss>>; b?: Partial<Record<string, DayBandMiss>> } },
+  at: { place: string; bands: Iterable<string> | null; missing?: { a?: Partial<Record<string, BandMiss>>; b?: Partial<Record<string, BandMiss>> } },
 ): R & { claims?: { a: Claim | null; b: Claim | null } } {
   const k = r.key;
   if (k !== "max" && k !== "min" && k !== "rain") return r;
   // 帯の値にしなかったわけ（MK-03 の残り）：親が帯の入口（bandDayOf）から受けた、その日のわけを渡す。
-  const c = (row: WeatherRow | null, m?: Partial<Record<string, DayBandMiss>>) => (row ? dayValueClaim(row, at.place, k, at.bands, m?.[k] ?? null) : null);
+  const c = (row: WeatherRow | null, m?: Partial<Record<string, BandMiss>>) => (row ? dayValueClaim(row, at.place, k, at.bands, m?.[k] ?? null) : null);
   const claims = { a: c(a, at.missing?.a), b: c(b, at.missing?.b) };
   return { ...r, a: claimCellText(claims.a, 1), b: claimCellText(claims.b, 1), claims };
 }

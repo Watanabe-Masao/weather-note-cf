@@ -7,7 +7,7 @@ import type { OfficialDay } from "../../../shared/jmaOfficial";
 import type { WeatherRow } from "../../../shared/types";
 import { dayOrigin, fieldOrigin, type Origin, RANK } from "../authority";
 import type { DayRecord } from "../db";
-import type { Got } from "../../../shared/x1/types";
+import type { Got, Miss, MissHours } from "../../../shared/x1/types";
 
 /** 店の、重ねる前の日の記録（src/data/store.ts rawDay）。 */
 export interface RawDay {
@@ -17,6 +17,21 @@ export interface RawDay {
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const HOUR = 3_600_000;
+
+/** 値が無いわけの名前（画面には出さない。画面が読むのは「まだ・無い・断る」だけ）。 */
+export type MissWhy =
+  /** 読み込み中・取れなかった・記録の範囲の外・記録が無い・時間の記録が無い。 */
+  | "loading" | "failed" | "outside" | "noRecord" | "noHours"
+  /** 観測の記録が無い（予報の行のまま）・最高の欄が欠けている・資料不足。 */
+  | "onlyForecast" | "noMax" | "insufficient"
+  /** 過ぎた日の予報は残っていない・量の分からない発表・予報の値が無い。 */
+  | "pastForecast" | "unknownIssue" | "noForecast"
+  /** 0 時台は T が無い・1〜T 時に無い時刻か資料不足の時刻がある・まだの時刻がある（どの時刻かは hours）。 */
+  | "noT" | "hoursMissing" | "hoursLate"
+  /** 過ぎた日でない（今日の観測は 1〜T 時の最高で作る）・頼んでいない・先の日（観測は無い）・問いの日でない。 */
+  | "notPast" | "notAsked" | "futureDay" | "notInQuestion";
+export const miss = (state: Miss["state"], why: MissWhy, hours?: MissHours): Miss => ({ state, why, ...(hours ? { hours } : {}) });
+
 /** その日の n 時（日本時間）の時刻（ms）。 */
 const atHour = (date: string, n: number) => Date.parse(`${date}T00:00:00+09:00`) + n * HOUR;
 
@@ -25,16 +40,16 @@ const atHour = (date: string, n: number) => Date.parse(`${date}T00:00:00+09:00`)
  * 欄ごとの出どころは fieldOrigin）。表に重ねる気象庁の予報・今日の観測は使わない。
  */
 export function observedDayMax(station: string, date: string, today: string, raw: RawDay, readAt: number): Got {
-  if (date >= today) return { state: "refused", why: "過ぎた日でない（今日の観測は 1〜T 時の最高で作る）" };
-  if (raw.state === "empty") return { state: "wait", why: "読み込み中" };
-  if (raw.state === "error") return { state: "none", why: "取れなかった" };
-  if (raw.state === "outside" || !raw.rec) return { state: "none", why: "記録の範囲の外" };
+  if (date >= today) return miss("refused", "notPast");
+  if (raw.state === "empty") return miss("wait", "loading");
+  if (raw.state === "error") return miss("none", "failed");
+  if (raw.state === "outside" || !raw.rec) return miss("none", "outside");
   const row = raw.rec.row;
-  if (!row) return { state: "none", why: "記録が無い" };
-  if (row.type === "forecast") return { state: "none", why: "観測の記録が無い（予報の行のまま）" };
+  if (!row) return miss("none", "noRecord");
+  if (row.type === "forecast") return miss("none", "onlyForecast");
   const v = num(row.max);
-  if (v == null) return { state: "none", why: "最高の欄が欠けている" };
-  if (row.quality?.max === "insufficient") return { state: "none", why: "資料不足" };
+  if (v == null) return miss("none", "noMax");
+  if (row.quality?.max === "insufficient") return miss("none", "insufficient");
   const maker = fieldOrigin(row, "max", dayOrigin(raw.rec));
   return {
     state: "ok",
@@ -52,11 +67,11 @@ export function observedDayMax(station: string, date: string, today: string, raw
  * 1 日の最高）、無ければ保存した Open-Meteo の行（別の量）。過ぎた日の予報は無い（S8）。
  */
 export function forecastMax(station: string, date: string, today: string, official: OfficialDay | null, raw: RawDay, readAt: number): Got {
-  if (date < today) return { state: "none", why: "過ぎた日の予報は残っていない" };
+  if (date < today) return miss("none", "pastForecast");
   const o = official?.max;
   if (o && num(o.v) != null) {
     const kind = o.from.kind;
-    if (kind !== "VPFD51" && kind !== "VPFW50") return { state: "none", why: `量の分からない発表（${String(kind)}）` };
+    if (kind !== "VPFD51" && kind !== "VPFW50") return miss("none", "unknownIssue");
     return {
       state: "ok",
       value: {
@@ -66,11 +81,11 @@ export function forecastMax(station: string, date: string, today: string, offici
       },
     };
   }
-  if (raw.state === "empty") return { state: "wait", why: "読み込み中" };
+  if (raw.state === "empty") return miss("wait", "loading");
   const row = raw.rec?.row;
   // 日の記録の行が予報（Open-Meteo）のときだけ。今日の記録が観測に替わることは無い（今日の観測は表示の時に重ねるだけ）。
   const v = row && row.type === "forecast" ? num(row.max) : null;
-  if (v == null) return { state: "none", why: raw.state === "error" ? "取れなかった" : "予報の値が無い" };
+  if (v == null) return miss("none", raw.state === "error" ? "failed" : "noForecast");
   return {
     state: "ok",
     value: {
@@ -128,12 +143,12 @@ export function todayHourState(rows: readonly WeatherRow[], date: string, n: num
  * まだが 1 つでもあれば、まだ。相手を見ずに作る（欠けた時刻を両側から外してそろえない）。
  */
 export function upToTMax(station: string, date: string, today: string, T: number, hours: RawHours, liveAt: number | null, readAt: number): Got {
-  if (!hours.requested) return { state: "refused", why: "頼んでいない" };
-  if (date > today) return { state: "refused", why: "先の日（観測は無い）" };
-  if (T < 1) return { state: "none", why: "0 時台は T が無い" };
-  if (hours.state === "outside") return { state: "none", why: "記録の範囲の外" };
-  if (hours.state === "error") return { state: "none", why: "取れなかった" };
-  if (hours.state === "empty") return hours.coming ? { state: "wait", why: "読み込み中" } : { state: "none", why: "時間の記録が無い" };
+  if (!hours.requested) return miss("refused", "notAsked");
+  if (date > today) return miss("refused", "futureDay");
+  if (T < 1) return miss("none", "noT");
+  if (hours.state === "outside") return miss("none", "outside");
+  if (hours.state === "error") return miss("none", "failed");
+  if (hours.state === "empty") return hours.coming ? miss("wait", "loading") : miss("none", "noHours");
   const want = Array.from({ length: T }, (_, i) => i + 1);
   const states = want.map((n) =>
     date === today ? todayHourState(hours.rows, date, n, liveAt) : ((r) => (r && r.type !== "forecast" && usable(r) ? "here" : "none"))(hours.rows.find((x) => x.n === n)),
@@ -143,8 +158,8 @@ export function upToTMax(station: string, date: string, today: string, T: number
   const missing = want.filter((n, i) => states[i] === "none" && !isIns(n));
   const thin = want.filter((n, i) => states[i] === "none" && isIns(n));
   if (missing.length || thin.length)
-    return { state: "none", why: [missing.length ? `${missing.join("・")}時の観測が無い` : "", thin.length ? `${thin.join("・")}時の観測が資料不足` : ""].filter(Boolean).join("、") };
-  if (states.includes("wait")) return { state: "wait", why: `${want.filter((_, i) => states[i] === "wait").join("・")}時の観測がまだ` };
+    return miss("none", "hoursMissing", { ...(missing.length ? { absent: missing } : {}), ...(thin.length ? { thin } : {}) });
+  if (states.includes("wait")) return miss("wait", "hoursLate", { late: want.filter((_, i) => states[i] === "wait") });
   let v = -Infinity;
   for (const n of want) v = Math.max(v, num(hours.rows.find((x) => x.n === n)?.temp) ?? -Infinity);
   return {

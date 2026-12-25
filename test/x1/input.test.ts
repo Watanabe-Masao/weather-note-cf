@@ -34,7 +34,7 @@ describe("X1 端末の比べの材料（PR 5a）", () => {
   });
   it("頼んでいない日は断る（読み込み中・無いと読まない、D2）", () => {
     const x = x1InputOf(storeOf([TODAY]), S, TODAY, TODAY, at("15:30"));
-    expect(x.sides.get(sideKey("2026-12-16", "T"))).toEqual({ state: "refused", why: "頼んでいない" });
+    expect(x.sides.get(sideKey("2026-12-16", "T"))).toEqual({ state: "refused", why: "notAsked" });
   });
   it("明日との比べは、重ねる前の予報の行（Open-Meteo どうし）。今日の表に重ねた観測（18.9）は使わない", () => {
     const x = x1InputOf(storeOf([]), S, TODAY, TODAY, at("15:30"));

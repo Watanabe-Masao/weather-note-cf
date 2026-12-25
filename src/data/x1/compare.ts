@@ -2,7 +2,7 @@
 import type { OfficialDay } from "../../../shared/jmaOfficial";
 import { type Compared, combine, type Question } from "../../../shared/x1/question";
 import type { Got } from "../../../shared/x1/types";
-import { forecastMax, observedDayMax, type RawDay, type RawHours, upToTMax } from "./values";
+import { forecastMax, miss, observedDayMax, type RawDay, type RawHours, upToTMax } from "./values";
 
 /** 1 つの日の材料（店の rawDay・officialDay・getHours と比べの側の頼み、今日の観測の取り直しの時刻）。 */
 export interface SideStuff {
@@ -14,7 +14,7 @@ export interface SideStuff {
 
 /** 問いの量のとおりに、片側の値を作る。相手は見ない。 */
 export function sideValue(q: Question, date: string, today: string, s: SideStuff, readAt: number): Got {
-  if (date !== q.later && date !== q.earlier) return { state: "refused", why: "問いの日でない" };
+  if (date !== q.later && date !== q.earlier) return miss("refused", "notInQuestion");
   if (q.how === "forecast") return forecastMax(q.station, date, today, s.official, s.raw, readAt);
   if (q.quantity.q === "upToT") return upToTMax(q.station, date, today, q.quantity.T, s.hours, s.liveAt, readAt);
   return observedDayMax(q.station, date, today, s.raw, readAt);

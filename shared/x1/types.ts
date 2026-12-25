@@ -26,7 +26,13 @@ export interface X1Value {
 }
 
 /** 値が無いわけ。まだ（このあと届く）・無い（届かないと分かった）・断る（頼んでいない、など比べの側の誤り）。 */
-export type Miss = { state: "wait"; why: string } | { state: "none"; why: string } | { state: "refused"; why: string };
+export type Miss = { state: "wait" | "none" | "refused"; why: string; hours?: MissHours };
+/** 1〜T 時がそろわないときの時刻：観測が無い・資料不足・まだ。 */
+export interface MissHours {
+  absent?: readonly number[];
+  thin?: readonly number[];
+  late?: readonly number[];
+}
 export type Got = { state: "ok"; value: X1Value } | Miss;
 
 /** T（D9）：時計の h 時 0 分 0 秒は T = h。日本時間。0 時台は T が無い（0）。 */

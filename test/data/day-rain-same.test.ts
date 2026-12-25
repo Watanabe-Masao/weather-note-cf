@@ -1,6 +1,7 @@
 // 1 日の画面で同じ日量を言う所（再審査 2 回目 4 章「1 日の雨が T35 にない」、実装計画 1f）と、帯の日の主張の出どころ（MK-03 の残り）。
 // 資料不足の日の量は、ひと目・日のカード・まとめの雨の行のどこでも、値に「]」を添えて見せる（12/15 渡辺さん (a)。DS-10：差と文の比べには使わない）。
 // 答えは手で書いた。
+import type { BandMiss } from "../../shared/claims/bandMiss";
 import { describe, expect, it } from "vitest";
 import { dayValueClaim } from "../../shared/claims/day";
 import { claimWhyName } from "../../shared/claims/why";
@@ -42,16 +43,16 @@ describe("帯の日の主張：出どころと、値にしなかったわけ（M
     expect(dayValueClaim(row(), ST, "rain").source).toBe("日の行の雨（WeatherRow.rain）");
   });
   it("帯の入口が値にしなかった日は、そのわけを持ち、日の行の無いわけを名乗らない", () => {
-    const miss = { why: "予定の時刻が欠けた", hours: [{ hour: 7, why: "資料不足" }] };
+    const miss: BandMiss = { why: "gap", hours: [{ hour: 7, why: "insufficient" }] };
     const c = dayValueClaim(row({ rain: null }), ST, "rain", ["morning"], miss);
     expect(c.value.why === "bandGap").toBe(true);
     expect([c.value.kind, claimWhyName(c.value.why!)]).toEqual(["unknown", "選んだ時間帯の時刻が欠けた"]);
     expect(c.conds.bandMiss).toEqual(miss);
   });
   it("日のカードは、親から受けた両側のわけを、それぞれの日の主張に渡す（a のわけを b に付けない）", () => {
-    const missA = { rain: { why: "予定の時刻が欠けた", hours: [{ hour: 7, why: "値が無い" }] } };
+    const missA: { rain: BandMiss } = { rain: { why: "gap", hours: [{ hour: 7, why: "noValue" }] } };
     const r = claimCardRow({ key: "rain", a: "", b: "" }, row({ rain: null }), row({ date: "2025-12-11", rain: null }), { place: ST, bands: ["morning"], missing: { a: missA } });
-    expect([r.claims!.a!.value.why, r.claims!.a!.conds.bandMiss?.hours?.[0]?.why]).toEqual(["bandGap", "値が無い"]);
+    expect([r.claims!.a!.value.why, r.claims!.a!.conds.bandMiss?.hours?.[0]?.why]).toEqual(["bandGap", "noValue"]);
     expect(r.claims!.b!.value.why === "bandGap").toBe(false);
   });
 });

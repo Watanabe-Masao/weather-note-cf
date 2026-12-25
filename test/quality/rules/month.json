@@ -2288,8 +2288,8 @@
      "id": "Y19-a",
      "why": "帯の欠けた時刻を外して、取れた時間の和を値にする（前の形。版は 1 のまま）",
      "file": "src/bandRow.ts",
-     "find": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return null;",
-     "replace": "missing[k] = { why: \"予定の時刻が欠けた\", hours: bad };\n    return want.filter((n) => !bad.some((b) => b.hour === n)).map((n) => num(at.get(n)![k]) ?? 0);",
+     "find": "missing[k] = { why: \"gap\", hours: bad };\n    return null;",
+     "replace": "missing[k] = { why: \"gap\", hours: bad };\n    return want.filter((n) => !bad.some((b) => b.hour === n)).map((n) => num(at.get(n)![k]) ?? 0);",
      "catch": [
       {
        "file": "test/data/rule-versions.test.ts",
@@ -2548,8 +2548,8 @@
      "id": "Y21-d",
      "why": "帯で同じ時刻が 2 つあるのを、行が無いのと同じわけにする（わけが縮む）",
      "file": "src/bandRow.ts",
-     "find": "if (twice.has(n)) return \"同じ時刻が2つ\";",
-     "replace": "if (twice.has(n)) return \"予定の時刻に行が無い\";",
+     "find": "if (twice.has(n)) return \"twice\";",
+     "replace": "if (twice.has(n)) return \"noRow\";",
      "catch": [
       {
        "file": "test/data/claims-adopted.test.ts",
