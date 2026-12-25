@@ -67,6 +67,19 @@ export function calcOf(line) {
   return { label, value: res.find((r) => !r.ok)?.got ?? res[0].got, ok: res.every((r) => r.ok), kind: "calc", labelNums };
 }
 
+/**
+ * 上の段が主役にした要素（気温・日差し・雨のほか）。主役＝題・hero・最初の画面・節の見出しに出る、または本文（lead と節）に 2 回以上出る。
+ * 画面は、ここで返した要素を必ず図に出す（docs/lookback.md 9章「主役の要素は必ず図に出る」）。
+ * 返すのは "hum"（湿度）・"pres"（気圧）・"wind"（風）・"dew"（露点・水蒸気）の並び。
+ */
+export const ELEMENTS = { hum: /湿度/g, pres: /気圧/g, wind: /風/g, dew: /露点|水蒸気/g };
+export function elementsOf(a) {
+  const head = [(a.title ?? []).join(""), (a.hero ?? []).join(""), ...(a.s ?? []).map((s) => s.h ?? ""), a.k ? [(a.k.title ?? []).join(""), (a.k.pair ?? []).flat().join(""), a.k.line ?? ""].join("") : ""].join("\n");
+  const body = [a.lead ?? "", ...(a.s ?? []).flatMap((s) => s.p ?? [])].join("\n");
+  const n = (t, re) => (zen(t).match(re) ?? []).length;
+  return Object.entries(ELEMENTS).filter(([, re]) => n(head, re) >= 1 || n(body, re) >= 2).map(([k]) => k);
+}
+
 const BANNED = [
   [/ふつう/, "「ふつう」は使わない"],
   [/平年/, "「平年」は使わない"],
@@ -161,6 +174,13 @@ export function checkArticle(a, material, ledger = []) {
     if (t.where !== "end" && LATER.test(t.text)) W("後の日", t.where, `「${t.text.match(LATER)[0]}」：その日までの値だけで成り立つか`);
     if (!t.where.startsWith("sou") && EXTREME_AT.test(t.text)) W("毎正時", t.where, `極値の時刻を言い切っていないか：${t.text.match(EXTREME_AT)[0]}`);
     if (DRY.test(t.text)) W("露点", t.where, `「${t.text.match(DRY)[0]}」：露点・水蒸気圧も同じ向きか`);
+  }
+
+  // 主役の要素は必ず図に出る：材料にその要素の毎時の値が無ければ、図に出せないので落とす。
+  if (material != null) {
+    const col = { hum: "湿度", pres: "気圧", wind: "風速", dew: "露点" };
+    const header = zen(material).split("\n").filter((l) => /^時[\s　]/.test(l)).join(" ");
+    for (const e of elementsOf(a)) if (!header.includes(col[e])) F("図", e, `主役にした「${col[e]}」の毎時の値が材料に無い（図に出せない）`);
   }
 
   // 目線の重なり（直近 7 日）

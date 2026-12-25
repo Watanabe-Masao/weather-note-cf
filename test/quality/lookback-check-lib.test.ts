@@ -1,7 +1,7 @@
 // きのうの振り返りの記事の機械の検査（scripts/lookback-check-lib.mjs、決まり：docs/lookback.md 2-2章）。
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { calcOf, checkArticle } from "../../scripts/lookback-check-lib.mjs";
+import { calcOf, checkArticle, elementsOf } from "../../scripts/lookback-check-lib.mjs";
 
 const material = [
   "予報(前日17時,気象庁)：天気「くもり　後　晴れ　明け方　まで　雨」風「西の風」最低(0〜9時)12 最高(9〜18時)20",
@@ -68,5 +68,15 @@ describe("記事 1 本の検査", () => {
     expect(rules(checkArticle(a, material))).toEqual(["形"]);
     const r = checkArticle(base(), material, [{ date: "2026-11-25", kind: "対照" }, { date: "2026-11-10", kind: "対照" }]);
     expect(r.warn.filter((x: { rule: string }) => x.rule === "目線").map((x: { msg: string }) => x.msg)).toEqual(["「対照」は直近7日に 2026-11-25 で使った"]);
+  });
+  it("主役にした要素（見出しに出る、または本文に 2 回）は図に出す。材料に毎時の値が無ければ落ちる", () => {
+    const a = base(); a.s[0].h = "朝：湿度99%";
+    expect(elementsOf(a)).toEqual(["hum"]);
+    expect(rules(checkArticle(a, material))).toEqual(["数", "図"]);
+    const withHum = material.replace("時 気温 雨mm 日照h 気圧", "時 気温 雨mm 日照h 気圧 湿度") + "\n2 12.0 0 0 1030.0 99";
+    expect(checkArticle(a, withHum).fail).toEqual([]);
+    const b = base(); b.s[0].p = ["気圧は上がり、夜の気圧は1030hPa台でした。"]; // 本文に 2 回
+    expect(elementsOf(b)).toEqual(["pres"]);
+    expect(elementsOf(base())).toEqual([]);
   });
 });
