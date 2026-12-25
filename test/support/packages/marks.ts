@@ -42,12 +42,12 @@ export function checkInsufficient(show: Show, none: string | null): string[] {
 }
 
 const ROWS: { r: WeatherRow; kind: "fixed" | "variable" | null; want: string }[] = [
-  { r: row({ date: "2026-12-01", n: 1, type: "actual", provider: "JMA" }), kind: "fixed", want: "確定" },
-  { r: row({ date: "2026-12-10", n: 10, type: "actual", provider: "JMA" }), kind: "variable", want: "暫定" },
-  { r: row({ date: "2026-12-11", n: 11, type: "actual", provider: "JMA-amedas" }), kind: "variable", want: "速報" },
-  { r: row({ date: "2026-12-20", n: 20, type: "forecast", provider: "Open-Meteo" }), kind: null, want: "補完" },
-  { r: row({ date: "2026-12-13", n: 13, type: "forecast", provider: "Open-Meteo", jmaSources: { max: { kind: "VPFD51", issuedAt: "2026-12-12T11:00:00+09:00", placeName: "高知" } } }), kind: null, want: "府県" },
-  { r: row({ date: "2026-12-16", n: 16, type: "forecast", provider: "Open-Meteo", jmaSources: { max: { kind: "VPFW51", issuedAt: "2026-12-12T11:00:00+09:00", placeName: "高知" } } }), kind: null, want: "週間" },
+  { r: row({ date: "2026-12-01", n: 1, type: "actual", provider: "JMA" }), kind: "fixed", want: "fixed" },
+  { r: row({ date: "2026-12-10", n: 10, type: "actual", provider: "JMA" }), kind: "variable", want: "provisional" },
+  { r: row({ date: "2026-12-11", n: 11, type: "actual", provider: "JMA-amedas" }), kind: "variable", want: "flash" },
+  { r: row({ date: "2026-12-20", n: 20, type: "forecast", provider: "Open-Meteo" }), kind: null, want: "filled" },
+  { r: row({ date: "2026-12-13", n: 13, type: "forecast", provider: "Open-Meteo", jmaSources: { max: { kind: "VPFD51", issuedAt: "2026-12-12T11:00:00+09:00", placeName: "高知" } } }), kind: null, want: "pref" },
+  { r: row({ date: "2026-12-16", n: 16, type: "forecast", provider: "Open-Meteo", jmaSources: { max: { kind: "VPFW51", issuedAt: "2026-12-12T11:00:00+09:00", placeName: "高知" } } }), kind: null, want: "weekly" },
 ];
 
 /** C-b4：行と確定かどうか → 出どころの札 */

@@ -26,22 +26,22 @@ afterAll(() => vi.useRealTimers());
 
 describe("ひと目の気温の見出し：今日の札で予報の値に「見込み」", () => {
   it("最低だけ観測（12/16 の画面の形）：最高の見込み 15.0・ここまでの最低 3.2・平均の見込み 10.0", () => {
-    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: minSeen }, { [TODAY]: hours }), station: STATION, date: TODAY, kind: "府県" });
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: minSeen }, { [TODAY]: hours }), station: STATION, date: TODAY, kind: "pref" });
     expect(heads(t)).toEqual([["最高の見込み", "15.0"], ["ここまでの最低", "3.2"], ["平均の見込み", "10.0"]]);
   });
   it("観測が予報の最高と同じ値（12/16 23:32 の実機：14 時 17.0℃・予報の最高 17）：ここまでの最高 17.0、「見込み」は付かない", () => {
     const h = [obs(6, 9.8), obs(14, 17.0)];
     const eq = overlayObserved({ ...day(TODAY, "forecast", 17, 5, 3), temp: 10 } as WeatherRow, h)!;
-    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: eq }, { [TODAY]: h }), station: STATION, date: TODAY, kind: "府県" });
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: eq }, { [TODAY]: h }), station: STATION, date: TODAY, kind: "pref" });
     expect(heads(t)[0].join(" ")).toBe("ここまでの最高 17.0");
   });
   it("今日がまるごと予報：3 つとも「見込み」", () => {
-    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: { ...day(TODAY, "forecast", 15, 5, 3), temp: 10 } as WeatherRow }), station: STATION, date: TODAY, kind: "府県" });
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [TODAY]: { ...day(TODAY, "forecast", 15, 5, 3), temp: 10 } as WeatherRow }), station: STATION, date: TODAY, kind: "pref" });
     expect(heads(t)).toEqual([["最高の見込み", "15.0"], ["最低の見込み", "5.0"], ["平均の見込み", "10.0"]]);
   });
   it("明日の札（まるごと予報）と過ぎた日の札：見出しはそのまま", () => {
-    const fc = renderPart(DayGlance, { store: storeWith(FIXED, { [TOMORROW]: { ...day(TOMORROW, "forecast", 11, 3, 0), temp: 7 } as WeatherRow }), station: STATION, date: TOMORROW, kind: "府県" });
-    const past = renderPart(DayGlance, { store: storeWith(FIXED, { "2026-12-06": { ...day("2026-12-06", "actual", 12, 4, 0), temp: 8 } as WeatherRow }), station: STATION, date: "2026-12-06", kind: "確定" });
+    const fc = renderPart(DayGlance, { store: storeWith(FIXED, { [TOMORROW]: { ...day(TOMORROW, "forecast", 11, 3, 0), temp: 7 } as WeatherRow }), station: STATION, date: TOMORROW, kind: "pref" });
+    const past = renderPart(DayGlance, { store: storeWith(FIXED, { "2026-12-06": { ...day("2026-12-06", "actual", 12, 4, 0), temp: 8 } as WeatherRow }), station: STATION, date: "2026-12-06", kind: "fixed" });
     expect(heads(fc)).toEqual([["最高", "11.0"], ["最低", "3.0"], ["平均", "7.0"]]);
     expect(heads(past)).toEqual([["最高", "12.0"], ["最低", "4.0"], ["平均", "8.0"]]);
   });
@@ -56,7 +56,7 @@ describe("比べのまとめの最高・最低の見出しは、ひと目の札�
   const pastRow = { ...day(PAST, "actual", 12, 4, 0), temp: 8 } as WeatherRow;
   const both = (todayRow: WeatherRow, h: WeatherRow[] = []) => {
     const store = storeWith(FIXED, { [TODAY]: todayRow, [PAST]: pastRow }, { [TODAY]: h });
-    const glance = heads(renderPart(DayGlance, { store, station: STATION, date: TODAY, kind: "府県" }))
+    const glance = heads(renderPart(DayGlance, { store, station: STATION, date: TODAY, kind: "pref" }))
       .slice(0, 2)
       .map((x) => x[0]);
     const sum = renderPart(CompareSummary as never, { store, station: STATION, target: TODAY, other: PAST, today: TODAY, all: true } as never);

@@ -27,7 +27,7 @@ function glance(hours: { state: string; rows?: WeatherRow[] }): string {
     wantHours: () => {},
     subscribe: () => () => {},
   } as unknown as Parameters<typeof DayGlance>[0]["store"];
-  const html = renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "確定" }));
+  const html = renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "fixed" }));
   return html.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ");
 }
 const tile = (t: string, head: string, next: string) => t.slice(t.indexOf(head), t.indexOf(next, t.indexOf(head) + head.length));

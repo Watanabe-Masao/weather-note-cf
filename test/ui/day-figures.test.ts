@@ -114,7 +114,7 @@ describe("5. 今日は観測を優先", () => {
     expect(omValue(now, "max")).toBe(false);
     expect(omValue(now, "range")).toBe(false);
     expect(rangeSource(now)).toContain("アメダスの観測");
-    expect(sourceTag(now, null)).toBe("府県");
+    expect(sourceTag(now, null)).toBe("pref");
   });
   it("最高だけ超えたら、最低は気象庁の値のまま", () => {
     const half = overlayObserved(jma, after.filter((r) => r.n !== 6))!;

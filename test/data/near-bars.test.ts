@@ -34,7 +34,7 @@ const store = () =>
   storeWith(FIXED, rows, { [TODAY]: hours(TODAY, 12.0, 18.9).slice(0, 15), [PREV]: hours(PREV, 14.0, 17.0, 21.0), [PREV_WEEK]: hours(PREV_WEEK, 13.5, 16.0) }, { hoursAsked: [TODAY, PREV, PREV_WEEK] });
 /** 読み上げのラベル（相手ごと）と、スライダーの横の言葉。then でスライダーを動かす。 */
 const read = (then?: (b: HTMLElement) => void) =>
-  renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, then ?? null, (b) =>
+  renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "weekly" } as never, then ?? null, (b) =>
     [accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）", b.querySelector(".nb-t-v")?.textContent ?? "（スライダーが無い）"].join("｜"),
   );
 /** スライダーを v にする（React の入力の値は、ネイティブの setter を通してから input を送る）。 */
@@ -66,7 +66,7 @@ describe("真ん中の線の上の、見ている日の値（案A）", () => {
   });
   afterEach(() => vi.useRealTimers());
   const here = (then?: (b: HTMLElement) => void, date = TODAY) =>
-    renderPart(DayGlance as never, { store: store(), station: STATION, date, today: TODAY, kind: "週間" } as never, then ?? null, (b) =>
+    renderPart(DayGlance as never, { store: store(), station: STATION, date, today: TODAY, kind: "weekly" } as never, then ?? null, (b) =>
       [...b.querySelectorAll(".nb svg text.nb-here")].map((t) => t.textContent?.trim()).join(" "),
     );
   it("今日：15 時までの最高 18.9", () => expect(here()).toBe("今日 15時まで 18.9"));
@@ -74,7 +74,7 @@ describe("真ん中の線の上の、見ている日の値（案A）", () => {
   it("過ぎた日（先週の日曜）：日の最高 16.0", () => expect(here(undefined, PREV_WEEK)).toBe("この日 最高 16.0"));
   // 12/18 19:59 渡辺さん ①：真ん中の値は 1〜T 時の観測なので、明日の行に比べた今日の予報（15.0）を書く（書かないと、差 9.0 が真ん中の 18.9 と合わないように見える）。
   it("明日の行は予報どうし：比べた今日の予報の値も書く", () => {
-    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, null, (b) => {
+    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: TODAY, today: TODAY, kind: "weekly" } as never, null, (b) => {
       const g = b.querySelector('.nb svg g[data-who="next"]');
       const ts = [...(g?.querySelectorAll("text") ?? [])].map((x) => x.textContent?.trim());
       return `${ts[1]}｜${ts.at(-1)}`;
@@ -90,7 +90,7 @@ describe("過ぎた日どうしの比べには、スライダーを出さない"
   });
   afterEach(() => vi.useRealTimers());
   it("先週の日曜（12/6、16.0）を見る：前後の日は日の最高どうしで、スライダーは無い", () => {
-    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "確定" } as never, null, (b) => `${accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
+    const t = renderPart(DayGlance as never, { store: store(), station: STATION, date: PREV_WEEK, today: TODAY, kind: "fixed" } as never, null, (b) => `${accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）"}｜${b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"}`);
     expect(t).toBe("前週の日曜（日の最高） この日より 2.0℃高い、前日（日の最高） この日より 1.5℃低い、翌日（日の最高） この日より 1.0℃高い｜スライダーなし");
   });
 });

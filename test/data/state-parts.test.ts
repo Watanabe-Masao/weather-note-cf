@@ -16,7 +16,7 @@ const noop = () => undefined;
 const row = { date: DATE, n: 10, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 19.7, min: 9.8, rain: 0, sun: 5.2, humidity: 62 } as unknown as WeatherRow;
 const hour = (n: number, extra: Record<string, unknown>) => ({ date: DATE, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, ...extra }) as unknown as WeatherRow;
 const detail = (store: unknown) => renderPart(DayDetail, { store: store as never, station: "47893", date: DATE, today: TODAY, metric: "temp" as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop });
-const glance = (store: unknown) => renderPart(DayGlance, { store: store as never, station: "47893", date: DATE, kind: "確定" });
+const glance = (store: unknown) => renderPart(DayGlance, { store: store as never, station: "47893", date: DATE, kind: "fixed" });
 
 describe("行の無い日の文は、取得の状態から言う（S2b）", () => {
   it("1 日の画面の文字のまとめ：開いている間に日の値を取れなくなったら「取れませんでした」（RS06：状態を見ずに「ありません」と言い切らない）", () => {

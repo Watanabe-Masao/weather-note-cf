@@ -23,7 +23,7 @@ import type { WeatherStore } from "../../data/store";
 import { shownDayLength, shownSun } from "../../data/sun";
 import { digitsOf, formatValue, num, UNIT } from "../../design/format";
 import { DATA } from "../../design/tokens";
-import { dayText } from "../../sourceTag";
+import { camsWord, dayText, hoursMeanText } from "../../sourceTag";
 import type { Item } from "../DayBars";
 import { FactCard } from "../figures/FactCard";
 import { AmountBars, AmountPair, FlowFigure, PositionFigure, ShareRing, SoFarBar, withBandNote } from "../figures/figures";
@@ -112,7 +112,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
       <FactCard tone={DATA.humidity} label="湿度" answer={hum == null ? NO_VALUE : v("humidity", UNIT.percent)} unit={UNIT.percent} none={hum == null} figure={<ShareRing size="m" color={DATA.humidity} share={humShare == null ? null : humShare / 100} label="平均湿度" />} basis="1日の平均" note={short("humidity")} {...press("humidity")} />
       <FactCard tone={DATA.pressure} label="気圧" answer={pLo == null || pHi == null ? NO_VALUE : rangeText(pLo, pHi, digitsOf("hPa"))} unit="hPa" none={pLo == null || pHi == null} figure={pRule ? <FlowFigure size="m" color={DATA.pressure} scale={pRule.scale} ticks={pRule.ticks} points={hourOf("pressure")} start="1時" end="24時" label="1時間ごとの気圧" /> : undefined} basis={pRule ? "1日の流れ" : plainWhy(hoursFieldWhy(store, station, date, "pressure", today))} note={pRule ? "数＝1日の幅" : undefined} {...press("pressure")} />
       {airOn && (
-        <FactCard tone={DATA.humidityLow} label="空気（PM2.5）" answer={pm?.pmMean != null ? formatNumber(pm.pmMean, 0) : <SaidText said={airMissSaid(airMissOf(!!air.failed, !!air.r))} />} unit="µg/m³" none={pm?.pmMean == null} figure={<AmountPair size="m" color={DATA.humidityLow} max={PM25_STANDARD * 2} ticks={pmFull ? [PM25_STANDARD] : []} maxLabel={pmFull ? `基準 ${PM25_STANDARD} は点線` : `${PM25_STANDARD * 2}`} target={pm?.pmMean ?? null} label={pmFull ? `PM2.5 と環境基準 ${PM25_STANDARD}` : "PM2.5"} />} basis={`${air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}${pm && pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` || undefined} note={<><SaidText said={visibilityMinSaid(visMin)} />{visMin == null && plainWhy(hoursFieldWhy(store, station, date, "visibility", today))}</>} {...press("air")} />
+        <FactCard tone={DATA.humidityLow} label="空気（PM2.5）" answer={pm?.pmMean != null ? formatNumber(pm.pmMean, 0) : <SaidText said={airMissSaid(airMissOf(!!air.failed, !!air.r))} />} unit="µg/m³" none={pm?.pmMean == null} figure={<AmountPair size="m" color={DATA.humidityLow} max={PM25_STANDARD * 2} ticks={pmFull ? [PM25_STANDARD] : []} maxLabel={pmFull ? `基準 ${PM25_STANDARD} は点線` : `${PM25_STANDARD * 2}`} target={pm?.pmMean ?? null} label={pmFull ? `PM2.5 と環境基準 ${PM25_STANDARD}` : "PM2.5"} />} basis={`${air.r ? camsWord(air.r.kind) : ""}${pm && pm.pmHours < 24 ? hoursMeanText(pm.pmHours) : ""}` || undefined} note={<><SaidText said={visibilityMinSaid(visMin)} />{visMin == null && plainWhy(hoursFieldWhy(store, station, date, "visibility", today))}</>} {...press("air")} />
       )}
     </div>
   );

@@ -49,7 +49,7 @@ const draws = {
   monthDays: () => renderPart(MonthReview, { store: monthStore, station: STATION, month: MONTH, today: TODAY, onClose: noop }, press("日ごと")),
   year: () => renderPart(YearReview, { store: yearStore, station: STATION, year: "2024", today: TODAY, onClose: noop, onMonth: noop }),
   detail: (store: WeatherStore, date: string) => renderPart(DayDetail, { store, station: STATION, date, today: TODAY, metric: null as never, summary: true, onPickItem: noop, onPickSummary: noop, onPickAirq: noop, onOpenFeel: noop, onToggleSun: noop }),
-  glance: (store: WeatherStore) => renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "確定" } as never),
+  glance: (store: WeatherStore) => renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "fixed" } as never),
   summary: (store: WeatherStore) => renderPart(DaySummaryCard, { store, station: STATION, ask: { date: TODAY, other: OTHER }, typhoons: [] as never, onClose: noop }),
 };
 const tapsOf = (...fs: (() => unknown)[]): Tapped[] => fs.flatMap((f) => capture(f).tapped);

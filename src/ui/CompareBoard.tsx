@@ -17,7 +17,8 @@ import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../com
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
-import { dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, SOURCE_TAGS, SOURCE_TEXT, sourceTag, tagWord, type SourceTag } from "../sourceTag";
+import { SOURCE_TAGS, sourceKindOf, type SourceTag } from "../../shared/claims/source";
+import { BOARD_SOURCE, dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, sourceKindWord, sourceTag, sourceTitle } from "../sourceTag";
 import { NO_VALUE } from "../../shared/numbers";
 import { signedDiffText } from "./DiffText";
 import { formatValue, type Metric, metricById } from "../metrics";
@@ -344,7 +345,7 @@ function Labels({
 
 /** 表の列の出どころ：「予報」「観測」の言葉で、細かい種類と説明は title と札の説明（ⓘ）に（12/18 初見の予行）。 */
 export function KindWord({ tag }: { tag: SourceTag | "" }) {
-  return tag ? <span title={`${tag}：${SOURCE_TEXT[tag]}`}>{tagWord(tag)}</span> : null;
+  return tag ? <span title={sourceTitle(tag)}>{sourceKindWord(sourceKindOf(tag))}</span> : null;
 }
 
 /** 札の説明（ⓘ で開く）：札ごとに、どこの値か。 */
@@ -355,10 +356,10 @@ function SourceLegend({ station }: { station: string }) {
         {SOURCE_TAGS.map((t) => (
           <div key={t}>
             <dt>
-              <span className={`badge ${t === "府県" || t === "週間" || t === "補完" ? "forecast" : t === "確定" ? "actual" : "provisional"}`}>{tagWord(t)}</span>
+              <span className={`badge ${sourceKindOf(t)}`}>{sourceKindWord(sourceKindOf(t))}</span>
             </dt>
             <dd>
-              {t}：{SOURCE_TEXT[t]}
+              {sourceTitle(t)}
             </dd>
           </div>
         ))}
@@ -372,7 +373,7 @@ function SourceLegend({ station }: { station: string }) {
       <p className="no-value-head">値が無いときの印</p>
       <NoValueLegend shown={["outside", "absent", "unobserved", "undetermined", "failed"]} incomparable stat />
       <p>
-        補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] && <>補完の日の目安：<SaidText said={OM_BIAS_NOTE[station]} />。</>}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。数字のあとの「]」は気象庁の資料不足（値は表のまま。差は出しません）。
+        {BOARD_SOURCE.filled}<OpenMeteoCredit />{BOARD_SOURCE.jma}<JmaForecastLink />{BOARD_SOURCE.range}{OM_BIAS_NOTE[station] && <>{BOARD_SOURCE.bias}<SaidText said={OM_BIAS_NOTE[station]} />。</>}{BOARD_SOURCE.open}
       </p>
     </div>
   );

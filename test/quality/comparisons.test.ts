@@ -127,7 +127,7 @@ const NOTE = "(?:\\d+〜\\d+時の予報は [\\d.]+(?:〜[\\d.]+)?℃(?:、気�
 const cardText = (store: unknown, date: string, other: string) => renderPart(DaySummaryCard as never, { store, station: STATION, ask: { date, other }, typhoons: [], onClose: () => undefined } as never);
 /** ひと目の最高気温の差の棒：読み上げのラベル（相手ごとに「名前（何と） 差か値」）。 */
 const nearBars = (store: unknown, date: string) =>
-  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, null, (b) => {
+  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "weekly" } as never, null, (b) => {
     const svg = b.querySelector(".nb svg");
     return svg ? (accName(svg) ?? "").split("、").join("\n") : "";
   }).split("\n").filter(Boolean);
@@ -135,7 +135,7 @@ const nearBars = (store: unknown, date: string) =>
 const glanceBars = (store: unknown, date: string, item?: string) =>
   renderPart(
     DayGlance as never,
-    { store, station: STATION, date, today: T, kind: "週間" } as never,
+    { store, station: STATION, date, today: T, kind: "weekly" } as never,
     item ? (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.includes(item)) as HTMLElement | undefined)?.click() : null,
     (b) => {
       const fig = b.querySelector(".dg-bars");
@@ -160,7 +160,7 @@ const glanceBars = (store: unknown, date: string, item?: string) =>
     .filter(Boolean);
 /** ひと目の気温の最低・平均の差の棒（12/18 案A）：読み上げのラベル（この日の値と、相手ごとに「名前（何の値） 差か出せないわけ」）。 */
 const dayDiffBars = (store: unknown, date: string, item: string) =>
-  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "週間" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click(), (b) => {
+  renderPart(DayGlance as never, { store, station: STATION, date, today: T, kind: "weekly" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click(), (b) => {
     const svg = b.querySelector(".nb svg");
     return svg ? (accName(svg) ?? "").split("、").join("\n") : "";
   }).split("\n").filter(Boolean);

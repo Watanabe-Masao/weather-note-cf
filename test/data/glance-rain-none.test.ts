@@ -15,7 +15,7 @@ const row = (o: Record<string, unknown>) => ({ date: DATE, n: 10, type: "actual"
 
 function html(r: WeatherRow): string {
   const store = { getDay: () => ({ state: "ready", row: r }), getHours: () => ({ state: "ready", rows: [] }), hoursComing: () => false, rawDay: () => ({ state: "ready", rec: null, liveAt: null }), officialDay: () => null, hoursAskedBy: () => false, wantHours: () => {}, subscribe: () => () => {} } as unknown as Parameters<typeof DayGlance>[0]["store"];
-  return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "確定" }));
+  return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "fixed" }));
 }
 /** 降水の札の名前の横の言葉（札の頭の tone-rain の欄）。 */
 const rainWord = (r: WeatherRow): string | undefined => html(r).match(/<span>1時間ごと<\/span><span>([^<]*)<\/span>/)?.[1];

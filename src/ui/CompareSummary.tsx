@@ -10,7 +10,8 @@
 // then docks under the sheet's head (outside the scrolling area, covering nothing); tapping it
 // scrolls back up.
 
-import { type SourceTag, sourceTag } from "../sourceTag";
+import type { SourceTag } from "../../shared/claims/source";
+import { sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
 import type { CalendarSide } from "./CalendarModal";
 import type { TempHead } from "../../shared/claims/dayTile";

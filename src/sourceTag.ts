@@ -8,38 +8,17 @@
 // 札は短く、説明はふだん隠して ⓘ で出す（同じ日、2026-11-23「こういう部分は基本的に隠して必要に応じて取り出せるように」）。
 
 import type { Observed } from "../shared/claims/observedSoFar";
+import { type ConfidenceLevel, issueOf, partsOf, type SourcePart, type SourceTag, type ValueSource } from "../shared/claims/source";
+import { confSourceText, valueSourceText } from "../shared/words/source";
 import type { JmaSource, JmaSources } from "./data/official";
 import { splitOf } from "../shared/daySplit";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { seriesInsufficient, withInsufficientMark } from "./compareBoardRead";
 
-/** 補完の日の目安の文（地点ごと。比べた高知だけ）。 */
+/** 出どころの言葉の入口。画面はここから受け取る。 */
 export { OM_BIAS_NOTE } from "../shared/words/omBias";
-
-export type SourceTag = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
-
-export const SOURCE_TAGS: SourceTag[] = ["確定", "暫定", "速報", "府県", "週間", "補完"];
-
-/** 札の説明（ⓘ の中）。 */
-export const SOURCE_TEXT: Record<SourceTag, string> = {
-  確定: "気象庁 過去の気象データ（確定値）",
-  暫定: "気象庁 過去の気象データ（暫定値。あとで直ることがある）",
-  速報: "気象庁 アメダスの速報（過去の気象データに載る前の直近の日）",
-  府県: "気象庁 府県天気予報（いちばん新しい発表）",
-  週間: "気象庁 週間天気予報（いちばん新しい発表）。A・B・C は気象庁の信頼度",
-  補完: "Open-Meteo（気象庁の予報が無い日：8日先から、11時の発表までの7日先）。A・B・C は Open-Meteo のアンサンブル（ECMWF IFS）から Weather Note が計算",
-};
-
-/**
- * 画面の札に書く言葉は「予報」「観測」「暫定」の 3 つだけ（12/18 初見の予行：府県・確定・週間の略語は初めての人に意味が分からず、
- * 壊れて見えた。渡辺さん 案「札は予報・観測、細かい種類は ⓘ の中へ」。まだ確定していない実績（暫定・速報）は「暫定」：
- * design-system 9 章、12/18 渡辺さん）。細かい種類（tag）と説明（SOURCE_TEXT）は札の説明と ⓘ に残す。
- */
-export const tagWord = (t: SourceTag): "予報" | "観測" | "暫定" => (t === "府県" || t === "週間" || t === "補完" ? "予報" : t === "確定" ? "観測" : "暫定");
-
-/** 予報の札か（信頼度を添える札）。 */
-export const isForecastTag = (t: SourceTag | "" | null | undefined) => t === "府県" || t === "週間" || t === "補完";
+export { BOARD_SOURCE, camsWord, confText, hoursMeanText, provisionalLead, sourceKindWord, sourceName, sourceText, sourceTitle } from "../shared/words/source";
 
 const sourcesOf = (row: WeatherRow | null | undefined): JmaSources | null =>
   row?.type === "forecast" && row.jmaSources && typeof row.jmaSources === "object" ? (row.jmaSources as JmaSources) : null;
@@ -48,9 +27,9 @@ const sourcesOf = (row: WeatherRow | null | undefined): JmaSources | null =>
 const observedOf = (row: WeatherRow | null | undefined): Observed =>
   row?.type === "forecast" && row.observed && typeof row.observed === "object" ? (row.observed as Observed) : {};
 
-/** 観測に替えた値の出典（ⓘ の1行）。 */
-// 「N時まで」は気温を観測した最後の時刻（upTo）。極値の時刻（n）ではない（12/15 意味の鍵の再審査 K2-04）。upTo の無い前の形は n。
-const observedText = (o: { n: number }, upTo?: number) => `気象庁 アメダスの観測（今日 ${upTo ?? o.n}時までの観測。予報に届いたので観測を優先）`;
+/** 観測に替えた値の出典。「N時まで」は気温を観測した最後の時刻（upTo）。極値の時刻（n）ではない（12/15 意味の鍵の再審査 K2-04）。upTo の無い前の形は n。 */
+const seenOf = (o: { n: number }, upTo?: number): SourcePart => ({ upTo: upTo ?? o.n });
+const issuePart = (s: JmaSource): SourcePart => issueOf(s.kind, s.issuedAt, s.placeName);
 
 /** 気象庁の予報の値が重なった予報の日か。 */
 /**
@@ -73,12 +52,12 @@ export function sourceTag(row: WeatherRow | null | undefined, kind: "fixed" | "v
   if (row.type === "forecast") {
     const s = sourcesOf(row);
     const lead = s?.max ?? s?.min ?? s?.dayWeather ?? s?.probability;
-    if (!lead) return "補完";
-    return lead.kind === "VPFD51" ? "府県" : "週間";
+    if (!lead) return "filled";
+    return lead.kind === "VPFD51" ? "pref" : "weekly";
   }
-  if (kind === "fixed") return "確定";
+  if (kind === "fixed") return "fixed";
   const recent = row.provider === "JMA-recent" || row.provider === "JMA-amedas" || (row.provisional === true && row.provider !== "JMA");
-  return recent ? "速報" : "暫定";
+  return recent ? "flash" : "provisional";
 }
 
 /** 表の行（系列の key）が、気象庁の予報のどの項目から来るか。無い行は Open-Meteo。 */
@@ -98,36 +77,27 @@ export function omValue(row: WeatherRow | null | undefined, key: string): boolea
   return !fields || fields.some((f) => !s[f] && !obs[f]);
 }
 
-const md = (iso: string) => `${+iso.slice(5, 7)}/${+iso.slice(8, 10)}`;
-const hour = (iso: string) => `${+iso.slice(11, 13)}時`;
-
-/** 気象庁の発表の名前（「気象庁 週間天気予報 11/22 17時発表・高知」）。 */
-export function issueText(s: JmaSource): string {
-  const kind = s.kind === "VPFD51" ? "府県天気予報" : "週間天気予報";
-  return `気象庁 ${kind} ${md(s.issuedAt)} ${hour(s.issuedAt)}発表・${s.placeName}`;
-}
-
-/** 日の表の1つの項目の出典（ⓘ で出す1行）。予報でない行は null（札で足りる）。 */
-export function valueSource(row: WeatherRow | null | undefined, field: keyof JmaSources | string): string | null {
+/** 日の表の1つの項目の出どころ。予報でない行は null（札で足りる）。 */
+export function valueSourceOf(row: WeatherRow | null | undefined, field: keyof JmaSources | string): ValueSource | null {
   if (row?.type !== "forecast") return null;
   const s = sourcesOf(row);
   const fields = JMA_FIELDS[field] ?? (field === "dayWeather" || field === "confidence" ? [field as keyof JmaSources] : null);
   const split = field === "rain" || field === "sun" ? splitOf(row, field) : null;
-  if (split) return `気象庁 アメダスの観測（今日 ${split.upTo}時まで）と、そのあとの Open-Meteo の1時間ごとの予報の合計`;
+  if (split) return { kind: "split", upTo: split.upTo };
   const obs = observedOf(row);
-  if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) {
-    const parts = fields.map((f) => (f === "max" || f === "min") && obs[f] ? observedText(obs[f]!, obs.upTo) : issueText(s![f]!));
-    return [...new Set(parts)].join("／");
-  }
+  if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) return { kind: "jma", parts: partsOf(fields.map((f) => ((f === "max" || f === "min") && obs[f] ? seenOf(obs[f]!, obs.upTo) : issuePart(s![f]!)))), made: null };
   const from = fields?.map((f) => s?.[f]).filter((x): x is JmaSource => !!x) ?? [];
-  if (fields && from.length === fields.length && from.length) {
-    const one = from[0];
-    // 気象庁の値に手を入れた所は「気象庁の値」と「Weather Note の計算」を分けて書く（FS-02：「加工して作成」、国が作ったように見せない）。
-    if (one.pop6?.length) return `${issueText(one)}の6時間降水確率から、いちばん高い区切りを Weather Note が選んだ値（加工）`;
-    return [...new Set(from.map(issueText))].join("／");
-  }
-  return isJmaForecastDay(row) ? "Open-Meteo（気象庁の予報に無い値）" : "Open-Meteo（気象庁の予報がまだ無い日）";
+  // 降水確率（1 項目だけ）が 6 時間ごとから来たときは、Weather Note が選んだ値。
+  if (from.length && from.length === fields?.length) return { kind: "jma", parts: partsOf(from.map(issuePart)), made: from[0]!.pop6?.length ? "topPop6" : null };
+  return { kind: "filled", jmaDay: isJmaForecastDay(row) };
 }
+/** その出典の 1 行（ⓘ で出す）。 */
+export const valueSource = (row: WeatherRow | null | undefined, field: keyof JmaSources | string): string | null => {
+  const s = valueSourceOf(row, field);
+  return s && valueSourceText(s);
+};
+/** 信頼度の出典の 1 行（気象庁の信頼度は発表の名前から。補完の日は Open-Meteo のリンクのあとにつなぐ）。 */
+export const confSource = (row: WeatherRow | null | undefined, conf: ConfidenceLevel): string => confSourceText(conf, isJmaConfidence(row) ? valueSourceOf(row, "confidence") : null);
 
 /** 表の行の値が気象庁の予報の値か（出典の札・目安の文に使う。書き方の桁は変えない、11/29）。 */
 export function jmaValue(row: WeatherRow | null | undefined, key: string): boolean {
@@ -163,12 +133,9 @@ export function dayHighLow(row: WeatherRow | null | undefined): { max: number | 
 export function rangeSource(row: WeatherRow | null | undefined): string | null {
   const s = sourcesOf(row);
   const obs = observedOf(row);
-  if ((obs.max || obs.min) && (obs.max || s?.max) && (obs.min || s?.min)) {
-    const part = (f: "max" | "min") => (obs[f] ? observedText(obs[f]!, obs.upTo) : issueText(s![f]!));
-    return `${[...new Set([part("max"), part("min")])].join("／")}の最高・最低から Weather Note が計算（最高−最低）`;
-  }
-  if (!s?.max || !s?.min) return null;
-  return `${[...new Set([issueText(s.max), issueText(s.min)])].join("／")}の最高・最低から Weather Note が計算（最高−最低）`;
+  const part = (f: "max" | "min") => (obs[f] ? seenOf(obs[f]!, obs.upTo) : s?.[f] ? issuePart(s[f]!) : null);
+  const [max, min] = [part("max"), part("min")];
+  return max && min && valueSourceText({ kind: "jma", parts: partsOf([max, min]), made: "range" });
 }
 
 /** Open-Meteo のリンク（CC BY 4.0：値のそばにリンクとライセンス、FS-02）。 */

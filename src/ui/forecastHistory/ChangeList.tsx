@@ -22,7 +22,7 @@ export function ChangeList({ changes, pairs, onPick }: { changes: DayChange[]; p
           <Button key={`${c.key}/${c.kind}`} kind="quiet" className={`fc-change ${c.kind}`} onClick={() => onPick(c.key)}>
             <span className="fc-change-what">
               {c.when}
-              <Badge kind={c.issueKind === "VPFD51" ? "府県" : "週間"} detail />
+              <Badge kind={c.issueKind === "VPFD51" ? "pref" : "weekly"} detail />
               <b>{c.what}</b>
             </span>
             <small className="fc-change-detail">{c.detail}</small>
