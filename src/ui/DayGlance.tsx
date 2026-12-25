@@ -17,7 +17,8 @@ import { NoValue } from "./NoValue";
 import { wxMissing, wxMissingDetail } from "./wxMissing";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { addDays, jstToday } from "../../shared/dates";
-import { weekdayOf } from "../../shared/holidays";
+import { weekdayNumber } from "../../shared/claims/dayRef";
+import { partnerText } from "../dayRef";
 import { STORM } from "../../shared/storm";
 import type { AirHour } from "../../shared/airQuality";
 import type { WeatherRow } from "../../shared/types";
@@ -404,8 +405,7 @@ function Graph({
   const nameOf = (w: Who) => {
     const d = addDays(date, OFFSET[w]);
     const fc = rowOf(d)?.type === "forecast" || d > today;
-    const base = w === "prev" ? (isToday ? "昨日" : "前日") : w === "next" ? (isToday ? "明日" : "翌日") : `${isToday ? "先週" : "前週"}の${weekdayOf(d)}曜`;
-    return `${base}${fc ? "（予報）" : ""}`;
+    return partnerText({ who: w, fromToday: isToday, weekday: weekdayNumber(d), forecast: fc });
   };
   // ページは 項目 × 比べる日 を1列に。なぞった位置 → 項目と比べる日。札・チップを押したら、その位置へ。
   const pageOf = (it: Item, w: Who) => Math.max(0, items.indexOf(it)) * WHO.length + WHO.indexOf(w);

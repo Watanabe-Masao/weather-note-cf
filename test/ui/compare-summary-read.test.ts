@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay } from "../../src/compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear } from "../../src/compareSummaryRead";
+import { dayRelOf } from "../../shared/claims/dayRef";
+import { dayRelText } from "../../src/dayRef";
+
+const relativeDay = (d: string, today: string) => {
+  const r = dayRelOf(d, today);
+  return r && dayRelText(r);
+};
 import { sunMinutes } from "../support/diffText";
 
 // 比べのまとめの、日の呼び方・日の出の差・極値の添え書き・上限つきの差・並べる行（段1 比べ、rd-1a）。

@@ -10,6 +10,7 @@
 // then docks under the sheet's head (outside the scrolling area, covering nothing); tapping it
 // scrolls back up.
 
+import { dayRelOf } from "../../shared/claims/dayRef";
 import type { SourceTag } from "../../shared/claims/source";
 import { sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
@@ -46,7 +47,7 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { windSummary } from "../../shared/windDirection";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay } from "../compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
 import type { BaselineState } from "../beta/adaptation";
@@ -277,7 +278,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
 
   const head = (d: string | null, r: WeatherRow | null, side: "a" | "b") => {
     if (!d) return <span className="cs-none">該当日なし</span>;
-    const rel = relativeDay(d, today);
+    const rel = dayRelOf(d, today);
     const kind = kindOf(store, station, d);
     const words = dayWeatherWords(dayWeatherOf(r, station));
     return (
@@ -406,7 +407,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       <span className="cs-line-dates">
         <span className="cs-line-date">
           <small className="cs-side">対象</small>
-          {relativeDay(target, today) && <Badge kind={relativeDay(target, today)!} />}
+          {dayRelOf(target, today) && <Badge kind={dayRelOf(target, today)!} />}
           {dateButton("target", <DayLabel date={target} />)}
           <DayWeatherIcon row={a} station={station} />
           <TyphoonTag date={target} inline />

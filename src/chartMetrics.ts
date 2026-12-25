@@ -14,6 +14,7 @@ import type { Series } from "../shared/wpe/types";
 import { censorOf } from "../shared/wpe/vars";
 import { DEFAULT_LAT_LON, radiationNightHour, stationLatLon } from "../shared/sunTimes";
 import { digitsOf } from "./design/format";
+import { extremeWaitText, SEEN_RANGE } from "./timeText";
 import type { DataColor } from "./design/tokens";
 import { dayBrightness, usualShort } from "../shared/brightness";
 
@@ -148,10 +149,7 @@ export function hourlyExtreme(hours: WeatherRow[] | null, key: string, pick: "ma
   return Math.round(v * 10) / 10;
 }
 
-/** 添え書きで言う、時間から出す日の最高・最低の名前（12/4 16:30 渡辺さん）。 */
-const EXTREME_NOTE_NAME: Record<string, string> = { pressure: "気圧の最高・最低", visibility: "視程の最小・最大" };
-
-export type ExtremeNote = { kind: "waiting"; text: string } | { kind: "partial"; hours: number; text: "観測できた範囲" } | null;
+export type ExtremeNote = { kind: "waiting"; text: string } | { kind: "partial"; hours: number; text: string } | null;
 
 /**
  * 時間から出す日の最高・最低（hourlyExtreme）に添える言葉（12/4 16:30 渡辺さん）。
@@ -165,8 +163,8 @@ export function extremeNote(hours: WeatherRow[] | null, key: string, date: strin
   if (!all.length || all.every((h) => h.type === "forecast")) return null;
   const n = hourValues(all, key).length;
   const need = minHoursFor(key, date, EXTREME_MIN_HOURS);
-  if (n < need) return date === today && n > 0 ? { kind: "waiting", text: `${EXTREME_NOTE_NAME[key] ?? "最高・最低"}は、観測が${need}時間分そろってから表示します。` } : null;
-  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: "partial", hours: n, text: "観測できた範囲" };
+  if (n < need) return date === today && n > 0 ? { kind: "waiting", text: extremeWaitText(key === "pressure" || key === "visibility" ? key : "other", need) } : null;
+  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: "partial", hours: n, text: SEEN_RANGE };
   return null;
 }
 

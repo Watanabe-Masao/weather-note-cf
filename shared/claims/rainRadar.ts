@@ -6,6 +6,21 @@ import { clockOf, frameKey, type Level, msOf, RAIN_LEVELS, type RainFrame } from
 
 type Levels = ReadonlyMap<string, Level>;
 
+/** 時間の長さ。 */
+export interface Span {
+  h: number;
+  m: number;
+}
+const spanOf = (min: number): Span => ({ h: Math.floor(min / 60), m: min % 60 });
+/** こまの、今からの隔たり：1 つの時刻（now・ago・ahead）か、1 時間の量の始まりと終わり（across＝今をまたぐ、hours＝正時どうし）。 */
+export type FrameGap = { kind: "now" } | { kind: "ago" | "ahead"; at: Span } | { kind: "across" | "between"; from: Span; to: Span } | { kind: "hours"; from: number; to: number };
+export function frameGapOf(f: Pick<RainFrame, "m" | "kind">): FrameGap {
+  if (f.kind !== "hourly") return f.m === 0 ? { kind: "now" } : f.m < 0 ? { kind: "ago", at: spanOf(-f.m) } : { kind: "ahead", at: spanOf(f.m) };
+  const a = f.m - 60;
+  if (a < 0) return { kind: "across", from: spanOf(-a), to: spanOf(f.m) };
+  return a % 60 === 0 ? { kind: "hours", from: a / 60, to: f.m / 60 } : { kind: "between", from: spanOf(a), to: spanOf(f.m) };
+}
+
 export const RADAR_STALE_MIN = 60;
 /** 5 分ごとの予報のこまの間（分）。この間で並ばない所は、一覧の穴（その時刻の予報が無い）。 */
 export const NOWCAST_STEP_MIN = 5;

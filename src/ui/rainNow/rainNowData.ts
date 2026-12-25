@@ -4,6 +4,7 @@
 // （画像から読めるのは段まで。shared/rainNow.ts の RAIN_LEVELS）。
 
 import { useEffect, useRef, useState } from "react";
+import { frameGapOf, frameGapText } from "../../rainRadar";
 import { clockOf, frameKey, type Level, levelOfPixel, pixelOf, type RainFrame, type RainNowResponse, rainPlace } from "../../../shared/rainNow";
 
 export type Tile = { s: "ok"; img: ImageBitmap } | { s: "missing"; code: number };
@@ -123,20 +124,8 @@ export function useLevels(station: string, frames: RainFrame[]): Map<string, Lev
 export const clockOfName = (t: string) => clockOf(t, 0);
 export const frameLabel = (now: string, f: Pick<RainFrame, "m" | "kind">) =>
   f.kind === "hourly" ? `${clockOf(now, f.m - 60)}〜${clockOf(now, f.m)}` : clockOf(now, f.m);
-const span = (min: number) => {
-  const h = Math.floor(min / 60);
-  const r = min % 60;
-  return h && r ? `${h}時間${r}分` : h ? `${h}時間` : `${r}分`;
-};
 /** 今からの隔たり（「40分前」「1時間後」「2〜3時間後」「30分〜1時間30分後」）。 */
-export function relLabel(f: Pick<RainFrame, "m" | "kind">): string {
-  if (f.kind === "hourly") {
-    const a = f.m - 60;
-    if (a < 0) return `${span(-a)}前〜${span(f.m)}後`;
-    return a % 60 === 0 ? `${a / 60}〜${f.m / 60}時間後` : `${a === 0 ? "今" : span(a)}〜${span(f.m)}後`;
-  }
-  return f.m === 0 ? "今" : f.m < 0 ? `${span(-f.m)}前` : `${span(f.m)}後`;
-}
+export const relLabel = (f: Pick<RainFrame, "m" | "kind">): string => frameGapText(frameGapOf(f));
 
 /** 再生の速さ（1こまを出す時間、ミリ秒）：5分＝0.3秒、1時間＝1.2秒。1時間ごとは時間が3倍速く進む。 */
 export const STEP_MS = { five: 300, hour: 1200 };

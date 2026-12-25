@@ -2,6 +2,9 @@
 // Rules: docs/design-system.md, "数値と日付".
 import { formatNumber } from "../../shared/numbers";
 import { digitsOf } from "../../shared/shownDigits";
+import { weekdayNumber } from "../../shared/claims/dayRef";
+import { weekdayText } from "../dayRef";
+import { hoursMinutesText, minutesText } from "../timeText";
 
 /** Units as they are written (always after the number, small). */
 export const UNIT = {
@@ -52,10 +55,9 @@ export function formatValue(v: unknown, unit: string, hourly = false): string {
 }
 
 /** Hourly sunshine reads as minutes ("40分"); a day's sunshine as hours. */
-export const sunshineMinutes = (h: number | null) => (h == null ? "—" : `${formatNumber(h * 60, 0)}分`);
+export const sunshineMinutes = (h: number | null) => (h == null ? "—" : minutesText(formatNumber(h * 60, 0)));
 
-const WEEKDAYS = ["日", "月", "火", "水", "木", "金", "土"];
-export const weekdayOf = (d: string) => WEEKDAYS[new Date(d + "T00:00:00Z").getUTCDay()];
+export const weekdayOf = (d: string) => weekdayText(weekdayNumber(d));
 
 /** "11/9" — month and day without zero padding. */
 export const monthDay = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
@@ -127,7 +129,7 @@ export const lineValues = <T extends { unit: string }>(rows: T[]): T[] => rows.f
 /** "10時間41分" from minutes, rounded to the minute first (never 9時間60分). */
 export function hoursMinutes(min: number): string {
   const m = Math.round(min);
-  return `${Math.floor(m / 60)}時間${String(m % 60).padStart(2, "0")}分`;
+  return hoursMinutesText(Math.floor(m / 60), String(m % 60).padStart(2, "0"));
 }
 
 /** 時刻（日本時間、「12/4 13:05」）。取得した時刻・新しい版を探した時刻など。 */

@@ -1,8 +1,10 @@
 // Comparison dates and the arithmetic behind the date strips. Pure functions, tested in test/data/compare.test.ts.
 
+import { type CompareGap, dayRelOf } from "../shared/claims/dayRef";
 import { addDays, FIRST_DAY } from "../shared/dates";
 import type { CompareMode } from "../shared/facts";
 import { prevYearCompare } from "../shared/prevYear";
+import { compareGapText, dayRoleText } from "./dayRef";
 
 export type { CompareMode };
 
@@ -17,12 +19,7 @@ export const COMPARE_MODES: { mode: CompareMode; label: string }[] = [
 ];
 
 /** 見ている日の呼び方（表の見出し・グラフの列の頭）：今日・明日・昨日、それ以外は「対象日」。 */
-export function dayRole(target: string, today: string): string {
-  if (target === today) return "今日";
-  if (target === addDays(today, 1)) return "明日";
-  if (target === addDays(today, -1)) return "昨日";
-  return "対象日";
-}
+export const dayRole = (target: string, today: string): string => dayRoleText(dayRelOf(target, today));
 
 const DAY_MS = 86_400_000;
 const toTime = (d: string) => Date.parse(d + "T00:00:00Z");
@@ -70,10 +67,13 @@ export function targetBounds(mode: CompareMode, customOffset: number, last: stri
  * 比較できないときは、比較側にその理由を出す）。比較できるときは null。
  */
 export function compareGap(compare: string | null, mode: CompareMode, last: string): string | null {
-  if (compare == null) return mode === "sameDate" || mode === "sameWeekday" ? "前年に同じ日（2月29日）がありません" : "比較日がありません";
-  if (compare > last) return mode === "nextWeek" ? "1週後の予報がまだありません" : `${+compare.slice(5, 7)}/${+compare.slice(8, 10)}の予報はまだありません`;
-  if (compare < FIRST_DAY) return "1977年より前の記録はありません";
-  return null;
+  const gap = compareGapOf(compare, mode, last);
+  return gap && compareGapText(gap);
+}
+function compareGapOf(compare: string | null, mode: CompareMode, last: string): CompareGap | null {
+  if (compare == null) return { kind: mode === "sameDate" || mode === "sameWeekday" ? "noLeapDay" : "noDay" };
+  if (compare > last) return mode === "nextWeek" ? { kind: "nextWeek" } : { kind: "noForecast", month: +compare.slice(5, 7), day: +compare.slice(8, 10) };
+  return compare < FIRST_DAY ? { kind: "beforeRecords" } : null;
 }
 
 export const clampDay = (d: string, min: string, max: string) => (d < min ? min : d > max ? max : d);
