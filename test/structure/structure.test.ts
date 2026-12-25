@@ -1,5 +1,6 @@
-// 構造の計測と基準値（構造と正本管理の見直し B・段階 S1）。いまは警告だけ：基準より悪くなっても落とさず、差を書き出す。
-// 落とすのは、解析器そのものが正しく読めないとき（反証の試験、R-22）と、基準値が今の計測から作り直せないとき（再現できること）。
+// 構造の計測と基準値（構造と正本管理の見直し B・段階 S1）。分岐・使われ方などは警告だけ：基準より悪くなっても落とさず、差を書き出す。
+// 落とすのは、解析器そのものが正しく読めないとき（反証の試験、R-22）、基準値の循環にわけが無いとき、
+// 読み込んだ時点の循環ができたとき（12/25 rd-27。後から読む import だけを通る輪は、読み込みの順の問題にならないので警告のまま）。
 //   基準を作り直す：STRUCTURE_WRITE=1 npx vitest run test/structure/structure.test.ts
 //   差を PR の Summary に書く：STRUCTURE_OUT="$GITHUB_STEP_SUMMARY"（CI の check から）
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -191,6 +192,12 @@ export function compare(base: Baseline, now: Baseline, g: Graph): { worse: strin
   return { worse, better };
 }
 
+describe("読み込んだ時点の循環", () => {
+  it("1 つも無い（落ちたら、互いに読む物を 3 つ目のファイルへ出す）", () => {
+    expect(cycles(appGraph(), "eager").map((c) => c.join(", "))).toEqual([]);
+  }, 30_000);
+});
+
 describe("構造の基準値（警告だけ）", () => {
   it("今のコードを計測し、基準値と比べる（悪くなっても落とさず書き出す）", () => {
     const t0 = performance.now();
@@ -199,8 +206,8 @@ describe("構造の基準値（警告だけ）", () => {
     const ms = Math.round(performance.now() - t0);
     if (mayWrite(BASELINE, "STRUCTURE_WRITE")) {
       const prev = existsSync(BASELINE) ? (JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline) : null;
-      // 許す理由は人が書く：作り直しても消さない。
-      now.cycles = now.cycles.map((c) => ({ ...c, why: prev?.cycles.find((p) => p.members.join() === c.members.join())?.why }));
+      // 許す理由は人が書く：作り直しても消さない（同じ輪が広がったときも引き継ぐ。まったく新しい輪には無いので、下で落ちる）。
+      now.cycles = now.cycles.map((c) => ({ ...c, why: prev?.cycles.find((p) => p.members.some((m) => c.members.includes(m)))?.why }));
       writeFileSync(BASELINE, JSON.stringify(now, null, 1) + "\n");
     }
     const base = JSON.parse(readFileSync(BASELINE, "utf8")) as Baseline;
