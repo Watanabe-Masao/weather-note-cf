@@ -87,6 +87,38 @@ describe("週の点検", () => {
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM amedas_saved").get()).toEqual({ n: 39 });
   });
 
+  it("電文の「最新」の線は、種類ごとの発表の間隔に合わせる（見かけの遅れを出さない、12/25）", async () => {
+    const db = d1();
+    await ensureForecastSchema(db);
+    await ensureLongRangeSchema(db);
+    const last = "2026-11-21T17:00:00+09:00";
+    const fc = db.raw.prepare("INSERT INTO forecast_telegrams (id, kind, office, url, issued_at, fetched_at, hash, xml) VALUES (?, ?, '390000', 'u', ?, 'f', ?, 'x')");
+    for (const k of ["VPFD51", "VPFG50", "VPFW50"]) fc.run(k, k, last, k);
+    const cols = (db.raw.prepare("SELECT name, type, \"notnull\" AS nn FROM pragma_table_info('longrange_telegrams')").all() as { name: string; type: string; nn: number }[]).filter((c) => c.nn || ["id", "issued_at"].includes(c.name));
+    const lr = db.raw.prepare(`INSERT INTO longrange_telegrams (${cols.map((c) => c.name).join(", ")}) VALUES (${cols.map(() => "?").join(", ")})`);
+    for (const k of ["VPCK50", "VPCK70", "VPAW51"])
+      lr.run(...cols.map((c) => (c.name === "id" || c.name === "kind" ? k : c.name === "office" ? "370000" : c.name === "issued_at" ? last : c.type === "INTEGER" ? 1 : `${k}-${c.name}`)));
+    const late = async (h: number) => {
+      const r = await runWeeklyAudit(db, bucket(new Map()), Date.parse(last) + h * H);
+      expect(r.failed).toEqual([]);
+      expect(r.series).toHaveLength(6);
+      return r.series.filter((s) => !s.fresh).map((s) => s.part.slice(0, 6)).sort();
+    };
+    // 朝5時・11時の発表の直前（12時間・18時間）は、ふつうの間なので遅れではない。
+    expect(await late(12)).toEqual([]);
+    expect(await late(13)).toEqual([]);
+    expect(await late(13.5)).toEqual(["VPFD51", "VPFG50"]);
+    expect(await late(18)).toEqual(["VPFD51", "VPFG50"]);
+    expect(await late(19)).toEqual(["VPFD51", "VPFG50"]);
+    expect(await late(19.5)).toEqual(["VPFD51", "VPFG50", "VPFW50"]);
+    // 毎日の2週間気温予報は2日、週1回の1か月予報は9日。早期天候情報は出るときだけなので、いつまでも遅れと言わない。
+    expect(await late(48)).not.toContain("VPCK70");
+    expect(await late(49)).toContain("VPCK70");
+    expect(await late(9 * 24)).not.toContain("VPCK50");
+    expect(await late(9 * 24 + 1)).toContain("VPCK50");
+    expect(await late(60 * 24)).not.toContain("VPAW51");
+  });
+
   it("R2 の大きさが記録とちがえば挙げる", async () => {
     const { db, files } = await seeded();
     db.raw.prepare("DELETE FROM wxchart_saved").run();

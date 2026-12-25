@@ -26,7 +26,7 @@ export type Summary = {
   offsite?: { configured: boolean; lastDay: string | null; lastAt: string | null; days: number; bytes: number; pending: number; oldestPending: string | null; lastError: { at: string; day: string | null; error: string } | null } | null;
 };
 export type Weekly = {
-  series: { id: string; name: string; part: string; first: string | null; last: string | null; have: number; missing: number | null; gapCount: number; gaps: { from: string; to: string; n: number | null }[]; ageH: number | null; freshH: number; fresh: boolean; note: string }[];
+  series: { id: string; name: string; part: string; first: string | null; last: string | null; have: number; missing: number | null; gapCount: number; gaps: { from: string; to: string; n: number | null }[]; ageH: number | null; freshH: number | null; fresh: boolean; note: string }[];
   holes: { source: string; lost: number; recovered: number; absent: number }[];
   r2: { checked: number; missing: string[]; wrongSize: string[] } | null;
   dailyGaps?: DailyGaps[];
