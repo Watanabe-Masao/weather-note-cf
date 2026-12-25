@@ -8,6 +8,7 @@ import { nearGapOf, seenGapOf } from "./nearGap";
 import { cap, diff, f1, n, s1 } from "./words";
 import { splitOf } from "../daySplit";
 import type { NearSide } from "../claims/dayInsight";
+import { dayRangeOf } from "../claims/dayRange";
 import { nearAll, nearView } from "../x1/near";
 import type { Compared, Offset } from "../x1/question";
 
@@ -40,7 +41,7 @@ export function dayOwn(x: DayInput): Finding[] {
     const gust = n(row.gust);
     out.push({ kind: "day.wind", section: "day", must: true, score: P.wind.w, facts: gust != null ? { gust } : {}, found: { is: "wind", level, gust, outlook: fc } });
   }
-  const range = max != null && min != null ? diff(max, min) : null;
+  const range = dayRangeOf(max, min);
   if (range != null && range >= P.diurnal.at)
     out.push({ kind: "day.diurnal", section: "day", score: P.diurnal.w * cap(range / P.diurnal.at), facts: { range }, found: { is: "diurnal", range, outlook: fc } });
   return out;

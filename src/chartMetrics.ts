@@ -6,6 +6,7 @@ import { hasAllHours } from "../shared/fixed";
 import { daytimeFeel, type FeelSettings, MJ_PER_HOUR_TO_W, radiationOf } from "../shared/feel";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
+import { dayRangeOf } from "../shared/claims/dayRange";
 import { run } from "../shared/wpe/op";
 import { radiationMidday } from "../shared/wpe/ops/radiation";
 import { valOfItem } from "../shared/wpe/series";
@@ -333,11 +334,7 @@ export const CHART_METRICS: ChartMetric[] = [
         key: "range",
         label: "寒暖差",
         tone: "mean",
-        value: (r) => {
-          const max = num(r?.max);
-          const min = num(r?.min);
-          return max == null || min == null ? null : Math.round((max - min) * 10) / 10;
-        },
+        value: (r) => dayRangeOf(num(r?.max), num(r?.min)),
         tableOnly: true,
         minor: true,
       },

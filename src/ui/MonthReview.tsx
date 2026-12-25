@@ -47,6 +47,7 @@ import { WORD_BOUNDS } from "../../shared/wpe/ledger";
 import { aggDayOf, bandDayOf, rowIn, type BandDay } from "../bandRow";
 import { standoutText, standoutsOf } from "../monthReport";
 import { cmpOf, reviewWireOf } from "../monthWire";
+import { dayRangeOf } from "../../shared/claims/dayRange";
 import { claimKeyText } from "../../shared/claims/period";
 import { periodRainOf } from "../../shared/claims/periodRain";
 import { rainInputOf, withRain } from "../periodRainInput";
@@ -1336,7 +1337,7 @@ export function MonthReport({
   const counted = (s: MonthStats, k: "hot25" | "sunnyDays") => !s.loading && !s.q[k]?.lower;
   const nDays = (s: MonthStats, k: "hot25" | "sunnyDays") => (counted(s, k) ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : "—");
   const cPrev = (k: "hot25" | "sunnyDays", lead: string, tail = "") => (counted(moB, k) ? `${lead}${moB[k]}日${tail}` : "");
-  const spread = rows.map((r, i) => ({ d: days[i], v: val(r, "max") != null && val(r, "min") != null ? val(r, "max")! - val(r, "min")! : null })).filter((x) => x.v != null) as { d: string; v: number }[];
+  const spread = rows.map((r, i) => ({ d: days[i], v: dayRangeOf(val(r, "max"), val(r, "min")) })).filter((x) => x.v != null) as { d: string; v: number }[];
   const bigSpread = spread.filter((x) => meets(TH.wideRangeDay, x.v)).length;
   // 欠けた日（最高か最低が無い・資料不足）があれば「少なくとも」（P5c-1 と同じ。12/12 意味修正）。
   const spreadWhole = spread.length === days.length;
