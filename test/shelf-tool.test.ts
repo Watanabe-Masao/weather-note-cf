@@ -1,0 +1,203 @@
+// 倉庫の棚の道具（scripts/shelf.mjs、docs/archive.md 5章）：毎晩の控えに触らないこと、取りすぎないこと、欠けた物を置かないこと。
+import { mkdtempSync, readFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { describe, expect, it } from "vitest";
+// @ts-expect-error 型の無い .mjs
+import { githubSource, manifestOf } from "../scripts/archive.mjs";
+// @ts-expect-error 型の無い .mjs
+import { fetchPage, fill, GAP_MS, load, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
+
+const NOW = Date.parse("2026-12-25T00:00:00Z");
+const HOUR_HEAD = "<tr><th>時</th><th>降水量(mm)</th><th>気温(℃)</th></tr>";
+/** 1時間ごとの頁の形（要る列だけ）。 */
+const hourPage = (y: number, m: number, d: number, rows = 24, temp = "10.5") =>
+  `<h3>高知 ${y}年${m}月${d}日</h3><table id="tablefix1" class="data2_s">${HOUR_HEAD}${Array.from({ length: rows }, (_, i) => `<tr><td>${i + 1}</td><td>${i ? "--" : "0.0"}</td><td>${temp}</td></tr>`).join("")}</table>`;
+const pageOf = (url: string, rows = 24) => {
+  const q = new URL(url).searchParams;
+  return hourPage(+q.get("year")!, +q.get("month")!, +q.get("day")!, rows);
+};
+
+/** 倉庫の代わり（棚だけ）。 */
+function store() {
+  const shelves = new Map<string, { id: number; name: string; size: number; data: Buffer }[]>();
+  const calls: string[] = [];
+  return {
+    shelves,
+    calls,
+    reader: {
+      assets: async (tag: string) => shelves.get(tag)?.map(({ data: _, ...a }) => a) ?? null,
+      whole: async (a: { id: number }) => [...shelves.values()].flat().find((x) => x.id === a.id)!.data,
+    },
+    writer: {
+      create: async (s: string) => void (calls.push(`create ${s}`), shelves.set(tagOf(s), [])),
+      upload: async (s: string, name: string, data: Buffer) => {
+        calls.push(`upload ${s} ${name}`);
+        const list = shelves.get(tagOf(s))!;
+        expect(list.some((a) => a.name === name), "上書きしない").toBe(false);
+        list.push({ id: calls.length, name, size: data.length, data });
+      },
+    },
+  };
+}
+function web(answer: (url: string) => Response) {
+  const urls: string[] = [];
+  const waits: number[] = [];
+  return { urls, waits, get: async (u: string) => (urls.push(u), answer(u)), wait: async (ms: number) => void waits.push(ms) };
+}
+const good = () => web((u) => new Response(pageOf(u)));
+const go = (s: ReturnType<typeof store>, w: ReturnType<typeof web>, o: object) => fill("obs-hourly", { from: "2026-02", to: "2026-03", ...o }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+
+describe("棚を埋める", () => {
+  it("月ごとに1つの tar。目録に、どこから・いつ・決まり・出典が残る。1回ごとに間をあける", async () => {
+    const s = store();
+    const w = good();
+    await go(s, w, {});
+    expect(s.calls).toEqual(["create obs-hourly", "upload obs-hourly 2026-02.tar", "upload obs-hourly 2026-03.tar"]);
+    expect(w.urls.length).toBe(28 + 31);
+    expect(w.waits).toEqual(Array(28 + 31 - 1).fill(GAP_MS));
+    const man = manifestOf(s.shelves.get("shelf-obs-hourly")![0].data);
+    expect(man.terms).toContain("公共データ利用規約");
+    expect(man.credit).toContain("気象庁");
+    expect(man.files[0]).toMatchObject({ key: "obs-hourly/47893/2026-02/2026-02-01.html.gz", url: w.urls[0], takenAt: expect.stringMatching(/^\d{4}-.*Z$/) });
+  });
+
+  it("もうある月は取りに行かない。取り直しは _r2 を足し、前の物を残す", async () => {
+    const s = store();
+    await go(s, good(), {});
+    const again = good();
+    await go(s, again, {});
+    expect(again.urls).toEqual([]);
+    await go(s, good(), { to: "2026-02", again: true });
+    const names = s.shelves.get("shelf-obs-hourly")!.map((a) => a.name);
+    expect(names).toEqual(["2026-02.tar", "2026-03.tar", "2026-02_r2.tar"]);
+    expect(newest(s.shelves.get("shelf-obs-hourly")!).map((a: { name: string }) => a.name)).toEqual(["2026-02_r2.tar", "2026-03.tar"]);
+  });
+
+  it("行の足りない日・ちがう日の頁があれば、その月は置かない。前の月は残る", async () => {
+    for (const bad of [(u: string) => pageOf(u, 23), () => hourPage(2020, 1, 1)]) {
+      const s = store();
+      const w = web((u) => new Response(u.includes("month=3&day=9&") ? bad(u) : pageOf(u)));
+      await expect(go(s, w, {})).rejects.toThrow("2026-03-09");
+      expect(s.calls.at(-1)).toBe("upload obs-hourly 2026-02.tar");
+      expect(w.urls.length).toBe(28 + 9);
+    }
+  });
+
+  it("断られたらすぐ止まる。落ちているときだけ、待って2回までやり直す", async () => {
+    const no = web(() => new Response("", { status: 429 }));
+    await expect(fetchPage("https://x.example/a", no)).rejects.toThrow("HTTP 429");
+    expect(no.urls.length).toBe(1);
+    const down = web(() => new Response("", { status: 503 }));
+    await expect(fetchPage("https://x.example/a", down)).rejects.toThrow("HTTP 503");
+    expect(down.urls.length).toBe(3);
+    expect(down.waits).toEqual([15_000, 60_000]);
+  });
+
+  it("終わったばかりの月・棚の始まりより前は断る", async () => {
+    await expect(go(store(), good(), { to: "2026-12" })).rejects.toThrow("まだ早い");
+    await expect(go(store(), good(), { from: "2020-01" })).rejects.toThrow("2021-11 から");
+  });
+
+  it("置いた物が読み戻せなければ止まる", async () => {
+    const s = store();
+    s.reader.whole = async () => Buffer.from("x");
+    await expect(go(s, good(), {})).rejects.toThrow("読み戻せない");
+  });
+});
+
+describe("毎晩の控えと混ざらない", () => {
+  it("書く先は shelf- だけ。上書きの指定を付けない", async () => {
+    const calls: string[][] = [];
+    const w = shelfWriter("o/r", async (a: string[]) => void calls.push(a));
+    await w.create("obs-hourly");
+    await w.upload("obs-hourly", "2026-02.tar", Buffer.from("a"));
+    expect(calls.map((c) => c.slice(0, 3))).toEqual([["release", "create", "shelf-obs-hourly"], ["release", "upload", "shelf-obs-hourly"]]);
+    expect(calls.flat()).not.toContain("--clobber");
+    expect(calls[0]).toContain("--latest=false");
+    for (const bad of ["archive-2026-12", "../x", "toString"]) await expect(async () => w.create(bad)).rejects.toThrow("棚は次から");
+    await expect(w.upload("obs-hourly", "2026-12-24.tar", Buffer.from("a"))).rejects.toThrow("名前がおかしい");
+  });
+
+  it("控えの一覧に棚は入らず、棚の一覧に控えは入らない", async () => {
+    const src = githubSource(async (a: string[]) => {
+      const p = a.at(-1)!;
+      if (p.includes("/releases?")) return JSON.stringify([{ id: 1, tag_name: "archive-2026-11" }, { id: 2, tag_name: "shelf-obs-hourly" }]);
+      return JSON.stringify([{ id: p.includes("/2/") ? 20 : 10, name: "x.tar", size: 1, state: "uploaded" }]);
+    }, "o/r");
+    expect((await src.assets()).map((a: { id: number }) => a.id)).toEqual([10]);
+    expect((await src.assetsOf("shelf-obs-hourly")).map((a: { id: number }) => a.id)).toEqual([20]);
+    expect(await src.assetsOf("shelf-model-prev")).toBeNull();
+  });
+
+  it("置くのは倉庫の Actions からだけ", async () => {
+    const s = store();
+    await expect(run(["fill", "obs-hourly", "--from", "2026-02", "--to", "2026-02"], { ...s, env: {} })).rejects.toThrow("Actions からだけ");
+    expect(s.calls).toEqual([]);
+  });
+});
+
+describe("棚から読む", () => {
+  it("表にする：アプリと同じ読み方で、「--」は 0、元の印は marks に。無い月は言う", async () => {
+    const s = store();
+    await go(s, good(), { to: "2026-02" });
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "h.csv");
+    const said: string[] = [];
+    await run(["csv", "obs-hourly", "--from", "2026-02-27", "--to", "2026-03-01", "--out", out], { ...s, log: (x: string) => said.push(x) });
+    const [head, ...rows] = readFileSync(out, "utf8").trim().split("\n").map((l) => l.split(","));
+    expect(rows.length).toBe(48);
+    const at = (r: string[], k: string) => r[head.indexOf(k)];
+    expect(rows.slice(0, 2).map((r) => [at(r, "date"), at(r, "time"), at(r, "temp"), at(r, "rain"), at(r, "marks")])).toEqual([["2026-02-27", "1", "10.5", "0", ""], ["2026-02-27", "2", "10.5", "0", "rain=--"]]);
+    expect(at(rows[0], "dew")).toBe(""); // 列が無ければ空
+    expect(said.join()).toContain("棚に無い月：2026-03");
+    expect(said.join()).toContain("出典：気象庁");
+  });
+
+  it("10分ごとの表は、見出しが変わったら断る", async () => {
+    const p = await load();
+    const th = (l: string[]) => `<tr>${l.map((x) => `<th>${x}</th>`).join("")}</tr>`;
+    const html = `data2_s${th(["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}${th(["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}<tr><td>00:10</td><td>1006.8</td><td>1007.4</td><td>--</td><td>28.2)</td><td>80</td><td>2.5</td><td>西</td><td>3.3</td><td>北西</td><td></td></tr>`;
+    const s = SHELVES["obs-10min"];
+    expect(s.rows(html, "2024-08-15", p)).toEqual([["2024-08-15", "00:10", 1006.8, 1007.4, 0, 28.2, 80, 2.5, "西", 3.3, "北西", "", "rain=--;temp=28.2)"]]);
+    expect(() => s.rows(html.replace("相対湿度", "露点"), "2024-08-15", p)).toThrow("見出しが変わった");
+  });
+});
+
+describe("天気図の棚", () => {
+  it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
+    const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);
+    const put = async (body: Buffer) => {
+      const s = store();
+      const w = web(() => new Response(new Uint8Array(body)));
+      await fill("charts", { from: "2025-11", to: "2025-11" }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+      return { s, w };
+    };
+    const { s, w } = await put(pdf);
+    expect(w.urls).toEqual(["https://www.data.jma.go.jp/yoho/data/hibiten/2025/202511.pdf"]);
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "c");
+    await run(["get", "charts", "--from", "2025-11-18", "--to", "2025-11-18", "--out", out], { ...s, log: () => {} });
+    expect(readFileSync(join(out, "charts/2025-11/2025-11.pdf")).equals(pdf)).toBe(true);
+    await expect(put(pdf.subarray(0, 12))).rejects.toThrow("そろっていない");
+  });
+});
+
+describe("モデルの棚の頼み方", () => {
+  it("1か月・1モデルで1回。回数の数え方（10項目・2週間ごと）で、1分600回に届かない", async () => {
+    const p = await load();
+    const pages = SHELVES["model-prev"].pages("2026-08", p);
+    expect(pages.length).toBe(4);
+    const weight = ((MODEL_FIELDS.length * 3) / 10) * (31 / 14);
+    expect(weight * (60_000 / GAP_MS)).toBeLessThan(600);
+    expect(weight * 4 * monthsBetween("2024-02", "2026-11").length).toBeLessThan(5000);
+    const q = new URL(pages[0].url).searchParams;
+    expect([q.get("start_date"), q.get("end_date"), q.get("models")]).toEqual(["2026-08-01", "2026-08-31", "jma_gsm"]);
+  });
+  it("時刻の数がちがう・気温が無い返事は断る。値の無い欄は目録に残す", () => {
+    const s = SHELVES["model-prev"];
+    const body = (n: number, t: number | null) => JSON.stringify({ hourly: { time: Array(n).fill("t"), temperature_2m_previous_day1: Array(n).fill(t), shortwave_radiation_previous_day1: Array(n).fill(null) } });
+    expect(() => s.check(body(27 * 24, 1), { date: "2026-02" })).toThrow("時刻");
+    expect(() => s.check(body(28 * 24, null), { date: "2026-02" })).toThrow("気温");
+    s.check(body(28 * 24, 1), { date: "2026-02" });
+    expect(s.empty(body(28 * 24, 1))).toEqual(["shortwave_radiation_previous_day1"]);
+  });
+});
