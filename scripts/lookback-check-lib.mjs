@@ -2,6 +2,8 @@
 // 試験から読めるように、本体（scripts/lookback-check.mjs）とは別のファイルに置く。
 // 結果は 2 段：「落ち」（fail：書く役へ戻す）と「要確認」（warn：機械では決められない。レビュー役が見る）。
 
+import { checkValues } from "./lookback-check-values.mjs";
+
 const NUM = /\d+(?:\.\d+)?/g;
 const zen = (s) => String(s).replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 
@@ -97,8 +99,9 @@ export const KINDS = ["時間", "速さ", "続き", "順序", "対照", "非対�
  * @param a 記事（JSON）
  * @param material 材料の 1 枚（文字）
  * @param ledger 目線の台帳の行 [{date, kind}]（この日より前の日も入っていてよい）
+ * @param data 材料の JSON（あれば、後の日・露点・欠け・対象時間を値で確かめる。無ければ、後の日と露点は言葉だけの印）
  */
-export function checkArticle(a, material, ledger = []) {
+export function checkArticle(a, material, ledger = [], data = null) {
   const fail = [], warn = [];
   const F = (rule, where, msg) => fail.push({ rule, where, msg });
   const W = (rule, where, msg) => warn.push({ rule, where, msg });
@@ -181,9 +184,15 @@ export function checkArticle(a, material, ledger = []) {
 
   // 機械では決められない物（印を付けて、レビュー役へ）
   for (const t of texts) {
-    if (t.where !== "end" && LATER.test(t.text)) W("後の日", t.where, `「${t.text.match(LATER)[0]}」：その日までの値だけで成り立つか`);
+    if (!data && t.where !== "end" && LATER.test(t.text)) W("後の日", t.where, `「${t.text.match(LATER)[0]}」：その日までの値だけで成り立つか`);
     if (!t.where.startsWith("sou") && EXTREME_AT.test(t.text)) W("毎正時", t.where, `極値の時刻を言い切っていないか：${t.text.match(EXTREME_AT)[0]}`);
-    if (DRY.test(t.text)) W("露点", t.where, `「${t.text.match(DRY)[0]}」：露点・水蒸気圧も同じ向きか`);
+    if (!data && DRY.test(t.text)) W("露点", t.where, `「${t.text.match(DRY)[0]}」：露点・水蒸気圧も同じ向きか`);
+  }
+
+  if (data) {
+    const v = checkValues(a, data, texts);
+    fail.push(...v.fail);
+    warn.push(...v.warn);
   }
 
   // 説明と図がつながっているか。図に出す要素（rows）は、書く役が 1 本ごとに選ぶ。機械は抜けを拾う網：

@@ -1,0 +1,163 @@
+// 記事の検査のうち、材料の JSON（npm run lookback:material）の値で確かめる物：後の日・欠け・対象時間・露点（docs/lookback.md 2-2章）。
+// 読める形の文だけを値で確かめる。合えば何も出さず、食い違えば「落ち」。読めない形は、今までどおり「要確認」でレビュー役へ回す。
+
+const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|秋|\d+月)(?:に入って|で)|今季|この冬いちばん)/;
+const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
+const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
+const pad = (n) => String(n).padStart(2, "0");
+const md = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
+const apart = (a, b) => Math.round((Date.parse(b) - Date.parse(a)) / 864e5);
+const NAME = { max: "最高", min: "最低", rain: "雨", sun: "日照" };
+
+/** 数える期間の始まり。書かれていなければ null。年は記事の日から決める（記事の月より後の月は前の年）。 */
+function scopeOf(s, date) {
+  const y = +date.slice(0, 4);
+  const m = +date.slice(5, 7);
+  const since = s.match(/(\d+)月(\d+)日から/);
+  if (since) return `${+since[1] > m ? y - 1 : y}-${pad(+since[1])}-${pad(+since[2])}`;
+  const month = s.match(/(?:この)?(\d+)月(?:に入って|で)/);
+  if (month && +month[1] === m) return `${date.slice(0, 7)}-01`;
+  return /この月(?:に入って|で)/.test(s) ? `${date.slice(0, 7)}-01` : null;
+}
+/** 何の値の話か。2 つ以上の話が混ざる文は読まない（取り違えない）。 */
+function itemOf(s) {
+  const hit = [];
+  if (/最低|冷えこみ/.test(s)) hit.push("min");
+  if (/最高|昼は|℃を(?:こえ|超え)|℃に届か/.test(s)) hit.push("max");
+  if (/雨|mm/.test(s)) hit.push("rain");
+  if (/日照/.test(s)) hit.push("sun");
+  return hit.length === 1 ? hit[0] : null;
+}
+const dirOf = (s) => (/冷えこみ|低い|低か|少な/.test(s) ? "low" : /高い|高か|多い|多く|多か|長い|長く/.test(s) ? "high" : null);
+/** しきい値の文（「20℃をこえた」「1mm以上」「15℃に届かなかった」）。 */
+function lineOf(s) {
+  const m = s.match(/(\d+(?:\.\d+)?)(?:℃|mm|時間)(以上|をこえ|を超え|に届か(?:なかった|ない|ず)|を下回)/);
+  if (!m) return null;
+  const v = +m[1];
+  return m[2] === "以上" ? (x) => x >= v : /こえ|超え/.test(m[2]) ? (x) => x > v : (x) => x < v;
+}
+
+/**
+ * 順位・はじめて・何日ぶりの 1 文を、その日までの日ごとの値で確かめる。
+ * 返すのは { state: "ok" | "bad" | "gap" | "unread", msg }。gap は、期間に欠けた日がある。
+ */
+export function laterOf(s, data) {
+  // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
+  const part = s.split("、").filter((x) => LATER.test(x));
+  const alone = part.length === 1 && part[0] !== s ? claimOf(part[0], data) : null;
+  return alone && alone.state !== "unread" ? alone : claimOf(s, data);
+}
+function claimOf(s, data) {
+  const { date, days } = data;
+  const unread = { state: "unread", msg: "" };
+  const item = itemOf(s);
+  if (!item) return unread;
+  const byDate = new Map(days.map((d) => [d.date, d[item]]));
+  const today = byDate.get(date);
+  /** 期間の、この日より前の日。欠けがあれば gap。 */
+  const range = (from) => {
+    const out = [];
+    for (let t = Date.parse(from); t < Date.parse(date); t += 864e5) out.push(new Date(t).toISOString().slice(0, 10));
+    const gap = [...out, date].filter((d) => typeof byDate.get(d) !== "number");
+    return { days: out, gap: gap.length ? { state: "gap", msg: `${NAME[item]}の値が無い日がある（${gap.slice(0, 3).map(md).join("・")}${gap.length > 3 ? ` ほか計 ${gap.length} 日` : ""}）` } : null };
+  };
+  const line = lineOf(s);
+  const again = s.match(/(\d+)日ぶり/);
+  if (again) {
+    if (!line) return unread;
+    const from = new Date(Date.parse(date) - again[1] * 864e5).toISOString().slice(0, 10);
+    const r = range(from);
+    if (r.gap) return r.gap;
+    if (!line(today)) return { state: "bad", msg: `この日の${NAME[item]}（${today}）が当てはまらない` };
+    const last = r.days.filter((d) => line(byDate.get(d))).at(-1);
+    return last === from ? { state: "ok", msg: "" } : { state: "bad", msg: last ? `前に当てはまったのは ${md(last)}（${apart(last, date)}日前）` : `${again[1]}日前（${md(from)}）は当てはまらない` };
+  }
+  const from = scopeOf(s, date);
+  if (!from) return unread;
+  const r = range(from);
+  if (/はじめて|初めて/.test(s)) {
+    if (!line || /続/.test(s)) return unread;
+    if (r.gap) return r.gap;
+    if (!line(today)) return { state: "bad", msg: `この日の${NAME[item]}（${today}）が当てはまらない` };
+    const had = r.days.find((d) => line(byDate.get(d)));
+    return had ? { state: "bad", msg: `${md(had)}（${byDate.get(had)}）にもあった` } : { state: "ok", msg: "" };
+  }
+  const nth = s.match(/(\d+)番目/);
+  const dir = dirOf(s);
+  if (!dir || !(nth || /いちばん|最も/.test(s))) return unread;
+  if (r.gap) return r.gap;
+  const want = nth ? +nth[1] : 1;
+  const got = 1 + r.days.filter((d) => (dir === "high" ? byDate.get(d) > today : byDate.get(d) < today)).length;
+  return got === want ? { state: "ok", msg: "" } : { state: "bad", msg: `${md(from)}からの${NAME[item]}の${dir === "high" ? "高い・多い" : "低い・少ない"}方から ${got}番目（この日 ${today}）` };
+}
+
+const at = (h, k, hour) => (hour >= 1 && hour <= 24 ? h[k][hour - 1] : null);
+/** 「乾いた」「湿った」の文を、露点で見る。同じ文に「○時から△時」があり、露点が逆に 1℃ 以上動いていれば bad。 */
+export function dewOf(s, data) {
+  const h = data.hours;
+  const span = s.match(/(\d+)時[^。]*?(?:から|→)[^。]*?(\d+)時/);
+  const [a, b] = span ? [at(h, "dew", +span[1]), at(h, "dew", +span[2])] : [null, null];
+  if (a != null && b != null) {
+    const wet = /湿った空気|湿りが/.test(s) && !/乾/.test(s);
+    const move = wet ? b - a : a - b;
+    const msg = `露点は ${+span[1]}時 ${a}℃、${+span[2]}時 ${b}℃`;
+    return move >= 1 ? { state: "ok", msg } : move <= -1 ? { state: "bad", msg: `${msg}で、向きが逆` } : { state: "unread", msg };
+  }
+  const known = h.dew.flatMap((v, i) => (v == null ? [] : [{ v, hour: i + 1 }]));
+  if (!known.length) return { state: "unread", msg: "露点の値が無い" };
+  const low = known.reduce((x, y) => (y.v < x.v ? y : x));
+  const high = known.reduce((x, y) => (y.v > x.v ? y : x));
+  const before = at(data.prevHours, "dew", low.hour);
+  return { state: "unread", msg: `露点はこの日 ${high.hour}時 ${high.v}℃〜${low.hour}時 ${low.v}℃${before == null ? "" : `、前の日の${low.hour}時は ${before}℃`}` };
+}
+
+/** 予報の最高（9〜18時）・最低（0〜9時）と、一日の最高・最低が、別の時間の物になっている日か（毎正時の値で見る）。 */
+export function outsideOf(data) {
+  const t = data.hours.temp;
+  const { max9to18, min0to9 } = data.sameSpan;
+  const out = [];
+  const seen = (hours) => hours.filter((h) => t[h - 1] != null);
+  if (max9to18 != null) {
+    const h = seen([1, 2, 3, 4, 5, 6, 7, 8, 19, 20, 21, 22, 23, 24]).find((x) => t[x - 1] > max9to18);
+    if (h) out.push({ key: "max", msg: `一日の最高は 9〜18時の外で出ている（9〜18時は毎正時で ${max9to18}℃ まで、${h}時に ${t[h - 1]}℃）` });
+  }
+  if (min0to9 != null) {
+    const h = seen(Array.from({ length: 15 }, (_, i) => i + 10)).find((x) => t[x - 1] < min0to9);
+    if (h) out.push({ key: "min", msg: `一日の最低は 0〜9時の外で出ている（0〜9時は毎正時で ${min0to9}℃ まで、${h}時に ${t[h - 1]}℃）` });
+  }
+  return out;
+}
+
+/**
+ * 記事 1 本を、材料の JSON の値で確かめる。texts は textsOf の返す物。
+ * 後の日と露点は、JSON があるときはここだけが見る（言葉だけの印は出さない）。
+ */
+export function checkValues(a, data, texts) {
+  const fail = [];
+  const warn = [];
+  if (data.date !== a.date) return { fail: [{ rule: "材料", where: "-", msg: `材料の JSON が ${data.date} の物` }], warn };
+  const put = (rule, where, s, r, ask) => {
+    if (r.state === "bad") fail.push({ rule, where, msg: `「${s}」：${r.msg}` });
+    else if (r.state === "gap") fail.push({ rule: "欠け", where, msg: `「${s}」：${r.msg}` });
+    else if (r.state === "unread") warn.push({ rule, where, msg: `「${s}」：${ask}${r.msg ? `（${r.msg}）` : ""}` });
+  };
+  for (const t of texts)
+    for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
+      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
+    }
+
+  // 欠け：図に出す要素（気温・雨・天気はいつも、ほかは rows）に、値の無い時刻があるか
+  const KEYS = { hum: ["humidity"], pres: ["pressure"], wind: ["wind", "direction"], dew: ["dew"] };
+  const label = { temp: "気温", rain: "雨", weather: "天気", humidity: "湿度", pressure: "気圧", wind: "風速", direction: "風向", dew: "露点" };
+  for (const k of ["temp", "rain", "weather", ...(a.rows ?? []).flatMap((e) => KEYS[e] ?? [])]) {
+    const gone = data.hours[k].flatMap((v, i) => (v == null ? [`${i + 1}時`] : []));
+    if (gone.length) warn.push({ rule: "欠け", where: "rows", msg: `${label[k]}の値が無い時刻がある（${gone.join("・")}）。図と文で 0 や「無い」にしていないか` });
+  }
+
+  // 対象時間：別の時間の物なら、下の段の文（見出しの札は除く）が時間帯を断っているか
+  const yo = texts.filter((t) => t.where.startsWith("yo.") && !t.where.startsWith("yo.hero")).map((t) => t.text).join("\n");
+  const told = { max: /9[〜~]18時の(?:数字|最高)/, min: /0[〜~]9時の(?:数字|最低)|朝9時まで/ };
+  for (const o of outsideOf(data)) if (yo.includes(NAME[o.key]) && !told[o.key].test(yo)) warn.push({ rule: "対象時間", where: "yo", msg: `${o.msg}。予報と比べるなら、時間帯の断りが要る` });
+  return { fail, warn };
+}
