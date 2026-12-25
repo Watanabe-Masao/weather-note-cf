@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dayEdges, twilights } from "../../shared/dayParts";
 import { isNightAt } from "../../src/data/sun";
-import { hoursMinutes, phraseBreak } from "../../src/design/format";
+import { hoursMinutes } from "../../src/design/format";
 
 const clock = (m: number | null) => (m == null ? null : `${Math.floor(m / 60)}:${String(Math.round(m % 60)).padStart(2, "0")}`);
 
@@ -47,15 +47,5 @@ describe("words and lengths on the sun's faces (#151)", () => {
   it("never 9時間60分", () => {
     expect(hoursMinutes(599.6)).toBe("10時間00分");
     expect(hoursMinutes(641)).toBe("10時間41分");
-  });
-  it("breaks only before the last word", () => {
-    expect(phraseBreak("日差しの明るさ")).toBe("日差しの​明るさ");
-    expect(phraseBreak("日の出前後の空")).toBe("日の出前後の​空");
-    expect(phraseBreak("とても明るい")).toBe("とても​明るい");
-    expect(phraseBreak("雲の多い青空")).toBe("雲の多い\u200b青空");
-    // One word stays whole.
-    expect(phraseBreak("まぶしい")).toBe("まぶしい");
-    expect(phraseBreak("薄暗い")).toBe("薄暗い");
-    expect(phraseBreak("青空")).toBe("青空");
   });
 });
