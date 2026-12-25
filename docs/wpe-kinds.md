@@ -35,7 +35,7 @@
 | ◆ | `shared/claims/solstice.ts#solsticeClaimOf` | 朝と夕方の折り返し（冬至のころ） | 暦・天文 | — |
 | ◆ | `shared/koyomiSeason.ts#koyomiSeasonOf` | 暦の季節（二十四節気） | 暦・天文 | — |
 | ◆ | `shared/seasonCalendar.ts#seasonOf` | 気象の季節（3 か月） | 暦・天文 | — |
-| ◆ | `shared/words/share.ts#shareOf` | 日数の割合（数えの答えから。分母は確かめられた日と期間全体の 2 つ、言い方は SHARE_WORDS） | 数え・割合・最多 | — |
+| ◆ | `shared/claims/share.ts#shareOf` | 日数の割合（数えの答えから。分母は確かめられた日と期間全体の 2 つ、言い方は SHARE_WORDS） | 数え・割合・最多 | — |
 | ◆ | `shared/dayKinds.ts#tallyKinds` | 日の天気の種類ごとの日数（概況の初めの言葉で 晴れ・くもり・雨・雪。いちばん多かった天気の言い方は MOST_KIND_WORDS） | 数え・割合・最多 | — |
 | ◆ | `shared/claims/rainShape.ts#rainShapeOf` | 雨の降り方（1 時間ごとの雨の並びから、時間の形 9 つのどれか 1 つと、集中・ピークなどの寄り方。12/23、言い方は RAIN_SHAPE_WORDS。表は docs/rain-shape.md） | 出来事・続き・順位・極値 | — |
 | ◐ | `shared/seasonHistory.ts#seasonMonths` | 季節の月（seasonOf と同じことをもう一度書いている：K9） | 暦・天文 | shared/seasonCalendar.ts#seasonOf |

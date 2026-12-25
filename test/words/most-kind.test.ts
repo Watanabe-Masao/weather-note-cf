@@ -1,10 +1,11 @@
 // 日の天気の種類（shared/dayKinds.ts）と、いちばん多かった天気の言い方（shared/words/mostKind.ts）、12/22。
 // 入力は行から dayKindsOf・tallyKinds で作る（手で書いた日数を信じない）。期待の日数は並びの字を手で数えた。
 import { describe, expect, it } from "vitest";
+import { MOST_MIN_DAYS, type MostKindInput, mostKindStateOf } from "../../shared/claims/mostKind";
 import { dayKindOfText, dayKindsOf, tallyKinds } from "../../shared/dayKinds";
 import type { WeatherRow } from "../../shared/types";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
-import { MOST_KIND_BY_ID, MOST_KIND_MAIN, MOST_KIND_WORDS, MOST_MIN_DAYS, type MostKindInput } from "../../shared/words/mostKind";
+import { MOST_KIND_BY_ID, MOST_KIND_MAIN, MOST_KIND_WORDS } from "../../shared/words/mostKind";
 
 const dates = (from: string, n: number) => Array.from({ length: n }, (_, i) => new Date(Date.parse(`${from}T00:00:00Z`) + i * 864e5).toISOString().slice(0, 10));
 const TEXT: Record<string, string> = { s: "晴", c: "曇", r: "雨", w: "雪" };
@@ -22,7 +23,7 @@ function inputOf(pat: string, from = "2026-11-01"): MostKindInput {
   return { where: "47893", from: ds[0]!, to: ds[ds.length - 1]!, tally: tallyKinds(dayKindsOf(days)) };
 }
 const textOf = (i: MostKindInput) => {
-  const r = sayOneOf(MOST_KIND_MAIN, MOST_KIND_BY_ID, i, { baseDate: "2026-12-22" });
+  const r = sayOneOf(MOST_KIND_MAIN, MOST_KIND_BY_ID, mostKindStateOf(i), { baseDate: "2026-12-22" });
   return r.kind === "accepted" ? r.text : null;
 };
 
@@ -86,7 +87,7 @@ describe("いちばん多かった天気", () => {
 describe("言葉の台帳の決まり", () => {
   const cases = ["sscsrsc", "sscccsr", "sssssscc" + "fex", "sssssccfex", "sssscc", "xxxxxxx", "ssscccx"];
   it("どの入力でも、成り立つ言い分けは 1 つ以下（互いに排他）", () => {
-    for (const p of cases) expect(MOST_KIND_WORDS.filter((w) => judgeWord(w, inputOf(p), { baseDate: "2026-12-22" }).verdict === "satisfied").length, p).toBeLessThanOrEqual(1);
+    for (const p of cases) expect(MOST_KIND_WORDS.filter((w) => judgeWord(w, mostKindStateOf(inputOf(p)), { baseDate: "2026-12-22" }).verdict === "satisfied").length, p).toBeLessThanOrEqual(1);
   });
   it("どの文も期間の日数と日数を残す。「少なくとも」は分からない日のある言い分けだけ", () => {
     for (const r of MOST_KIND_WORDS) {
