@@ -18,11 +18,6 @@
 
 export type ThemeName = "navy" | "mist" | "warm";
 export const THEME_NAMES: ThemeName[] = ["navy", "mist", "warm"];
-export const THEME_LABEL: Record<ThemeName, string> = {
-  navy: "Deep Navy",
-  mist: "Mist Green",
-  warm: "Warm White",
-};
 
 interface Palette {
   dark: boolean;

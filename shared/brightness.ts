@@ -137,21 +137,6 @@ export function luxText(lux: number): string {
   return `約${(Math.round(lux / d) * d).toLocaleString("ja-JP")}lx`;
 }
 
-/** Table cells: "5万", "7千", "450", "<1" (lux, two figures at most). */
-export function luxShort(lux: number): string {
-  if (lux < 1) return "<1";
-  if (lux >= 10_000) return `${Math.round(lux / 10_000)}万`;
-  if (lux >= 1_000) return `${Math.round(lux / 1_000)}千`;
-  const d = 10 ** Math.max(0, Math.floor(Math.log10(lux)) - 1);
-  return String(Math.round(lux / d) * d);
-}
-
-/** The axis tag of a felt index: its lux, short enough for the narrow tag ("3万lx", "0.03lx"). */
-export const luxTag = (index: number) => {
-  const lux = luxOf(index);
-  return lux < 1 ? `${Number(lux.toPrecision(1))}lx` : `${luxShort(lux)}lx`;
-};
-
 /** How many times brighter a is than b (indices): "2.5倍", "0.4倍", "同じ"; "" when either is missing. */
 export function brightnessRatio(a: number | null | undefined, b: number | null | undefined): string {
   if (a == null || b == null) return "";

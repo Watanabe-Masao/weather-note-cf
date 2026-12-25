@@ -57,13 +57,11 @@ export const BR_MAGAN = "バードリサーチ 鳥類生態図鑑「マガン」
 export const JMA_FUKUOKA_NIJI = "福岡管区気象台 はれるんマガジン 第 32 号「虹が弧を描いて見えるのはどうして？」";
 export const WN_NIJI = "ウェザーニュース「太陽が高い夏は昼に虹が見えない? 虹の狙いどきは」（2026-07）";
 // 12/22 穀雨の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
-export const EIC_YOSHI = "環境イノベーション情報機構 環境用語集「ヨシ」";
 export const TENKI_YOSHI = "tenki.jp「葦はよいもの悪いもの? 七十二候・葭始生」（2016-04-21）";
 export const TENKI_88YA = "tenki.jp「2026年の八十八夜はいつ? 気象が生み出す新茶のおいしさと季節の楽しみ方を紹介」（2026-05-01）";
 export const NDL_BOTAN = "国立国会図書館 NDLイメージバンク「富貴の花・牡丹」";
 export const WN_BOTAN = "ウェザーニュース「見分けられる?これからの季節を彩る牡丹と芍薬」（2026-05）";
 // 12/22 立夏の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
-export const GENDAI_KAERU = "講談社の動く図鑑MOVE「「カエルが鳴くと雨」「カメは万年」どこまでホントウ?」（現代ビジネス、2019-04-30）";
 export const YAMATOUTA_KANAJO = "千人万首「古今集仮名序」";
 export const LS_WORM = "Live Science「Why do worms come out in the rain?」";
 export const WN_TAKE = "ウェザーニュース「竹は木、草、どっち? 1日1m以上伸びるって本当?」（2026-04）";
@@ -74,7 +72,6 @@ export const BRAIN_MUGI = "生研支援センター「こぼれ話 40 パンや�
 // 12/22 芒種の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const HONDA_OOKAMAKIRI = "Honda 生きもの図鑑「オオカマキリ」";
 export const WN_HOTARU_HIKARI = "ウェザーニュース「ゲンジボタルの発光パターンの不思議」（2026-05）";
-export const WN_HOTARU_YORU = "ウェザーニュース「蛍が発光する時期や時間 観賞に適した気象条件とは?」（2026-05）";
 export const GENDAI_TSUYU = "週刊現代「多くの日本人が知らない「梅雨の語源」と「梅雨を表す別の言葉」」（2023-06-11）";
 // 12/22 夏至の 3 候の書き直しで足した資料（原文を WebFetch で読んだ）。
 export const NDL_HANASHOBU = "国立国会図書館 NDLイメージバンク「堀切の花菖蒲」";

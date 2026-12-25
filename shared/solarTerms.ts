@@ -7,7 +7,6 @@
 import { MakeTime, SearchSunLongitude, Seasons } from "astronomy-engine";
 
 export type TermName = "spring" | "summer" | "autumn" | "winter";
-export const TERM_JA: Record<TermName, string> = { spring: "春分", summer: "夏至", autumn: "秋分", winter: "冬至" };
 
 /** 二十四節気の名前（暦要項の表の並び＝1 月の小寒から）。lon は太陽の視黄経（度）。 */
 export const SOLAR_TERMS = [

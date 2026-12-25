@@ -8,7 +8,7 @@
 // （基準は参考として並べるだけ。11/25 レビュー）。
 //
 // 入口：状態（shared/claims/airSummary.ts）を作り、言葉（shared/words/airSummary.ts）で書く。
-import type { AirHour, MeasuredHour } from "../shared/airQuality";
+import type { MeasuredHour } from "../shared/airQuality";
 import { AIR_STANDARDS } from "../shared/airStandards";
 import { type AirDay, type AirHours, airSummaryOf, type AirKind, dustDayOf, measuredMissingOf, measuredSpanOf, outHourOf, pmDayOf } from "../shared/claims/airSummary";
 import type { Said } from "../shared/said";
@@ -40,9 +40,6 @@ export function airGistText(r: AirHours | null): string | null {
   const s = airSummaryOf(r);
   return s && words.airGistText(s);
 }
-
-/** その時刻の値（無ければ null）。 */
-export const airAt = (hours: AirHour[], h: number): AirHour | null => hours.find((x) => x.h === h) ?? null;
 
 /** PM2.5 の日平均の読み方（環境省の基準と並べる）。 */
 export function pmReading(d: AirDay, kind: AirKind): string | null {
