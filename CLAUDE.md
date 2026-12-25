@@ -20,4 +20,4 @@
 - 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`（進め方と雛形：`docs/wpe-research-guide.md`）
 - 満月の物語：作り方 `docs/moon-story.md`、合否 `docs/moon-story-quality-standard.md`、手順 `docs/moon-story-quality-process.md`
 - 暦のカレンダー（二十四節気の行とシート）：役目・立ち振る舞い・中身の選び方 `docs/koyomi.md`
-- きのうの振り返り（毎日の読み物）：書く視点・事実と仮説の確かめ方・チェックリスト・図の役 `docs/lookback.md`／見方の蓄え（学んだら足す）`docs/lookback-views.md`
+- きのうの振り返り（毎日の読み物）：書く視点・事実と仮説の確かめ方・チェックリスト・図の役 `docs/lookback.md`
