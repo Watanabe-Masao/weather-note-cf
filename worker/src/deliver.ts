@@ -2,7 +2,7 @@
 //   使う人へ … 言葉の層が作った文（Said）だけ　　管理者へ … その場で書いた文でよいが、管理者の端末にしか届かない
 // このファイルは文を持たない（test/layers の exit.keys）。
 import { readSaid } from "../../shared/said";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import type { AdminNotice, PersonNotice } from "./notify";
 import { type Payload, sealPayload } from "./payload";
 import { subjectOf, vapidKeys } from "./pushKeys";

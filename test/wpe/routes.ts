@@ -3,7 +3,7 @@
 // ここでは、振り分けの場所の形だけを道として数える：
 //   worker/src/index.ts    … switch (url.pathname) の case "/api/…"、url.pathname.startsWith("/api/…/")（頭が合う道）、
 //                            p === "/api/…"（fetch の入口で先に振り分ける報告の道）、isAccountPath の先（accounts.ts へ）
-//   worker/src/accounts.ts … ACCOUNT_PATHS（頭が合う道の入口）と、その中の path === "/api/…"・path.startsWith("/api/…")
+//   worker/src/accounts.ts … ACCOUNT_PATHS（頭が合う道の入口）と、path.startsWith("/api/…")。先の道は accounts/ の signIn・mine・admin の path === "/api/…"
 // 定時処理の段：index.ts の scheduled の stage("名前", …)。
 // どちらも一覧（api-routes.json）と比べ、増えた・減ったら落とす（書き直しは WPE_WRITE=1）。画面側の取得経路の照合（front.test.ts）は、この道を正本に使う。
 import { readFileSync } from "node:fs";
@@ -61,7 +61,7 @@ export function routesIn(file: string, src = readFileSync(file, "utf8")): ApiRou
   return out;
 }
 
-export const ROUTE_FILES = ["worker/src/index.ts", "worker/src/accounts.ts"];
+export const ROUTE_FILES = ["worker/src/index.ts", "worker/src/accounts.ts", "worker/src/accounts/signIn.ts", "worker/src/accounts/mine.ts", "worker/src/accounts/admin.ts"];
 
 /** 道の一覧（重なりは1つに、並べて）。 */
 export function apiRoutes(): ApiRoute[] {

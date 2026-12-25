@@ -14,7 +14,7 @@
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { aggregateRecentDay, type PointData } from "./amedas";
 import { amedasKey, amedasUrl } from "./amedasArchive";
 import { hourFile } from "./amedasArrival";

@@ -15,7 +15,7 @@ import { addDays, daysOfMonth } from "../../shared/dates";
 import { FIXED_AFTER_DAYS, isFixedMonth } from "../../shared/fixed";
 import { type HistoryDay, INS_BIT, type SeasonHistoryResponse, type SeasonStart, seasonMonths } from "../../shared/seasonHistory";
 import type { Station, WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { parseTable, tableUrl } from "./jma-tables";
 import { migrate } from "./migrate";
 import { doneOnce } from "./once";

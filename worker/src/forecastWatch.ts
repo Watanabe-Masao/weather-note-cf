@@ -26,7 +26,7 @@
 // cause is the fetch, told by `fetch` (or about to be, after 3 runs), and an open `missing` is not
 // "recovered" just because it cannot be judged.
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { runbookTag } from "../../shared/runbook";
 import { ensureForecastSchema } from "./forecastArchive";
 import { tellAdmins } from "./deliver";

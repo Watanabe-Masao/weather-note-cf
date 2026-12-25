@@ -7,7 +7,7 @@
 // 版の記録を始める前に当たっていた変更（列がもうある）は、「duplicate column」「already exists」を当たり済みとみなす。
 // 重なった要求がそれぞれ当てても同じになる（once.ts と同じ考え方。記録は INSERT OR IGNORE）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 
 export const MIGRATIONS_SCHEMA = `CREATE TABLE IF NOT EXISTS schema_migrations (
   module TEXT NOT NULL,

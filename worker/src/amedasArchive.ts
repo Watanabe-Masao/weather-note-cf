@@ -10,7 +10,7 @@
 // なる前（LOOKBACK_DAYS 日）までさかのぼって、取りこぼしを埋める。出典：気象庁ホームページ（アメダス）。
 
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";

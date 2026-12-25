@@ -8,7 +8,7 @@
 import { type DayNormal, NORMALS_PARSER, type NormalsResponse, normalsUrl, parseNormalsPage } from "../../shared/normals";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Station } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";

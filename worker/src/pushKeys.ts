@@ -1,6 +1,6 @@
 // 端末の知らせを送る鍵と、送り主の名乗り（server_keys の表）。
-// 送る側（deliver.ts）と、登録を受ける側（accounts.ts）の両方が読む。notify.ts に置くと、notify.ts と deliver.ts が互いを読み合う輪になる。
-import type { Db } from "./accounts";
+// 送る側（deliver.ts）と、登録を受ける側（accounts/mine.ts）の両方が読む。notify.ts に置くと、notify.ts と deliver.ts が互いを読み合う輪になる。
+import type { Db } from "./accounts/types";
 import { newVapidKeys, type VapidKeys } from "./webpush";
 
 /** The server's VAPID keys: made on first use and kept, so there is nothing to set up by hand. */

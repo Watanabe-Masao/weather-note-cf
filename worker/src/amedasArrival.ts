@@ -13,7 +13,7 @@
 // 出典：気象庁ホームページ（アメダス）。画面には出さない。
 
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { amedasUrl } from "./amedasArchive";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";

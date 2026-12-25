@@ -1,7 +1,7 @@
 // 表の作成を1回だけ（#292、2026-11-19）：作成中の promise を要求の間で共有しない。
 import { describe, expect, it } from "vitest";
 import { doneOnce } from "../worker/src/once";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { d1 } from "./d1";
 
 describe("doneOnce", () => {

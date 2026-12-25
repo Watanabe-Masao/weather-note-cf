@@ -10,7 +10,7 @@
 // logged, a failed run as a gap. Nothing kept is written over. 出典：気象庁（防災情報XML）。
 
 import stationList from "../../shared/stations.json";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { noteListed } from "./listed";

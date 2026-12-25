@@ -2,7 +2,7 @@
 // stops and once when it is over (worker/src/forecastWatch.ts), on a D1 stand-in.
 
 import { describe, expect, it } from "vitest";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { ensureForecastSchema } from "../worker/src/forecastArchive";
 import { watchForecastArchive } from "../worker/src/forecastWatch";
 import type { Subscription } from "../worker/src/webpush";

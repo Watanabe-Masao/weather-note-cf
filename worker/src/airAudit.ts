@@ -10,7 +10,7 @@
 //   予測             ：今日の0時から4日先の23時までの96時間に PM2.5 の値があるか（毎時の取得で置き換わるので、欠けとしては残さない）。
 // 重複は表の主キー（地点＋時刻）で起きない。時の書き方は、CAMS はその時ちょうど、そらまめくんはその1時間の終わり（1〜24）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { AIR_AUDIT_DAYS, AIR_FORECAST_FULL_HOURS, airFeed } from "../../shared/airSchedule";
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";

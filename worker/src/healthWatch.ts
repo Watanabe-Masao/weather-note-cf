@@ -25,7 +25,7 @@ import { checkImport, judgeHealth, type Finding, type ImportReady } from "../../
 import { runbookTag } from "../../shared/runbook";
 import { auditCompleteness } from "./completeness";
 import { claimDigest, digestExtra, digestLines, digestMessage } from "./dailyDigest";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { health } from "./health";
 import { tellAdmins } from "./deliver";
 import type { AdminNotice, AdminTitle } from "./notify";

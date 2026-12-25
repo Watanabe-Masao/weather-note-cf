@@ -7,7 +7,7 @@
 // 出典：気象庁ホームページ「雨雲の動き」。
 
 import { isKeptRadarTime, jstOfRadarTime, RADAR_LIST_URL, radarTiles, radarTileUrl, RASRF_LIST_URL, rasrfTileUrl, type RadarListItem } from "../../shared/radar";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import type { Bucket } from "./r2Archive";
 import { doneOnce } from "./once";
 import { FEED_REACH_MS } from "./completeness";

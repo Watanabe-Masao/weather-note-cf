@@ -10,7 +10,7 @@
 // 毎回20件ほど選んで、実物があるか・大きさが記録どおりかを確かめる。
 // 結果は weekly_audit に残し、保守の画面と毎朝の点検に出す。8日より古いと見張りの注意になる（healthJudge.ts）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import type { Bucket } from "./r2Archive";
 import { R2_TABLES } from "./r2Tables";
 import { auditDailyGaps, type DailyGaps } from "./dailyGaps";

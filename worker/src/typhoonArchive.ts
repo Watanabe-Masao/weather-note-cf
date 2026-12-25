@@ -11,7 +11,7 @@
 // another series. 出典：気象庁（防災情報XML）。
 
 import { parseTyphoonXml, TYPHOON_XML_PARSER } from "../../shared/typhoonXml";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import { sha256 } from "./r2Files";

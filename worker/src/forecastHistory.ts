@@ -15,7 +15,7 @@ import {
   type HistoryIssue,
 } from "../../shared/forecastHistory";
 import { OFFICIAL_DAYS, OFFICIAL_ELEMENTS, officialDays } from "../../shared/jmaOfficial";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 
 const jst = (day: string) => `${day}T00:00:00+09:00`;
 

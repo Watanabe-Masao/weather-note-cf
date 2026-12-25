@@ -11,7 +11,7 @@ import { addDays } from "../../shared/dates";
 import { FORECAST_MODELS, type ForecastModel } from "../../shared/forecastModels";
 import { type LeadLookup, leadLookup } from "../../shared/forecastTypes";
 import type { WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { ensureDailyRecentSchema } from "./dailyRecent";
 import { rowsFor } from "./forecastTypeWatch";
 import { modelSource } from "./modelForecasts";

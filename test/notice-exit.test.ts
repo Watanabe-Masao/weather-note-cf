@@ -6,7 +6,7 @@ import { clockOf, type StationId, stationIdOf } from "../shared/facts";
 import { stationNameOf } from "../shared/names";
 import { type Said, readSaid, say, sayNumber } from "../shared/said";
 import { keep, keptText, stated, readState } from "../shared/stated";
-import type { Db } from "../worker/src/accounts";
+import type { Db } from "../worker/src/accounts/types";
 import { sendToUser } from "../worker/src/deliver";
 import { testNotice, typhoonDue, typhoonNotice } from "../worker/src/notices/person";
 import type { AdminNotice, PersonNotice } from "../worker/src/notify";

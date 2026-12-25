@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { Report } from "../../src/beta/reports";
 import { isMine, leavingReports, newerThanLocal, startState, type SyncDeps, syncOnce } from "../../src/beta/sync";
-import { checkReports, ensureSchema, pullReports, pushReports } from "../../worker/src/accounts";
+import { checkReports, pullReports, pushReports } from "../../worker/src/accounts/reports";
+import { ensureSchema } from "../../worker/src/accounts/schema";
 import { d1 } from "../d1";
 
 const rep = (id: string, updatedAt: number, extra: Partial<Report> = {}) => ({ id, updatedAt, at: "2026-11-11T03:00:00.000Z", sensation: 0, ...extra }) as unknown as Report;

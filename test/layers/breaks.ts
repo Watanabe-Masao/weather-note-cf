@@ -551,7 +551,7 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [
       { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: zz.text, body: zz.text, url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
-      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import zz from \"../../shared/zz.json\";\nimport type { Db } from \"./accounts\";" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts/types\";", put: "import zz from \"../../shared/zz.json\";\nimport type { Db } from \"./accounts/types\";" },
     ],
   },
   {
@@ -600,7 +600,7 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [
       { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await sendToUser(db, p.user_id, { title: say(\"冷え込みます\"), body: say(\"冷え込みます\"), url: \"/\", tag: \"x\" }, now, send);\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
-      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import { say } from \"../../shared/said\";\nimport type { Db } from \"./accounts\";" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts/types\";", put: "import { say } from \"../../shared/said\";\nimport type { Db } from \"./accounts/types\";" },
     ],
   },
   {
@@ -617,7 +617,7 @@ export const BREAKS: readonly Break[] = [
     rules: ["exit.keys"],
     edits: [
       { file: "worker/src/typhoonNotify.ts", find: "        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)", put: "      if (f) await send({} as never, sealPayload({ title: \"冷え込みます\", body: \"\", url: \"/\", tag: \"x\" }), {} as never, \"\");\n        const n = notice ? await sendToUser(db, p.user_id, notice, now, send)" },
-      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts\";", put: "import type { Db } from \"./accounts\";\nimport { sealPayload } from \"./payload\";" },
+      { file: "worker/src/typhoonNotify.ts", find: "import type { Db } from \"./accounts/types\";", put: "import type { Db } from \"./accounts/types\";\nimport { sealPayload } from \"./payload\";" },
     ],
   },
   {
@@ -682,7 +682,7 @@ export const BREAKS: readonly Break[] = [
     how: "テストの知らせに文を直に書く",
     rules: ["exit.keys"],
     edits: [
-      { file: "worker/src/accounts.ts", find: "testNotice(clockOf(now))", put: "{ ...testNotice(clockOf(now)), title: \"暖かい一日です\" }" },
+      { file: "worker/src/accounts/mine.ts", find: "testNotice(clockOf(now))", put: "{ ...testNotice(clockOf(now)), title: \"暖かい一日です\" }" },
     ],
   },
   {
@@ -1068,7 +1068,7 @@ export const BREAKS: readonly Break[] = [
     how: "出口が、データを読んで文を選ぶ",
     rules: ["card.reads"],
     edits: [
-      { file: "worker/src/cardDoor.ts", after: "\nimport type { Db } from \"./accounts\";\nexport const zz = async (db: Db) => db.prepare(\"SELECT 1\").first();\n" },
+      { file: "worker/src/cardDoor.ts", after: "\nimport type { Db } from \"./accounts/types\";\nexport const zz = async (db: Db) => db.prepare(\"SELECT 1\").first();\n" },
     ],
   },
   {

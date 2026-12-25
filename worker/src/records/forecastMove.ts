@@ -8,7 +8,7 @@ import { biasOf, MOVE_LEADS, MOVE_MODELS, type MoveItem, type MoveModel, moveLoo
 import { MOVE_GROUNDS } from "../../../shared/claims/moveGrounds";
 import { addDays, jstHour, jstToday } from "../../../shared/dates";
 import type { LeadLookup } from "../../../shared/forecastTypes";
-import type { Db } from "../accounts";
+import type { Db } from "../accounts/types";
 import { closeMoves, issuedLookup, keepMoves, modelHours, type MoveRow, moveRecorded, observedLookup, openMoves } from "../moveRecord";
 
 const FROM_HOUR = 2;

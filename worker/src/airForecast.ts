@@ -15,7 +15,7 @@
 import { airDayStats } from "../../shared/airDay";
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { ensureAirSchema } from "./airQuality";
 import { migrate } from "./migrate";
 import { doneOnce } from "./once";

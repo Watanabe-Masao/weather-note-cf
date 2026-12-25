@@ -16,7 +16,7 @@
 // A telegram that cannot be read, or reads empty, so never hides the record's copy (R2-6, R5-1).
 
 import { FORECAST_XML_PARSER, parseForecastXml, type ForecastIssue } from "../../shared/forecastXml";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { ensureForecastSchema } from "./forecastArchive";
 import { doneOnce } from "./once";
 

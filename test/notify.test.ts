@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COOKIE, ensureSchema } from "../worker/src/accounts";
+import { COOKIE } from "../worker/src/accounts/session";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import worker from "../worker/src/index";
 import { checkSettings, DEFAULT_TIMES, dueSlots, runSchedule, WINDOW_MS } from "../worker/src/notify";
 import { reportNotice } from "../worker/src/notices/person";

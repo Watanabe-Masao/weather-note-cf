@@ -13,7 +13,7 @@
 
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 

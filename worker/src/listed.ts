@@ -6,7 +6,7 @@
 // 初めて一覧で見た時刻（seen_at）は、届くまでの遅れを測る材料にもなる（2026-12-18 渡辺さん、最新情報の構想 L1。
 // 30 日では足りないので、観測の届いた時刻 amedasArrival.ts と同じ 120 日に延ばした）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 
 export const LISTED_SCHEMA = [

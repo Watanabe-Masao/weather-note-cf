@@ -5,7 +5,7 @@
 // 何も消さない（消すのは元に戻せないので、中身を見て個別に確かめる決まり）。
 
 import { judgeHealth } from "../../shared/healthJudge";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { health } from "./health";
 import type { UsageEnv } from "./usage";
 import { ensureRefetchSchema, refetchSummary } from "./refetch";

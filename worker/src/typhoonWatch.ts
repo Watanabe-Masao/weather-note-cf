@@ -13,7 +13,7 @@
 // The scheduled run itself stopping cannot be told from inside it: /api/admin/typhoon-archive shows
 // when it last ran.
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { runbookTag } from "../../shared/runbook";
 import { tellAdmins } from "./deliver";
 import type { AdminNotice, AdminTitle } from "./notify";

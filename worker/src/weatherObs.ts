@@ -7,7 +7,7 @@
 // 場所は観測所の番号。緯度経度は送られたときだけ、0.01 度（約 1 km）に丸めて残す。
 
 import { intensitiesOf, isIntensityOf, isSky, SKIES } from "../../shared/nowWeather";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 
 type Stmt = ReturnType<Db["prepare"]>;
 

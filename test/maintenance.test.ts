@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { dupCheck, maintenanceSummary, recentErrors } from "../worker/src/maintenance";
 import { ensureHealthSchema, keepError, timed } from "../worker/src/health";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { ensureForecastSchema } from "../worker/src/forecastArchive";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
 import { refetchSummary } from "../worker/src/refetch";

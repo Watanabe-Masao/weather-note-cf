@@ -10,7 +10,7 @@
 // 出典：気象庁ホームページ「今後の雨」。
 
 import { jstOfRadarTime, RADAR_PLACE, RASRF_LIST_URL, rasrfTileUrl, tileOf, type RadarListItem } from "../../shared/radar";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
