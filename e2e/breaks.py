@@ -8,12 +8,8 @@ JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "breaks.js")
 PLAIN = """(() => { for (const [proto, key] of [[Node.prototype, 'textContent'], [HTMLElement.prototype, 'innerText']]) {
   const d = Object.getOwnPropertyDescriptor(proto, key);
   Object.defineProperty(proto, key, { ...d, get() { const t = d.get.call(this); return typeof t === 'string' ? t.replaceAll('\\u200b', '') : t; } }); } })()"""
-# 欄が 1 つの語より狭く、語の中で折るしかない所。列の幅は見本で決めてから直す。直したら外す。
-NARROW = (
-    ".ro-label",       # 読み取りの表の左の見出し
-    ".ro-words",       # 読み取りの表の天気の言葉（「一時曇り」が欄より 2px 広い）
-    "時｜間から",      # 空気の目安の時間数（欄 40px に「720時間から」）
-)
+# 欄が 1 つの語より狭く、語の中で折るしかない所。直したら外す。
+NARROW = (".ro-label",)  # 比べるの表の左の見出し（幅 320 で、長い見出しと単位が並ぶとき）
 
 
 def plain_text(ctx):

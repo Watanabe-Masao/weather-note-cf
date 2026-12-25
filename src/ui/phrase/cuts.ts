@@ -9,6 +9,8 @@ const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
 /** この字のあとでは折ってよい（句読点・並び・範囲）。Safari の keep-all は句読点のあとの扱いが版で違うので、必ず印を入れる。 */
 const AFTER = "、。・／〜：";
 const OPEN = "（「『［";
+/** この前では折ってよいと決めておく言葉。BudouX は「晴れのち一時曇り」「今日ここまでの最低」を大きな 1 つの塊と読む。 */
+const BEFORE = /のち|時々|一時|ここまで|(?<=ここまでの)[^の]/g;
 /** この字のあとでは折らない（数の途中・数と単位・かっこの頭・符号）。 */
 const NOT_AFTER = /[\d.（「『［＋−+\-±約]/;
 /** この字の前では折らない（行の頭に来ない字・単位の記号）。 */
@@ -33,6 +35,7 @@ function find(s: string): readonly number[] {
     if (NOT_AFTER.test(a) || NOT_BEFORE.test(b)) at.delete(k);
     if (OPEN.includes(b) && !OPEN.includes(a)) at.add(k);
   }
+  for (const m of s.matchAll(BEFORE)) if (m.index > 0 && JA.test(s[m.index - 1]!)) at.add(m.index);
   for (const w of JOIN) for (let p = s.indexOf(w); p >= 0; p = s.indexOf(w, p + 1)) for (let k = p + 1; k < p + w.length; k++) at.delete(k);
   return [...at].sort((x, y) => x - y);
 }

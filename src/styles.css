@@ -2094,6 +2094,8 @@ button.label-feel:active { transform: scale(0.97); }
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums;
 }
+/* 幅 320 の画面：名前の欄が 56px しかなく「降水／量」と折れるので、列の間を詰めて名前へ回す。 */
+@media (max-width: 340px) { .ro-grid.ro-pair { --ro-col: 56px; column-gap: var(--space-2); } }
 /* One day alone (1日モード, #247): the value column only. */
 .ro-grid.ro-single { grid-template-columns: minmax(0, 1fr) var(--ro-col); }
 /* 気温のときだけの切り替えの場所：ほかの項目では見えないまま場所だけ取る（切り替えで下が動かない）。 */
@@ -6110,10 +6112,10 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .ahm-ticks .ahm-nowt { top: var(--space-4); color: var(--ink-secondary); }
 .ahm-read { padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-inset); }
 .ahm-read p { margin: 0 0 var(--space-2); font-size: var(--size-sm); font-weight: var(--weight-bold); }
-.ahm-read ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-1); }
-.ahm-read li { display: grid; grid-template-columns: minmax(0, 1fr) auto 3.6em 6.6em; align-items: baseline; gap: var(--space-2); font-size: var(--size-xs); }
+.ahm-read ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
+.ahm-read li { display: grid; grid-template-columns: minmax(0, 1fr) auto 6.6em; align-items: baseline; gap: 0 var(--space-2); font-size: var(--size-xs); }
 .ahm-read b { font-size: var(--size-base); text-align: right; font-variant-numeric: tabular-nums; }
-.ahm-read small { color: var(--ink-tertiary); }
+.ahm-read small { grid-area: 2 / 1 / auto / -1; color: var(--ink-tertiary); } /* 単位と目安は次の行に。欄に入れると「720時／間から」と折れる */
 .ahm-badge { font-style: normal; text-align: center; border-radius: var(--radius-sm); padding-inline: var(--space-1); }
 .ahm-badge.l0 { background: var(--surface-raised); }
 .ahm-badge.l1 { background: var(--ahm-l1); }
