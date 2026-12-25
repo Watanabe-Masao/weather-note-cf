@@ -3,7 +3,7 @@
 // 最低 ふつう 1.1〜4.6・やや −0.1〜6.4・高め −1.6〜10.1）。
 import { describe, expect, it } from "vitest";
 import type { Claim } from "../../shared/claims/types";
-import { usualTempClaimOf } from "../../shared/claims/usualTemp";
+import { usualQuietOf, usualTempClaimOf } from "../../shared/claims/usualTemp";
 import { USUAL_WORDS } from "../../shared/usual";
 import { WEIGHT_LINES } from "../../shared/weight/lines";
 import { usualWeightOf } from "../../shared/weight/usualTemp";
@@ -16,7 +16,6 @@ import {
   USUAL_TEMP_MAIN,
   USUAL_TEMP_WORDS,
   type UsualTempInput,
-  usualCardShown,
 } from "../../shared/words/usualTemp";
 
 const ST = "47893";
@@ -35,7 +34,7 @@ const text = (i: UsualTempInput) => {
   return r.kind === "accepted" ? r.text : null;
 };
 const quiet = (max: UsualTempInput, min: UsualTempInput) => {
-  const r = sayOneOf(USUAL_QUIET_MAIN, USUAL_QUIET_BY_ID, { max, min }, { baseDate: DAY });
+  const r = sayOneOf(USUAL_QUIET_MAIN, USUAL_QUIET_BY_ID, usualQuietOf(max, min), { baseDate: DAY });
   return r.kind === "accepted" ? r.text : null;
 };
 
@@ -76,14 +75,13 @@ describe("言葉：この時季としては", () => {
 
   it("UT5 札に出すのは段が ±2 以上だけ", () => {
     expect(WEIGHT_LINES["usual.cardStep"].value.step).toBe(2);
-    const shown = (i: UsualTempInput) => usualCardShown(say(i));
+    const shown = (i: UsualTempInput) => usualWeightOf(i).card;
     expect(shown(input("max", 14))).toBe(false);
     expect(shown(input("max", 17))).toBe(false);
     expect(shown(input("max", 18))).toBe(true);
     expect(shown(input("max", 25))).toBe(true);
     expect(shown(input("min", 0))).toBe(false);
     expect(shown(input("min", -1))).toBe(true);
-    expect(usualCardShown({ kind: "suppressed" })).toBe(false);
   });
 
   it("UT6 互いに排他：どの値・種類でも成り立つ言葉は 1 つまで", () => {
@@ -126,7 +124,7 @@ describe("何もない日の一言", () => {
   });
   it("UQ4 互いに排他", () => {
     for (const a of [10, 14, 17, 18]) for (const b of [0, 3, 5, 7]) {
-      const i = { max: input("max", a), min: input("min", b) };
+      const i = usualQuietOf(input("max", a), input("min", b));
       expect(USUAL_QUIET_WORDS.filter((w) => judgeWord(w, i, { baseDate: DAY }).verdict === "satisfied").length).toBeLessThanOrEqual(1);
     }
   });
