@@ -35,7 +35,7 @@ const FACT = new Set([
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
-  "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "sky", "skyAngle",
+  "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "shownDigits", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
   "weatherWords", "windDirection", "windowMoon", "wordNames", "wmoWeather", "wxchart",

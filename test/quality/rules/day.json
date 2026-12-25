@@ -104,7 +104,7 @@
      "id": "D2-d",
      "why": "今日の残りの弱い雨：0.5mm 以上の時間だけを足し、合計を言わずに否定の文に進む（#989 の前の形。A-R2-01）",
      "file": "shared/claims/daySummary.ts",
-     "find": "if (isWet(roundJma(mm, 1))) return",
+     "find": "if (isWet(roundJma(mm, digitsOf(\"mm\")))) return",
      "replace": "if (false) return",
      "catch": [
       {
@@ -600,8 +600,8 @@
      "id": "D7-a",
      "why": "境目ちょうどを「ほとんどなし」に入れる（< を <= に）",
      "file": "shared/claims/daySummary.ts",
-     "find": "roundJma(v, 1) < GROUNDS[\"day.sun.little\"].value.hours",
-     "replace": "roundJma(v, 1) <= GROUNDS[\"day.sun.little\"].value.hours",
+     "find": "roundJma(v, digitsOf(\"h\")) < GROUNDS[\"day.sun.little\"].value.hours",
+     "replace": "roundJma(v, digitsOf(\"h\")) <= GROUNDS[\"day.sun.little\"].value.hours",
      "catch": [
       {
        "file": "test/data/day-summary-lines.test.ts",
@@ -633,7 +633,7 @@
      "id": "D7-c",
      "why": "日照の言葉を丸める前の値で決める（F-02 の前の形）（12/13 完了審査 ND7b）",
      "file": "shared/claims/daySummary.ts",
-     "find": "roundJma(v, 1) < GROUNDS[\"day.sun.little\"]",
+     "find": "roundJma(v, digitsOf(\"h\")) < GROUNDS[\"day.sun.little\"]",
      "replace": "v < GROUNDS[\"day.sun.little\"]",
      "catch": [
       {
@@ -2363,7 +2363,7 @@
      "id": "D24-h",
      "why": "Worker が送られた今の気温を読まない（端末と Worker で文が分かれる）",
      "file": "shared/insights/wire.ts",
-     "find": "nowTemp = roundJma(b.now as number, 1);",
+     "find": "nowTemp = roundJma(b.now as number, digitsOf(\"℃\"));",
      "replace": "nowTemp = null;",
      "catch": [
       {

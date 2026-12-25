@@ -76,6 +76,7 @@ export interface ClaimSet {
  * 結果の種類（SA-05）：確定・下限・上限・推定・不明。不明のわけは「定義されない」「資料不足」「読み込み中」「組が足りない」を分ける。
  * 打ち切り（以上・より上・以下・未満）は値と一緒に持つ（視程の 20km 以上、R3-05）。工程2 の 2 つの実例では使わない。
  */
+import { digitsOf } from "../shownDigits";
 import type { NoValueWhy } from "../types";
 
 export type ValueKind = "fixed" | "lower" | "upper" | "estimate" | "unknown";
@@ -194,7 +195,7 @@ export interface NearSide {
 }
 
 /** 項目ごとの見せる桁（MK-11）：差の向きは、この桁に丸めた値どうしで決める。呼ぶ側が桁を変えて別の向きを作らない。 */
-export const CLAIM_DIGITS: Record<KeyBase["item"], number> = { max: 1, min: 1, rain: 1 };
+export const CLAIM_DIGITS: Record<KeyBase["item"], number> = { max: digitsOf("℃"), min: digitsOf("℃"), rain: digitsOf("mm") };
 
 /** 日の主張の定義の版（day.max・day.min・day.rain。意味の台帳の外の定義なので、ここで持つ）。 */
 export const DAY_REV = 1;
