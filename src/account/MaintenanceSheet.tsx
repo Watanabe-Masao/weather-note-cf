@@ -12,7 +12,7 @@ import { Button, Fold } from "../ui/kit";
 import { api } from "./account";
 import { dailyGapLines, type DailyGaps, dailyGapSpan } from "./dailyGapText";
 import { age, clock, digest, fullText, mb, NAME, type Summary, ymd } from "./maintenanceText";
-import { startupText } from "../startupTiming";
+import { startupText } from "./startupText";
 
 async function copy(text: string): Promise<boolean> {
   try {

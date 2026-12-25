@@ -5,7 +5,8 @@ import "fake-indexeddb/auto";
 import { IDBFactory } from "fake-indexeddb";
 import { describe, expect, it } from "vitest";
 import { type DayRecord, type HourRecord, memoryStorage, openStorage, type Storage } from "../../src/data/db";
-import { auditStorage, auditText } from "../../src/data/storageAudit";
+import { auditText } from "../../src/account/storageAuditText";
+import { auditStorage } from "../../src/data/storageAudit";
 import type { WeatherRow } from "../../shared/types";
 
 const TODAY = "2026-12-04";

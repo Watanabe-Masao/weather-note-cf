@@ -244,6 +244,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/source.ts": "src/sourceTag.ts", // 値の出どころと信頼度
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
   "shared/words/dayStateNote.ts": "src/ui/YearReview.tsx", // 年の概要の、記録の届き具合の 1 行
+  "shared/words/moveUsual.ts": "src/ui/forecastHistory/MoveUsual.tsx", // 発表と実績の「何日前の予報は、これまでどれくらい動いたか」
   "shared/words/fetched.ts": "src/fetchedSaid.ts", // 記録・予報の届き具合（取れなかった・読み込み中・見つからない）
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */

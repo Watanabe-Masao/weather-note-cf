@@ -107,6 +107,7 @@ it("根拠の台帳：値か確かさだけを変えて版を上げなければ�
     "move.clue.models": { 1: '{"gap":1,"biasDays":60,"biasMin":40}|provisional' },
     "move.clue.issue": { 1: '{"step":2}|provisional' },
     "move.clue.rain": { 1: '{"pop":50}|provisional' },
+    "move.usual": { 1: '{"near":1,"dots":10}|provisional' },
   };
   for (const [id, g] of Object.entries(MOVE_GROUNDS)) {
     expect(FROZEN[id]?.[g.version], id).toBe(`${JSON.stringify(g.value)}|${g.grounds}`);
