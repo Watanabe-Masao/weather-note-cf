@@ -22,6 +22,7 @@ import { ensureCompletenessSchema } from "./completeness";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import type { MeasuredResponse } from "../../shared/airQuality";
+import { soramameStopped } from "../../shared/airSchedule";
 import { addDays, isDay } from "../../shared/dates";
 import { windDirCode, windDirOfWord } from "../../shared/ids/windDir";
 import { USUAL_DAYS, dayUsual, groupByDay, usualItem } from "../../shared/airUsual";
@@ -326,7 +327,7 @@ export async function saveSoramame(db: Db, now = Date.now(), get: Fetcher = defa
  * 画面用：その日の介良局の1時間値（速報値）と、ふだん（手前30日、今日と先の日は昨日までの30日。shared/airUsual.ts）。
  * 2026-11-25 渡辺さん：商用利用でないので、そのまま使ってよい（だれにでも出す）。
  */
-export async function readMeasured(db: Db, station: string, name: string, date: string, today: string): Promise<MeasuredResponse> {
+export async function readMeasured(db: Db, station: string, name: string, date: string, today: string, now = Date.now()): Promise<MeasuredResponse> {
   await ensureSoramameSchema(db);
   const rows = (
     await db
@@ -334,7 +335,7 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
       .bind(station, date)
       .all<{ hour: number; pm2_5: number | null; ox: number | null; spm: number | null; no2: number | null; so2: number | null; wd: string | null; ws: number | null; fetched_at: string }>()
   ).results;
-  const checked = await db.prepare("SELECT at FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string }>();
+  const checked = await db.prepare("SELECT at, returned, dropped FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string; returned: number | null; dropped: number | null }>();
   // どこまで出ているか：保存した値のうち、いちばん新しい時。取得の記録の newest は使わない（12/25：直近7日の CSV から最後の値が
   // 外れると null になり、止まりが7日を超えたとき「まだ出ていない」が「実測はありません」に変わる）。
   const out = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? ORDER BY date DESC, hour DESC LIMIT 1").bind(station).first<{ date: string; hour: number }>();
@@ -347,6 +348,7 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
       .all<{ date: string; pm2_5: number | null; ox: number | null; spm: number | null; no2: number | null; so2: number | null }>()
   ).results;
   const col = (k: "pm2_5" | "ox" | "spm" | "no2" | "so2") => back.map((r) => r[k]).filter((v): v is number => v != null);
+  const newestOut = out ? `${out.date} ${String(out.hour).padStart(2, "0")}` : null;
   return {
     v: 1,
     station,
@@ -354,7 +356,8 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
     date,
     hours: rows.map((r) => ({ hour: r.hour, pm2_5: r.pm2_5, ox: r.ox, spm: r.spm, no2: r.no2, so2: r.so2, wd: r.wd, ws: r.ws, fetchedAt: r.fetched_at })),
     checkedAt: checked?.at ?? null,
-    newestOut: out ? `${out.date} ${String(out.hour).padStart(2, "0")}` : null,
+    newestOut,
+    stopped: soramameStopped(newestOut, checked, now),
     usual: {
       from,
       to: addDays(end, -1),

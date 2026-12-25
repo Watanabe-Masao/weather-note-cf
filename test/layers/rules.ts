@@ -232,6 +232,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/dayInsight.ts": "shared/insightText.ts", // 1 日の気づき
   "shared/words/airSummary.ts": "src/airSummary.ts", // 空気質のまとめの 1 行・実測の名前
   "shared/words/airVerdict.ts": "src/airVerdict.ts", // 空気のひとこと
+  "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
 const inNotice = (v: Visit) => v.up.some((u) => (u.type === "TaggedTemplateExpression" && nameOf(u.tag) === "say") || (u.type === "Property" && /^(title|body|main|more)$/.test(nameOf(u.key))) || (u.type === "CallExpression" && /^(sendToUser|sendPush|cardReply|\w*(Notice|Words))$/.test(lastName(u.callee) || nameOf(u.callee))));

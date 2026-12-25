@@ -79,6 +79,18 @@ export const airFeed = (id: AirFeed["id"]) => AIR_FEEDS.find((f) => f.id === id)
  */
 export const SORAMAME_PM_LATE_H = 6;
 
+/**
+ * 提供元（県・環境省）の側で値が長く止まっているか（12/25 渡辺さん、画面の注意書き）。値のある最後の時（"YYYY-MM-DD HH"、HH は
+ * その 1 時間の終わり 1〜24）から stopH を過ぎた。こちらの取得が止まっているとき（lateH）と、返った行が無い・読めずに捨てた行が
+ * あるときは、提供元の止まりとは言えないので false。
+ */
+export function soramameStopped(newestOut: string | null, last: { at: string; returned: number | null; dropped: number | null } | null, now: number): boolean {
+  const { lateH, stopH } = airFeed("soramame");
+  if (!newestOut || stopH == null || !last?.returned || last.dropped !== 0) return false;
+  const since = Date.parse(`${newestOut.slice(0, 10)}T00:00:00+09:00`) + Number(newestOut.slice(11)) * 3_600_000;
+  return now - Date.parse(last.at) <= lateH * 3_600_000 && now - since > stopH * 3_600_000;
+}
+
 /** 欠けを確かめる長さ（日）。予報の電文・雨雲の欠けの発見（completeness.ts）と同じ14日。 */
 export const AIR_AUDIT_DAYS = 14;
 /** 予測で、そろっているはずの時間（今日の0時から4日先の23時まで。5日目は計算の時刻しだいで途中まで）。 */

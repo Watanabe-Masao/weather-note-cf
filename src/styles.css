@@ -1732,6 +1732,10 @@ button.label-feel:active { transform: scale(0.97); }
   vertical-align: middle;
 }
 
+/* いつもと違うとき（提供元の止まりなど、12/25 渡辺さん）：短い言葉と印だけ赤。わけは必ず横の文でも言う。言葉と印は離さない。 */
+.info-unusual { display: inline-block; white-space: nowrap; }
+.info-unusual, .info-btn.unusual { color: var(--status-error); }
+
 .info-note .info-more {
   margin-top: var(--space-2);
   padding: var(--space-4) var(--space-5);
@@ -6038,6 +6042,7 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .aq-key.usual { border-top: var(--stroke-hair) dashed var(--ink-secondary); }
 .aq-key.dot { width: var(--space-2); height: var(--space-2); border: 0; border-radius: 50%; background: var(--ink-primary); }
 .aq-src p { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.aq-src-line a { color: var(--accent-base); }
 .aq-src-line { display: block; margin-bottom: var(--space-1); }
 /* 内訳のシートの出典（InfoNote ではない div）：1行ずつ（11/25 実機で行がつながっていた） */
 .ahm > .aq-src { display: grid; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }

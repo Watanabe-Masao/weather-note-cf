@@ -59,6 +59,8 @@ export interface MeasuredResponse {
    * 今日の値がまだ無いときに「どこまで出ているか」を言うのに使う（11/25）。
    */
   newestOut?: string | null;
+  /** 提供元の値が長く止まっているか（shared/airSchedule.ts の soramameStopped、12/25）。前の Worker の応答には無い。 */
+  stopped?: boolean;
   /** ふだん（手前30日の分位、Weather Note の集計）。 */
   usual?: Usual;
   source: "環境省 大気汚染物質広域監視システム（そらまめくん）";

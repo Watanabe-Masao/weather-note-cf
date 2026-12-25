@@ -111,6 +111,8 @@ export const SunSheet = suspended("太陽と月", () => import("./SunSheet").the
 // 雨の見込みの板（12/25：今日の雨の棒を足した分、最初に読む JS を空ける。地図・再生・グラフは開いたときだけ使う）。
 export const RainNowBoard = suspended("雨の見込み", () => import("./rainNow/RainNowBoard").then((m) => m.RainNowBoard));
 export const AirBreakdownSheet = suspended("空気の質の内訳", () => import("./AirBreakdownSheet").then((m) => m.AirBreakdownSheet));
+// 実測が長く止まっているときの注意書き（12/25）。止まっているときだけ使う。
+export const SoramameStopNote = suspended("実測の止まり", () => import("./SoramameStopNote").then((m) => m.SoramameStopNote), true);
 // 空の読みもの（12/21）：冬至の札の入口から開く読み物。公開済み（src/reading/catalog.ts の TOJI_PUBLISHED）。開いたときだけ読む。
 // 次の話を下書きで足すときは、ここを import.meta.env.DEV ? … : null の字に戻す（別のファイルの定数だと build が記事の塊を作る）。
 export const ReadingSheet = suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet));
