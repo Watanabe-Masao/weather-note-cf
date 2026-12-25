@@ -268,31 +268,3 @@ export function Flourish(): ReactElement {
   );
 }
 
-/** 満月の金のメダル（表紙の真ん中、絵を丸く収める枠）。 */
-export function Medallion(): ReactElement {
-  const rays = Array.from({ length: 24 }, (_, k) => {
-    const a = (k / 24) * Math.PI * 2;
-    const r0 = 54;
-    const r1 = k % 2 ? 60 : 64;
-    return (
-      <path
-        key={k}
-        d={`M${(64 + Math.cos(a) * r0).toFixed(1)} ${(64 + Math.sin(a) * r0).toFixed(1)} L${(64 + Math.cos(a) * r1).toFixed(1)} ${(64 + Math.sin(a) * r1).toFixed(1)}`}
-      />
-    );
-  });
-  return (
-    <svg
-      className="bk-medal-ring"
-      viewBox="0 0 128 128"
-      aria-hidden
-      style={{ color: BOOK.gold[0] }}
-    >
-      <g fill="none" stroke="currentColor" strokeLinecap="round" filter={BEVEL}>
-        <circle cx={64} cy={64} r={50} strokeWidth={2} />
-        <circle cx={64} cy={64} r={46} strokeWidth={0.8} opacity={0.6} />
-        <g strokeWidth={1.4}>{rays}</g>
-      </g>
-    </svg>
-  );
-}

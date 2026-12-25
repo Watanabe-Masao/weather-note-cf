@@ -1,6 +1,6 @@
 {
   "src/styles.css": {
-    "lines": 6600,
+    "lines": 6551,
     "why": "アプリ全体の見た目を 1 枚に置いている（design-system の正本）。分けるかは別に決める"
   },
   "e2e/e2e.py": {

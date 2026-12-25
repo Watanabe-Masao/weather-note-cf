@@ -2,7 +2,6 @@
 // so one request per station and day is kept for the whole session (the edge caches past days).
 
 import { DATA_SHAPE } from "../../shared/versions";
-import { addDays, FIRST_DAY, FORECAST_DAYS } from "../../shared/dates";
 import { clockOf, dayEdges, type Where } from "../../shared/dayParts";
 import { NO_CLOCK } from "../timeText";
 import { altitudeCrossing, DEFAULT_LAT_LON, solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
@@ -14,9 +13,6 @@ export interface SunTimes {
 
 const known = new Map<string, SunTimes | null>();
 const pending = new Map<string, Promise<SunTimes | null>>();
-
-/** The API answers as far as the forecast reaches. */
-export const sunAvailable = (date: string, today: string) => date >= FIRST_DAY && date <= addDays(today, FORECAST_DAYS);
 
 export function cachedSun(station: string, date: string): SunTimes | null | undefined {
   return known.get(`${station}/${date}`);

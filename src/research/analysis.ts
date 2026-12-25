@@ -234,9 +234,6 @@ export function analyse(rows: Row[]): Analysis {
   return { people: nPeople, reports: all, from: ats[0] ?? null, to: ats[ats.length - 1] ?? null, cells };
 }
 
-/** Whether a cell may leave the iPhone. */
-export const shareable = (c: Cell) => c.people >= MIN_PEOPLE;
-
 /** Cells whose value is itself a number of people (a subset of the cell's people). */
 const PEOPLE_VALUES = new Set(["基準よりよかった人", "変化の目印が出ている人"]);
 

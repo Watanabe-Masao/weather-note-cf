@@ -129,8 +129,6 @@ export function wind10Of(v: number, forecast: boolean, s: Pick<FeelSettings, "st
 export type Thresholds = [number, number, number, number, number, number];
 
 export const LEVELS = ["寒い", "肌寒い", "涼しい", "暑くも寒くもない", "暖かい", "少し暑い", "暑い"] as const;
-/** The comfortable levels (ちょうどよい範囲): 涼しい〜暖かい. 肌寒い and 少し暑い are not (2026-11-13). */
-export const COMFORT_LEVELS: readonly Level[] = [2, 3, 4];
 export type Level = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 
 export function levelOf(apparent: number, s: FeelSettings = DEFAULT_FEEL): Level {

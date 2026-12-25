@@ -3,7 +3,6 @@
 // 差は言葉 1 つ（主語はその日：「1.9℃低い」。符号で言わない、V09）で、1 日の画面の比べの行と同じ（shared/x1/near.ts nearView を両方が使う）。
 // スライダーで T（何時までの最高で比べるか）を 1 時から今の時まで変えられる。明日との比べ（予報どうし）は T に関わらない。
 import { type ReactNode, useEffect } from "react";
-import { addDays } from "../../../shared/dates";
 import type { Said } from "../../../shared/said";
 import { nearAll, nearView, type NearView } from "../../../shared/x1/near";
 import { setNearPick, useNearTime } from "./nearPick";
@@ -94,5 +93,3 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
   );
 }
 
-/** 開いた日の、比べに使う相手の日（試験の読み口）。 */
-export const nearBarDates = (date: string) => ROWS.map((r) => addDays(date, r.off));

@@ -21,38 +21,6 @@ export function negLogJoint(m: ModelSpec, theta: Theta, obs: Observation[], prio
   return v;
 }
 
-/** Nelder–Mead minimiser (small, dependency-free). */
-export function nelderMead(f: (x: number[]) => number, x0: number[], step: number[], iterations = 3000): number[] {
-  const n = x0.length;
-  let simplex = [x0, ...x0.map((_, i) => x0.map((v, j) => (i === j ? v + step[i] : v)))].map((x) => ({ x, f: f(x) }));
-  for (let it = 0; it < iterations; it++) {
-    simplex.sort((a, b) => a.f - b.f);
-    if (Math.abs(simplex[n].f - simplex[0].f) < 1e-8) break;
-    const centroid = x0.map((_, j) => simplex.slice(0, n).reduce((s, p) => s + p.x[j], 0) / n);
-    const at = (t: number) => centroid.map((cc, j) => cc + t * (simplex[n].x[j] - cc));
-    const r = { x: at(-1), f: 0 };
-    r.f = f(r.x);
-    if (r.f < simplex[0].f) {
-      const e = { x: at(-2), f: 0 };
-      e.f = f(e.x);
-      simplex[n] = e.f < r.f ? e : r;
-    } else if (r.f < simplex[n - 1].f) simplex[n] = r;
-    else {
-      const k = { x: at(r.f < simplex[n].f ? -0.5 : 0.5), f: 0 };
-      k.f = f(k.x);
-      if (k.f < Math.min(r.f, simplex[n].f)) simplex[n] = k;
-      else
-        simplex = simplex.map((p, i) => {
-          if (i === 0) return p;
-          const x = p.x.map((v, j) => simplex[0].x[j] + 0.5 * (v - simplex[0].x[j]));
-          return { x, f: f(x) };
-        });
-    }
-  }
-  simplex.sort((a, b) => a.f - b.f);
-  return simplex[0].x;
-}
-
 /**
  * BFGS with central-difference gradients and a backtracking line search: converges in tens of
  * iterations where Nelder–Mead needs thousands in 10–20 dimensions.

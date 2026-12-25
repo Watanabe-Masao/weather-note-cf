@@ -33,10 +33,6 @@ export function sheetHeights(spaceBelow: number, viewport = window.innerHeight, 
   return { min: MIN_HEIGHT, mid, max };
 }
 
-export function nearestDetent(height: number, heights: Record<Detent, number>): Detent {
-  return releaseTarget(height, 0, heights);
-}
-
 interface Props {
   title: string;
   /** Face switch shown under the handle. */

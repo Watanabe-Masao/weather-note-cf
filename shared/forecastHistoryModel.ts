@@ -121,14 +121,6 @@ export const STATE_TEXT: Record<SlotState, string> = {
   failed: "取れなかった",
   notIssued: "届いていない",
 };
-export const STATE_NOTE: Record<SlotState, string> = {
-  ok: "",
-  cancelled: "気象庁がこの発表を取り消した（取消の電文がある）",
-  missing: "この回の取得の記録も発表もない（未取得）",
-  failed: "この時間帯の取得に失敗が残り、後の取得でも補えていない（取得失敗）",
-  notIssued:
-    "取得は成功しているのに、この回の発表がない：気象庁から出ていない（R5-3 の「届かない」と同じ扱い）",
-};
 
 export class ForecastHistory {
   readonly byIssue = new Map<string, EntryRow[]>();
@@ -468,8 +460,6 @@ export const sourceName = (src: string) =>
     : src === "shiromatz"
       ? "shiromatz の記録"
       : src;
-export const sourceShort = (src: string) =>
-  src === "jma-xml" ? "電文" : "記録";
 
 /** 「—」や空欄の理由（押したときに出す。title に頼らない）。 */
 export function blanksOf(s: Slot): { item: string; reason: string }[] {
