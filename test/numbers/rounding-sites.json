@@ -1039,12 +1039,12 @@
   "n": 3,
   "why": "かかった時間（ミリ秒）と、読み込んだ量（KB）"
  },
- "src/startupTiming.ts#over:toFixed": {
+ "src/account/startupText.ts#over:toFixed": {
   "kind": "time",
   "n": 1,
   "why": "上限の秒"
  },
- "src/startupTiming.ts#ms:toFixed": {
+ "src/account/startupText.ts#ms:toFixed": {
   "kind": "time",
   "n": 1,
   "why": "かかった時間（秒）"

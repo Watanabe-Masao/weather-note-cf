@@ -1,6 +1,6 @@
 // 起動の時間（src/startupTiming.ts）：管理者の「全部コピー」に付く行の書き方。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { startupText } from "../../src/startupTiming";
+import { startupText } from "../../src/account/startupText";
 
 describe("起動の時間の行", () => {
   it("記録が無いときは、そう書く", () => {
@@ -76,7 +76,7 @@ describe("開いた画面（1日・比較）", () => {
     vi.advanceTimersByTime(600);
     t.noteStartup("prune", 34);
     expect(t.readStartup()[0]).toMatchObject({ storeMs: 12, pruneMs: 34 });
-    expect(t.startupText()).toContain("・ストアの準備 12ms・後の片付け 34ms");
+    expect(startupText()).toContain("・ストアの準備 12ms・後の片付け 34ms");
   });
 
   it("比較で開いた回：見ている日・比べる日の数字と、ほかの比べ方の先読みの始まりを足す（それぞれ最初の1回、rv-9）", async () => {
@@ -91,7 +91,7 @@ describe("開いた画面（1日・比較）", () => {
     t.noteCompareStartup("prefetch", 58);
     t.noteCompareStartup("target");
     expect(t.readStartup()[0]).toMatchObject({ targetMs: 700, compareMs: 700, prefetchMs: 1750, prefetchDays: 58 });
-    expect(t.startupText()).toContain("・見ている日の数字 0.70秒・比べる日の数字 0.70秒・ほかの比べ方の先読み 1.75秒から（58日）");
+    expect(startupText()).toContain("・見ている日の数字 0.70秒・比べる日の数字 0.70秒・ほかの比べ方の先読み 1.75秒から（58日）");
   });
 
   it("1日で開いた回には、比較の中身を足さない", async () => {
