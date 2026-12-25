@@ -9,13 +9,13 @@
 import { useEffect, useMemo, useState } from "react";
 import { frameKey, type Level, type ListState, msOf, type RainFrame, RAIN_LEVELS, levelHex, rainPlace, type RainZoom } from "../../../shared/rainNow";
 import { STATION_PLACES } from "../../../shared/stationPlaces";
-import { aheadItems } from "../../rainRadar";
+import { rainOutlook } from "../../rainRadar";
 import { Button, Glyph, IconButton, Segmented, Slider } from "../kit";
 import { ModalSheet } from "../ModalSheet";
-import { AheadSay } from "./AheadSay";
 import { type Coast, prefetchFrame, RainNowMap } from "./RainNowMap";
 import { RainNowGraph, type Span, SPANS } from "./RainNowGraph";
 import { clockOfName, frameLabel, relLabel, SPEED_UP, STALE_AFTER, STEP_MS, useLevels, useRainNow } from "./rainNowData";
+import { RainOutlook } from "./RainOutlook";
 import "./rainNow.css";
 
 let coastLoading: Promise<Coast | null> | null = null;
@@ -153,7 +153,7 @@ function Board({
           ))}
         </p>
       )}
-      <AheadSay items={aheadItems(now, frames, data.hours, levels)} />
+      <RainOutlook say={rainOutlook({ now, frames, hours: data.hours }, levels)} />
       <RainNowMap now={now} frame={frame} zoom={zoom} onZoom={setZoom} note={play ? note : null} place={place} here={here} coast={coast} />
       <Slider
         className="rn-scrub"
