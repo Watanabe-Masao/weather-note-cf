@@ -42,7 +42,8 @@ export interface NearFound {
 export type DayFound =
   /** 台風の文は、呼ぶ側が作った文をそのまま出す。 */
   | { is: "typhoon"; text: string }
-  | { is: "rain"; size: "heavy" | "some"; amount: number; sunBreak: boolean; outlook: boolean }
+  /** soFar は今日だけ：upTo 時までに降った量と、このあとの予報の量（予報が 0.0 なら null）。まだ降っていなければ soFar が null。 */
+  | { is: "rain"; size: "heavy" | "some"; amount: number; sunBreak: boolean; outlook: boolean; soFar: { upTo: number; seen: number; rest: number | null } | null }
   | { is: "sunshine"; size: "much" | "little"; hours: number; outlook: boolean }
   | { is: "wind"; level: "strong" | "storm"; gust: number | null; outlook: boolean }
   | { is: "diurnal"; range: number; outlook: boolean }

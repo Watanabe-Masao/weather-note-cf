@@ -6,6 +6,7 @@ import { P } from "./params";
 import type { DayInput, Finding } from "./types";
 import { nearGapOf, seenGapOf } from "./nearGap";
 import { cap, diff, f1, n, s1 } from "./words";
+import { splitOf } from "../daySplit";
 import type { NearSide } from "../claims/dayInsight";
 import { nearAll, nearView } from "../x1/near";
 import type { Compared, Offset } from "../x1/question";
@@ -19,14 +20,18 @@ export function dayOwn(x: DayInput): Finding[] {
   const rain = n(row.rain);
   const sun = n(row.sun);
   const fc = row.type === "forecast";
+  // 今日の雨は、降った分とこれからの分を分けて言う（「まとまった雨（38.5mm）の見込み」だと、全部これから降るように読める。12/25 渡辺さん）。
+  const split = splitOf(row, "rain");
+  const soFar = split && split.seen > 0 ? { upTo: split.upTo, seen: split.seen, rest: split.rest > 0 ? split.rest : null } : null;
+  const rainFacts = { rain: rain ?? 0, ...(soFar ? { upTo: soFar.upTo, seen: soFar.seen, ...(soFar.rest == null ? {} : { rest: soFar.rest }) } : {}) };
   if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: P.typhoon.score, must: true, facts: {}, found: { is: "typhoon", text: x.typhoon } });
   // 雨と日照：どちらか目立つほう1つ（今の dayComment と同じ条件）。雨は必ず言う。
   // 予報の日か（outlook）は状態に入れて渡す：文は「見込み」を付ける（12/13 段2 に足した 7 つの 1、探り P1。22:28 渡辺さん a）。
   // 言葉の境目は見せる桁の数で（s1、D7）。寒暖差は見せる最高と最低の差（diff、N9）で、文の数も同じ差。
   if (rain != null && s1(rain) >= P.rain.heavy)
-    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(rain / P.rain.step), facts: { rain }, found: { is: "rain", size: "heavy", amount: rain, sunBreak: false, outlook: fc } });
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(rain / P.rain.step), facts: rainFacts, found: { is: "rain", size: "heavy", amount: rain, sunBreak: false, outlook: fc, soFar } });
   else if (rain != null && s1(rain) >= P.rain.at)
-    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(P.rain.floor, rain / P.rain.step)), facts: { rain }, found: { is: "rain", size: "some", amount: rain, sunBreak: sun != null && s1(sun) >= P.rain.sunBreak, outlook: fc } });
+    out.push({ kind: "day.rain", section: "day", must: true, score: P.rain.w * cap(Math.max(P.rain.floor, rain / P.rain.step)), facts: rainFacts, found: { is: "rain", size: "some", amount: rain, sunBreak: sun != null && s1(sun) >= P.rain.sunBreak, outlook: fc, soFar } });
   else if (sun != null && s1(sun) >= P.sunshine.much)
     out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w * cap(sun / P.sunshine.much), facts: { sun }, found: { is: "sunshine", size: "much", hours: sun, outlook: fc } });
   else if (sun != null && s1(sun) < P.sunshine.none) out.push({ kind: "day.sunshine", section: "day", score: P.sunshine.w, facts: { sun }, found: { is: "sunshine", size: "little", hours: sun, outlook: fc } });

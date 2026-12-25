@@ -25,8 +25,8 @@ export interface Page {
 export const PAGES: readonly Page[] = [
   { name: "今日", area: "target", entries: ["src/ui/TodayPage.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "比べる", area: "later", entries: ["src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/ui/HourFace.tsx", "src/ui/AirCompare.tsx", "src/ui/LightTrend.tsx", "src/ui/Chart.tsx"], by: "12/23 22:02 渡辺さん" },
-  // SeasonWalk（この季節の歩み）は、日ごとの統計の気温の立ち位置（TempStanding）の中の欄。暦ではない。
-  { name: "日ごと", area: "later", entries: ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/SeasonWalk.tsx"], by: "12/23 22:02 渡辺さん" },
+  // RainNowBoard（雨の見込みの板）は 1 日の画面から開くシート（12/25 に後から読む形にした。区分は前のまま）。SeasonWalk（この季節の歩み）は、日ごとの統計の気温の立ち位置（TempStanding）の中の欄。暦ではない。
+  { name: "日ごと", area: "later", entries: ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/SeasonWalk.tsx", "src/ui/rainNow/RainNowBoard.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "月・年の概要", area: "later", entries: ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"], by: "12/23 22:08 渡辺さん" },
   { name: "満月の絵本", area: "outside", entries: ["src/ui/MoonStory.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "読みもの", area: "outside", entries: ["src/reading/ReadingSheet.tsx"], by: "12/23 22:02 渡辺さん" },

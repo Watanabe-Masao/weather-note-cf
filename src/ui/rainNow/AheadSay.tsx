@@ -1,6 +1,7 @@
 // この先の雨の言葉の並び（地図の板と、1 日の画面のカードで同じ形）。文は src/rainRadar.ts から届いたまま描く。
 import type { Ahead } from "../../rainRadar";
 import { SaidText } from "../SaidText";
+import "./rainNow.css";
 
 export function AheadSay({ items }: { items: readonly Ahead[] }) {
   return (

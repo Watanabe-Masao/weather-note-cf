@@ -41,6 +41,7 @@
 .fact-delta { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); white-space: nowrap; }
 .fact-basis { display: flex; justify-content: space-between; gap: var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
 .fact-basis > :last-child:not(:first-child) { text-align: right; }
+.fact-basis b { font-family: var(--font-numeric); color: var(--ink-primary); }
 
 /* 統計の図：真ん中の値の線、散布図のほかの日の点。 */
 .fig-median { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }

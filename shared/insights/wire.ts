@@ -4,6 +4,7 @@
 // Worker は形と範囲を確かめ（外れたら断る）、shared/insights の同じコードでルールの文を作り直してから AI に渡す。
 // 第三者が AI を好きな文で動かす道を作らない。台風の文（自由な文）は送れないので、台風の日は言い回しを頼まない。
 import { addDays, isDay } from "../dates";
+import { splitOf } from "../daySplit";
 import { roundJma } from "../numbers";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
@@ -34,6 +35,8 @@ export interface WireDay {
   windMax?: number;
   /** 品質の印（版 2）。今は雨の「--」（現象なし）だけ：「雨なし」と言えるかを決める（DS-10）。 */
   q?: { rain: "none" };
+  /** 今日の雨の分け方（shared/daySplit.ts）：h 時までの観測 a mm と、このあとの予報 b mm。古い端末は送らない（そのときは日の量だけで言う）。 */
+  r?: { h: number; a: number; b: number };
 }
 
 export interface WireDayInput {
@@ -100,6 +103,8 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
     if (typeof v === "number" && Number.isFinite(v)) out[k] = Math.round(v * 10) / 10;
   }
   if (row.quality?.rain === "none") out.q = { rain: "none" };
+  const s = splitOf(row, "rain");
+  if (s) out.r = { h: s.upTo, a: s.seen, b: s.rest };
   return out;
 }
 
@@ -133,6 +138,12 @@ function rowOf(w: unknown): WeatherRow {
     const q = o.q as Record<string, unknown>;
     if (typeof q !== "object" || Object.keys(q).some((k) => k !== "rain") || q.rain !== "none") bad("品質の印が正しくありません。");
     row.quality = { rain: "none" };
+  }
+  if (o.r != null) {
+    const { h, a, b, ...more } = o.r as Record<string, unknown>;
+    const mm = (v: unknown) => typeof v === "number" && v >= FIELDS.rain[0] && v <= FIELDS.rain[1];
+    if (typeof o.r !== "object" || Object.keys(more).length || o.t !== "f" || !Number.isInteger(h) || (h as number) < 1 || (h as number) > 24 || !mm(a) || !mm(b)) bad("雨の分け方が正しくありません。");
+    row.split = { rain: { upTo: h as number, seen: roundJma(a as number, 1), rest: roundJma(b as number, 1) } };
   }
   return row;
 }

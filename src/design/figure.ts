@@ -23,6 +23,8 @@ export const FIGURE = {
   dot: { target: 5, compare: 4.2, compareStroke: 1.6, band: 0.72 },
   /** 0 からの棒 2 本（この日・比べる日）の太さと間。 */
   pair: { bar: 6, gap: 4, zeroTick: 2 },
+  /** 今日のたまった量（SoFarBar）：棒の太さ、済んだ分とこれからの間、これからの面の濃さ（面の色に項目の色を混ぜる %）。 */
+  soFar: { bar: 12, gap: 2, rest: 38 },
   /** 輪：直径と線の太さ。 */
   ring: { s: { d: 28, w: 4 }, m: { d: 38, w: 5 }, l: { d: 56, w: 7 } },
   /** ます・ヒートマップ：ますの間と角、行の高さ。 */
@@ -35,7 +37,7 @@ export const FIGURE = {
    * 1 日の流れ（src/ui/day/DayCurve.tsx）：全体の高さ、気温の線を描く上端と下端、日照の帯の高さ、雨の棒の下端と高さ、
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
-  dayCurve: { height: 196, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 168, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
+  dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5 },
   /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
   issueTable: { icon: 20 },
   /**

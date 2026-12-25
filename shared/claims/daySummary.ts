@@ -1,6 +1,7 @@
 // 1 日のまとめの 6 行（気温・雨・風・空と光・湿度と気圧・見通し）の状態。「どの状態か」の名前と、文に差し込む値だけを決め、文は持たない（文は shared/words/daySummary.ts）。
 // 値はどれも、ほかの画面と同じ物から（新しく計算しない。画面の入口は src/daySummaryLines.ts）。決まりのわけは、それぞれの関数に書く。
 import { isInsufficient, MIN_HOURS } from "../availability";
+import { splitOf } from "../daySplit";
 import type { FeelStep } from "../feel";
 import type { WindDirId } from "../ids/windDir";
 import { nextMorningFalls } from "../nextMorning";
@@ -240,18 +241,23 @@ function daytimeWind(hours: readonly WeatherRow[], want: readonly number[]): Win
 // ---- 空と光
 
 export interface SkyState {
-  /** 日照。little：ほとんど無い。outlook：予報の日（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）。 */
-  sun: { kind: "insufficient" } | { kind: "little"; outlook: boolean } | { kind: "hours"; v: number; outlook: boolean } | null;
+  /**
+   * 日照。little：ほとんど無い。outlook：予報の日（12/13 渡辺さん a。段2 完了審査 B 4 章の 1）と、日差しの予報が残る今日。
+   * soFar：今日、ここまでの観測 seen（まだ照っていなければ null）と、このあとの予報 rest（12/25 渡辺さん、雨と同じ言い方）。
+   */
+  sun: { kind: "insufficient" } | { kind: "little"; outlook: boolean } | { kind: "hours"; v: number; outlook: boolean } | { kind: "soFar"; seen: number | null; rest: number } | null;
   /** 日の出・日の入り。計算の値なので「見込み」は付けない。無い日は null。 */
   rise: string | null;
   set: string | null;
 }
 export function skyState(x: DaySummaryInput): SkyState {
   const v = num(x.row?.sun);
-  const outlook = isOutlook(x);
+  const split = x.today ? splitOf(x.row, "sun") : null;
+  // 今日の行は予報：このあとの予報が 0.0 と分かったとき（日が暮れたあとなど）だけ、済んだこととして言う。
+  const outlook = isOutlook(x) || (!!x.today && x.row?.type === "forecast" && split?.rest !== 0);
   // 言葉の境目は見せている数（0.1 時間の桁に丸めた値）で決める（12/9 統計の相談、12/13 完了審査 F-02：予報の日照は秒÷3600 で
   // 0.96 時間などになり、丸める前で比べると表の「1.0」と文の「ほとんどなし」が食い違う）。
-  const sun: SkyState["sun"] = v == null ? (isInsufficient(x.row, "sun") ? { kind: "insufficient" } : null) : roundJma(v, 1) < GROUNDS["day.sun.little"].value.hours ? { kind: "little", outlook } : { kind: "hours", v, outlook };
+  const sun: SkyState["sun"] = v == null ? (isInsufficient(x.row, "sun") ? { kind: "insufficient" } : null) : roundJma(v, 1) < GROUNDS["day.sun.little"].value.hours ? { kind: "little", outlook } : split && split.rest > 0 ? { kind: "soFar", seen: split.seen > 0 ? split.seen : null, rest: split.rest } : { kind: "hours", v, outlook };
   return { sun, rise: clock(x.sun.rise), set: clock(x.sun.set) };
 }
 

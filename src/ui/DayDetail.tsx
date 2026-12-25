@@ -49,7 +49,7 @@ import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
 import { hoursStateOf, missingText } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
-import { RainNowBoard } from "./rainNow/RainNowBoard";
+import { RainNowBoard } from "./lazyScreens";
 import { RadarChip, RadarSay, RainNowCard } from "./rainNow/RainNowCard";
 import { ForecastHistoryPanel } from "./forecastHistory/ForecastHistory";
 import { RainWindHistory } from "./forecastHistory/RainWindHistory";
