@@ -15,7 +15,7 @@ import { hourlyExtreme } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { Priority } from "../data/plan";
-import { kindLabel } from "./CompareBoard";
+import { kindLabel } from "./kindLabel";
 import { seriesInsufficient } from "../compareBoardRead";
 import type { DaySummaryAsk } from "./daySummaryPress";
 import { typhoonSentence } from "../data/dayComment";
