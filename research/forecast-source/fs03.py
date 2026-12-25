@@ -17,6 +17,8 @@ START, END = date(2024, 2, 1), date(2026, 10, 31)
 TRAIN_END = date(2025, 10, 31)  # 古い期間 2024-02〜2025-10（21か月）、新しい期間 2025-11〜2026-10（12か月）
 SEASON = {12: "冬", 1: "冬", 2: "冬", 3: "春", 4: "春", 5: "春", 6: "夏", 7: "夏", 8: "夏", 9: "秋", 10: "秋", 11: "秋"}
 KEYS = (("max", "最高"), ("min", "最低"))
+# 予報の気温の地点「高知」。2023-03-02 の 17時の発表から番号が 74181 → 74182 に変わった（記録の中で重なる発表は無い）。
+KOCHI_POINTS = ("74181", "74182")
 
 
 def find_csv(zbytes, name):
@@ -39,7 +41,7 @@ def load_forecasts(folder):
         if raw is None:
             continue
         for r in csv.DictReader(io.StringIO(raw.decode("utf-8-sig"))):
-            if r["areaCode"] != "74182":
+            if r["areaCode"] not in KOCHI_POINTS:
                 continue
             g = lambda a, b: r.get(a) or r.get(b) or ""
             rep, td = r["reportDatetime"], r["timeDefine"]

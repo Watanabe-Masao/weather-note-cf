@@ -14,7 +14,7 @@ from datetime import date, timedelta
 import numpy as np
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from fs03 import find_csv, load_forecasts  # noqa: E402
+from fs03 import KOCHI_POINTS, find_csv, load_forecasts  # noqa: E402
 from fs08 import EARLY, TEST, TRAIN, days, load_obs_all  # noqa: E402
 
 PASS = {"minRatio": 1.3, "ciLowAbove": 1, "minDays": 20, "directionShareAbove": 0.5}
@@ -51,7 +51,7 @@ def load_rain_fc(folder):
                 pop = r.get("pops") or r.get("pop") or ""
                 if pop and td[11:13] in ("00", "06", "12", "18"):
                     s["pops"].append(int(pop))
-            elif r["areaCode"] == "74182" and kind == "当日" and td[11:13] == "09":
+            elif r["areaCode"] in KOCHI_POINTS and kind == "当日" and td[11:13] == "09":
                 v = r.get("temps") or r.get("temp") or ""
                 if v:
                     s["max"] = float(v)
