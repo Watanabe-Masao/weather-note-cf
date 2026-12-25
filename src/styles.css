@@ -4786,7 +4786,7 @@ select.chip.sm {
   color: var(--ink-primary);
   font-weight: var(--weight-bold);
 }
-.actions.tight { margin-top: 0; }
+.actions.tight { margin-top: 0; } .actions.tight:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } /* 4 つは 2 つずつ：1 列だと幅 360 で横へはみ出し、390 台でも字が端に付く */
 .beta-alpha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-5); align-items: baseline; font-size: var(--size-sm); color: var(--ink-secondary); line-height: 1.55; }
 .beta-alpha b { font-family: var(--font-numeric); font-size: var(--size-lg); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .beta-alpha b small { display: block; font-family: var(--font-family); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); white-space: nowrap; }
