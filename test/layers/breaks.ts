@@ -2207,6 +2207,78 @@ export const BREAKS: readonly Break[] = [
       { file: "shared/words/maxNear.ts", after: "\nexport const zz=zzP;\n", before: "import * as zzP from \"../wpe/public\";\n" },
     ],
   },
+  {
+    id: "D39",
+    how: "画面：X1 を呼ばず、行の値を自分で引いて線を引く",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (a: { max: number }, b: { max: number }) => a.max - b.max >= 1;\n" },
+    ],
+  },
+  {
+    id: "D40",
+    how: "画面：値を変数に取ってから比べる",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (a: { max: number }, b: { max: number }) => {\n  const p = a.max;\n  const q = b.max;\n  return p > q;\n};\n" },
+    ],
+  },
+  {
+    id: "E17",
+    how: "画面：気象の値を Math.max で比べる",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz=(a:{max:number},b:{max:number})=>Math.max(a.max,b.max)===a.max;\n" },
+    ],
+  },
+  {
+    id: "E18",
+    how: "画面：気象の値を表の鍵（変数）で引いて引く",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz=(a:Record<string,number>,b:Record<string,number>,k:string)=>a[k]!-b[k]!;\n" },
+    ],
+  },
+  {
+    id: "M01",
+    how: "画面：図の大きさの欄の中で、気象の値を引く",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = (p: { a: { max: number }; b: { max: number } }) => <rect width={p.a.max - p.b.max} />;\n" },
+    ],
+  },
+  {
+    id: "M02",
+    how: "画面：目盛りの中の位置の形にして、気象の値の大小を見る",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (a: { max: number }, b: { min: number; max: number }) => {\n  const min = b.min;\n  return (a.max - min) / (b.max - min) > 1;\n};\n" },
+    ],
+  },
+  {
+    id: "M03",
+    how: "画面：図の外で、同じ関数を通した気象の値を引く",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nconst zzOf = (v: number) => v;\nexport const zz = (a: { max: number }, b: { max: number }) => zzOf(a.max) - zzOf(b.max);\n" },
+    ],
+  },
+  {
+    id: "M04",
+    how: "保存の置き場：行の最高どうしを比べる",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/data/authority.ts", after: "\nexport const zz = (a: { max: number }, b: { max: number }) => a.max > b.max;\n" },
+    ],
+  },
+  {
+    id: "M05",
+    how: "図の部品：最高を変数に取ってから引く",
+    rules: ["screen.diff"],
+    edits: [
+      { file: "src/ui/figures/figures.tsx", after: "\nexport const zz = (a: { max: number }, b: { max: number }) => {\n  const p = a.max;\n  const q = b.max;\n  return p - q;\n};\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -2282,6 +2354,20 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     how: "画面に、上限の印（20+）と日付の区切りを書く（符号ではない）",
     edits: [
       { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const zzCap = (n: number, m: number) => [`${n}+`, `${n}-${m}`];\n" },
+    ],
+  },
+  {
+    id: "S12",
+    how: "画面が、目盛りの中の位置と、図の幅を計算する（図の寸法）",
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const ZzBar = ({ lo, hi, min, max }: { lo: number; hi: number; min: number; max: number }) => {\n  const x = (q: number) => ((q - min) / (max - min || 1)) * 100;\n  return <rect x={x(lo)} width={x(hi) - x(lo)} />;\n};\n" },
+    ],
+  },
+  {
+    id: "S13",
+    how: "保存の置き場が、写しの新しさと取得元の順を比べる",
+    edits: [
+      { file: "src/data/authority.ts", after: "\nexport const zzNewer = (a: { rev: number; origin: Origin }, b: { rev: number; origin: Origin }) => a.rev > b.rev && RANK[a.origin] >= RANK[b.origin];\n" },
     ],
   },
 ];

@@ -10,6 +10,7 @@
 // 見えないもの：注釈の無い数を if (n) で見る比べ、認めた道具や、事実・Worker の取得の「今あるファイル」に足した計算と語の無い文、英語の文、
 //   コードでないファイル（JSON など）に置いた文、意味の正しさ。
 import pkg from "../../package.json";
+import { ROW_ITEMS } from "../../shared/ids/items";
 import { TODAY_CARDS } from "../../shared/todaySelect";
 import type { Edge } from "../structure/graph";
 import type { Node } from "../wpe/calcSites";
@@ -401,6 +402,60 @@ const readsClock = (w: World, f: string) =>
 /** 向きを表す矢印と符号：それだけの文字か、すぐ後ろに値を差し込む形。前に値がある「20+」や日付の区切りは入らない。 */
 const SIGN = /[↑↓↗↘⬆⬇⇧⇩▲▼△▽]\s*(＿|$)|(^|[^\d\w＿])[+＋−±]\s*(＿|$)/;
 
+// ---- 画面の、気象の値どうしの引き算と比べ（screen.diff。12/25 渡辺さん「気象の値だけに絞る」）
+
+/** 値を運ぶ・描くだけの所：写しの新しさや取得元の順、予定の順、図の寸法、指の動き、肌感の係数が並ぶ。ここでは、名前から気象の欄と分かる値（row.max など）どうしだけを見る。 */
+const CARRIERS = /^src\/(data|design|ui\/figures|beta\/engine)\/|^src\/ui\/sheetMotion\.ts$/;
+const ITEMS = new Set<string>([...Object.keys(ROW_ITEMS.day), ...Object.keys(ROW_ITEMS.hour)]);
+const isItem = (field: string, whole: string) => ITEMS.has(field) && !/^(Math|styles?)\./.test(whole);
+/** 気象の値の欄と、主張の値（v）。 */
+const isValue = (field: string, whole: string) => field === "v" || isItem(field, whole);
+const valuesAcross = once((w) => carriesAcross(w, screens(w), () => isValue, false));
+/** 同じ欄を変数で引いた 2 つの値（a[k] と b[k]）。 */
+const sameField = (a: unknown, b: unknown) => { const [x, y] = [bare(a), bare(b)]; return [x, y].every((n) => n.type === "MemberExpression" && n.computed && bare(n.property).type === "Identifier") && nameOf(as(x).property) === nameOf(as(y).property) && nameOf(as(x).object) !== nameOf(as(y).object); };
+const minus = (n: unknown) => { const x = bare(n); const y = x.type === "LogicalExpression" ? bare(x.left) : x; return y.type === "BinaryExpression" && y.operator === "-" ? y : null; };
+const SIZES = /^(x|y|x1|x2|y1|y2|cx|cy|r|rx|ry|width|height)$/;
+/** 図の寸法：目盛りの中の位置 (q − 端) / (端 − 端) か、図の線と面の大きさに使う、同じ目盛りで引いた 2 点の間 x(a) − x(b)。その答えを大小に使えば、寸法とみない。 */
+function isSize(v: Visit): boolean {
+  const n = v.node;
+  if (n.operator !== "-") return false;
+  const inside = v.up.slice(0, v.up.findIndex((u) => /Function/.test(u.type ?? "")) >>> 0);
+  if (inside.some((u) => u.type === "BinaryExpression" && (RELATION.has(String(u.operator)) || EQUAL.has(String(u.operator))))) return false;
+  const share = inside.find((u) => u.type === "BinaryExpression" && u.operator === "/");
+  if (share) {
+    const [part, whole] = [minus(share.left), minus(share.right)];
+    if (part && whole && (part === n || whole === n) && bare(part.right).type === "Identifier" && nameOf(part.right) === nameOf(whole.right)) return true;
+  }
+  const [a, b] = [bare(n.left), bare(n.right)];
+  const sameScale = [a, b].every((c) => c.type === "CallExpression" && bare(c.callee).type === "Identifier" && (c.arguments as Node[]).length === 1) && nameOf(a.callee) === nameOf(b.callee);
+  return sameScale && inside.some((u) => u.type === "JSXAttribute" && SIZES.test(String(as(u.name).name)));
+}
+const homeOf = (v: Visit) => v.up.find((u) => /Function/.test(u.type ?? ""));
+/** 気象の欄そのもの（row.max）か、同じ関数の中でそれを入れた変数を含む式か。carries は名前だけで追うので、w・d のような短い名前が並ぶ CARRIERS では別の物まで鳴る。 */
+function plainItems(w: World, f: string): (n: unknown, v: Visit) => boolean {
+  const names = new Map<Node | undefined, Set<string>>();
+  const has = (n: unknown, home: Node | undefined): boolean => {
+    const x = bare(n);
+    if (x.type === "Identifier") return !!names.get(home)?.has(String(x.name));
+    if (x.type === "MemberExpression") return isItem(lastName(x), nameOf(x));
+    if (x.type === "CallExpression") return (x.arguments as Node[]).some((a) => has(a, home));
+    return (x.type === "LogicalExpression" || (x.type === "BinaryExpression" && ["+", "-", "*", "/"].includes(String(x.operator)))) && (has(x.left, home) || has(x.right, home));
+  };
+  for (const v of w.visits(f)) if (v.node.type === "VariableDeclarator" && as(v.node.id).type === "Identifier" && has(v.node.init, homeOf(v))) (names.get(homeOf(v)) ?? names.set(homeOf(v), new Set()).get(homeOf(v))!).add(nameOf(v.node.id));
+  return (n, v) => has(n, homeOf(v));
+}
+function comparedValues(w: World): Found[] {
+  return screens(w).flatMap((f) => {
+    const carrier = CARRIERS.test(f);
+    const on = carrier ? plainItems(w, f) : valuesAcross(w)(f);
+    return each(w, [f], (v) => {
+      const n = v.node;
+      if (inType(v) || n.type !== "BinaryExpression" || isText(n) || isEdgeSearch(v) || !(n.operator === "-" || RELATION.has(String(n.operator)) || EQUAL.has(String(n.operator)))) return null;
+      return ((on(n.left, v) && on(n.right, v)) || (!carrier && sameField(n.left, n.right))) && !isSize(v) ? code(w, f, n) : null;
+    });
+  });
+}
+
 export const RULES: readonly Rule[] = [
   {
     id: "place.known",
@@ -457,6 +512,7 @@ export const RULES: readonly Rule[] = [
     status: "decided",
     find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && CARD_INSIDE.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && CARD_INSIDE.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => CARD_INSIDE.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
   },
+  { id: "screen.diff", says: "今日のページと共通の部品は、気象の値どうしを自分で引いたり比べたりしない（向きと差は状態の側が決める）。図の寸法と、保存・出どころの順は対象外（12/25 渡辺さん）", status: "decided", find: comparedValues },
   { id: "screen.sign", says: "今日のページと共通の部品は、矢印と符号（↑ ↓ + −）を自分で付けない。文と同じに、向きは状態の側から、書き方は言葉の層から受け取る（12/24 渡辺さん）", status: "decided", find: (w) => each(w, screens(w), (v, f) => { const t = textOf(v); return t != null && SIGN.test(t) ? `「${t.trim()}」：${code(w, f, v.up[0] as Node)}` : null; }) },
   {
     id: "state.readsWords",
