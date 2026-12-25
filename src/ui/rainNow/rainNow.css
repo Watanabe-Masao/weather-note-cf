@@ -54,7 +54,8 @@
 .rn-tick { fill: var(--ink-tertiary); }
 .rn-tick.now { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 .rn-row { fill: var(--ink-secondary); }
-.rn-none { fill: var(--ink-tertiary); }
+.rn-none { fill: var(--ink-tertiary); paint-order: stroke; stroke: var(--surface-raised); stroke-width: var(--space-1); stroke-linejoin: round; }
+.rn-gap { stroke: var(--surface-raised); stroke-width: var(--stroke-focus); stroke-dasharray: 3 3; }
 .rn-now { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .rn-sel { fill: var(--accent-wash); stroke: var(--accent-base); stroke-width: var(--stroke-hair); }
 .rn-missbox { fill: none; stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 3 2; }

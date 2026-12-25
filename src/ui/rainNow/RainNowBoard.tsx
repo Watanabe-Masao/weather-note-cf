@@ -229,7 +229,7 @@ function Board({
         {data.lists.nowcast.latest && <span>予測 {clockOfName(data.lists.nowcast.latest)}発表</span>}
         {hourly && <span>今後の雨 {clockOfName(hourly)}発表</span>}
       </p>
-      <p className="rn-note">地点の値は画像の色から読んだ段です（10〜20mm/h のように幅で）。グラフの縦は段の目盛りで、等間隔ではありません。</p>
+      <p className="rn-note">地点の値は画像の色から読んだ段です（10〜20mm/h のように幅で）。グラフの縦は段の目盛りで、等間隔ではありません。底の点線は値の無い時間です。</p>
       <details className="rn-diag">
         <summary>取れ方（確認用）</summary>
         <Diag data={data} levels={levels} expected={all} reload={reload} />
