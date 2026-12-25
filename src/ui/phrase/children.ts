@@ -44,15 +44,17 @@ export function withBreaks<P extends object>(type: unknown, props: P): P {
   if (typeof type === "string" ? RAW.has(type) : typeof type !== "symbol") return props;
   const children = (props as { children?: ReactNode }).children;
   if (typeof children === "string") {
-    const cuts = JA.test(children) ? cutsOf(children) : [];
-    return cuts.length ? { ...props, children: put(hold(children), 0, cuts) } : props;
+    if (!JA.test(children)) return props;
+    const next = put(hold(children), 0, cutsOf(children));
+    return next === children ? props : { ...props, children: next };
   }
   if (!Array.isArray(children) || !children.some((c) => typeof c === "string" && c !== "")) return props;
   const texts = children.map(textIn);
   const all = texts.join("");
-  const cuts = JA.test(all) ? cutsOf(all) : [];
-  if (!cuts.length) return props;
+  if (!JA.test(all)) return props;
+  const cuts = cutsOf(all);
   const held = hold(all);
+  if (!cuts.length && held === all) return props;
   let from = 0;
   const next = children.map((c: ReactNode, i) => {
     const at = from;
