@@ -21,7 +21,7 @@ import { digitsOf, num, UNIT } from "../../design/format";
 import { dayFigure } from "../../sourceTag";
 import { todayAnswer } from "../../todayAnswer";
 import { summaryCells } from "../chartDiff";
-import { kindLabel } from "../CompareBoard";
+import { kindLabel } from "../kindLabel";
 import { arrowDiffText } from "../DiffText";
 import { FactCard } from "../figures/FactCard";
 import { NowCard } from "../NowCard";

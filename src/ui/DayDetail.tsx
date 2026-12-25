@@ -35,7 +35,7 @@ import type { WeatherStore } from "../data/store";
 import { useTyphoonOn } from "../data/typhoonDays";
 import { hourSeries } from "../dayDetail";
 import { formatValue, METRICS, type MetricId } from "../metrics";
-import { kindLabel, KindWord } from "./CompareBoard";
+import { kindLabel, KindWord } from "./kindLabel";
 import { DaySummaryContext } from "./daySummaryPress";
 import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";

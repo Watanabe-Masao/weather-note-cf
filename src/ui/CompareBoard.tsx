@@ -18,8 +18,9 @@ import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../com
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
 import { type ChartSeries, tableSeries } from "../chartMetrics";
-import { SOURCE_TAGS, sourceKindOf, type SourceTag } from "../../shared/claims/source";
-import { BOARD_SOURCE, dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, sourceKindWord, sourceTag, sourceTitle } from "../sourceTag";
+import { SOURCE_TAGS, sourceKindOf } from "../../shared/claims/source";
+import { kindLabel, KindWord } from "./kindLabel";
+import { BOARD_SOURCE, dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, sourceKindWord, sourceTitle } from "../sourceTag";
 import { NO_VALUE } from "../../shared/numbers";
 import { signedDiffText } from "./DiffText";
 import { formatValue, type Metric, metricById } from "../metrics";
@@ -153,13 +154,6 @@ export function cellWhy(x: {
         station: x.station,
       })
     : null;
-}
-
-export function kindLabel(store: WeatherStore | null, station: string, date: string) {
-  const day = store?.getDay(station, date);
-  if (day?.state !== "ready" || !day.row) return "";
-  // The source only (one meaning per row, src/sourceTag.ts): the rain chance has its own row under 降水.
-  return sourceTag(day.row, day.kind);
 }
 
 /** 表の 1 列（1 日分）。部品を描く試験から描く（12/13 段2、受け口 N23。export を足しただけ）。 */
@@ -342,11 +336,6 @@ function Labels({
       )}
     </div>
   );
-}
-
-/** 表の列の出どころ：「予報」「観測」の言葉で、細かい種類と説明は title と札の説明（ⓘ）に（12/18 初見の予行）。 */
-export function KindWord({ tag }: { tag: SourceTag | "" }) {
-  return tag ? <span title={sourceTitle(tag)}>{sourceKindWord(sourceKindOf(tag))}</span> : null;
 }
 
 /** 札の説明（ⓘ で開く）：札ごとに、どこの値か。 */

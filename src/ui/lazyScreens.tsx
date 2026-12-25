@@ -17,6 +17,19 @@ export const BasisSheet = lazy(() => import("../beta/BasisSheet").then((m) => ({
 // 一度失敗した読み込みはブラウザが覚えていて、同じ画面のままもう一度読んでもすぐ失敗する（CI の Chromium で確かめた）ので、
 // 直すときは画面ごと読み込み直す。通知から開いた記録は URL に時刻が残っているので、読み込み直すと同じ記録が開く。
 const loaders: (() => Promise<unknown>)[] = [];
+/** 画面の中の欄を読んでいる間・読めなかったときの言葉。 */
+export function InlineWaiting({ failed }: { failed: boolean }) {
+  return failed ? (
+    <div className="ds-note" role="alert">
+      <p>読み込めませんでした。電波のよい所で、画面を読み込み直してください。</p>
+      <Button onClick={() => location.reload()}>読み込み直す</Button>
+    </div>
+  ) : (
+    <p className="ds-note" role="status">
+      読み込んでいます…
+    </p>
+  );
+}
 function suspended<P extends object>(title: string, load: () => Promise<ComponentType<P>>, inline = false) {
   let ready: ComponentType<P> | null = null;
   let pending: Promise<ComponentType<P>> | null = null;
@@ -54,16 +67,7 @@ function suspended<P extends object>(title: string, load: () => Promise<Componen
     if (C) return <C {...props} />;
     // 画面の中の欄（inline）：シートは出さず、その欄の場所に同じ言葉を出す。
     if (inline)
-      return failed ? (
-        <div className="ds-note" role="alert">
-          <p>読み込めませんでした。電波のよい所で、画面を読み込み直してください。</p>
-          <Button onClick={() => location.reload()}>読み込み直す</Button>
-        </div>
-      ) : (
-        <p className="ds-note" role="status">
-          読み込んでいます…
-        </p>
-      );
+      return <InlineWaiting failed={failed} />;
     const onClose = (props as { onClose?: () => void }).onClose ?? (() => {});
     return (
       <ModalSheet title={title} size="fit" onClose={onClose} className="sheet-loading">
@@ -122,9 +126,51 @@ export const SeasonWalk = suspended("この季節の歩み", () => import("./Sea
 // 日ごとの「統計」の面（12/25）：押して開く面なので、最初に読む JS から外す。
 export const StatsFace = suspended("統計", () => import("./StatsFace").then((m) => m.StatsFace), true);
 
-/** 開いたときだけ使うシートを、手が空いたときに先に読む（最初の読み込みには入れない）。失敗しても、開くときにもう一度読む。 */
+// 5回目（12/25、構造の見直し）：「比べる」「日ごと」の画面の部品。アプリは「今日」のページから開くので、1 つの塊にして描いたあとに先に読む。
+// 部品ごとに分けると、開いたときに 1 つずつ出て画面が動くので、全部がそろってから描く。
+type BoardParts = typeof import("./boardParts");
+let board: BoardParts | null = null;
+let boardPending: Promise<BoardParts> | null = null;
+const loadBoard = () =>
+  (boardPending ??= import("./boardParts").then(
+    (m) => (board = m),
+    (e: unknown) => {
+      boardPending = null;
+      throw e;
+    },
+  ));
+
+// 最初の画面を描き始める前に頼んでおく（読むのは描くのと並んで進む）。失敗しても、開くときにもう一度読む。
+loadBoard().catch(() => {});
+
+/** 「比べる」「日ごと」の部品。`want`（その画面を開いている）の間に読み終えたら、そこで渡す。 */
+export function useBoardParts(want: boolean): { parts: BoardParts | null; failed: boolean } {
+  const [, redraw] = useState(false);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    if (!want) return; // 描いてからここまでの間に読み終えていることもあるので、board があっても確かめ直す
+    let live = true;
+    setFailed(false);
+    loadBoard().then(
+      () => live && redraw(true),
+      () => live && setFailed(true),
+    );
+    return () => {
+      live = false;
+    };
+  }, [want]);
+  return { parts: board, failed };
+}
+
+/**
+ * 最初の画面を描いたら、まず「比べる」「日ごと」の部品をすぐ読む（いちばん押されやすく、読めるまで画面が出ない）。
+ * 開いたときだけ使うシートは、そのあと手が空いたときに読む（通信を取り合わない）。失敗しても、開くときにもう一度読む。
+ */
 export function preloadSheets() {
-  const run = () => loaders.forEach((load) => load().catch(() => {}));
-  if ("requestIdleCallback" in window) window.requestIdleCallback(run, { timeout: 3000 });
-  else setTimeout(run); // requestIdleCallback の無いブラウザ（Safari）：描いたあとすぐ
+  const sheets = () => loaders.forEach((load) => load().catch(() => {}));
+  const whenIdle = () => {
+    if ("requestIdleCallback" in window) window.requestIdleCallback(sheets, { timeout: 3000 });
+    else setTimeout(sheets); // requestIdleCallback の無いブラウザ（Safari）
+  };
+  loadBoard().then(whenIdle, whenIdle);
 }

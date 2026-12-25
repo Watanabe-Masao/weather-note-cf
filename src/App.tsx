@@ -3,7 +3,7 @@
 import { Brand } from "./ui/Brand";
 import { HeadLine } from "./koyomi/HeadLine";
 import { TodayPage } from "./ui/TodayPage";
-import { CalendarModal, ConditionSheet, DaySummaryCard, FeelSheet, MonthReview, preloadSheets, ReportSheet, Settings, TyphoonSheet, YearReview } from "./ui/lazyScreens";
+import { CalendarModal, ConditionSheet, DaySummaryCard, FeelSheet, InlineWaiting, MonthReview, preloadSheets, ReportSheet, Settings, TyphoonSheet, useBoardParts, YearReview } from "./ui/lazyScreens";
 import { ItemBar } from "./ui/ItemBar";
 import { AfterAnswer } from "./beta/AfterAnswer";
 import { useSeasonDays } from "./feelSeason";
@@ -27,8 +27,6 @@ import { useAutoSync } from "./beta/useSync";
 import { useAccount } from "./account/account";
 import { useViewState } from "./state";
 import { FeelContext } from "./ui/FeelBar";
-import { Chart } from "./ui/Chart";
-import { CompareBoard } from "./ui/CompareBoard";
 import {
   ChevronIcon,
   ItemIcon,
@@ -40,18 +38,16 @@ import {
 import { StatusBar } from "./ui/StatusBar";
 import { Button, CheckGlyph, IconButton, Segmented } from "./ui/kit";
 import stationList from "../shared/stations.json";
-import { DayDetail } from "./ui/DayDetail";
-import { AirCompareDays } from "./ui/AirCompare";
 import { type Detent, GraphSheet, MIN_HEIGHT, sheetHeights } from "./ui/GraphSheet";
 import { CompareSummary } from "./ui/CompareSummary";
-import { HourFace } from "./ui/HourFace";
 import { TyphoonCard } from "./ui/TyphoonCard";
 import { useActiveTyphoons } from "./data/typhoonNow";
 import { TyphoonDaysContext, useTyphoonDays } from "./data/typhoonDays";
 import { type Conditions, PARTS } from "../shared/conditions";
-import { LightTrend } from "./ui/LightTrend";
 import { DaySummaryContext, type DaySummaryAsk } from "./ui/daySummaryPress";
 import { noteCompareStartup, startupView } from "./startupTiming";
+// 日ごとの部品（boardParts）の CSS。あとから読むと当たる順が変わるので、CSS だけは前と同じ順で最初に読む。
+import "./ui/forecastHistory/forecastHistory.css";
 import "./ui/narrow/narrow.css";
 
 const PREFETCH_IDLE_MS = 1_000;
@@ -130,6 +126,8 @@ export function App(_: { theme?: string } = {}) {
   } = useViewState();
   // 「今日」のページ（12/18 渡辺さん）：開くといつもここから（入り口）。同じタブで読み込み直したときは、選んでいた方のまま。
   const [onToday, setOnToday] = useState(() => { try { return sessionStorage.getItem(PAGE_KEY) !== "board"; } catch { return true; } });
+  // 「比べる」「日ごと」の部品（あとから読む塊）。読めるまでは null。
+  const { parts, failed: partsFailed } = useBoardParts(!onToday);
   const goPage = (today: boolean) => { setOnToday(today); try { sessionStorage.setItem(PAGE_KEY, today ? "today" : "board"); } catch { /* 覚えられないときはそのまま */ } };
   // 起動の時間：開いたときの画面（最初の1回だけ効く。src/startupTiming.ts）。
   startupView(onToday ? "today" : view.single ? "day" : "compare");
@@ -338,7 +336,7 @@ export function App(_: { theme?: string } = {}) {
   const [spaceBelow, setSpaceBelow] = useState(320);
   useLayoutEffect(() => {
     const el = boardRef.current;
-    if (!el) return; // 「今日」のページ（表が無い）
+    if (!el) return; // 「今日」のページ・部品を読んでいる間（表が無い）
     const measure = () =>
       setSpaceBelow(window.innerHeight - (el.offsetTop + el.offsetHeight) - 8);
     measure();
@@ -349,7 +347,7 @@ export function App(_: { theme?: string } = {}) {
       ro.disconnect();
       window.removeEventListener("resize", measure);
     };
-  }, [full, onToday]);
+  }, [full, onToday, parts]);
   // The item bar is fixed at the bottom; the sheet stands on it and may rise to the top of the screen.
   const [barH, setBarH] = useState(0);
   const [safeTop, setSafeTop] = useState(0);
@@ -450,13 +448,14 @@ export function App(_: { theme?: string } = {}) {
       {/* 状態の行（取れなかった日・新しい版の知らせ）は「今日」のページにも出す。 */}
       <StatusBar store={store} station={view.station} days={onToday ? [today, partner(today)] : [view.target, compareDate]} />
       {onToday && <TodayPage store={store} station={view.station} today={today} mode={view.linked ? view.mode : "custom"} partnerOf={partner} onMonth={setMonthReview} onYear={setYearReview} last={last} onPickCompare={(pick) => pickTodayCompare(today, pick)} />}
-      {!onToday && (<>
+      {!onToday && !parts && <InlineWaiting failed={partsFailed} />}
+      {!onToday && parts && (<>
       <SeasonDays store={store} station={view.station} dates={[view.target, compareDate]} />
 
       <div ref={boardRef}>
         <BetaContext.Provider value={beta}>
           <FeelContext.Provider value={feelSettings}>
-            <CompareBoard
+            <parts.CompareBoard
               onMoving={setMoving}
               onOpenCalendar={setCalendar}
               wide={full}
@@ -518,7 +517,7 @@ export function App(_: { theme?: string } = {}) {
       {view.single && (
         <BetaContext.Provider value={beta}>
           <FeelContext.Provider value={feelSettings}>
-            <DayDetail
+            <parts.DayDetail
               store={store}
               station={view.station}
               date={view.target}
@@ -606,7 +605,7 @@ export function App(_: { theme?: string } = {}) {
                   onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
               </>
             ) : shownFace === "trend" ? (
-              <LightTrend
+              <parts.LightTrend
                 store={store}
                 station={view.station}
                 target={view.target}
@@ -618,9 +617,9 @@ export function App(_: { theme?: string } = {}) {
               />
             ) : shownFace === "chart" && view.metric === "visibility" ? (
               // 空気（11/25）：PM2.5・黄砂・視程の日別を3段で（AirCompare.tsx）。
-              <AirCompareDays store={store} station={view.station} target={view.target} partner={partner} today={today} onPickDay={(d) => openDay(d, partner(d), "target")} />
+              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={partner} today={today} onPickDay={(d) => openDay(d, partner(d), "target")} />
             ) : shownFace === "chart" ? (
-              <Chart
+              <parts.Chart
                 store={store}
                 station={view.station}
                 target={view.target}
@@ -635,7 +634,7 @@ export function App(_: { theme?: string } = {}) {
                 todayAnswered={null}
               />
             ) : (
-              <HourFace
+              <parts.HourFace
                 store={store}
                 station={view.station}
                 target={view.target}
