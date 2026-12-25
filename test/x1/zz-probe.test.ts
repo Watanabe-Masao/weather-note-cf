@@ -1,6 +1,6 @@
 import { it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayInsights } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
 import type { WeatherRow } from "../../shared/types";
 import { ROWS, TODAY } from "../../test/insights/realData";
 import { withX1 } from "../../test/support/x1";

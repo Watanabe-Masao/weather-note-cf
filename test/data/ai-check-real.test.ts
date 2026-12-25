@@ -5,7 +5,8 @@
 import { noonOf } from "../support/x1";
 import { describe, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayInsights, pairInsights } from "../../shared/insights";
+import { dayInsights } from "../../shared/insightText";
+import { pairInsights } from "../../shared/insights";
 import { verifyLine } from "../../shared/insights/verify";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { reviewChosen, reviewFacts, verifyReview } from "../../shared/reviewText";

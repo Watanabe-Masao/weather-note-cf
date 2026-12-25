@@ -9,11 +9,11 @@ import { nearAll, nearView, type NearView } from "../../../shared/x1/near";
 import { setNearPick, useNearTime } from "./nearPick";
 import type { WeatherStore } from "../../data/store";
 import { useX1Hours, x1InputOf } from "../../data/x1/input";
-import { nearBarWord, nearShort } from "../../../shared/insights/day";
+import { nearGapOf } from "../../../shared/insights/nearGap";
 import { Slider } from "../kit";
 import type { Who } from "../DayBars";
 import { SaidText } from "../SaidText";
-import { type BarValue, basisSaid, basisValueSaid, degreesSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, nearBasis, nearCaptionSaid, noGapSaid, seenBasis, versusOutlookSaid } from "./barWords";
+import { type BarValue, basisSaid, basisValueSaid, degreesSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, nearBasis, nearGapText, nearCaptionSaid, noGapSaid, seenBasis, versusOutlookSaid } from "./barWords";
 import { DiffFigure } from "./DiffFigure";
 import "./nearBars.css";
 
@@ -48,13 +48,13 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
     const own = basisValueSaid({ kind: "forecast" }, partnerOf(v));
     return seen ? versusOutlookSaid(own, here, seen) : own;
   };
-  // 差の言葉は 1 日の画面の比べの行と同じ（shared/insights/day.ts nearShort）。差が出せないときは相手の値か、わけ。
+  // 差の言葉は 1 日の画面の比べの行と同じ（shared/words/nearGap.ts）。差が出せないときは相手の値か、わけ。
   const spoken = (v: NearView): ReactNode => {
     const partner = partnerOf(v);
     return v.vsSeen ? (
       <>
         <SaidText said={gapHeadSaid(here, v.fc ? "outlook" : "value", gapLink(v.vsSeen.d))} />
-        {nearShort(v)}
+        {nearGapText(nearGapOf(v.vsSeen))}
       </>
     ) : (
       <SaidText said={partner ? degreesSaid(partner) : noGapSaid("none")} />
@@ -77,7 +77,7 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
         sub: sub(r.v),
         d: r.v.vsSeen?.d ?? null,
         // 棒の言葉は 1℃ 未満も数で（「0.9℃高い・ほぼ同じ」、②）。
-        word: r.v.vsSeen ? nearBarWord(r.v) : <SaidText said={noGapSaid(r.v.why ?? "none")} />,
+        word: r.v.vsSeen ? nearGapText(nearGapOf(r.v.vsSeen)) : <SaidText said={noGapSaid(r.v.why ?? "none")} />,
         fc: r.v.fc,
       }))}
     >

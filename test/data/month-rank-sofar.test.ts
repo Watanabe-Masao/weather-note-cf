@@ -3,7 +3,7 @@
 // 答えは手で書いた：最高 20℃ はいちばん高い、最低 6℃ はいちばん低い（先の 7 日の予報が集まりに入るので「見込み」は残る）。
 import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
-import { dayMonth } from "../../shared/insights/month";
+import { dayMonth } from "../support/insightText";
 import type { WeatherRow } from "../../shared/types";
 import { overlayObserved } from "../../src/data/observed";
 import { day } from "../support/stage2Examples";

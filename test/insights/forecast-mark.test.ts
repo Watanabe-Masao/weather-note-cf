@@ -3,7 +3,7 @@
 // ここにあった雨・日照の時間・寒暖差・強風・週の差の文の丸ごと比べは K1 へ移して消した）。ここに残すのは、K1 が見ない数の無い文だけで、
 // 文を丸ごと固定せず、言い方（「見込み」を付けるか・「でした」と言い切らないか）だけを見る。答えは手で書いた。
 import { describe, it } from "vitest";
-import { dayOwn } from "../../shared/insights/day";
+import { dayOwn } from "../support/insightText";
 import { pairInsights } from "../../shared/insights/pair";
 import type { DayInput } from "../../shared/insights/types";
 import type { WeatherRow } from "../../shared/types";
