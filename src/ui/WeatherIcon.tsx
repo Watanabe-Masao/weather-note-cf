@@ -5,6 +5,8 @@ import { compoundOf, pictureOf, plainWeather, type SkyId, type Weather, type Wea
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
+import { HEAVY_SIGN } from "../../shared/words/weatherMark";
+import { SaidText } from "./SaidText";
 
 // Colours are named here and read from ICON when drawn, so a change of theme redraws them (#241).
 type Ink = keyof typeof ICON;
@@ -92,7 +94,7 @@ export function CompoundWeatherIcon({ wx, size = 26 }: { wx: Weather | null | un
               <path d={BOLT} />
             </svg>
           )}
-          {heavy && <span className="wx-compound-heavy" style={{ color: ICON.rain }}>大</span>}
+          {heavy && <span className="wx-compound-heavy" style={{ color: ICON.rain }}><SaidText said={HEAVY_SIGN} /></span>}
         </span>
       )}
     </span>
