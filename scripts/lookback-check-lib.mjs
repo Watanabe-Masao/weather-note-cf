@@ -199,6 +199,13 @@ export function checkArticle(a, material, ledger = []) {
     for (const [i, sec] of (a.s ?? []).entries()) if (sec.tbl && (!sec.tbl.h || !Array.isArray(sec.tbl.cols) || !(sec.tbl.rows ?? []).every((r) => r.length === sec.tbl.cols.length))) F("形", `s[${i}].tbl`, "表は、題・列の名前・列の数がそろった行が要る");
   }
 
+  // 芯は天気と空：書き出しと最初の画面に、空の言葉（晴れ・くもり・雨・雪・雷・日が差す・雲）が無ければ印。
+  {
+    const SKY = /晴|くもり|曇|雨|雪|雷|霧|日が差|日がかげ|雲/;
+    if (a.lead != null && !SKY.test(a.lead)) W("天気", "lead", "書き出しに、空と天気の言葉が無い");
+    if (a.k && !SKY.test([(a.k.title ?? []).join(""), a.k.line ?? "", (a.k.pair ?? []).flat().join("")].join(""))) W("天気", "k", "最初の画面に、空と天気の言葉が無い");
+  }
+
   // 目線の重なり（直近 7 日）
   if (a.date && kind) {
     const d0 = Date.parse(a.date);

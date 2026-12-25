@@ -92,4 +92,9 @@ describe("記事 1 本の検査", () => {
     expect(checkArticle(a, material + "\n天気図（気象庁の実況天気図を目で読んだ。9時）：九州の南に1014hPaの低気圧").fail).toEqual([]);
     expect(rules(checkArticle({ ...base(), chart: { t: ["10"], cap: "" } }, material))).toEqual(["形", "形", "図"]);
   });
+  it("芯は天気と空：書き出しに空の言葉が無ければ印", () => {
+    const a = base(); a.lead = "気圧は一日で上がりました。";
+    expect(checkArticle(a, material).warn.filter((x: { rule: string }) => x.rule === "天気").length).toBe(1);
+    expect(checkArticle(base(), material).warn.filter((x: { rule: string }) => x.rule === "天気").length).toBe(0);
+  });
 });
