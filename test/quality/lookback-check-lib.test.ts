@@ -1,7 +1,7 @@
 // きのうの振り返りの記事の機械の検査（scripts/lookback-check-lib.mjs、決まり：docs/lookback.md 2-2章）。
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { calcOf, checkArticle } from "../../scripts/lookback-check-lib.mjs";
+import { calcOf, checkArticle, elementsOf } from "../../scripts/lookback-check-lib.mjs";
 
 const material = [
   "予報(前日17時,気象庁)：天気「くもり　後　晴れ　明け方　まで　雨」風「西の風」最低(0〜9時)12 最高(9〜18時)20",
@@ -68,5 +68,28 @@ describe("記事 1 本の検査", () => {
     expect(rules(checkArticle(a, material))).toEqual(["形"]);
     const r = checkArticle(base(), material, [{ date: "2026-11-25", kind: "対照" }, { date: "2026-11-10", kind: "対照" }]);
     expect(r.warn.filter((x: { rule: string }) => x.rule === "目線").map((x: { msg: string }) => x.msg)).toEqual(["「対照」は直近7日に 2026-11-25 で使った"]);
+  });
+  it("説明と図：本文が主役にした要素が、書く役の選んだ図の段（rows）に無ければ落ちる", () => {
+    const withHum = material.replace("時 気温 雨mm 日照h 気圧", "時 気温 雨mm 日照h 気圧 湿度") + "\n2 12.0 0 0 1030.0 99";
+    const a = { ...base(), rows: [] as string[] }; a.s = [{ h: "朝：湿度99%", p: ["1時は12.9℃でした。"] }, a.s[1]];
+    expect(elementsOf(a)).toEqual(["hum"]);
+    expect(rules(checkArticle(a, withHum))).toEqual(["図"]);
+    expect(checkArticle({ ...a, rows: ["hum"] }, withHum).fail).toEqual([]);
+    expect(rules(checkArticle({ ...a, rows: ["hum"] }, material))).toEqual(["数", "図"]); // 材料に湿度の毎時の値が無い
+    expect(elementsOf(base())).toEqual([]);
+    // 図にあるのに本文に出てこない要素は、落とさずに印
+    const r = checkArticle({ ...base(), rows: ["pres"] }, material);
+    expect(r.fail).toEqual([]);
+    expect(r.warn.filter((x: { rule: string }) => x.rule === "図").length).toBe(1);
+  });
+  it("表の数も、材料と照らす", () => {
+    const a = base(); (a.s[0] as { tbl?: unknown }).tbl = { h: "比べる", cols: ["", "前の日", "この日"], rows: [["最高", "21.0℃", "22.4℃"]] };
+    expect(rules(checkArticle(a, material))).toEqual(["数"]);
+  });
+  it("天気図を載せるなら、時刻・読んだ一文・材料の控えが要る", () => {
+    const a = { ...base(), chart: { t: ["09"], cap: "9時、九州の南に1014hPaの低気圧があります。" } };
+    expect(rules(checkArticle(a, material))).toEqual(["図", "数"]);
+    expect(checkArticle(a, material + "\n天気図（気象庁の実況天気図を目で読んだ。9時）：九州の南に1014hPaの低気圧").fail).toEqual([]);
+    expect(rules(checkArticle({ ...base(), chart: { t: ["10"], cap: "" } }, material))).toEqual(["形", "形", "図"]);
   });
 });

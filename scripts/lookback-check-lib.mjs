@@ -12,7 +12,7 @@ export function textsOf(a) {
   push("title", (a.title ?? []).join(""));
   (a.hero ?? []).forEach((t, i) => push(`hero[${i}]`, t));
   push("lead", a.lead);
-  (a.s ?? []).forEach((s, i) => { push(`s[${i}].h`, s.h); (s.p ?? []).forEach((p, j) => push(`s[${i}].p[${j}]`, p)); });
+  (a.s ?? []).forEach((s, i) => { push(`s[${i}].h`, s.h); (s.p ?? []).forEach((p, j) => push(`s[${i}].p[${j}]`, p)); if (s.tbl) push(`s[${i}].tbl`, [s.tbl.h, ...(s.tbl.cols ?? []), ...(s.tbl.rows ?? []).flat(), s.tbl.note ?? ""].join(" ")); });
   if (a.k) {
     push("k.title", (a.k.title ?? []).join(""));
     (a.k.pair ?? []).forEach((p, i) => push(`k.pair[${i}]`, p.join(" ")));
@@ -23,6 +23,7 @@ export function textsOf(a) {
     push("yo.lead", a.yo.lead);
     (a.yo.s ?? []).forEach((s, i) => { push(`yo.s[${i}].h`, s.h); (s.p ?? []).forEach((p, j) => push(`yo.s[${i}].p[${j}]`, p)); });
   }
+  push("chart.cap", a.chart?.cap);
   (a.sou ?? []).forEach((t, i) => push(`sou[${i}]`, t));
   push("end", a.end);
   push("no", a.no);
@@ -67,6 +68,19 @@ export function calcOf(line) {
   return { label, value: res.find((r) => !r.ok)?.got ?? res[0].got, ok: res.every((r) => r.ok), kind: "calc", labelNums };
 }
 
+/**
+ * 上の段が主役にした要素（気温・日差し・雨のほか）。主役＝題・hero・最初の画面・節の見出しに出る、または本文（lead と節）に 2 回以上出る。
+ * 画面は、ここで返した要素を必ず図に出す（docs/lookback.md 9章「主役の要素は必ず図に出る」）。
+ * 返すのは "hum"（湿度）・"pres"（気圧）・"wind"（風）・"dew"（露点・水蒸気）の並び。
+ */
+export const ELEMENTS = { hum: /湿度/g, pres: /気圧/g, wind: /風/g, dew: /露点|水蒸気/g };
+export function elementsOf(a) {
+  const head = [(a.title ?? []).join(""), (a.hero ?? []).join(""), ...(a.s ?? []).map((s) => s.h ?? ""), a.k ? [(a.k.title ?? []).join(""), (a.k.pair ?? []).flat().join(""), a.k.line ?? ""].join("") : ""].join("\n");
+  const body = [a.lead ?? "", ...(a.s ?? []).flatMap((s) => s.p ?? [])].join("\n");
+  const n = (t, re) => (zen(t).match(re) ?? []).length;
+  return Object.entries(ELEMENTS).filter(([, re]) => n(head, re) >= 1 || n(body, re) >= 2).map(([k]) => k);
+}
+
 const BANNED = [
   [/ふつう/, "「ふつう」は使わない"],
   [/平年/, "「平年」は使わない"],
@@ -98,6 +112,12 @@ export function checkArticle(a, material, ledger = []) {
     if ((a.k.title ?? []).length !== 2) F("形", "k.title", "2行のはず");
     if ((a.k.pair ?? []).length !== 2) F("形", "k.pair", "2つのはず");
     if (!a.k.line) F("形", "k.line", "1文が無い");
+  }
+  // 天気図を載せるなら、時刻と、図を読んだ一文が要る。読んだ内容は材料の控えにも書く（数の照らしが見る）。
+  if (a.chart != null) {
+    if (!Array.isArray(a.chart.t) || !a.chart.t.length || a.chart.t.some((t) => !/^(03|06|09|12|15|18|21)$/.test(t))) F("形", "chart.t", "天気図の時刻は 03・06・09・12・15・18・21 のどれか");
+    if (!a.chart.cap) F("形", "chart.cap", "天気図を読んだ一文が無い");
+    if (material != null && !/天気図（/.test(material)) F("図", "chart", "天気図を読んだ内容が、材料の控えに無い");
   }
   // 目線の種類：view の頭（「種類：一言」）。無ければ台帳のこの日の行。
   let kind = String(a.view ?? "").split(/[：:]/)[0].trim();
@@ -161,6 +181,22 @@ export function checkArticle(a, material, ledger = []) {
     if (t.where !== "end" && LATER.test(t.text)) W("後の日", t.where, `「${t.text.match(LATER)[0]}」：その日までの値だけで成り立つか`);
     if (!t.where.startsWith("sou") && EXTREME_AT.test(t.text)) W("毎正時", t.where, `極値の時刻を言い切っていないか：${t.text.match(EXTREME_AT)[0]}`);
     if (DRY.test(t.text)) W("露点", t.where, `「${t.text.match(DRY)[0]}」：露点・水蒸気圧も同じ向きか`);
+  }
+
+  // 説明と図がつながっているか。図に出す要素（rows）は、書く役が 1 本ごとに選ぶ。機械は抜けを拾う網：
+  // 本文が主役にした要素が rows に無ければ落とす。rows にあるのに本文に出てこない要素は印。材料に毎時の値が無い要素は図に出せないので落とす。
+  {
+    const name = { hum: "湿度", pres: "気圧", wind: "風", dew: "露点" }, col = { hum: "湿度", pres: "気圧", wind: "風速", dew: "露点" };
+    const rows = a.rows ?? [], main = elementsOf(a);
+    for (const e of rows) if (!(e in name)) F("形", "rows", `図の段「${e}」は hum・dew・pres・wind のどれか`);
+    for (const e of main) if (!rows.includes(e)) F("図", "rows", `本文が主役にした「${name[e]}」が、図に無い`);
+    const all = texts.map((t) => t.text).join("\n");
+    for (const e of rows) if (e in name && !new RegExp(ELEMENTS[e].source).test(all)) W("図", "rows", `図に「${name[e]}」があるのに、本文に出てこない`);
+    if (material != null) {
+      const header = zen(material).split("\n").filter((l) => /^時[\s　]/.test(l)).join(" ");
+      for (const e of rows) if (e in name && !header.includes(col[e])) F("図", "rows", `「${name[e]}」の毎時の値が材料に無い（図に出せない）`);
+    }
+    for (const [i, sec] of (a.s ?? []).entries()) if (sec.tbl && (!sec.tbl.h || !Array.isArray(sec.tbl.cols) || !(sec.tbl.rows ?? []).every((r) => r.length === sec.tbl.cols.length))) F("形", `s[${i}].tbl`, "表は、題・列の名前・列の数がそろった行が要る");
   }
 
   // 目線の重なり（直近 7 日）
