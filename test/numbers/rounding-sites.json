@@ -1084,21 +1084,6 @@
   "n": 1,
   "why": "2つの日の間の年数"
  },
- "src/ui/Chart.tsx#measure:Math.ceil": {
-  "kind": "geom",
-  "n": 1,
-  "why": "表の高さ（画素）"
- },
- "src/ui/Chart.tsx#measure:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "表の高さ（画素）"
- },
- "src/ui/Chart.tsx#dayAt:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "触れた位置から列の番号"
- },
  "src/ui/CompassTrim.tsx#round1:Math.round": {
   "kind": "geom",
   "n": 1,
@@ -1693,6 +1678,21 @@
   "kind": "geom",
   "n": 1,
   "why": "年の並びの図：目盛りの幅（1℃ 刻みへ広げる天井）と、点を重ねる 0.25℃ の段。値の丸めは formatNumber"
+ },
+ "src/ui/chart/useChartRoom.ts#measure:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "表の高さ（画素）"
+ },
+ "src/ui/chart/useChartRoom.ts#measure:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "表の高さ（画素）"
+ },
+ "src/ui/chart/useScrub.ts#dayAt:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から列の番号"
  },
  "src/ui/eventBits.ts#countdown:Math.floor": {
   "kind": "time",

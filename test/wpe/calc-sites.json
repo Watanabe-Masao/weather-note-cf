@@ -158,10 +158,6 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/Chart.tsx#Chart.measure:Math.max": {
-    "n": 1,
-    "cls": "draw"
-  },
   "src/ui/Chart.tsx#Chart:Math.max": {
     "n": 2,
     "cls": "draw"
@@ -381,6 +377,10 @@
     "n": 1,
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+  },
+  "src/ui/chart/useChartRoom.ts#useChartRoom.measure:Math.max": {
+    "n": 1,
+    "cls": "draw"
   },
   "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": {
     "n": 2,

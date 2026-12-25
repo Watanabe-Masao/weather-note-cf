@@ -56,7 +56,7 @@ describe("graph shapes: 少しだけ角を取る (design-system.md 4.1)", () => 
 
   it("is the only way the graphs draw an amount bar", () => {
     const dir = join(__dirname, "../../src/ui");
-    const offenders = ["Chart.tsx", "HourCompare.tsx", "hours/HourChart.tsx", "hours/LightStrip.tsx"].filter((f) => /<rect(?:(?!\/>)[\s\S])*\{\.\.\.barLook\(/.test(readFileSync(join(dir, f), "utf8")));
+    const offenders = ["Chart.tsx", "HourCompare.tsx", "hours/HourChart.tsx", "hours/LightStrip.tsx", "chart/ChartMarks.tsx"].filter((f) => /<rect(?:(?!\/>)[\s\S])*\{\.\.\.barLook\(/.test(readFileSync(join(dir, f), "utf8")));
     expect(offenders).toEqual([]);
   });
 });
