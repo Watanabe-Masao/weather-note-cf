@@ -3,49 +3,58 @@
 // 予報は「見込み」で終え、時刻に「ごろ」を付ける。観測は過ぎた形で言い切る。観測と予報の両方を使う日は、終わりに「◯時からは見込み」と添える。
 // 「やむ」と言うのは、間の時間が全部降っていないと確かなときだけ（予報の 0mm、観測の「--」）。0.5mm 未満の雨が残るなら「弱まる」。
 // 気象庁の「時々雨」「一時雨」とは言わない（段階5：時々雨との一致は 55 例中 13 例。shared/wpe/assets.ts の claimsNot）。
-import type { Edge, HourSpan, RainLean, RainShape, RainState } from "../claims/rainShape";
+import type { RainLean, RainShape, RainState } from "../claims/rainShape";
+import type { HourAt, SpanAt } from "../claims/rainTimes";
 import { type Said, say, sayNumber, type Slot } from "../said";
-import { TH } from "../weatherThresholds";
 import { type Condition, type FormKey, sayOneOf, type WordContext, type WordRule } from "./rule";
 import type { Verdict } from "./verdict";
 
 type I = RainShape;
 const yes = (b: boolean): Verdict => (b ? "satisfied" : "violated");
-const MM = TH.hourRainLikely.value;
 const mm = (v: number) => say`${sayNumber(v, 1)}mm`;
 
-/** 時刻：24 時を超えたら翌日の時刻。始まりの 24 時は「翌 0 時」、終わりの 24 時は「24時」。 */
-const startAt = (h: number) => (h >= 24 ? say`翌日の${h - 24}時` : say`${h}時`);
-const endAt = (h: number) => (h > 24 ? say`翌日の${h - 24}時` : say`${h}時`);
-/** 予報の時刻には「ごろ」：始まりはその後の 1 時間、終わりはその前の 1 時間が予報なら付ける。 */
-const goroS = (i: I, h: number) => (h >= i.nowH ? say`ごろ` : say``);
-const goroE = (i: I, h: number) => (h > i.nowH ? say`ごろ` : say``);
-const slot = (h: number) => say`${startAt(h)}台`;
+/** 時刻：24 時を超えたら翌日の時刻（どちらの日かは shared/claims/rainTimes.ts が決める）。 */
+const clock = (t: HourAt) => (t.day === "next" ? say`翌日の${t.hour}時` : say`${t.hour}時`);
+/** 予報の時刻には「ごろ」。 */
+const about = (t: HourAt) => (t.ahead ? say`${clock(t)}ごろ` : clock(t));
+const slot = (t: HourAt) => say`${clock(t)}台`;
 /** まとまりの言い方：1 時間は「15時台」、2 時間以上は「14時から16時ごろ」。 */
-const at = (i: I, x: HourSpan) => (x.e - x.s === 1 ? slot(x.s) : say`${startAt(x.s)}から${endAt(x.e)}${goroE(i, x.e)}`);
+const at = (x: SpanAt) => (x.long === "hour" ? slot(x.from) : say`${clock(x.from)}から${about(x.to)}`);
 
-const on = (e: Edge, b: Edge["beyond"]) => e.touch && e.beyond === b;
 /** 雨の始まり：端の外から続いていれば、対象の時間の始まりを「降り始め」と言わない。 */
 const from = (i: I): Said => {
-  const s = i.runs[0]!.s;
-  if (on(i.start, "wet")) return s === i.nowH ? say`いまから` : s % 24 === 0 ? say`前の日から` : say`${startAt(s)}より前から`;
-  if (on(i.start, "unknown")) return say`少なくとも${startAt(s)}から`;
-  return say`${startAt(s)}${goroS(i, s)}から`;
+  const t = i.times.whole!.from;
+  switch (i.times.start) {
+    case "now":
+      return say`いまから`;
+    case "dayBefore":
+      return say`前の日から`;
+    case "before":
+      return say`${clock(t)}より前から`;
+    case "atLeast":
+      return say`少なくとも${clock(t)}から`;
+    case "at":
+      return say`${about(t)}から`;
+  }
 };
 /** 雨の終わり：端の外へ続いていれば、対象の時間の終わりを「やむ時刻」と言わない。 */
 const until = (i: I): Said => {
-  const e = i.runs.at(-1)!.e;
-  if (on(i.end, "wet")) return e % 24 === 0 ? say`日付が変わっても` : say`${endAt(e)}より後も`;
-  if (on(i.end, "unknown")) return say`少なくとも${endAt(e)}まで`;
-  return say`${endAt(e)}${goroE(i, e)}まで`;
+  const t = i.times.whole!.to;
+  switch (i.times.end) {
+    case "pastMidnight":
+      return say`日付が変わっても`;
+    case "after":
+      return say`${clock(t)}より後も`;
+    case "atLeast":
+      return say`少なくとも${clock(t)}まで`;
+    case "at":
+      return say`${about(t)}まで`;
+  }
 };
-const when = (i: I) => (i.daytime ? say`日中は` : i.runs.length === 1 && i.runs[0]!.e - i.runs[0]!.s === 1 && !open(i) ? say`${slot(i.runs[0]!.s)}に` : say`${from(i)}${until(i)}`);
-const open = (i: I) => (i.start.touch && i.start.beyond !== "dry") || (i.end.touch && i.end.beyond !== "dry");
-/** いま降っている雨の続き（予報だけの時間で、直前の観測が雨）。 */
-const goingOn = (i: I) => i.by === "forecast" && i.runs[0]?.s === i.nowH && on(i.start, "wet");
-const gapOf = (i: I): HourSpan => ({ s: i.runs[0]!.e, e: i.runs[1]!.s });
-const pairA = (i: I) => (i.start.touch && i.start.beyond !== "dry" ? say`${endAt(i.runs[0]!.e)}${goroE(i, i.runs[0]!.e)}まで` : at(i, i.runs[0]!));
-const pairB = (i: I) => (i.end.touch && i.end.beyond !== "dry" ? say`${startAt(i.runs[1]!.s)}${goroS(i, i.runs[1]!.s)}から` : at(i, i.runs[1]!));
+const open = (i: I) => i.times.startOpen || i.times.endOpen;
+const when = (i: I) => (i.daytime ? say`日中は` : i.times.whole!.long === "hour" && !open(i) ? say`${slot(i.times.whole!.from)}に` : say`${from(i)}${until(i)}`);
+const pairA = (i: I) => (i.times.startOpen ? say`${about(i.times.runs[0]!.to)}まで` : at(i.times.runs[0]!));
+const pairB = (i: I) => (i.times.endOpen ? say`${about(i.times.runs[1]!.from)}から` : at(i.times.runs[1]!));
 
 const formOf = (i: I): FormKey => (i.by === "forecast" ? "forecast" : i.by === "both" ? (i.provisional ? "outlookProvisional" : "outlook") : i.provisional ? "observedProvisional" : "observed");
 const PROV = "（速報値を含む）";
@@ -77,19 +86,19 @@ const rule = (r: Spec): WordRule<I> => ({
   tests: ["test/words/rain-shape.test.ts"],
   ...r,
   conditions: [SAME, ...r.conditions],
-  bind: (i) => ({ now: i.nowH, ...r.bind(i) }),
+  bind: (i) => ({ now: i.nowH, line: i.lineMm, ...r.bind(i) }),
 });
 
 const state = (s: RainState, says: string): Condition<I> => ({ id: `state.${s}`, says, risks: ["K04", "K15"], evaluate: (i) => yes(i.state === s) });
-const now = (want: boolean): Condition<I> => ({ id: want ? "now.wet" : "now.other", says: want ? "いま降っている雨の続き" : "いま降っている雨の続きではない", risks: ["K06"], evaluate: (i) => yes(goingOn(i) === want) });
+const now = (want: boolean): Condition<I> => ({ id: want ? "now.wet" : "now.other", says: want ? "いま降っている雨の続き" : "いま降っている雨の続きではない", risks: ["K06"], evaluate: (i) => yes(i.times.goingOn === want) });
 const cutOff = (want: boolean): Condition<I> => ({ id: want ? "edge.open" : "edge.closed", says: want ? "対象の時間の外へ続く（か、外が分からない）" : "始まりと終わりが対象の時間の中にある", risks: ["K06", "K16"], evaluate: (i) => yes(open(i) === want) });
 
 export const RAIN_SHAPE_WORDS: readonly WordRule<I>[] = [
-  rule({ id: "rain.shape.dry", conditions: [state("dry", "全部の時間が分かり、どの 1 時間も合計も 0.5mm 未満")], forms: forms(`${MM}mm 以上の雨は無し`, `${MM}mm 以上の雨の見込みはなし`, `${MM}mm 以上の雨は無し`), bind: () => ({}) }),
+  rule({ id: "rain.shape.dry", conditions: [state("dry", "全部の時間が分かり、どの 1 時間も合計も 0.5mm 未満")], forms: forms("{line}mm 以上の雨は無し", "{line}mm 以上の雨の見込みはなし", "{line}mm 以上の雨は無し"), bind: () => ({}) }),
   rule({
     id: "rain.shape.weak",
     conditions: [state("weak", "どの 1 時間も 0.5mm 未満だが、合計は 0.5mm 以上")],
-    forms: forms(`雨は合計 {total}。どの1時間も ${MM}mm に届かなかった`, `雨は合計 {total} の見込み。どの1時間も ${MM}mm に届かない`, `雨は合計 {total}。どの1時間も ${MM}mm に届かない`),
+    forms: forms("雨は合計 {total}。どの1時間も {line}mm に届かなかった", "雨は合計 {total} の見込み。どの1時間も {line}mm に届かない", "雨は合計 {total}。どの1時間も {line}mm に届かない"),
     bind: (i) => ({ total: mm(i.total) }),
   }),
   rule({ id: "rain.shape.short", conditions: [state("short", "ひとつながりで 3 時間以内。前後の時間に続かない")], forms: forms("{when}、短い雨が降った", "{when}、短い雨の見込み", "{when}、短い雨"), bind: (i) => ({ when: when(i) }) }),
@@ -102,7 +111,7 @@ export const RAIN_SHAPE_WORDS: readonly WordRule<I>[] = [
     id: "rain.shape.pause",
     conditions: [state("pause", "つながりが 2 つで、間は 1〜2 時間")],
     forms: forms("{when}雨で、{gap}にいったん{past}", "{when}雨で、{gap}にいったん{stop}見込み", "{when}雨。{gap}にいったん{stop}"),
-    bind: (i) => ({ when: when(i), gap: at(i, gapOf(i)), stop: i.gapsZero ? say`やむ` : say`弱まる`, past: i.gapsZero ? say`やんだ` : say`弱まった` }),
+    bind: (i) => ({ when: when(i), gap: at(i.times.gap!), stop: i.gapsZero ? say`やむ` : say`弱まる`, past: i.gapsZero ? say`やんだ` : say`弱まった` }),
   }),
   rule({ id: "rain.shape.twice", conditions: [state("twice", "つながりが 2 つで、間は 3 時間以上")], forms: forms("{a}と、{b}の2回、雨が降った", "{a}と、{b}の2回、雨の見込み", "{a}と、{b}の2回、雨"), bind: (i) => ({ a: pairA(i), b: pairB(i) }) }),
   rule({
@@ -114,13 +123,13 @@ export const RAIN_SHAPE_WORDS: readonly WordRule<I>[] = [
   rule({
     id: "rain.shape.part",
     conditions: [state("part", "値の無い時間がある（形も寄り方も言わない）")],
-    forms: forms(`分かっている {known}時間のうち、${MM}mm 以上の雨は {wet}時間`, `分かっている {known}時間のうち、${MM}mm 以上の雨の見込みは {wet}時間`, `分かっている {known}時間のうち、${MM}mm 以上の雨は {wet}時間`),
+    forms: forms("分かっている {known}時間のうち、{line}mm 以上の雨は {wet}時間", "分かっている {known}時間のうち、{line}mm 以上の雨の見込みは {wet}時間", "分かっている {known}時間のうち、{line}mm 以上の雨は {wet}時間"),
     bind: (i) => ({ known: i.known, wet: i.wet }),
   }),
 ];
 
 const lean = (k: RainLean, says: string): Condition<I> => ({ id: `lean.${k}`, says, risks: ["K05", "K15"], evaluate: (i) => yes(i.leans[k] != null) });
-const leanBind = (k: RainLean) => (i: I) => ({ at: at(i, i.leans[k]!.spans[0]!), mm: mm(i.leans[k]!.mm) });
+const leanBind = (k: RainLean) => (i: I) => ({ at: at(i.times.leans[k]![0]!), mm: mm(i.leans[k]!.mm) });
 
 export const RAIN_LEAN_WORDS: readonly WordRule<I>[] = [
   rule({ id: "rain.lean.even", conditions: [lean("even", "ひとつながりで 4 時間以上、いちばん多い時間と少ない時間の差が、真ん中の値の 4 割か 1mm まで")], forms: leanForms("1時間に {about} 前後の雨が続いた", "1時間に {about} 前後の雨が続く見込み", "1時間に {about} 前後の雨"), bind: (i) => ({ about: mm(i.leans.even!.mm) }) }),
@@ -132,7 +141,7 @@ export const RAIN_LEAN_WORDS: readonly WordRule<I>[] = [
     id: "rain.lean.twoPeaks",
     conditions: [lean("twoPeaks", "同じくらい強い所が 2 つあり、間で半分未満に弱まる")],
     forms: leanForms("強まったのは、{at}と{b}の2回", "強まるのは、{at}と{b}の2回の見込み", "強まるのは、{at}と{b}の2回"),
-    bind: (i) => ({ ...leanBind("twoPeaks")(i), b: at(i, i.leans.twoPeaks!.spans[1]!) }),
+    bind: (i) => ({ ...leanBind("twoPeaks")(i), b: at(i.times.leans.twoPeaks![1]!) }),
   }),
   rule({ id: "rain.lean.peak", conditions: [lean("peak", "いちばん強い時間の 7 割以上の時間が 1 か所にまとまり、雨の時間の半分まで")], forms: leanForms("ピークは{at}だった（1時間に最大 {mm}）", "ピークは{at}の見込み（1時間に最大 {mm}）", "ピークは{at}（1時間に最大 {mm}）"), bind: leanBind("peak") }),
 ];

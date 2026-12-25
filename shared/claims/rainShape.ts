@@ -16,6 +16,7 @@ import { familyOf, skiesOf, weatherOf } from "../ids/weather";
 import { roundJma } from "../numbers";
 import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
+import { type RainTimes, rainTimesOf } from "./rainTimes";
 
 /** 降り方の線（この型の中だけで使う）。研究の型と同じ値のものは、試験が PATTERNS と照らす。 */
 export const RAIN_SHAPE = {
@@ -95,6 +96,10 @@ export interface RainShape {
   /** 太陽基準の「日中」とほぼ重なる、ひと続きの雨か（呼ぶ側が日中の時間を渡したときだけ）。 */
   daytime: boolean;
   leans: { [K in RainLean]?: { spans: HourSpan[]; mm: number } };
+  /** 「雨の時間」とみる 1 時間の量の線（mm、TH.hourRainLikely）。文が線の数を言うため。 */
+  lineMm: number;
+  /** 言葉が読む、時刻の言い分け（shared/claims/rainTimes.ts）。 */
+  times: RainTimes;
 }
 export type RainShapeRefusal = "noValue" | "snow" | "mixedForecast";
 export type RainShapeClaim = RainShape | { kind: "none"; why: RainShapeRefusal };
@@ -144,6 +149,10 @@ const isWet = (v: number) => meets(TH.hourRainLikely, v);
 
 /** 降り方の主張。入力の取り違え（時間の並び・同じ時刻の行が 2 つ）は投げる。 */
 export function rainShapeOf(x: RainShapeInput): RainShapeClaim {
+  const made = shapeOf(x);
+  return made.kind === "ok" ? { ...made, times: rainTimesOf(made) } : made;
+}
+function shapeOf(x: RainShapeInput): Omit<RainShape, "times"> | Extract<RainShapeClaim, { kind: "none" }> {
   const { s, e } = x.frame;
   if (!Number.isInteger(s) || !Number.isInteger(e) || !Number.isInteger(x.nowH) || s < 0 || e <= s) throw new Error(`雨の降り方：対象の時間が読めない（${s}〜${e}、今 ${x.nowH}）`);
   const base = Date.parse(`${x.date}T00:00:00Z`);
@@ -172,6 +181,7 @@ export function rainShapeOf(x: RainShapeInput): RainShapeClaim {
     nowH: x.nowH,
     by: got.every((h) => h.fc) ? ("forecast" as const) : got.some((h) => h.fc) ? ("both" as const) : ("observed" as const),
     provisional: got.some((h) => h.provisional),
+    lineMm: TH.hourRainLikely.value,
     known: got.length,
     wet,
     total,

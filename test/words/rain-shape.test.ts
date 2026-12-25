@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 import { RAIN_LEANS, RAIN_SHAPE, RAIN_STATES, type RainShape, type RainShapeInput, rainShapeOf } from "../../shared/claims/rainShape";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
+import { TH } from "../../shared/weatherThresholds";
 import { fallbackErrors } from "../../shared/words/fallback";
 import { RAIN_LEAN_BY_ID, RAIN_LEAN_ORDER, RAIN_LEAN_WORDS, RAIN_SHAPE_BY_ID, RAIN_SHAPE_WORDS, rainShapeWords } from "../../shared/words/rainShape";
 import { readSaid } from "../../shared/said";
@@ -113,6 +114,8 @@ const EXAMPLES: Record<string, Example[]> = {
   ],
 };
 
+/** 台帳の文の {line} には、いつも同じ線の値が入る。 */
+const shown = (form?: string) => form?.replace("{line}", String(TH.hourRainLikely.value)) ?? "—";
 function doc(): string {
   const bars = (c: Case) => {
     const x = inputOf(c);
@@ -132,7 +135,7 @@ function doc(): string {
     "",
     "| 言葉 | 条件 | 予報 | 観測 |",
     "|---|---|---|---|",
-    ...[...RAIN_SHAPE_WORDS, ...RAIN_LEAN_WORDS].map((r) => `| \`${r.id}\` | ${r.conditions.slice(1).map((c) => c.says).join("。")} | ${r.forms.forecast ?? "—"} | ${r.forms.observed ?? "—"} |`),
+    ...[...RAIN_SHAPE_WORDS, ...RAIN_LEAN_WORDS].map((r) => `| \`${r.id}\` | ${r.conditions.slice(1).map((c) => c.says).join("。")} | ${shown(r.forms.forecast)} | ${shown(r.forms.observed)} |`),
     "",
     "## 線",
     "",
