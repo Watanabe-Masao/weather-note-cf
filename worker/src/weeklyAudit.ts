@@ -70,7 +70,8 @@ export type AuditSeries = {
   gaps: AuditGap[];
   /** 最新の時刻が何時間前か、許す時間、新しいか。 */
   ageH: number | null;
-  freshH: number;
+  /** null：出るときだけの電文なので、新しさは見ない（fresh は true）。 */
+  freshH: number | null;
   fresh: boolean;
   /** 抜けたときに取り直せるか（言葉）。 */
   note: string;
@@ -97,9 +98,13 @@ type Def = {
   step?: number;
   /** 規則正しい系列で、数える時刻か（天気図は 3〜21時の7回、0時は無い）。 */
   keep?: (ms: number) => boolean;
-  /** 不規則な電文：これより長く空いたら挙げる（区別ごとに変えられる）。 */
+  /**
+   * 電文：発表の間がこれより長く空いたら挙げる（区別ごと。出るときだけの電文は null＝見ない）。「最新」の線もこれを使う
+   * （最後の発表から今までも、発表の間の1つ。別に書くと、発表の間隔より短い線で見かけの「遅れ」が出る、12/25）。
+   */
   maxGap?: (g: string) => number | null;
-  freshH: number;
+  /** 規則正しい系列の「最新」の線（時間）。電文は maxGap から決まるので書かない。 */
+  freshH?: number;
   note: string;
 };
 
@@ -158,7 +163,6 @@ export const AUDIT_SERIES: Def[] = [
     q: "SELECT kind || ' ' || office AS g, issued_at AS t FROM forecast_telegrams WHERE issued_at IS NOT NULL",
     // 府県天気予報・概況は 5・11・17時（最長12時間）、週間は 11・17時（最長18時間）。少しの遅れは許す。
     maxGap: (g) => (g.startsWith("VPFW50") ? 19 * H : 13 * H),
-    freshH: 13,
     note: "配信の長い一覧は7日分。過ぎた抜けは過去の記録（shiromatz）の取り込みで埋まることがある。",
   },
   {
@@ -167,7 +171,6 @@ export const AUDIT_SERIES: Def[] = [
     q: "SELECT kind || ' ' || office AS g, issued_at AS t FROM longrange_telegrams WHERE issued_at IS NOT NULL",
     // 1か月予報は毎週木曜（祝日で前後する）、2週間気温予報は毎日。早期天候情報は出るときだけなので間隔は見ない。
     maxGap: (g) => (g.startsWith("VPCK50") ? 9 * DAY : g.startsWith("VPCK70") ? 2 * DAY : null),
-    freshH: 9 * 24,
     note: "配信の長い一覧は7日分。過ぎた抜けは取り戻せない。",
   },
 ];
@@ -199,6 +202,7 @@ async function auditSeries(db: Db, d: Def, now: number): Promise<AuditSeries[]> 
     : [];
   return sums.map((s) => {
     const max = d.maxGap?.(s.g) ?? null;
+    const freshH = d.freshH ?? (max == null ? null : max / H);
     const gaps: AuditGap[] = [];
     for (const w of wide) {
       if (w.g !== s.g) continue;
@@ -220,8 +224,8 @@ async function auditSeries(db: Db, d: Def, now: number): Promise<AuditSeries[]> 
       gapCount: gaps.length,
       gaps: [...gaps].sort((a, b) => len(b) - len(a)).slice(0, GAP_LIST),
       ageH: ageH == null ? null : Math.round(ageH * 10) / 10,
-      freshH: d.freshH,
-      fresh: ageH != null && ageH <= d.freshH,
+      freshH,
+      fresh: ageH != null && (freshH == null || ageH <= freshH),
       note: d.note,
     };
   });
