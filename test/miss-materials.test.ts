@@ -20,7 +20,7 @@ const WIND = readFileSync(new URL("./fixtures/windprofiler-47893.json", import.m
 const at = (jst: string, day = "2026-12-25") => Date.parse(`${day}T${jst}:00+09:00`);
 const MODELS = (drop: string[] = []) =>
   JSON.stringify({
-    hourly: Object.fromEntries(FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).map((k) => [k, drop.includes(k) || k === "shortwave_radiation_jma_gsm" ? [null, null] : [1, null]])),
+    hourly: Object.fromEntries(FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).map((k) => [k, drop.includes(k) || ["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"].includes(k) ? [null, null] : [1, null]])),
   });
 const TANKI = "Fri, 25 Dec 2026 06:48:51 GMT";
 const SHUKAN = "Fri, 25 Dec 2026 01:00:51 GMT";
