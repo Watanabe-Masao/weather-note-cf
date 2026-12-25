@@ -9,7 +9,8 @@
 .rn-say-answer { font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .rn-say > span { font-size: var(--size-sm); color: var(--ink-secondary); }
 .rn-say > small { font-size: var(--size-xs); color: var(--ink-tertiary); }
-.rn-band { display: block; margin-block: var(--space-2) var(--space-1); }
+.rn-band svg { display: block; }
+.rn-band { min-width: 0; overflow: hidden; margin-block: var(--space-2) var(--space-1); }
 .rn-band .rn-gap, .rn-band .rn-none { stroke: var(--surface-inset); }
 .rn-split { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 2; }
 
