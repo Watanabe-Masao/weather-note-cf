@@ -21,7 +21,7 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
   temp: V[];
   sun: V[];
   rain: V[];
-  /** 雨の棒がいちばん高くなる量（超える棒は上端で止まる）。 */
+  /** 雨の棒がいちばん高くなる量（呼ぶ側が、その日のいちばん多い 1 時間以上にする）。 */
   rainTop: number;
   /** いちばん高い時・低い時・雨のいちばん多い時の番号（0 から）。無ければ数を置かない。 */
   peak: number | null;
