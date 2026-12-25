@@ -10,6 +10,7 @@
 // then docks under the sheet's head (outside the scrolling area, covering nothing); tapping it
 // scrolls back up.
 
+import { dayRelOf } from "../../shared/claims/dayRef";
 import type { SourceTag } from "../../shared/claims/source";
 import { sourceTag } from "../sourceTag";
 import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRef, useState, Suspense } from "react";
@@ -46,7 +47,7 @@ import { breakBeforeTurns, dayWeatherWords } from "../../shared/weatherWords";
 import { useAirDays } from "../data/air";
 import { ITEM_GROUPS } from "./ItemBar";
 import { windSummary } from "../../shared/windDirection";
-import { chosenRows, extremeNoteParts, otherYear, relativeDay } from "../compareSummaryRead";
+import { chosenRows, extremeNoteParts, otherYear } from "../compareSummaryRead";
 import { BetaContext } from "../beta/settings";
 import { baselineStateOf, driversOfDay, useBaselineHistory } from "../beta/useBaseline";
 import type { BaselineState } from "../beta/adaptation";
@@ -59,6 +60,7 @@ import { FeelContext } from "./FeelBar";
 import "./compareOverview.css";
 import { GlanceTiles } from "./DayGlance";
 import type { Item as GlanceItem } from "./DayBars";
+import { BASIS, ROW_NAME } from "../partText";
 
 interface Props {
   store: WeatherStore | null;
@@ -243,20 +245,20 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     r("max", "temp", lead("max").head, UNIT.temp, num(a?.max), num(b?.max), "hot"),
     r("min", "temp", lead("min").head, UNIT.temp, num(a?.min), num(b?.min), "cold"),
     // 平均は表の「平均」と同じ値（日の行の temp、chartMetrics の気温の平均）。
-    { ...r("temp", "temp", "平均", UNIT.temp, num(a?.temp), num(b?.temp), "mean"), minor: true },
+    { ...r("temp", "temp", ROW_NAME.mean, UNIT.temp, num(a?.temp), num(b?.temp), "mean"), minor: true },
     r("rain", "rain", lead("rain").head, UNIT.rain, num(a?.rain), num(b?.rain), "rain"),
-    r("radiation", "radiation", "日射", UNIT.radiation, dailyRadiation(a, hoursOf(target), null, station), dailyRadiation(b, hoursOf(other), null, station), "radiation"),
-    r("sun", "light", "日照", UNIT.hours, num(a?.sun), num(b?.sun), "sun"),
-    r("humidity", "humidity", "湿度", UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
-    r("wind", "wind", "風速", UNIT.wind, num(a?.wind), num(b?.wind), "wind"),
+    r("radiation", "radiation", ROW_NAME.radiation, UNIT.radiation, dailyRadiation(a, hoursOf(target), null, station), dailyRadiation(b, hoursOf(other), null, station), "radiation"),
+    r("sun", "light", ROW_NAME.sun, UNIT.hours, num(a?.sun), num(b?.sun), "sun"),
+    r("humidity", "humidity", ROW_NAME.humidity, UNIT.percent, num(a?.humidity), num(b?.humidity), "humidity"),
+    r("wind", "wind", ROW_NAME.wind, UNIT.wind, num(a?.wind), num(b?.wind), "wind"),
     // 空気（11/25）：日の平均・最大（CAMS）と実測の平均。整数で（PM2.5・黄砂は µg/m³ の整数で読む）。
-    r("pmMean", "visibility", "PM2.5 平均", "µg/m³", airOf(target)?.pmMean ?? null, airOf(other)?.pmMean ?? null, "pm25"),
-    r("dustMax", "visibility", "黄砂 最大", "µg/m³", airOf(target)?.dustMax ?? null, airOf(other)?.dustMax ?? null, "dust"),
-    r("measuredPm", "visibility", "実測 PM2.5", "µg/m³", airOf(target)?.measuredMean ?? null, airOf(other)?.measuredMean ?? null),
+    r("pmMean", "visibility", ROW_NAME.pmMean, "µg/m³", airOf(target)?.pmMean ?? null, airOf(other)?.pmMean ?? null, "pm25"),
+    r("dustMax", "visibility", ROW_NAME.dustMax, "µg/m³", airOf(target)?.dustMax ?? null, airOf(other)?.dustMax ?? null, "dust"),
+    r("measuredPm", "visibility", ROW_NAME.measuredPm, "µg/m³", airOf(target)?.measuredMean ?? null, airOf(other)?.measuredMean ?? null),
     // 視程は表と同じ最小（chartMetrics の視程、1時間の値のいちばん小さいもの）。上限（20 km以上）は値と差で保つ（summaryCells、R8-04）。
-    r("visibilityMin", "visibility", "視程最小", "km", hourlyExtreme(hoursOf(target), "visibility", "min"), hourlyExtreme(hoursOf(other), "visibility", "min"), "visibility"),
-    r("pMax", "pressure", "気圧最高", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "max"), hourlyExtreme(hoursOf(other), "pressure", "max"), "pressureHigh"),
-    r("pMin", "pressure", "気圧最低", UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "min"), hourlyExtreme(hoursOf(other), "pressure", "min"), "pressureLow"),
+    r("visibilityMin", "visibility", ROW_NAME.visibilityMin, "km", hourlyExtreme(hoursOf(target), "visibility", "min"), hourlyExtreme(hoursOf(other), "visibility", "min"), "visibility"),
+    r("pMax", "pressure", ROW_NAME.pressureMax, UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "max"), hourlyExtreme(hoursOf(other), "pressure", "max"), "pressureHigh"),
+    r("pMin", "pressure", ROW_NAME.pressureMin, UNIT.pressure, hourlyExtreme(hoursOf(target), "pressure", "min"), hourlyExtreme(hoursOf(other), "pressure", "min"), "pressureLow"),
   ];
 
   // 日の値と差の書き方は表と同じ（桁は項目ごとに 1 つ、src/sourceTag.ts dayFigure、2026-11-24・11/29）。上限のある行（視程最小）は「20以上」「不明」
@@ -276,8 +278,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     );
 
   const head = (d: string | null, r: WeatherRow | null, side: "a" | "b") => {
-    if (!d) return <span className="cs-none">該当日なし</span>;
-    const rel = relativeDay(d, today);
+    if (!d) return <span className="cs-none">{BASIS.noDay}</span>;
+    const rel = dayRelOf(d, today);
     const kind = kindOf(store, station, d);
     const words = dayWeatherWords(dayWeatherOf(r, station));
     return (
@@ -331,12 +333,12 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       <span className="cs-val cs-b">{other ? (tb ?? "—") : "—"}</span>
     </div>
   );
-  const sunRow = textRow("sun-times", "日の出", `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, minutesDiffOf(sunA.rise, sunB?.rise ?? null));
+  const sunRow = textRow("sun-times", ROW_NAME.sunTimes, `${shownClock(sunA.rise)}–${shownClock(sunA.set)}`, sunB ? `${shownClock(sunB.rise)}–${shownClock(sunB.set)}` : null, minutesDiffOf(sunA.rise, sunB?.rise ?? null));
   const dirText = (d: string | null) => {
     const said = dir(d);
     return said && <SaidText said={said} />;
   };
-  const dirRow = textRow("wind-dir", "主な風向", dirText(target), dirText(other), null);
+  const dirRow = textRow("wind-dir", ROW_NAME.windDir, dirText(target), dirText(other), null);
   // 時間から出す日の最高・最低（気圧・視程）の添え書き（12/4 16:30 渡辺さん、chartMetrics の extremeNote）：その項目の最後の行の下に、
   // 20〜23 時間の観測から出した側は「観測できた範囲」、今日で観測がそろう前は理由を 1 行。
   const NOTE_AFTER: Record<string, string> = { pMin: "pressure", visibilityMin: "visibility" };
@@ -406,7 +408,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
       <span className="cs-line-dates">
         <span className="cs-line-date">
           <small className="cs-side">対象</small>
-          {relativeDay(target, today) && <Badge kind={relativeDay(target, today)!} />}
+          {dayRelOf(target, today) && <Badge kind={dayRelOf(target, today)!} />}
           {dateButton("target", <DayLabel date={target} />)}
           <DayWeatherIcon row={a} station={station} />
           <TyphoonTag date={target} inline />
@@ -540,7 +542,7 @@ function Overview({ store, row, station, date, today, rows, cells, hasOther, ans
     const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
     if (!hasOther || !rs.length) return null;
     const b = rs.map((r) => (r.b == null ? "—" : cells(r).b)).join("〜");
-    return <small className="dg-s cs-ov-vs">比較日 {b}</small>;
+    return <small className="dg-s cs-ov-vs">{BASIS.other} {b}</small>;
   };
   // 差はこの日の数のすぐ右（12/18 初見の予行：「比較日 3.3 ↓2.8」の ↓ がどちらの下がりか迷った）。
   const diff = (it: GlanceItem, k?: string) => {
@@ -548,7 +550,7 @@ function Overview({ store, row, station, date, today, rows, cells, hasOther, ans
     const rs = keys.map((key) => rows.find((r) => r.key === key)).filter((r): r is Row => r != null);
     if (!hasOther || !rs.length) return null;
     const d = rs.flatMap((r) => (r.a != null && r.b != null ? (cells(r).diff ?? []) : []));
-    return d.length ? <span className="cs-ov-d">{joined(d.map(arrowDiffText), "・")}</span> : null;
+    return d.length ? <span className="cs-ov-d">{joined(d.map(arrowDiffText), BASIS.dot)}</span> : null;
   };
   return (
     <div className="cs-overview" aria-label="対象日と比較日（概要）">
@@ -660,7 +662,7 @@ function BetaRows({
       show: (d) => (
         <>
           <span className="cs-num">{formatNumber(d.base, 1)}</span>
-          {d.forecastMixed && <small className="beta-fc">予報含む</small>}
+          {d.forecastMixed && <small className="beta-fc">{BASIS.withForecast}</small>}
         </>
       ),
     },

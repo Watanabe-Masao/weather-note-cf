@@ -13,6 +13,7 @@ import { boardDiffCell, cellNeedsWhy, cellShowsValue, columnState, comparePastOf
 import { type ReactNode, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { addDays, daysBetween } from "../../shared/dates";
 import { dayTone, weekdayOf } from "../../shared/holidays";
+import { diffHead, sideDayLabel } from "../dayRef";
 import { dayRole, diffDays, matchDate, needsRewindow, stripWindow } from "../compare";
 import type { WeatherStore } from "../data/store";
 import { restTempFor } from "./restTemp";
@@ -322,7 +323,7 @@ function Labels({
       {diffs &&
         diffSeries(metric).map((s, _i, all) => (
           <span key={"diff-" + s.key} className="label-value label-diff">
-            {all.length > 1 ? `${s.tableLabel ?? s.label}差` : "差"}
+            {diffHead(all.length > 1 ? (s.tableLabel ?? s.label) : null)}
           </span>
         ))}
       {feelRow && (
@@ -495,7 +496,7 @@ export function CompareBoard({
   const chip = view.target === today ? null : view.target > today ? "back" : "forward";
   const compareNav = (
         <DateNav
-          label={`比較日 ${compareDate?.slice(0, 4) ?? ""}`}
+          label={sideDayLabel("other", compareDate?.slice(0, 4) ?? "")}
           date={compareDate}
           yearOf={today}
           canBack={view.linked ? view.target > bounds.min : view.compare > "1977-01-01"}
@@ -526,7 +527,7 @@ export function CompareBoard({
       )}
       <div className="side side-target">
         <DateNav
-          label={`対象日 ${view.target.slice(0, 4)}`}
+          label={sideDayLabel("target", view.target.slice(0, 4))}
           date={view.target}
           role={dayRole(view.target, today)}
           yearOf={today}

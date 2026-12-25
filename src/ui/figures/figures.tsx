@@ -22,6 +22,7 @@ import { barLook, barPath, lineLook, STROKE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
 import { linePath } from "./scale";
 import { useDrawnWidth } from "../useDrawnWidth";
+import { bandText } from "../../partText";
 import "./figures.css";
 
 export type { FigureSize };
@@ -76,7 +77,7 @@ export function Frame({
  */
 export function withBandNote(basis: ReactNode, band: unknown, name: string): ReactNode {
   if (!band) return basis;
-  const note = <span>帯＝{name}</span>;
+  const note = <span>{bandText(name)}</span>;
   return basis == null || basis === "" ? note : <>{basis}<br />{note}</>;
 }
 

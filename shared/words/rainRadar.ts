@@ -1,6 +1,6 @@
 // 言葉：雨雲レーダーの短い言葉と、段の幅の字。状態（shared/claims/rainRadar.ts）の名前から選ぶだけで、数えない・比べない。
 // 取れなかった・読み込み中・予報の無い所を、雨なしと分けて言う。
-import type { RadarBrief, RainBand, RainStart } from "../claims/rainRadar";
+import type { FrameGap, RadarBrief, RainBand, RainStart, Span } from "../claims/rainRadar";
 import { type Said, say, sayClock } from "../said";
 
 const dayWord = (tomorrow: boolean): Said => (tomorrow ? say`あす ` : say``);
@@ -40,3 +40,22 @@ export function radarSaid(b: RadarBrief): Said {
 
 /** 段の幅（凡例の字 shared/rainNow.ts RAIN_LEVELS の label と同じ形。同じかは試験が見る）。 */
 export const bandSaid = (b: RainBand): Said => (b.from === null ? say`${b.to}未満` : b.to === null ? say`${b.from}以上` : say`${b.from}〜${b.to}`);
+
+const spanText = ({ h, m }: Span): string => (h && m ? `${h}時間${m}分` : h ? `${h}時間` : `${m}分`);
+/** 今からの隔たり（「40分前」「1時間後」「2〜3時間後」「30分〜1時間30分後」）。読み上げと文につなぐので、文字で返す。 */
+export function frameGapText(g: FrameGap): string {
+  switch (g.kind) {
+    case "now":
+      return "今";
+    case "ago":
+      return `${spanText(g.at)}前`;
+    case "ahead":
+      return `${spanText(g.at)}後`;
+    case "across":
+      return `${spanText(g.from)}前〜${spanText(g.to)}後`;
+    case "hours":
+      return `${g.from}〜${g.to}時間後`;
+    case "between":
+      return `${spanText(g.from)}〜${spanText(g.to)}後`;
+  }
+}

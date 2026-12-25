@@ -5,8 +5,10 @@ import { type ButtonHTMLAttributes, type CSSProperties, Fragment, type MouseEven
 import { dayTone } from "../../shared/holidays";
 import type { Confidence } from "../../shared/confidence";
 import { formatNumber } from "../../shared/numbers";
-import { SOURCE_TAGS, sourceKindOf, type SourceTag } from "../../shared/claims/source";
+import { DAY_RELS, type DayRel } from "../../shared/claims/dayRef";
+import { sourceKindOf, type SourceTag } from "../../shared/claims/source";
 import { confText, sourceKindWord, sourceName, sourceTitle } from "../sourceTag";
+import { dayRelText, SIDE_HEAD, sideLabel, swipeText } from "../dayRef";
 import { type BandMark, barLook, barPath, type DataColor, type LineDay, type LineKind, type LineLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { dateLabel, digitsOf, monthDay, num, weekdayOf } from "../design/format";
 import { PhraseText } from "./PhraseText";
@@ -233,12 +235,13 @@ export type Kind = SourceTag;
  * 札。出どころの札は「予報」「観測」の言葉で書き、細かい種類（府県・確定 …）と説明は title と読み上げに（12/18 初見の予行、shared/words/source.ts sourceKindWord）。
  * detail は細かい種類をそのまま書く所（予報の履歴・雨の答え合わせなど、府県と週間を見分ける所）。
  */
-export function Badge({ kind, confidence, detail = false }: { kind: Kind | "今日" | "昨日" | "明日"; confidence?: Confidence | null; detail?: boolean }) {
-  const src = (SOURCE_TAGS as readonly string[]).includes(kind) ? (kind as SourceTag) : null;
+export function Badge({ kind, confidence, detail = false }: { kind: Kind | DayRel; confidence?: Confidence | null; detail?: boolean }) {
+  const rel = (DAY_RELS as readonly string[]).includes(kind) ? (kind as DayRel) : null;
+  const src = rel ? null : (kind as SourceTag);
   const of = src && sourceKindOf(src);
   return (
     <span className={`badge ${of ?? "relative"}`} {...(src && !detail ? { title: sourceTitle(src) } : {})}>
-      {src && of ? (detail ? sourceName(src) : sourceKindWord(of)) : kind}
+      {src && of ? (detail ? sourceName(src) : sourceKindWord(of)) : rel && dayRelText(rel)}
       {of === "forecast" && confidence && <Conf value={confidence} jma={src !== "filled"} />}
     </span>
   );
@@ -520,15 +523,15 @@ export function GraphReadout({
       {lead && !single && <p className="ro-lead">{lead}</p>}
       <div className={single ? "ro-grid ro-single" : "ro-grid ro-pair"}>
         <b className="ro-title">{title}</b>
-        <small className="ro-col" aria-label={single ? undefined : `対象 ${typeof dates?.a === "string" ? dates.a : ""}`}>
-          {dates?.a ? <em>{dates.a}</em> : single ? "" : "対象"}
+        <small className="ro-col" aria-label={single ? undefined : sideLabel("target", typeof dates?.a === "string" ? dates.a : "")}>
+          {dates?.a ? <em>{dates.a}</em> : single ? "" : SIDE_HEAD.target}
         </small>
         {!single && (
-          <small className="ro-col" aria-label={`比較 ${typeof dates?.b === "string" ? dates.b : ""}`}>
-            {dates?.b ? <em>{dates.b}</em> : "比較"}
+          <small className="ro-col" aria-label={sideLabel("other", typeof dates?.b === "string" ? dates.b : "")}>
+            {dates?.b ? <em>{dates.b}</em> : SIDE_HEAD.other}
           </small>
         )}
-        {!single && <small className="ro-col">差</small>}
+        {!single && <small className="ro-col">{SIDE_HEAD.diff}</small>}
         {rows.map(line)}
       </div>
       {footer}
@@ -599,7 +602,7 @@ export function SwipeHint({ pull, prev, next }: { pull: number; prev: string; ne
         {!toNext && <ChevronGlyph dir="left" />}
         <span className="swipe-hint-text">
           <b>{dateLabel(toNext ? next : prev)}</b>
-          <small>{ready ? "離すと移動" : toNext ? "次の日" : "前の日"}</small>
+          <small>{swipeText(ready ? "ready" : toNext ? "next" : "prev")}</small>
         </span>
         {toNext && <ChevronGlyph dir="right" />}
       </span>

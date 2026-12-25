@@ -260,7 +260,7 @@
      "id": "D4-c",
      "why": "「観測できた範囲」の添え書きを出さない（20〜23 時間）（12/13 完了審査 RD08）",
      "file": "src/chartMetrics.ts",
-     "find": "  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: \"partial\", hours: n, text: \"観測できた範囲\" };\n",
+     "find": "  if (need === EXTREME_MIN_HOURS && n < MIN_HOURS.fullDay) return { kind: \"partial\", hours: n, text: SEEN_RANGE };\n",
      "replace": "",
      "catch": [
       {

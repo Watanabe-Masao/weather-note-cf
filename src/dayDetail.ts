@@ -11,6 +11,7 @@ import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import type { MetricId } from "./metrics";
 import { formatValue, sunshineMinutes } from "./design/format";
+import { lentText } from "./timeText";
 
 export type DetailView = "measured" | "feel";
 export type DetailMetricId = "temp" | "rain" | "snow" | "probability" | "humidity" | "visibility" | "wind" | "radiation" | "sun" | "pressure" | "feel";
@@ -147,7 +148,7 @@ export function hatchRuns(main: HourPoint[], second: HourPoint[] | null): { hour
 export const lentMark = (p: HourPoint | undefined): string => (p?.lent && p.v != null ? "＊" : "");
 
 /** 借りた値の注記（BandMap・根拠のシートと同じ言い方。日差しの値は日射）。 */
-export const lentNote = (m: DetailMetric): string => `＊${m.id === "radiation" ? "日射" : m.label}は予報の値で補った値`;
+export const lentNote = (m: DetailMetric): string => lentText(m.id === "radiation" ? null : m.label);
 
 /** The hour to point at first: the latest observed hour today, otherwise the warmest hour. */
 export function initialHour(points: HourPoint[], isToday: boolean, nowHour: number): number {
