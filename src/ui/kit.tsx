@@ -7,7 +7,8 @@ import type { Confidence } from "../../shared/confidence";
 import { formatNumber } from "../../shared/numbers";
 import { SOURCE_TAGS, SOURCE_TEXT, type SourceTag, tagWord } from "../sourceTag";
 import { type BandMark, barLook, barPath, type DataColor, type LineDay, type LineKind, type LineLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
-import { dateLabel, digitsOf, monthDay, num, phraseBreak, weekdayOf } from "../design/format";
+import { dateLabel, digitsOf, monthDay, num, weekdayOf } from "../design/format";
+import { PhraseText } from "./PhraseText";
 
 /** A choice chip. `size="sm"` for filters inside sheets. */
 /** A legend's round bar (最高〜最低 の見本): 6 wide, its ends a full half-circle. */
@@ -501,7 +502,7 @@ export function GraphReadout({
   }
   // 2日を比べるとき（2026-11-18）：列の頭は日付だけの1行（対象・比較の言葉は読み上げで）。
   const line = (r: ReadoutRow) => {
-    const words = (v: ReactNode) => (r.text && typeof v === "string" ? <span className="ro-words">{phraseBreak(v)}</span> : v);
+    const words = (v: ReactNode) => (r.text && typeof v === "string" ? <PhraseText word={v} /> : v);
     const u = r.text || (r.a != null && typeof r.a === "object" && !r.number) ? "" : (r.unit ?? unit);
     const kind = (v: ReactNode) => (r.number || typeof v === "string" || typeof v === "number" ? "" : " ro-icon");
     return (

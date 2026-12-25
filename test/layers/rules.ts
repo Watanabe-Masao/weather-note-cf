@@ -234,6 +234,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/airVerdict.ts": "src/airVerdict.ts", // 空気のひとこと
   "shared/words/typhoonTag.ts": "src/ui/TyphoonTag.tsx", // 台風の日の印と名前
   "shared/words/weatherMark.ts": "src/ui/WeatherIcon.tsx", // 天気の絵の「大」の印
+  "shared/words/phraseBreaks.ts": "src/ui/PhraseText.tsx", // 空と明るさの言葉の折ってよい所
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */

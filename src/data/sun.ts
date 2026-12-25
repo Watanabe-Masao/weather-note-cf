@@ -67,8 +67,8 @@ export type ShownSun = {
   /** 分（日本時間の0時から）。その日に無ければ null。 */
   rise: number | null;
   set: number | null;
-  /** 日の出入りの無い日：沈まない（白夜）か、昇らない（極夜）か。 */
-  none: "白夜" | "極夜" | null;
+  /** 日の出入りの無い日：沈まない（白夜）か、昇らない（極夜）か。名前だけで、画面の文字ではない。 */
+  none: "polarDay" | "polarNight" | null;
 };
 
 const shownCache = new Map<string, ShownSun>();
@@ -80,7 +80,7 @@ export function shownSun(date: string, where: Where): ShownSun {
   if (hit) return hit;
   const rise = altitudeCrossing(date, -0.833, true, lat, lon);
   const set = altitudeCrossing(date, -0.833, false, lat, lon);
-  const none = rise == null && set == null ? (solarAltitude(date, solarNoon(date, lon), lat, lon) > -0.833 ? "白夜" : "極夜") : null;
+  const none = rise == null && set == null ? (solarAltitude(date, solarNoon(date, lon), lat, lon) > -0.833 ? "polarDay" : "polarNight") : null;
   const s = { rise, set, none } as ShownSun;
   if (shownCache.size > 2000) shownCache.clear();
   shownCache.set(key, s);
@@ -98,4 +98,4 @@ export function shownSunHours(date: string, where: Where): { rise: number; set: 
 export const shownClock = (min: number | null) => (min == null ? "なし" : clockOf(min));
 
 /** 昼の長さ（分）：表に出す丸めた時刻どうしの差（6:31〜17:01 は 10時間30分、表と食い違わない）。白夜は 24時間、極夜は 0。 */
-export const shownDayLength = (s: ShownSun) => (s.rise != null && s.set != null ? Math.round(s.set) - Math.round(s.rise) : s.none === "白夜" ? 1440 : 0);
+export const shownDayLength = (s: ShownSun) => (s.rise != null && s.set != null ? Math.round(s.set) - Math.round(s.rise) : s.none === "polarDay" ? 1440 : 0);

@@ -51,8 +51,8 @@ describe("画面の日の出・日の入り（計算だけ）", () => {
     const tromso = { lat: 69.65, lon: 18.96 };
     const summer = shownSun("2026-06-21", tromso);
     const winter = shownSun("2026-12-21", tromso);
-    expect([summer.rise, summer.set, summer.none]).toEqual([null, null, "白夜"]);
-    expect([winter.rise, winter.set, winter.none]).toEqual([null, null, "極夜"]);
+    expect([summer.rise, summer.set, summer.none]).toEqual([null, null, "polarDay"]);
+    expect([winter.rise, winter.set, winter.none]).toEqual([null, null, "polarNight"]);
     expect(shownClock(summer.rise)).toBe("なし");
     expect(shownDayLength(summer)).toBe(1440);
     expect(shownDayLength(winter)).toBe(0);
