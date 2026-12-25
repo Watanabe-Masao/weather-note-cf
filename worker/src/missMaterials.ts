@@ -1,6 +1,6 @@
 // 予報が大きく外れた日の「なぜ」を、後から調べるための材料を残す（12/25 渡辺さん「3つとも貯める」）。画面には出さない。
 //
-//  model   … モデル4つの予報の中身（雲・雨・風・湿度・日射・約800m と約1500m の気温と風）。1日1回、日本時間の18時から。
+//  model   … モデル4つの予報の中身（天気・雲・雨・風・気圧・湿度・日射・約800m と約1500m の気温と風）。1日1回、日本時間の18時から。
 //            返事をそのまま gzip で。気温だけの表（modelForecasts.ts、予報が動きそうかの材料）とは別に持つ（表の行を増やさない）。
 //  wind    … 高知の上空の風の観測（気象庁 ウィンドプロファイラ、10分ごと）。気象庁は約48時間分しか置かないので、終わった日を1日ずつ切り出して gzip で。
 //  tanki   … 短期予報解説資料（PDF、1日2回）。気象庁は最新だけを同じ名前で置く。
@@ -55,9 +55,10 @@ const STATION = "47893";
 export const MISS_FIELDS = [
   "temperature_2m", "relative_humidity_2m", "precipitation", "cloud_cover", "cloud_cover_low", "shortwave_radiation", "wind_speed_10m", "wind_direction_10m",
   "temperature_925hPa", "wind_speed_925hPa", "wind_direction_925hPa", "temperature_850hPa", "wind_speed_850hPa", "wind_direction_850hPa",
+  "pressure_msl", "weather_code", "wind_gusts_10m",
 ] as const;
 /** 値が無いと分かっている組（2026-12-25 の実物）。ほかの組が丸ごと空なら「取れなかった」。 */
-const KNOWN_EMPTY = new Set(["shortwave_radiation_jma_gsm"]);
+const KNOWN_EMPTY = new Set(["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"]);
 const WIND_URL = `https://www.jma.go.jp/bosai/windprofiler/data/${STATION}.json`;
 /** 1日の回数（10分ごと）。 */
 const WIND_SLOTS = 144;
