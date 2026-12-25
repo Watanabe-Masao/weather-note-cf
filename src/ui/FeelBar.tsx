@@ -21,6 +21,7 @@ import {
 import type { WeatherStore } from "../data/store";
 import { feelOn } from "../feelSeason";
 import { FEEL_BAND, FEEL_LEVELS, FEEL_SCALE_COLORS } from "../design/tokens";
+import { FEEL_BAR } from "../partText";
 
 /** Feel settings for everything below (sun or shade, thresholds, wind). */
 export const FeelContext = createContext<FeelSettings>(DEFAULT_FEEL);
@@ -101,13 +102,13 @@ export function FeelBar({ store, station, date, today }: { store: WeatherStore |
   const { bands, exact } = found;
   // The number is called 肌感（日なた） (sunshine counted) or 肌感（日かげ） (none), to keep it apart from
   // the general term 体感温度: it is this app's own combination of formulas.
-  const name = exact && settings.sun && bands.some((b) => b.sunCounted) ? "肌感（日なた）" : "肌感（日かげ）";
+  const name = exact && settings.sun && bands.some((b) => b.sunCounted) ? FEEL_BAR.sun : FEEL_BAR.shade;
   // Today, the band the time is in now is ringed (only with the hourly bands: an estimate has no times).
   const now = isToday && exact ? bands.findIndex((b) => b.window && nowMin >= b.window.from && nowMin < b.window.to) : -1;
   const title = [
     describe(bands) ?? "",
-    `${name}${exact ? "" : "（日別の値からの目安）"}`,
-    ...bands.map((b, i) => `${b.label} ${b.level == null ? "—" : levelName(b.level, settings.scale)}${b.feel == null ? "" : ` ${formatNumber(b.feel, 0)}`}${i === now ? "（今）" : ""}`),
+    `${name}${exact ? "" : FEEL_BAR.estimate}`,
+    ...bands.map((b, i) => `${b.label} ${b.level == null ? "—" : levelName(b.level, settings.scale)}${b.feel == null ? "" : ` ${formatNumber(b.feel, 0)}`}${i === now ? FEEL_BAR.now : ""}`),
   ]
     .filter(Boolean)
     .join("\n");

@@ -50,7 +50,7 @@ export function DayDiffBars(props: DayBarsInput) {
     const value = basisValueSaid(b.fc ? { kind: "forecast" } : { kind: "item", key }, valueOf(b.w, b.v));
     return {
       key: b.w,
-      name: props.nameOf(b.w).replace("（予報）", ""),
+      name: props.nameOf(b.w, true),
       // 今日の予報と比べた行は、比べた今日の予報の値も書く（真ん中の値と差が合わないように見えないため、①③）。
       sub: vsFc && b.v != null ? versusOutlookSaid(value, TODAY, { v: ownFc, digits, mark: null }) : value,
       d,

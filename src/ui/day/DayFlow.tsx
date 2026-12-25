@@ -10,6 +10,7 @@ import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { axisOf } from "../todayAnswer/tiles";
 import { DayCurve } from "./DayCurve";
+import { BASIS } from "../../partText";
 
 /** 雨の棒の上の端（mm）の下限：弱い雨だけの日に、棒を大きく見せない。 */
 const RAIN_TOP = 5;
@@ -50,7 +51,7 @@ export function DayFlow({ store, station, date }: { store: WeatherStore | null; 
         />
       }
       basis="線＝気温　黄＝日照　棒＝雨"
-      note={fcFrom >= 0 ? "網かけ・点線＝予報" : undefined}
+      note={fcFrom >= 0 ? BASIS.forecastMark : undefined}
     />
   );
 }
