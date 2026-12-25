@@ -433,21 +433,6 @@
   "kind": "unclassified",
   "n": 1
  },
- "src/App.tsx#hourHeight:Math.round": {
-  "kind": "geom",
-  "n": 1,
-  "why": "グラフの高さ（画素）"
- },
- "src/App.tsx#chartHeight:Math.round": {
-  "kind": "geom",
-  "n": 1,
-  "why": "グラフの高さ（画素）"
- },
- "src/App.tsx#measure:Math.round": {
-  "kind": "geom",
-  "n": 2,
-  "why": "下の帯の高さ・上の余白（画素）"
- },
  "src/account/AdminPage.tsx#pct:Math.round": {
   "kind": "ratio",
   "n": 1,
@@ -542,6 +527,21 @@
   "kind": "time",
   "n": 1,
   "why": "かかった時間（秒）"
+ },
+ "src/app/useSheetLayout.ts#hourHeight:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの高さ（画素）"
+ },
+ "src/app/useSheetLayout.ts#chartHeight:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの高さ（画素）"
+ },
+ "src/app/useSheetLayout.ts#measure:Math.round": {
+  "kind": "geom",
+  "n": 2,
+  "why": "下の帯の高さ・上の余白（画素）"
  },
  "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
   "kind": "ratio",

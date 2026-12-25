@@ -53,7 +53,8 @@ const ALLOWED: Record<string, number> = {
   "ui/CompareSummary.tsx": 3,
   "ui/StatusBar.tsx": 1,
   "ui/BandMap.tsx": 2,
-  "App.tsx": 3,
+  "App.tsx": 1,
+  "app/SheetHead.tsx": 2,
   // 見出しの下の「高知の天気」と今の節気（文字の行そのものを押す、年の概要の 1 行と同じ。11/29・12/21）。
   "koyomi/HeadLine.tsx": 2,
   // 項目の帯：仲間の名前と項目のタブ（絵の下に名前の縦組み、role="tab"。Chip の横組み・aria-pressed とは別の部品。11/22）。

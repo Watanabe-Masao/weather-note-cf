@@ -56,9 +56,13 @@ export const PAGES: readonly Page[] = [
 /** 区分がまだ決まっていない入口の数の上限。新しい画面を「未定」で足して通さない。区分が決まったら下げる（12/24 に 13 → 0）。 */
 export const UNDECIDED_MAX = 0;
 
-/** 画面の中身を持たない枠と共通の部品（src/App.tsx・src/main.tsx が直に読む .tsx のうち、画面でない物）。 */
+/** 画面の中身を持たない枠と共通の部品（src/App.tsx・src/app/・src/main.tsx が直に読む .tsx のうち、画面でない物）。 */
 export const FRAME: Readonly<Record<string, string>> = {
   "src/App.tsx": "画面を並べる枠",
+  "src/app/AppHead.tsx": "いちばん上の見出し",
+  "src/app/DaySheets.tsx": "日を選ぶ・日や月を見るシートを開く枠",
+  "src/app/ModeSelect.tsx": "比べ方を選ぶ欄",
+  "src/app/SheetHead.tsx": "引き出しの見出し",
   "src/ui/lazyScreens.tsx": "ほかの画面を開く入口",
   "src/ui/Brand.tsx": "いちばん上の名前と空の行事の印",
   "src/ui/ItemBar.tsx": "項目を選ぶ帯",

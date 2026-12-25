@@ -9,8 +9,8 @@ const entries = PAGES.flatMap((p) => p.entries);
 const runtimeFrom = (f: string) => g.edges.filter((e) => e.from === f && e.kind === "runtime").map((e) => e.to);
 
 describe("層の決まりの範囲は、画面の一覧と合っている", () => {
-  it("画面を並べる所（main・App・lazyScreens）が読む部品は、どれも PAGES（区分つき）か FRAME にある", () => {
-    const shown = [...new Set(["src/main.tsx", "src/App.tsx", "src/ui/lazyScreens.tsx"].flatMap(runtimeFrom))].filter((f) => f.endsWith(".tsx"));
+  it("画面を並べる所（main・App・app/・lazyScreens）が読む部品は、どれも PAGES（区分つき）か FRAME にある", () => {
+    const shown = [...new Set(["src/main.tsx", "src/App.tsx", ...g.files.filter((f) => f.startsWith("src/app/")), "src/ui/lazyScreens.tsx"].flatMap(runtimeFrom))].filter((f) => f.endsWith(".tsx"));
     expect(shown.length).toBeGreaterThan(20);
     const missing = shown.filter((f) => !entries.includes(f) && !(f in FRAME)).sort();
     expect(missing, "新しい画面は、test/layers/scope.ts の PAGES に区分（対象・例外・対象外）を書く。区分が分からなければ渡辺さんに聞く").toEqual([]);
