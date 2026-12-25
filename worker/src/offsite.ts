@@ -77,6 +77,7 @@ const SOURCES: { table: string; key: string; at: string; extra: string }[] = [
   { table: "wxchart_saved", key: "key", at: "fetched_at", extra: "sha256" },
   { table: "radar_saved", key: "key", at: "fetched_at", extra: "sha256" },
   { table: "rain_forecast_saved", key: "key", at: "fetched_at", extra: "sha256" },
+  { table: "miss_saved", key: "key", at: "fetched_at", extra: "sha256" },
 ];
 
 async function soft<T>(f: () => Promise<T>, empty: T): Promise<T> {
