@@ -8,7 +8,7 @@ export interface R2Table {
   key: string;
   /** 保存した時刻の列（UTC の ISO）。控えの「その日」を決める。 */
   at: string;
-  /** sha256 の列（電文は元の XML の、ほかはファイルそのものの値）。 */
+  /** sha256 の列（電文とアメダスは gzip をほどいた中身の、ほかは置いたファイルそのものの値）。 */
   sha: string;
   /** 大きさの列。 */
   bytes: string;

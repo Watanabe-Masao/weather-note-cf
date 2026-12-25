@@ -19,8 +19,9 @@ import type { Db } from "./accounts";
 import { parseTable, tableUrl } from "./jma-tables";
 import { migrate } from "./migrate";
 import { doneOnce } from "./once";
-import { type Bucket, gzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { gzip } from "./r2Files";
 
 export const DAILY_HISTORY_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS daily_history (

@@ -47,8 +47,8 @@ const SERVER = new Set([
   "accounts", "airAudit", "airForecast", "airQuality", "amedas", "amedasArchive", "amedasArrival", "cache", "cardFacts", "clientErrors", "completeness", "config",
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
-  "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Tables", "radarArchive", "rainForecastArchive", "rainNow",
-  "refetch", "retry", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Files", "r2Tables", "radarArchive", "rainForecastArchive", "rainNow",
+  "refetch", "retry", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));
 

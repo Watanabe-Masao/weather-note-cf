@@ -14,6 +14,7 @@ import { parseTyphoonXml, TYPHOON_XML_PARSER } from "../../shared/typhoonXml";
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { sha256 } from "./r2Files";
 
 export const TYPHOON_ARCHIVE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS typhoon_telegrams (
@@ -49,13 +50,6 @@ const SHORT_REACH_MS = 8 * 3_600_000;
 /** The run log is kept this long (the telegrams are kept for good). */
 const LOG_DAYS = 400;
 const TYPHOON_TITLE = /台風解析・予報情報/;
-
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)]
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-}
 
 export interface FeedEntry {
   title: string;

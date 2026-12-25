@@ -11,7 +11,8 @@ import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureLongRangeSchema } from "../worker/src/longRangeArchive";
 import { filesOfDay } from "../worker/src/offsite";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
-import { type Bucket, ensureR2Schema, gunzip } from "../worker/src/r2Archive";
+import { type Bucket, ensureR2Schema } from "../worker/src/r2Archive";
+import { gunzip } from "../worker/src/r2Files";
 import { runWeeklyAudit } from "../worker/src/weeklyAudit";
 import { d1 } from "./d1";
 

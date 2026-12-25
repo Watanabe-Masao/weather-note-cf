@@ -19,8 +19,9 @@ import { aggregateRecentDay, type PointData } from "./amedas";
 import { amedasKey, amedasUrl } from "./amedasArchive";
 import { hourFile } from "./amedasArrival";
 import { doneOnce } from "./once";
-import { type Bucket, gunzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { gunzip } from "./r2Files";
 
 export const DAILY_RECENT_SCHEMA = [
   // observed_to：速報の行に使った、いちばん新しい観測の時刻（ページの行は NULL）。

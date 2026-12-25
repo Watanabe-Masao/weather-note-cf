@@ -12,10 +12,12 @@
 
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Db } from "./accounts";
-import { type Bucket, gunzip, gzip } from "./r2Archive";
+import { type Bucket, telegramKey } from "./r2Archive";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { gunzip, putTelegram, sha256 } from "./r2Files";
+import { issuedOf, kindOf, officeOfUrl } from "./telegramName";
 
 export const LONG_RANGE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS longrange_telegrams (
@@ -58,13 +60,8 @@ export const LONG_RANGE_KINDS: Record<string, readonly string[]> = {
   VPCK70: ["010000"],
 };
 
-const kindOf = (url: string) => /_(VP[A-Z]{2}\d\d)_/.exec(url)?.[1] ?? "";
-const officeOfUrl = (url: string) => /_(\d{6})\.xml$/.exec(url)?.[1] ?? "";
-const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.exec(xml)?.[1] ?? null;
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array<ArrayBuffer>) => hex(await crypto.subtle.digest("SHA-256", b));
 
-export const longRangeKey = (id: string, issuedAt: string | null) => `telegrams/longrange/${issuedAt ? issuedAt.slice(0, 7) : "unknown"}/${id}.xml.gz`;
+export const longRangeKey = (id: string, issuedAt: string | null) => telegramKey("longrange", id, issuedAt);
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 // 一時的な失敗（5xx・429・接続の切れ）は、待ちを延ばしながら3回まで（retry.ts）。
@@ -117,14 +114,11 @@ export async function collectLongRange(db: Db, bucket: Bucket, now = Date.now(),
       const hash = await sha256(raw);
       const issued = issuedOf(xml);
       const key = longRangeKey(id, issued);
-      const zipped = await gzip(raw);
-      await bucket.put(key, zipped, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { sha256: hash, source: e.url } });
       // It counts only once it reads back whole (as the telegrams' copies, r2Archive.ts).
-      const back = await bucket.get(key);
-      if (!back || (await sha256(await gunzip(new Uint8Array(await back.arrayBuffer())))) !== hash) throw new Error(`${id}: read back`);
+      const bytes = await putTelegram(bucket, key, raw, hash, id, { source: e.url });
       await db
         .prepare("INSERT OR IGNORE INTO longrange_telegrams (id, kind, office, url, issued_at, fetched_at, hash, bytes, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, kindOf(e.url), officeOfUrl(e.url), e.url, issued, at, hash, zipped.length, key)
+        .bind(id, kindOf(e.url), officeOfUrl(e.url), e.url, issued, at, hash, bytes, key)
         .run();
       added++;
     } catch (err) {

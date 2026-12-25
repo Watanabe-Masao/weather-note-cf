@@ -20,6 +20,7 @@ import type { Db } from "./accounts";
 import { officesInUse } from "./forecastArchive";
 import { choosePreferred, ensureForecastParseSchema } from "./forecastParse";
 import { doneOnce } from "./once";
+import { sha256 } from "./r2Files";
 
 export const FORECAST_IMPORT_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS forecast_imports (
@@ -58,11 +59,6 @@ export function ensureForecastImportSchema(db: Db): Promise<void> {
     await ensureForecastParseSchema(db);
     for (const q of FORECAST_IMPORT_SCHEMA) await db.prepare(q).run();
   });
-}
-
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 /** The named files of a zip (stored or deflated), read from its central directory. */

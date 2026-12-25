@@ -15,6 +15,7 @@ import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify
 import { readReviewWire, REVIEW_SYSTEM, reviewChosen, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
 import { fromWire, WireError } from "../../shared/insights/wire";
 import type { Db } from "./accounts";
+import { sha256 } from "./r2Files";
 
 /**
  * 使うモデル。null にすると言い回しを作らない（管理者の「比べる」は候補を直に呼ぶ）。
@@ -115,7 +116,6 @@ const SYSTEM = [
   "6. 整える所が無ければ、そのまま返してよい。説明や前置きは書かず、番号つきの文だけを返す。",
 ].join("\n");
 
-const sha256 = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const utcDay = (now: number) => new Date(now).toISOString().slice(0, 10);
 
 export interface AiRead {

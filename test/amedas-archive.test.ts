@@ -4,7 +4,7 @@
 import { describe, expect, it } from "vitest";
 import { judgeHealth } from "../shared/healthJudge";
 import { amedasKey, amedasPoints, dueBlocks, LOOKBACK_DAYS, saveAmedas } from "../worker/src/amedasArchive";
-import { gunzip } from "../worker/src/r2Archive";
+import { gunzip } from "../worker/src/r2Files";
 import { d1 } from "./d1";
 
 function bucket() {

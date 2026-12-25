@@ -4,7 +4,8 @@ import { describe, expect, it } from "vitest";
 import { isOneMonth, leanOf, parseMonthForecast } from "../shared/monthForecast";
 import { ensureLongRangeSchema } from "../worker/src/longRangeArchive";
 import { latestMonthForecast } from "../worker/src/monthForecast";
-import { type Bucket, gzip } from "../worker/src/r2Archive";
+import type { Bucket } from "../worker/src/r2Archive";
+import { gzip } from "../worker/src/r2Files";
 import { d1 } from "./d1";
 
 const prob = (kind: string, b: number, n: number, a: number, extra = "", sig = "") =>

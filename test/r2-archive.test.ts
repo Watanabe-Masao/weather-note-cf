@@ -5,7 +5,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { ensureForecastSchema } from "../worker/src/forecastArchive";
-import { type Bucket, copyTelegrams, dueQuickCharts, gunzip, r2Summary, saveCharts, telegramKey } from "../worker/src/r2Archive";
+import { type Bucket, copyTelegrams, dueQuickCharts, r2Summary, saveCharts, telegramKey } from "../worker/src/r2Archive";
+import { gunzip } from "../worker/src/r2Files";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
 import { d1 } from "./d1";
 

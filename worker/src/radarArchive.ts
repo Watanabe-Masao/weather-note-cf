@@ -13,6 +13,7 @@ import { doneOnce } from "./once";
 import { FEED_REACH_MS } from "./completeness";
 import { noteListed } from "./listed";
 import { retryingFetch } from "./retry";
+import { isPng, sha256 } from "./r2Files";
 
 export const RADAR_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS radar_saved (
@@ -57,7 +58,6 @@ export function ensureRadarSchema(db: Db): Promise<void> {
   });
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 export const radarKey = (jmaTime: string, z: number, x: number, y: number) =>
   `radar/hrpns/${jstOfRadarTime(jmaTime).slice(0, 7)}/${jmaTime}/${z}/${x}/${y}.png`;
@@ -146,11 +146,11 @@ export async function saveRadar(db: Db, bucket: Bucket, now = Date.now(), get: F
         const r = await get(url);
         if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
         const body = new Uint8Array(await r.arrayBuffer());
-        if (body.length < 50 || body[0] !== 0x89 || body[1] !== 0x50) throw new Error(`${name}: not a PNG`);
+        if (!isPng(body)) throw new Error(`${name}: not a PNG`);
         await bucket.put(w.key, body, { httpMetadata: { contentType: "image/png" }, customMetadata: { source: url, valid: jstOfRadarTime(w.t) } });
         await db
           .prepare("INSERT OR REPLACE INTO radar_saved (key, valid_at, jma_time, z, x, y, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-          .bind(w.key, jstOfRadarTime(w.t), w.t, w.z, w.x, w.y, body.length, hex(await crypto.subtle.digest("SHA-256", body)), at)
+          .bind(w.key, jstOfRadarTime(w.t), w.t, w.z, w.x, w.y, body.length, await sha256(body), at)
           .run();
         mine++;
       } catch (e) {

@@ -5,7 +5,8 @@ import { isOneMonth, type MonthForecastResponse, parseMonthForecast } from "../.
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Db } from "./accounts";
 import { ensureLongRangeSchema } from "./longRangeArchive";
-import { type Bucket, gunzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
+import { gunzip } from "./r2Files";
 
 /** 新しい順に開く電文の数（1か月予報は週1回、3か月予報は月1回なので、これで足りる）。 */
 const LOOK = 6;
