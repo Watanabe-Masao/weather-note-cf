@@ -16,12 +16,13 @@ export interface GroundsEntry {
   /** 値か確かさを変えたら上げる。 */
   version: number;
   grounds: Grounds;
-  /** 根拠の場所（研究の README など）。 */
+  /** 根拠の場所（研究の README など）。人の決定だけなら decision:日付（決めた中身は、その行の上の注に書く）。 */
   ref: string;
 }
 
 const TREND_A = { span: 5, sum: 2, moves: 3 };
-const TREND_REF = "research/trend-line/README.md（PR 1254、線の直しは渡辺さんの答え待ち）・research/flow-trend/README.md";
+// 傾向の線の調べ：research/trend-line は PR 1254（線の直しは渡辺さんの答え待ち）
+const TREND_REF = "research/trend-line/README.md, research/flow-trend/README.md";
 
 export const GROUNDS = {
   // 連続の 1℃ の線（観測どうしのつなぎ）。高知 16 年で「1 日の差の 1℃＝よくある」と数えた。場面ごとの重さは未決
@@ -29,7 +30,7 @@ export const GROUNDS = {
   // 予報を含むつなぎの向きの線。予報は 1℃ 単位で、丸めだけで向きが食い違う日がある（PR 1241）
   "flow.ahead.line": { says: "予報を含むつなぎの上がる・下がるの線（℃）", value: { nearSame: 1 }, version: 1, grounds: "provisional", ref: "research/one-degree/README.md" },
   // 今日の最高が出そろったと見なす時刻。12/24 渡辺さんの札で選んだ（勧めの 18 時）。最高の起きた時刻を数えて確かめてはいない
-  "flow.today.settled": { says: "今日の最高が出そろったと見なす時刻（日本時間の時）", value: { hour: 18 }, version: 1, grounds: "provisional", ref: "12/24 渡辺さんの札（夕方の切り替え）。起時の数えはまだ" },
+  "flow.today.settled": { says: "今日の最高が出そろったと見なす時刻（日本時間の時）", value: { hour: 18 }, version: 1, grounds: "provisional", ref: "decision:2026-12-24" },
   // 傾向の読み方 A。PR 1254：3〜4 日では言えない、最高の下がりは 8 地点とも言えない、確かめられた線は 1 つも無い（README で「7 日・2℃ の最低の上がり」を取り下げた）。12/24 渡辺さん：根拠がそろうまで「傾向」と言わず事実の数で言う。当面は仮置き（外部レビュー 1 必須 3）
   "flow.trend.max.up": { says: "傾向（最高・上がり）", value: TREND_A, version: 1, grounds: "provisional", ref: TREND_REF },
   "flow.trend.max.down": { says: "傾向（最高・下がり）", value: TREND_A, version: 1, grounds: "provisional", ref: TREND_REF },

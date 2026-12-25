@@ -2,11 +2,11 @@
 // 見る日と読み込み待ちは src/aheadAnswer.ts、比べと数えは shared/claims/ahead.ts、文は shared/words/ahead.ts。
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../shared/types";
-import { QUESTIONS } from "../shared/claims/questions";
 import { aheadPairs } from "../src/aheadAnswer";
 import { type CompareMode, matchDate } from "../src/compare";
 import { digitsOf, UNIT } from "../src/design/format";
 import { aheadText } from "./support/aheadText";
+import { QUESTION_SAY } from "./support/questionSay";
 import { day } from "./support/stage2Examples";
 
 const T = "2026-11-10";
@@ -76,9 +76,9 @@ describe("この先 3 日の答え：比べられない日は数えない", () =
   });
 });
 
-// 対応表（shared/claims/questions.ts）の「この先」の言い方の例と、画面の文が同じ形か（表の例を、その数になる入力で画面の関数から作る）。
+// 対応表の言い方の例（test/support/questionSay.ts）の「この先」と、画面の文が同じ形か（表の例を、その数になる入力で画面の関数から作る）。
 describe("この先 3 日の答え：対応表の言い方と同じ", () => {
-  const say = QUESTIONS.find((q) => q.id === "ahead")!.say;
+  const say = QUESTION_SAY.ahead.say;
   it("通常・一部・無しの 3 つ", () => {
     expect(aheadText(days([20, 18, 15], [18, 16, 17]))).toBe(say.normal);
     expect(aheadText(days([20, 18, 15], [18, null, 17]))).toBe(say.partial);

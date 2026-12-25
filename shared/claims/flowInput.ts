@@ -40,6 +40,7 @@ import { addDays, isDay } from "../dates";
 import { FORECAST_GRACE_MS, FORECAST_SCHEDULE } from "../forecastSchedule";
 import { roundJma } from "../numbers";
 import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, flowDirOf, TODAY_SETTLED_HOUR } from "./dayFlow";
+import type { FlowEdgeWhy, FlowRefusal } from "./flowWhy";
 import type { TodayMaxHeld } from "./todayMaxHeld";
 
 /** 1 日の値（観測か予報）。v は持っている桁のまま（観測 0.1℃、予報 1℃）。 */
@@ -54,7 +55,7 @@ export interface FlowDay {
   /** 何の値か：day（締めた日の値・予報の日の値）／running（気象庁のその時点の最高）／sampled（10 分ごと・毎正時の値の極値）。 */
   of: FlowValueOf;
   provisional?: true;
-  why?: string;
+  why?: FlowEdgeWhy;
   /** 今日の観測が何時までの分か（日本時間の時、1〜24）。夕方の切り替えはこれで決める。 */
   upTo?: number;
   /** 予報の発表の時刻（ISO）。今日と明日で違えば、今日→明日のつなぎは作らない。 */
@@ -76,45 +77,45 @@ export interface FlowSource {
   todayHeld: TodayMaxHeld;
 }
 
-export type FlowInputResult = { status: "ok"; input: FlowSayInput } | { status: "refused"; why: string };
+export type FlowInputResult = { status: "ok"; input: FlowSayInput } | { status: "refused"; why: FlowRefusal };
 
 /** 2 日の値のつなぎ。差は丸めずに引く（浮動小数のくずだけを多い方の桁で落とす）。 */
 export function flowEdgeOf(a: FlowDay | undefined, b: FlowDay | undefined, from: string, to: string, basis: FlowEdge["basis"]): FlowEdge {
   const marks = { ...(a?.provisional ? { fromProvisional: true as const } : {}), ...(b?.provisional ? { toProvisional: true as const } : {}) };
-  const miss = (why: string): FlowEdge => ({ from, to, d: null, basis, ...marks, why });
-  if (a == null || a.v == null) return miss(a?.why ?? `${from} の値が無い`);
-  if (b == null || b.v == null) return miss(b?.why ?? `${to} の値が無い`);
-  if (!Number.isFinite(a.v) || !Number.isFinite(b.v)) return miss("値が数でない");
+  const miss = (why: FlowEdgeWhy): FlowEdge => ({ from, to, d: null, basis, ...marks, why });
+  if (a == null || a.v == null) return miss(a?.why ?? "noFrom");
+  if (b == null || b.v == null) return miss(b?.why ?? "noTo");
+  if (!Number.isFinite(a.v) || !Number.isFinite(b.v)) return miss("notNumber");
   return { from, to, d: roundJma(b.v - a.v, Math.max(a.digits, b.digits)), basis, ...marks };
 }
 
 export function flowInputOf(s: FlowSource): FlowInputResult {
   const b = s.baseDate;
-  if (!isDay(b)) return { status: "refused", why: "基準日の形が違うか、暦に無い日" };
-  if (!Number.isInteger(s.hour) || s.hour < 0 || s.hour > 23) return { status: "refused", why: "時刻が 0〜23 の整数でない" };
+  if (!isDay(b)) return { status: "refused", why: "badBaseDate" };
+  if (!Number.isInteger(s.hour) || s.hour < 0 || s.hour > 23) return { status: "refused", why: "badHour" };
   const all = [...s.observed, s.today, s.todayFc, s.tomorrowFc].filter((d): d is FlowDay => d != null);
   const other = all.find((d) => d.station !== s.station || d.item !== s.item);
-  if (other) return { status: "refused", why: `${other.date} の値が別の地点か別の項目（${other.station}・${other.item}）` };
+  if (other) return { status: "refused", why: "otherSeries" };
   const badDigits = all.find((d) => d.v != null && Number.isFinite(d.v) && roundJma(d.v, d.digits) !== d.v);
-  if (badDigits) return { status: "refused", why: `${badDigits.date} の値 ${badDigits.v} が桁の印（${badDigits.digits}）と合わない` };
+  if (badDigits) return { status: "refused", why: "digitsMismatch" };
   const t1 = addDays(b, 1);
-  if (s.today && s.today.date !== b) return { status: "refused", why: "今日の観測の日付が基準日でない" };
-  if (s.todayFc && s.todayFc.date !== b) return { status: "refused", why: "今日の予報の日付が基準日でない" };
-  if (s.tomorrowFc && s.tomorrowFc.date !== t1) return { status: "refused", why: "明日の予報の日付が基準日の次の日でない" };
-  if (s.today?.upTo != null && (!Number.isInteger(s.today.upTo) || s.today.upTo < 0 || s.today.upTo > 24)) return { status: "refused", why: "今日の観測の時刻が 0〜24 の整数でない" };
-  if (s.today?.upTo != null && s.today.upTo > s.hour) return { status: "refused", why: "今日の観測の時刻が今より先" };
+  if (s.today && s.today.date !== b) return { status: "refused", why: "todayDate" };
+  if (s.todayFc && s.todayFc.date !== b) return { status: "refused", why: "todayFcDate" };
+  if (s.tomorrowFc && s.tomorrowFc.date !== t1) return { status: "refused", why: "tomorrowFcDate" };
+  if (s.today?.upTo != null && (!Number.isInteger(s.today.upTo) || s.today.upTo < 0 || s.today.upTo > 24)) return { status: "refused", why: "badUpTo" };
+  if (s.today?.upTo != null && s.today.upTo > s.hour) return { status: "refused", why: "upToAhead" };
   const fcNotDay = [s.todayFc, s.tomorrowFc].find((d) => d != null && d.of !== "day");
-  if (fcNotDay) return { status: "refused", why: `${fcNotDay.date} の予報が日の値でない（${fcNotDay.of}）` };
+  if (fcNotDay) return { status: "refused", why: "fcNotDay" };
   const byDate = new Map<string, FlowDay>();
   for (const d of s.observed) {
-    if (byDate.has(d.date)) return { status: "refused", why: `${d.date} の観測が 2 つある` };
+    if (byDate.has(d.date)) return { status: "refused", why: "twiceObserved" };
     byDate.set(d.date, d);
   }
   const obs = (date: string): FlowDay | undefined => {
     const d = byDate.get(date);
     if (d == null) return undefined;
-    if (d.how !== "observed") return { ...d, v: null, why: `${date} の値が観測でない` };
-    return d.of === "day" ? d : { ...d, v: null, why: `${date} の値が締めた日の値でない（${d.of}、本当の最高はこれ以上）` };
+    if (d.how !== "observed") return { ...d, v: null, why: "notObserved" };
+    return d.of === "day" ? d : { ...d, v: null, why: "notClosed" };
   };
   const y = addDays(b, -1);
   const past: FlowEdge[] = [];
@@ -123,16 +124,15 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     const from = addDays(to, -1);
     past.push(flowEdgeOf(obs(from), obs(to), from, to, "observed"));
   }
-  const due = dueIssueMs(b, s.hour);
   const fc = (d: FlowDay | undefined): FlowDay | undefined => {
     if (d == null) return d;
-    if (d.how !== "forecast") return { ...d, v: null, why: "予報でない" };
+    if (d.how !== "forecast") return { ...d, v: null, why: "notForecast" };
     const t = d.issuedAt == null ? NaN : Date.parse(d.issuedAt);
-    if (!Number.isFinite(t)) return { ...d, v: null, why: "予報の発表の時刻が無い（古さを確かめられない）" };
-    if (isOldIssue(d.issuedAt, b, s.hour)) return { ...d, v: null, why: `予報の発表が古い（${new Date(due + 9 * 3600_000).toISOString().slice(0, 13).replace("T", " ")} 時の定時の発表より前）` };
+    if (!Number.isFinite(t)) return { ...d, v: null, why: "noIssuedAt" };
+    if (isOldIssue(d.issuedAt, b, s.hour)) return { ...d, v: null, why: "oldIssue" };
     return d;
   };
-  const today = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "今日の値が観測でない" } : s.today;
+  const today: FlowDay | undefined = s.today && s.today.how !== "observed" ? { ...s.today, v: null, why: "notObserved" } : s.today;
   // 出そろったかは観測の時刻で決める（最高だけ）。時計が過ぎたのに観測がそろわない夕方は、今日のつなぎを分からないにする
   // 出そろったとするのは、気象庁のその時点の最高（running）か日の値だけ。10 分ごと・毎正時の値の極値（sampled）は夕方も下限（必須 2）
   const upToLate = today?.upTo != null && today.upTo >= TODAY_SETTLED_HOUR;
@@ -142,9 +142,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   // 昨日までが上がりで続くときだけ。下がり・切れたかは待つ間は決まらないので、今までどおり言わない。明日もまだ比べない（下の lateTomorrow）。
   const soFarEdge = today?.upTo != null && today.of !== "sampled" ? flowEdgeOf(obs(y), today, y, b, "soFar") : undefined;
   const keepsRise = lateWithout && !upToLate && soFarEdge != null && flowDirOf({ ...soFarEdge, bound: "atLeast" }) === "up" && flowDirOf(past.at(-1)!) === "up";
-  const lateWhy = upToLate
-    ? `今日の最高が 10 分ごと・毎正時の値の極値で、本当の最高はこれ以上で、出そろったと言えない`
-    : `${TODAY_SETTLED_HOUR} 時を過ぎたが、今日の観測が ${TODAY_SETTLED_HOUR} 時までそろっていない`;
+  const lateWhy = upToLate ? "todaySampled" : "todayLate";
   const todayEdge = keepsRise
     ? soFarEdge
     : lateWithout
@@ -177,13 +175,13 @@ export function dueIssueMs(baseDate: string, hour: number): number {
 export const isOldIssue = (issuedAt: string | undefined, baseDate: string, hour: number): boolean => issuedAt != null && Date.parse(issuedAt) < dueIssueMs(baseDate, hour);
 
 /** 夕方に今日の観測がそろっていないときの今日→明日：今日の観測と比べられないので分からない（予報どうしに戻さない）。 */
-const lateTomorrow = (from: string, to: string, why: string): FlowEdge => ({ from, to, d: null, basis: "forecast", why: `${why}。明日の予報と比べられない` });
+const lateTomorrow = (from: string, to: string, why: FlowEdgeWhy): FlowEdge => ({ from, to, d: null, basis: "forecast", why });
 
 /** 今日の予報 → 明日の予報（同じ発表どうし）。発表が違う・どちらかの発表の時刻が無ければ分からない。 */
 function tomorrowEdge(a: FlowDay | undefined, c: FlowDay | undefined, from: string, to: string): FlowEdge {
   const e = flowEdgeOf(a, c, from, to, "forecast");
   if (e.d == null) return e;
-  if (a?.issuedAt == null || c?.issuedAt == null) return { ...e, d: null, why: "今日か明日の予報の発表の時刻が無い（同じ発表か確かめられない）" };
-  if (a.issuedAt !== c.issuedAt) return { ...e, d: null, why: "今日と明日の予報の発表が違う" };
+  if (a?.issuedAt == null || c?.issuedAt == null) return { ...e, d: null, why: "issueUnknown" };
+  if (a.issuedAt !== c.issuedAt) return { ...e, d: null, why: "issueDiffers" };
   return e;
 }

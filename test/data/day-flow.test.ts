@@ -12,6 +12,9 @@ const WRITE = !!process.env.WPE_MAP_WRITE;
 const DIRS: FlowDir[] = ["up", "down", "same", "unknown"];
 const MARK: Record<FlowDir, string> = { up: "上", down: "下", same: "ほぼ同じ", unknown: "分からない" };
 
+/** 状態の見出し（この表の中だけの呼び名）。 */
+const STATE_NAME: Record<(typeof FLOW_STATES)[number], string> = { run: "続く", turn: "変わる", zigzag: "繰り返す", start: "動き出す", flat: "横ばい", unknown: "分からない" };
+
 const all64 = DIRS.flatMap((a) => DIRS.flatMap((b) => DIRS.map((c) => [a, b, c] as FlowDir[])));
 const said = (s: FlowState): string => {
   const w = (d: "up" | "down") => (d === "up" ? "上" : "下");
@@ -55,14 +58,14 @@ describe("流れの状態", () => {
     const seen = new Set<string>();
     for (const p of all64) {
       const s = flowStateOfDirs(p);
-      expect(Object.keys(FLOW_STATES)).toContain(s.state);
+      expect([...FLOW_STATES]).toContain(s.state);
       seen.add(s.state);
     }
-    expect([...seen].sort()).toEqual(Object.keys(FLOW_STATES).filter((k) => k !== "zigzag").sort());
+    expect([...seen].sort()).toEqual([...FLOW_STATES].filter((k) => k !== "zigzag").sort());
     // 4 つ並べた 256 通りでも、どれも 1 つ。繰り返すはここで初めて出る
     const all256 = all64.flatMap((p) => DIRS.map((d) => [d, ...p]));
     const seen4 = new Set(all256.map((p) => flowStateOfDirs(p).state));
-    expect([...seen4].sort()).toEqual(Object.keys(FLOW_STATES).sort());
+    expect([...seen4].sort()).toEqual([...FLOW_STATES].sort());
   });
 
   it("渡辺さんの 3 つの場合：明日だけ上がる・上がってさらに上がる・上がったり下がったり", () => {
@@ -156,8 +159,8 @@ describe("流れの状態", () => {
     // 外部レビュー 1 必須 3：日が抜けた並び・全部が予報の並びは決めない。答えに台帳の確かさ（向き・要素ごと）
     const gap = edges([0.5, 0.4, 0.3, 0.6, 0.8]);
     gap[3] = { ...gap[3]!, from: "2026-12-01" };
-    expect(flowTrendOf(gap, "max")).toMatchObject({ trend: "unknown", why: "日が続いていない" });
-    expect(flowTrendOf(edges([0.5, 0.4, 0.3, 0.6, 0.8], Array(5).fill("forecast")), "max")).toMatchObject({ trend: "unknown", why: "全部が予報" });
+    expect(flowTrendOf(gap, "max")).toMatchObject({ trend: "unknown", why: "daysBroken" });
+    expect(flowTrendOf(edges([0.5, 0.4, 0.3, 0.6, 0.8], Array(5).fill("forecast")), "max")).toMatchObject({ trend: "unknown", why: "allForecast" });
     expect(flowTrendOf(edges([-0.5, -0.4, 0.3, -0.6, -0.8]), "max")).toMatchObject({ groundsId: "flow.trend.max.down", grounds: "provisional" });
     expect(flowTrendOf(edges([0.5, 0.4, -0.3, 0.6, 0.8]), "min")).toMatchObject({ groundsId: "flow.trend.min.up" });
   });
@@ -279,7 +282,7 @@ describe("流れの状態", () => {
       "隣り合う日のつなぎの向き 3 つ（古い順。最後が札の主文のつなぎ）の並び 64 通りと、その状態。数はさかのぼって数えたつなぎの数で、この表は 3 つだけを渡したときの値（「以上」＝もっと前を渡せば伸びるかもしれない）。「繰り返す」は交互が " + ZIGZAG_MIN + " つ（5 日分）からなので、3 つの並びには出ない（試験は 4 つの並び 256 通りでも 1 つずつを確かめる）。",
       `「ほぼ同じ」は差が ${WORD_BOUNDS.nearSame.run}℃ 未満（WORD_BOUNDS.nearSame.run、続きを切る線）で、連続を切る。小さな動きの向きは flowWeightOf が別に返す（傾向の材料）。さかのぼるのは ${FLOW_LOOKBACK} つまで。`,
       "",
-      `状態は 6 つ：${Object.values(FLOW_STATES).join("・")}。`,
+      `状態は 6 つ：${FLOW_STATES.map((k) => STATE_NAME[k]).join("・")}。`,
       "",
       "| 2 つ前 | 1 つ前 | 最後 | 状態 |",
       "|---|---|---|---|",

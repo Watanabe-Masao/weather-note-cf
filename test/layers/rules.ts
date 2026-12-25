@@ -329,6 +329,9 @@ export const SAYS = /(昨日|今日|明日|前日|翌日|一昨日|前年|去年
 const NEAR = /(ほとんど|だいたい|おおむね|あまり|たいして|さほど)(同じ|変わ)|ほぼ(変わ|等し|一致)|大差|(昨日|今日|前日)並み/;
 /** 開発の人が読む文字（例外の文・記録）。 */
 export const isLog = (v: Visit) => v.up.some((u) => u.type === "ThrowStatement" || (u.type === "CallExpression" && /^console\./.test(nameOf(u.callee))));
+/** 状態の側で、日本語を書いてよい欄：わけ・出どころ・人が読む説明。 */
+const NOTE_KEYS = /^(says|source|SOURCE|note|reason|MISS_WORD)$|[wW]hy$|_WHY$|^why$/;
+const isNote = (v: Visit) => isLog(v) || v.up.some((u) => (u.type === "Property" && NOTE_KEYS.test(nameOf(u.key))) || (["VariableDeclarator", "FunctionDeclaration"].includes(u.type ?? "") && NOTE_KEYS.test(nameOf(u.id))) || (u.type === "CallExpression" && ["no", "refuse"].includes(nameOf(u.callee))));
 /** 言葉の答えの欄。 */
 const ANSWER = new Set(["bindings", "wordId", "text", "forms"]);
 /** 札選びが見てはいけない欄：言葉の答えの中身と、札の名前のほかの欄（shared/cardWire.ts）。 */
@@ -560,6 +563,24 @@ export const RULES: readonly Rule[] = [
       ...edges(w, (e) => is(e.to, "card") && !is(e.from, "card", "door")),
       ...at(w, "door").flatMap((f) => [...calcOf(w, f).filter((x) => !/^(Response|TypeError) を使う/.test(x.what)), ...lineOf(w, f)]),
     ],
+  },
+  {
+    id: "state.sentence",
+    says: "状態の側（主張・X1）は文を持たない（日本語を書いてよいのは、わけ・出どころ・説明の欄、例外の文、届いた物の確かめだけ）",
+    status: "decided",
+    find: (w) => each(w, at(w, "state"), (v, f) => { const t = textOf(v); const p = as(v.up[0]); const checks = f === "shared/x1/wire.ts" && p.type === "ReturnStatement"; return t != null && JA.test(t) && !isNote(v) && !checks && !(p.type === "BinaryExpression" && EQUAL.has(String(p.operator))) ? `「${t.slice(0, 60)}」` : null; }),
+  },
+  {
+    id: "state.wordBounds",
+    says: "状態の側（主張・X1）が、言葉の境目の表 WORD_BOUNDS から読んでよいのは、続きを切る線 WORD_BOUNDS.nearSame.run だけ（状態の線。置き場をこの表の 1 か所にするのは 2026-12-24 渡辺さんの決定）",
+    status: "decided",
+    find: (w) => each(w, at(w, "state"), (v) => {
+      if (v.node.type === "ImportSpecifier") return nameOf(v.node.imported) === "WORD_BOUNDS" && nameOf(v.node.local) !== "WORD_BOUNDS" ? "WORD_BOUNDS を別の名前で読む" : null;
+      if (v.node.type !== "Identifier" || v.node.name !== "WORD_BOUNDS" || as(v.up[0]).type === "ImportSpecifier") return null;
+      const [near, run] = [as(v.up[0]), as(v.up[1])];
+      const isRun = near.type === "MemberExpression" && near.object === v.node && lastName(near) === "nearSame" && run.type === "MemberExpression" && run.object === near && lastName(run) === "run";
+      return isRun ? null : "WORD_BOUNDS の、続きを切る線でない所を読む";
+    }),
   },
   {
     id: "state.facts",

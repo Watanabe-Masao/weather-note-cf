@@ -68,6 +68,54 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "B11",
+    how: "主張（状態）が、文を持って返す",
+    rules: ["state.sentence"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", after: "\nexport const zzSentence = (up: boolean) => (up ? \"今日は昨日より高くなりました\" : \"今日は昨日より低くなりました\");\n" },
+    ],
+  },
+  {
+    id: "B13",
+    how: "主張（状態）が、言葉の境目 WORD_BOUNDS を別の名前で読む",
+    rules: ["state.wordBounds"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { WORD_BOUNDS as zzw } from \"../wpe/ledger\";\n", after: "\nexport const zzWb = (d: number) => d < zzw.nearSame.run;\n" },
+    ],
+  },
+  {
+    id: "M06",
+    how: "主張（状態）が、文に添える「ほぼ同じ」の線を読む",
+    rules: ["state.wordBounds"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { WORD_BOUNDS } from \"../wpe/ledger\";\n", after: "\nexport const zzWb = (d: number) => d < WORD_BOUNDS.nearSame.word;\n" },
+    ],
+  },
+  {
+    id: "M07",
+    how: "主張（状態）が、言葉の境目の表を変数に取ってから読む",
+    rules: ["state.wordBounds"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { WORD_BOUNDS } from \"../wpe/ledger\";\n", after: "\nconst { sunLittle } = WORD_BOUNDS;\nexport const zzWb = (h: number) => h < sunLittle;\n" },
+    ],
+  },
+  {
+    id: "M08",
+    how: "主張（状態）が、台帳を丸ごと読んで言葉の境目を引く",
+    rules: ["state.wordBounds"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import * as zzLedger from \"../wpe/ledger\";\n", after: "\nexport const zzWb = (h: number) => h < zzLedger.WORD_BOUNDS.sunLittle;\n" },
+    ],
+  },
+  {
+    id: "D48",
+    how: "状態：向きの語を使わない文を持つ",
+    rules: ["state.sentence"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", after: "\nexport const zz = \"夕方から冷え込みます\";\n" },
+    ],
+  },
+  {
     id: "B14",
     how: "画面が、札に出す線を自分で引き直す（雨 3 日）",
     rules: ["screen.line"],
@@ -2368,6 +2416,13 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     how: "保存の置き場が、写しの新しさと取得元の順を比べる",
     edits: [
       { file: "src/data/authority.ts", after: "\nexport const zzNewer = (a: { rev: number; origin: Origin }, b: { rev: number; origin: Origin }) => a.rev > b.rev && RANK[a.origin] >= RANK[b.origin];\n" },
+    ],
+  },
+  {
+    id: "S14",
+    how: "状態が、続きを切る線を台帳から読む",
+    edits: [
+      { file: "shared/claims/usualTemp.ts", before: "import { WORD_BOUNDS } from \"../wpe/ledger\";\n", after: "\nexport const zzCut = (d: number) => Math.abs(d) < WORD_BOUNDS.nearSame.run;\n" },
     ],
   },
 ];
