@@ -5,7 +5,7 @@
 import type { WeatherStore } from "../data/store";
 import { formatNumber } from "../../shared/numbers";
 import { hourlyExtreme, hourlyMedian } from "../chartMetrics";
-import { shortDate } from "./HourCompare";
+import { shortDate } from "./hours/hourLook";
 
 const TOP = 20;
 /**

@@ -18,7 +18,10 @@ const ALLOWED: Record<string, number> = {
   // 空の写真「アプリで撮る」：カメラのシャッター（丸いボタンそのもの。11/29）。
   "account/SkyCamera.tsx": 1,
   "beta/AfterAnswer.tsx": 1,
-  "ui/HourCompare.tsx": 4,
+  "ui/HourCompare.tsx": 1,
+  "ui/hours/HourChart.tsx": 1,
+  "ui/hours/HourLegend.tsx": 1,
+  "ui/hours/LightStrip.tsx": 1,
   "ui/ConditionSheet.tsx": 4,
   "ui/CompareBoard.tsx": 1,
   "ui/TyphoonSheet.tsx": 4,
