@@ -56,6 +56,26 @@ describe("buildFrames", () => {
     expect(hourly.slice(0, 4).every((f) => f.basetime === t(0))).toBe(true);
     expect(hourly.slice(4).every((f) => f.basetime === t(-30))).toBe(true);
   });
+  it("これからの1時間が正時で区切れない発表でも、これまでの1時間と続けて並ぶ（12/25 7:55 の実機。一覧の形は 12/25 9:32 の気象庁の一覧から）", () => {
+    // 今は 15:55 の読みで 7:55 と同じ分。いちばん新しい発表は :40（6時間先まで）、7〜15時間先は正時の発表。解析は30分ごとと :40 の1つ
+    const now = t(55);
+    const xs: JmaListItem[] = [
+      ...Array.from({ length: 25 }, (_, i) => ({ basetime: t(-690 + i * 30), validtime: t(-690 + i * 30), member: "none", elements: ["rasrf"] })),
+      { basetime: t(40), validtime: t(40), member: "immed", elements: ["rasrf"] },
+      ...Array.from({ length: 6 }, (_, i) => ({ basetime: t(40), validtime: t(100 + i * 60), member: "immed", elements: ["rasrf"] })),
+      ...Array.from({ length: 9 }, (_, i) => ({ basetime: t(0), validtime: t(420 + i * 60), member: "none", elements: ["rasrf"] })),
+    ];
+    const { hours } = buildFrames([{ basetime: now, validtime: now }], [], xs);
+    // 7:40〜8:40（いま進んでいる1時間）・6:40〜7:40・5:30〜6:30…。前は 8:40〜9:40 と 6:00〜7:00 の間が空いていた
+    expect(hours.map((f) => f.m)).toEqual([-325, -265, -205, -145, -85, -15, 45, 105, 165, 225, 285, 365, 425, 485, 545, 605, 665, 725, 785, 845]);
+    // 重ならない。今の前後の切れ目は30分より短い
+    hours.slice(1).forEach((f, i) => expect(f.m - 60).toBeGreaterThanOrEqual(hours[i].m));
+    hours.slice(1).filter((f) => f.m <= 60).forEach((f, i) => expect(f.m - 60 - hours[i].m).toBeLessThan(30));
+  });
+  it("今後の雨が一覧に無くても、これまでの1時間はいちばん新しい解析からさかのぼる", () => {
+    const { hours } = buildFrames(obs, nowcast, rasrf.filter((i) => i.basetime === i.validtime));
+    expect(hours.map((f) => f.m)).toEqual([-360, -300, -240, -180, -120, -60, 0]);
+  });
   it("同じ時刻の member は none を先に", () => {
     const xs: JmaListItem[] = [
       { basetime: t(-30), validtime: t(150), member: "immed" },
