@@ -32,7 +32,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
   "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
-  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "frost",
+  "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "forecastModels", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "shownDigits", "sky", "skyAngle",
@@ -46,7 +46,7 @@ const SERVER = new Set([
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
   "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "r2Archive", "radarArchive", "rainForecastArchive", "rainNow",
-  "refetch", "retry", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "refetch", "retry", "modelForecasts", "skyHistory", "skyPhotos", "soramame", "summaryText", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));
 

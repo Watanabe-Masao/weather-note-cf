@@ -25,6 +25,7 @@
 // 出典：Open-Meteo.com（CC BY 4.0）、Copernicus Atmosphere Monitoring Service（CAMS）。どれもモデルの値で、観測ではない。
 
 import { addDays } from "../../shared/dates";
+import type { ForecastModel } from "../../shared/forecastModels";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Station, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts";
@@ -120,7 +121,11 @@ const MIGRATE = [
 ];
 
 export type SkyHistoryItem = "weather_code" | "rain" | "cover" | "cover_low" | "cover_mid" | "cover_high" | "visibility" | "aod" | "temp" | "wind" | "wind_dir";
-export type SkyHistorySource = "open-meteo-forecast" | "open-meteo-cams";
+/**
+ * どこの値か。`open-meteo-<モデル>` は、モデルを名指しで頼んだ気温（modelForecasts.ts、予報が動きそうかの記録の材料）。
+ * 画面と同じ予報（open-meteo-forecast、既定のモデル）とは別の物なので、下の優先順位（SKY_HISTORY_SOURCES）には足さない。
+ */
+export type SkyHistorySource = "open-meteo-forecast" | "open-meteo-cams" | `open-meteo-${ForecastModel}`;
 export const SKY_HISTORY_UNITS: Record<SkyHistoryItem, string> = {
   weather_code: "WMO",
   rain: "mm", // 前1時間の合計（Open-Meteo hourly precipitation「Preceding hour sum」、2026-11-30 原文で確認。強さ mm/h ではない）
@@ -194,6 +199,8 @@ export interface SkyReceipt {
   model?: string | null;
   /** 頼んだ形：full（全部の項目）／without-optional（400 のため、省ける項目を外して取り直した）。 */
   variant?: string | null;
+  /** 残す範囲（どちらも含む）。無ければ今日と明日の分（historyRange）。 */
+  range?: { from: string; to: string };
   /** テスト用：受信の ID を決める（ふだんは受信時刻＋乱数）。 */
   receiptId?: string;
 }
@@ -207,15 +214,20 @@ export const newReceiptId = (receivedAt: string) => `${receivedAt}~${crypto.rand
  */
 export async function recordSkyHistory(db: Db, r: SkyReceipt): Promise<number> {
   await ensureSkyHistorySchema(db);
-  const { from, to } = historyRange(r.receivedAt);
+  const { from, to } = r.range ?? historyRange(r.receivedAt);
   const values = r.values.filter((v) => v.validAt >= from && v.validAt <= to);
   const id = r.receiptId ?? newReceiptId(r.receivedAt);
   const got = values.map((v) => v.validAt).sort();
-  const stmts = values.map((v) =>
+  // 値は 1 つの文でまとめて足す（1 行ずつの文にすると、1 回の起動で使える D1 の問い合わせの数に近づく）。
+  const list = values.map((v) => [v.item, v.validAt, SKY_HISTORY_UNITS[v.item], v.value, v.value == null ? "missing" : "ok"]);
+  const stmts = [
     db
-      .prepare("INSERT INTO sky_forecast_values (receipt_id, station, item, source, valid_at, fetched_at, unit, value, status) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(id, r.station, v.item, r.source, v.validAt, r.receivedAt, SKY_HISTORY_UNITS[v.item], v.value, v.value == null ? "missing" : "ok"),
-  );
+      .prepare(
+        `INSERT INTO sky_forecast_values (receipt_id, station, source, fetched_at, item, valid_at, unit, value, status)
+         SELECT ?, ?, ?, ?, json_extract(j.value, '$[0]'), json_extract(j.value, '$[1]'), json_extract(j.value, '$[2]'), json_extract(j.value, '$[3]'), json_extract(j.value, '$[4]') FROM json_each(?) j`,
+      )
+      .bind(id, r.station, r.source, r.receivedAt, JSON.stringify(list)),
+  ];
   stmts.push(
     receiptStmt(db, id, r.receivedAt, r.station, r.source, r.via, {
       kind: "ok",

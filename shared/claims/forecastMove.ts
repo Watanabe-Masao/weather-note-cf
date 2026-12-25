@@ -15,14 +15,15 @@
 //   段：手がかりの数。最高は 0・1・2 以上、最低は 0・1 以上（最低の 2 つは件数が足りず、分けて言えない）。
 //   決めるのは数えた 5 日前と 3 日前だけ。線の値と根拠は台帳（moveGrounds.ts の move.*、research/forecast-move/README.md）。
 import { TEMP_STEP } from "../forecastChanges";
+import { FORECAST_MODELS, type ForecastModel } from "../forecastModels";
 import { MOVE_GROUNDS, type MoveGroundsId } from "./moveGrounds";
 
 export type MoveItem = "max" | "min";
 /** 数えた「何日前」。ほかの日数は決めない。 */
 export const MOVE_LEADS = [5, 3] as const;
 /** 使うモデル（Open-Meteo の名前）。そろわない日は決めない。 */
-export const MOVE_MODELS = ["jma_gsm", "ecmwf_ifs025", "gfs_global", "icon_global"] as const;
-export type MoveModel = (typeof MOVE_MODELS)[number];
+export const MOVE_MODELS = FORECAST_MODELS;
+export type MoveModel = ForecastModel;
 
 const MODELS = MOVE_GROUNDS["move.clue.models"].value;
 const ISSUE = MOVE_GROUNDS["move.clue.issue"].value;

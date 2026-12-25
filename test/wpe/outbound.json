@@ -198,6 +198,16 @@
     "use": "outside",
     "why": "長い先の予報の電文（1か月予報など）"
   },
+  "worker/src/modelForecasts.ts#modelForecastUrl:host:api.open-meteo.com": {
+    "n": 1,
+    "use": "outside",
+    "why": "モデルごとの気温の予報（予報が動きそうかの記録の材料）：画面に出さず、WPE の変数にはまだしていない"
+  },
+  "worker/src/modelForecasts.ts#saveModelForecasts:retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "モデルごとの気温の予報（予報が動きそうかの記録の材料）：画面に出さず、WPE の変数にはまだしていない"
+  },
   "worker/src/normals.ts#(top):retrying": {
     "n": 1,
     "use": "outside",
