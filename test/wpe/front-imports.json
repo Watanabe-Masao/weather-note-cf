@@ -23,9 +23,9 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx -> shared/wpe/ledger.ts": {
+  "src/monthStats.ts -> shared/wpe/ledger.ts": {
     "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+    "why": "日数の寄りの言葉の境（WORD_BOUNDS）。2026-12-10 の時点で MonthReview にあった物を、12/25 に移しただけ"
   },
   "src/ui/TempStanding.tsx -> shared/wpe/op.ts": {
     "n": 1,

@@ -14,7 +14,7 @@ import type { WeatherRow } from "../../shared/types";
 import { dayInputOf, pairInputOf } from "../../src/data/insightInput";
 import { standoutsOf } from "../../src/monthReport";
 import { reviewWireOf } from "../../src/monthWire";
-import { pairsOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, statsOf } from "../../src/monthStats";
 import { type SwapKind, swapsOf } from "../support/aiSwaps";
 import { FIXED, fakeStore, storeWith } from "../support/store";
 

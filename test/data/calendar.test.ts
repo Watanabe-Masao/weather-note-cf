@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { CALENDAR_REGISTRY, foldLeapDayYearsBack, isLeapDay, recentDaysBack, recentFetchDays, withoutLeapDay } from "../../shared/calendar";
 import { sameDateBack } from "../../shared/conditions";
 import { compareDays } from "../../shared/recent";
-import { recentDays } from "../../src/ui/MonthReview";
+import { recentDays } from "../../src/monthRecent";
 
 describe("暦の決まりの入口（段 1：今の動き）", () => {
   it("2/29 を見分ける。ここ5年の比べる日は、期間なら 2/29 も入れ、選んだ日々なら外す（段 3、ref.recent5@3）", () => {
@@ -66,7 +66,10 @@ const KNOWN = [
   "shared/words/todayPair.ts", // 今日の答え：前年に同じ日付が無い日のわけの文
   "src/ui/YearStrip.tsx", // 年の並び：その年に無い 2/29 は数えない（dateIn が null）
   "src/compare.ts", // 比べる画面の 2/29 の文（1 日ずつの組）
-  "src/ui/MonthReview.tsx", // ここ5年の注（段 3）
+  "src/monthStats.ts", // 組でそろえた差に、相手の無い 2/29 を足す（段 2）
+  "src/monthRecent.ts", // ここ5年の注（段 3）
+  "src/ui/month/MonthTile.tsx", // 前年との差の注（段 2）
+  "src/ui/month/RecentNote.tsx", // ここ5年の説明の表（段 3）
   "src/ui/YearReview.tsx", // 年の概要の注（段 2）
 ];
 const PATTERN = /02-29|2\/29|2月29日|29 February|setUTCDate\(0\)/;

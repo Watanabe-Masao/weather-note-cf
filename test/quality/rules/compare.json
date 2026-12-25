@@ -1216,7 +1216,7 @@
     {
      "id": "C22-e",
      "why": "月の日ごとの日のカード：資料不足の値からも差を出す（12/13 完了審査 F-05 の前の形）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthDayCard.tsx",
      "find": "diff: insA || insB ? \"\" : signedDiffText(signedDiff(va, vb, unit))",
      "replace": "diff: signedDiffText(signedDiff(va, vb, unit))",
      "catch": [

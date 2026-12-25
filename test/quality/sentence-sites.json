@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 51,
+ "max": 54,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -256,6 +256,21 @@
    "area": "画面の文",
    "when": "月の概要の日数の文を主張へ移すとき（MonthReview の月のレポートと同じ PR）",
    "why": "日数の呼び名と表の注（夏日・雨の日、時間帯で絞ったときの線の言い方。12/21 外部レビュー CNT-R03）。線の値は TH から入れる"
+  },
+  "src/monthStats.ts": {
+   "area": "画面の文",
+   "when": "月の概要の文を主張へ移すとき（分ける前は MonthReview.tsx まるごとが登録済みの扱いで、見えていなかった所）",
+   "why": "札の日数（N日・少なくとも N日）と「N日中M日の平均」。12/25 に MonthReview から移しただけ"
+  },
+  "src/ui/month/MonthDayCard.tsx": {
+   "area": "画面の文",
+   "when": "月の概要の文を主張へ移すとき（分ける前は MonthReview.tsx まるごとが登録済みの扱いで、見えていなかった所）",
+   "why": "日の長さの読み（N時間M分）。12/25 に MonthReview から移しただけ"
+  },
+  "src/ui/month/WeekDetail.tsx": {
+   "area": "画面の文",
+   "when": "月の概要の文を主張へ移すとき（分ける前は MonthReview.tsx まるごとが登録済みの扱いで、見えていなかった所）",
+   "why": "曜日のページの注（晴れの日は日照 N時間以上。数は決めた線 TH）。12/25 に MonthReview から移しただけ"
   }
  }
 }

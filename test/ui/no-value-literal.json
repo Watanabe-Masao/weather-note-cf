@@ -139,6 +139,22 @@
     "n": 1,
     "why": "HourCompare から移しただけ（12/11 段1 比べ rd-1a。HourCompare は 15 → 13）。差が作れないときの「—」と、近い時刻の文字との比べ"
   },
+  "src/monthStats.ts#countDiff": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/monthStats.ts#countShown": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/monthStats.ts#diffDays": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/monthStats.ts#shownOf": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
   "src/monthWeek.ts#weekGroupText": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）。12/13 再審査 B-R2-05 で MonthReview の WeekDetail.show から移した（移すだけ）"
@@ -335,62 +351,6 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
-  "src/ui/MonthReview.tsx#DayCard.time.f": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#MonthCalendar.day": {
-    "n": 2,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#MonthReport.f0": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#MonthReport.nDays": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#RecentNote.cell": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#RecentNote.sw": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#Tile": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#WeekDetail": {
-    "n": 2,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#countDiff": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#countShown": {
-    "n": 2,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#dayCardRow.cell": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった DayCard.one の 2 つを、12/13 F-05 で dayCardRow の 1 つにまとめた（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#diffDays": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#hm": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/ui/MonthReview.tsx#shownOf": {
-    "n": 2,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
   "src/ui/MoonSheet.tsx#MoonDaySheet": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -521,6 +481,46 @@
   },
   "src/ui/kit.tsx#Num": {
     "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthCalendar.tsx#MonthCalendar.day": {
+    "n": 2,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthDayCard.tsx#DayCard.time.f": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthDayCard.tsx#dayCardRow.cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった DayCard.one の 2 つを、12/13 F-05 で dayCardRow の 1 つにまとめた（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthDayCard.tsx#hm": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthReport.tsx#MonthReport.f0": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthReport.tsx#MonthReport.nDays": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/MonthTile.tsx#Tile": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/RecentNote.tsx#RecentNote.cell": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/RecentNote.tsx#RecentNote.sw": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/ui/month/WeekDetail.tsx#WeekDetail": {
+    "n": 2,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
   "src/ui/rainNow/RainNowBoard.tsx#Diag": {

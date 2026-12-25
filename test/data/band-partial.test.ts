@@ -5,7 +5,7 @@ import { describe, it } from "vitest";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { pairsOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, statsOf } from "../../src/monthStats";
 import { fakeStore } from "../support/store";
 
 const ST = "47893";

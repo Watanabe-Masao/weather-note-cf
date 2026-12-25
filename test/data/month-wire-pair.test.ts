@@ -7,7 +7,7 @@ import { planFor } from "../../shared/claims/plan";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import type { PairDiff } from "../../shared/wpe/publicPeriod";
 import { reviewWireOf, samePairOf } from "../../src/monthWire";
-import type { MonthStats } from "../../src/ui/MonthReview";
+import type { MonthStats } from "../../src/monthStats";
 
 const nov = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const without = (d: string): PairDiff => {

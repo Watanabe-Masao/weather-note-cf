@@ -5,7 +5,7 @@ import { addDays } from "../../shared/dates";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
 import { monthRainDates, monthRainInputOf } from "../../src/ui/todayAnswer/monthRainInput";
-import { pairsOf } from "../../src/ui/MonthReview";
+import { pairsOf } from "../../src/monthStats";
 import { fakeStore } from "../support/store";
 
 const ST = "47893";

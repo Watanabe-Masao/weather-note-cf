@@ -5,7 +5,7 @@ import { planFor } from "../../shared/claims/plan";
 import type { Claim } from "../../shared/claims/types";
 import type { WeatherRow } from "../../shared/types";
 import { type AggDay, aggregateOf, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
-import { pairsOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, statsOf } from "../../src/monthStats";
 import { bandDayOf, rowIn } from "../../src/bandRow";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";
 import { fakeStore, FIXED, storeWith } from "../support/store";

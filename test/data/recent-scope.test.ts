@@ -1,6 +1,6 @@
 // 比べた期間（ER-11、2026-12-03 渡辺さん 案C）：上の数字と「ここ5年」の比べの日が違うときだけ、※ と1行。
 import { describe, expect, it } from "vitest";
-import { recentScope } from "../../src/ui/MonthReview";
+import { recentScope } from "../../src/monthRecent";
 import type { RecentCompare } from "../../shared/recent";
 
 const rcOf = (days: string[]) => ({ days }) as unknown as RecentCompare;

@@ -46,7 +46,7 @@
     {
      "id": "NEG-Y6-a",
      "why": "日数の添え書きは正しいまま、最高の桁だけを 2 桁にする。今の書き方（wrong 12.0・exact）（板 B の DEMO-a）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/WeekDetail.tsx",
      "find": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 1 },",
      "replace": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 2 },",
      "expectVerdict": "無効な検出",
@@ -62,7 +62,7 @@
     {
      "id": "NEG-Y6-b",
      "why": "同じ誤りを、前の書き方（wrong 5日中4日・部分一致）で見る。誤答の文字が試験のファイルにもあるので無効になる（板 B の DEMO-b、B-R2-06）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/WeekDetail.tsx",
      "find": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 1 },",
      "replace": "  { id: \"max\", label: \"最高\", unit: \"℃\", tone: \"hot\", digits: 2 },",
      "expectVerdict": "無効な検出",

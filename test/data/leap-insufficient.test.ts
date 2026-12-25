@@ -2,7 +2,7 @@
 // 内訳は、組の差の相手の無い日のうち used（集計に使った日）だけを言う。資料不足の 2/29 が used にならないことを、画面と同じ入口（pairsWithOnlyOf）で確かめる。答えは手で書いた。
 import { describe, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { pairsWithOnlyOf } from "../../src/ui/MonthReview";
+import { pairsWithOnlyOf } from "../../src/monthStats";
 import { fakeStore } from "../support/store";
 
 const row = (d: string, o: Partial<WeatherRow> = {}) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 10, max: 15, min: 5, rain: 1, sun: 5, ...o }) as WeatherRow;

@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { countDiff, countShown, statsOf } from "../../src/ui/MonthReview";
+import { countDiff, countShown, statsOf } from "../../src/monthStats";
 
 const days = ["2026-01-01", "2026-01-02", "2026-01-03"];
 const row = (d: string, o: Record<string, number | null>, q: Record<string, string> = {}) =>

@@ -4,7 +4,9 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { cmpOf, diffDays, overTag, PairNote, pairsOf, shownOf, statsOf, Tile } from "../../src/ui/MonthReview";
+import { cmpOf } from "../../src/monthWire";
+import { diffDays, overTag, pairsOf, shownOf, statsOf } from "../../src/monthStats";
+import { PairNote, Tile } from "../../src/ui/month/MonthTile";
 import { pairShown } from "../support/signedText";
 
 const days = Array.from({ length: 30 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);

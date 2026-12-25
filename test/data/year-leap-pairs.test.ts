@@ -4,7 +4,7 @@ import { addDays } from "../../shared/dates";
 import { sameDatePairs } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { pairsOf, pairsWithOnlyOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, pairsWithOnlyOf, statsOf } from "../../src/monthStats";
 
 const span = (from: string, to: string) => {
   const out: string[] = [];

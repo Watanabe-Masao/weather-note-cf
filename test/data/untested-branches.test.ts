@@ -8,7 +8,8 @@ import { minHoursFor } from "../../shared/availability";
 import { SUN_BANDS } from "../../shared/timeBands";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { dailyRadiation, extremePartial } from "../../src/chartMetrics";
-import { MonthReport, statsOf } from "../../src/ui/MonthReview";
+import { MonthReport } from "../../src/ui/month/MonthReport";
+import { statsOf } from "../../src/monthStats";
 import { fakeStore } from "../support/store";
 import { row as wrow } from "../support/weather";
 

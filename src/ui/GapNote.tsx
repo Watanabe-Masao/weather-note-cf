@@ -3,7 +3,7 @@ import { INSUFFICIENT, type ObsGapField } from "../../shared/availability";
 import type { WeatherStore } from "../data/store";
 import { GAP_FIELD_NAME, gapGroups, gapLine, gapMore } from "../gapWords";
 import { InfoNote } from "./kit";
-import type { MonthStats } from "./MonthReview";
+import type { MonthStats } from "../monthStats";
 
 export function GapNote({ s, days, store, station, today }: { s: MonthStats; days: readonly string[]; store: WeatherStore | null; station: string; today: string }) {
   if (s.loading) return null;

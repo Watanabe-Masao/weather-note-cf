@@ -12,7 +12,7 @@ import { sameDatePairs } from "../../shared/prevYear";
 import { claimDiffText } from "../support/signedText";
 import { claimValueText } from "../../src/claimWords";
 import { dayRainWord } from "../support/rainSeenText";
-import { pairsOf, pairsWithOnlyOf, statsOf, TILE_DIGITS } from "../../src/ui/MonthReview";
+import { pairsOf, pairsWithOnlyOf, statsOf, TILE_DIGITS } from "../../src/monthStats";
 import { FIXED, storeWith } from "../support/store";
 import { day, MONTH_DAYS, MONTH_DAYS_B, monthRows, STATION, yearRows } from "../support/stage2Examples";
 

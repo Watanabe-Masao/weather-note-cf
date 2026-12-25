@@ -4,7 +4,7 @@ import type { ReviewWire } from "../shared/reviewText";
 import { setOf } from "../shared/claims/period";
 import type { Claim } from "../shared/claims/types";
 import type { PairDiff } from "../shared/wpe/publicPeriod";
-import type { MonthStats, Pairs, StatKey } from "./ui/MonthReview";
+import type { MonthStats, Pairs, StatKey } from "./monthStats";
 import { type Standout, standoutWire } from "./monthReport";
 
 /** 差・言葉・AI に使う値（下限・札のある平均なら null）。 */

@@ -6,7 +6,8 @@ import { createElement } from "react";
 import { addDays } from "../../shared/dates";
 import { sameDatePairs } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
-import { PairNote, pairsWithOnlyOf } from "../../src/ui/MonthReview";
+import { PairNote } from "../../src/ui/month/MonthTile";
+import { pairsWithOnlyOf } from "../../src/monthStats";
 import { renderPart } from "../support/renderPart";
 import { FIXED, storeWith } from "../support/store";
 

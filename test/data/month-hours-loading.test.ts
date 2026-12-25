@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { statsOf } from "../../src/ui/MonthReview";
+import { statsOf } from "../../src/monthStats";
 
 const days = Array.from({ length: 4 }, (_, i) => `2026-11-${String(i + 1).padStart(2, "0")}`);
 const row = (d: string) => ({ date: d, n: +d.slice(8), type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 15, max: 20, min: 10, rain: 0, sun: 7 }) as WeatherRow;
