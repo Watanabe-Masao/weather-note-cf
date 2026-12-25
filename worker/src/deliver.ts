@@ -3,8 +3,9 @@
 // このファイルは文を持たない（test/layers の exit.keys）。
 import { readSaid } from "../../shared/said";
 import type { Db } from "./accounts";
-import { type AdminNotice, type PersonNotice, subjectOf, vapidKeys } from "./notify";
+import type { AdminNotice, PersonNotice } from "./notify";
 import { type Payload, sealPayload } from "./payload";
+import { subjectOf, vapidKeys } from "./pushKeys";
 import { sendPush, type Subscription } from "./webpush";
 
 /** To one person's devices. */
