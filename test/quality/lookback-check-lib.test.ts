@@ -97,4 +97,11 @@ describe("記事 1 本の検査", () => {
     expect(checkArticle(a, material).warn.filter((x: { rule: string }) => x.rule === "天気").length).toBe(1);
     expect(checkArticle(base(), material).warn.filter((x: { rule: string }) => x.rule === "天気").length).toBe(0);
   });
+  it("次の日の値の行は、結び（end）だけが使える", () => {
+    const m = material + "\nあとから足す一行（end）のための値。本文には使わない：次の日（11/25） 最高77.7\n";
+    const a = base(); a.end = "次の日の最高は77.7℃。";
+    expect(checkArticle(a, m).fail.filter((x: { rule: string }) => x.rule === "数").length).toBe(0);
+    const b = base(); b.lead = b.lead + "次の日は77.7℃。";
+    expect(checkArticle(b, m).fail.some((x: { rule: string; where: string }) => x.rule === "数" && x.where === "lead")).toBe(true);
+  });
 });
