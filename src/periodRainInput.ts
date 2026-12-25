@@ -9,7 +9,7 @@ import type { SunBandId } from "../shared/timeBands";
 import { aggDayOf, bandDayOf } from "./bandRow";
 import type { BandMiss } from "../shared/claims/bandMiss";
 import type { WeatherStore } from "./data/store";
-import type { MonthStats, Pairs } from "./ui/MonthReview";
+import type { MonthStats, Pairs } from "./monthStats";
 
 export function rainInputOf(store: WeatherStore | null, station: string, plan: ComparePlan): PeriodRainInput {
   const parts: ReadonlySet<SunBandId> | null = plan.bands ? new Set(plan.bands as SunBandId[]) : null;

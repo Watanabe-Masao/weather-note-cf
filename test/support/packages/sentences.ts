@@ -43,7 +43,7 @@ export interface SentenceScenes {
  * 部品（.tsx）の中で文を作る所の登録は、jsx を読める試験の側（test/data/sentences-ui.test.ts）に置く。見張り（test/quality）は jsx を
  * 読めないので、ここに並べたファイルを登録済みとみなす。並びと test/data の登録が同じことは、その試験が確かめる。
  */
-export const UI_REGISTERED = ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"] as const;
+export const UI_REGISTERED = ["src/ui/month/MonthReport.tsx", "src/ui/YearReview.tsx"] as const;
 
 const NUM_UNIT = /(\d+(?:\.\d+)?)(?:℃|mm)|日照(\d+(?:\.\d+)?)時間/g;
 

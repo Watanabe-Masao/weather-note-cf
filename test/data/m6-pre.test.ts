@@ -13,7 +13,7 @@ import { dayStats, measuredRows } from "../../src/airBreakdown";
 import { airDay, airGistText, measuredMean, PM25_STANDARD, pmReading } from "../../src/airSummary";
 import type { WeatherStore } from "../../src/data/store";
 import { type Part, restWord, type Shown, splitToday, shownOf } from "../support/todaySplitText";
-import { monthDays, statsOf } from "../../src/ui/MonthReview";
+import { monthDays, statsOf } from "../../src/monthStats";
 
 const cams = (vals: (number | null)[], dust: (number | null)[] = vals.map(() => null)): AirHour[] => vals.map((v, h) => ({ h, pm2_5: v, pm10: null, dust: dust[h] ?? null, aod: null }));
 

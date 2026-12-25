@@ -13,7 +13,7 @@
 | 傾向 | ◆ `flowStateOf`（画面なし）<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | — | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | — | ◐ `rainState` | — | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし） | — | — | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `MonthReview` | ◆ `tallyKinds`（画面なし） | — | — |
+| 数え・割合・最多 | ● `agg.count@2`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
 | 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | ○ 雨と風のこの時季の幅 | — | ○ 雨と風のこの時季の幅 | — | — | — |
 | 類似 | ○ 似た日 | ○ 似た日 | — | — | ○ 似た日 | — | — |
@@ -46,10 +46,10 @@
 | ◐ | `src/ui/chartDiff.ts#summaryCells` | 項目ごとの比べた日との差 | 差 | 未定 |
 | ◐ | `shared/claims/ahead.ts#aheadState` | この先の日の向きの数え（高い日・低い日） | 数え・割合・最多・差 | 未定 |
 | ◐ | `shared/claims/daySummary.ts#rainState` | 1 日のまとめの文（雨・風の出来事） | 出来事 | series.features@4 |
-| ◐ | `src/ui/MonthReview.tsx#MonthReview` | 嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない） | 数え・割合・最多 | agg.count@2 |
-| ◐ | `src/ui/MonthReview.tsx#MonthReport` | 寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い） | 数え・割合・最多 | 未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に） |
-| ◐ | `src/ui/MonthReview.tsx#FeelMonth` | 肌感の段ごとの日数と構成比（月の概要） | 数え・割合・最多 | 未定（割合の部品のあと） |
-| ◐ | `src/ui/MonthReview.tsx#WeekDetail` | 曜日をまとめた日数の割合と割合の差（月の曜日） | 数え・割合・最多 | 未定（割合の部品のあと。分母はまとめた日の数） |
+| ◐ | `src/monthStats.ts#statsOf` | 嵐の日の数え（月の概要、shared/storm.ts stormDays。冬日・夏日・晴れの日は 12/20 に agg.count@2 へ寄せた。予報の行は 12/21 から数えない） | 数え・割合・最多 | agg.count@2 |
+| ◐ | `src/ui/month/MonthReport.tsx#MonthReport` | 寒暖差 10℃ 以上の日の数え（月のレポート。日の寒暖差の変数 day.range が無い） | 数え・割合・最多 | 未定（day.range の定義：最高と最低の日・時間帯・品質・出どころがそろうことを先に） |
+| ◐ | `src/ui/month/FeelMonth.tsx#FeelMonth` | 肌感の段ごとの日数と構成比（月の概要） | 数え・割合・最多 | 未定（割合の部品のあと） |
+| ◐ | `src/ui/month/WeekDetail.tsx#WeekDetail` | 曜日をまとめた日数の割合と割合の差（月の曜日） | 数え・割合・最多 | 未定（割合の部品のあと。分母はまとめた日の数） |
 | ◐ | `shared/longestRun.ts#longestRun` | いちばん長く続いた日（月のレポート。12/21 から日ごとの成立は agg.count@2 の答え） | 続き | 未定（期間の中の最長の問い。agg.streak・runBack は終わりの日からの続きで別の問い） |
 
 ## 画面につながっているか
@@ -65,9 +65,9 @@
 | ● | `series.features@4` | `src/ui/rainCool.ts` |
 | ● | `temp.change@2` | `src/ui/rainCool.ts`<br>`src/ui/tempFall.ts` |
 | ● | `radiation.midday@1` | `src/chartMetrics.ts` |
-| ● | `agg.mean@1` | `src/monthWeek.ts`<br>`src/ui/MonthReview.tsx` |
-| ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
-| ● | `agg.count@2` | `shared/claims/monthRain.ts`<br>`shared/words/monthRainDays.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
+| ● | `agg.mean@1` | `src/monthStats.ts`<br>`src/monthWeek.ts` |
+| ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthStats.ts`<br>ほか 1 |
+| ● | `agg.count@2` | `shared/claims/monthRain.ts`<br>`shared/words/monthRainDays.ts`<br>`src/monthStats.ts`<br>ほか 1 |
 | ● | `agg.streak@1` | `shared/claims/rainDry.ts`<br>`shared/words/rainDry.ts` |
 | ● | `agg.extreme@2` | `shared/claims/lastYearMax.ts`<br>`shared/claims/periodLow.ts` |
 | ● | `day.delta@1` | `src/ui/changeRows.ts` |
@@ -75,7 +75,7 @@
 | ◆ | `usualOf` | `src/ui/StandRulers.tsx`<br>`src/ui/TempStanding.tsx` |
 | ◆ | `normalStep` | `shared/claims/seasonTemp.ts` |
 | ◆ | `seasonTempClaimOf` | `src/ui/todayAnswer/seasonCard.tsx` |
-| ◆ | `pairDiffOf` | `shared/claims/monthRain.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthWeek.ts`<br>ほか 1 |
+| ◆ | `pairDiffOf` | `shared/claims/monthRain.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthStats.ts`<br>ほか 1 |
 | ◆ | `nearAll` | `shared/insights/day.ts`<br>`src/ui/nearBars/NearBars.tsx` |
 | ◆ | `flowStateOf` | 画面なし |
 | ◆ | `solsticeClaimOf` | `src/ui/todayAnswer/NearWords.tsx` |

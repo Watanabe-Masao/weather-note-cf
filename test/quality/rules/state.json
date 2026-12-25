@@ -598,7 +598,7 @@
     {
      "id": "S7-a",
      "why": "読み込み中の日を欠けとして、残りの日で平均を出す",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "    if (!frame || loading || k === skip) return null;",
      "replace": "    if (!frame || k === skip) return null;",
      "probe": {
@@ -616,7 +616,7 @@
     {
      "id": "S7-b",
      "why": "冬日・嵐の日：読み込み中でも「N日」と言う（countShown）（12/13 完了審査 RS16）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "  s.loading ? \"—\" : s.whole[k] ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\";",
      "replace": "  s.whole[k] ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\";",
      "catch": [
@@ -631,7 +631,7 @@
     {
      "id": "S7-c",
      "why": "冬日：欠けた日があっても言い切る（whole.frost をいつも true）（12/13 完了審査 RS17）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "      frost: !loading && rows.length > 0 && !q.frost?.lower,",
      "replace": "      frost: !loading,",
      "catch": [
@@ -646,7 +646,7 @@
     {
      "id": "S7-d",
      "why": "月のレポートで読み込み中を確かめない（F-03 の前の形）（12/13 完了審査 NS7）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  const lines: [string, string[]][] = loadingDays",
      "replace": "  const lines: [string, string[]][] = false",
      "catch": [
@@ -667,7 +667,7 @@
     {
      "id": "S7-e",
      "why": "月のレポート：時間帯を選んでいて時間ごとの記録がこれから届く日を、読み込み中に数えない（B-R2-07、N08）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "const loadingDays = [...days, ...daysB].some((d) => store?.getDay(station, d).state === \"empty\" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
      "replace": "const loadingDays = [...days, ...daysB].some((d) => store?.getDay(station, d).state === \"empty\");",
      "catch": [

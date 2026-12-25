@@ -3,7 +3,8 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { lowerText, shownOf, Tile, TILE_DIGITS, type MonthStats } from "../../src/ui/MonthReview";
+import { lowerText, shownOf, TILE_DIGITS, type MonthStats } from "../../src/monthStats";
+import { Tile } from "../../src/ui/month/MonthTile";
 import { readReviewWire, reviewFacts } from "../../shared/reviewText";
 
 const text = (s: string) => s.replace(/<[^>]+>/g, "").replace(/\s+/g, " ").trim();

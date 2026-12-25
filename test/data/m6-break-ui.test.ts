@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { statsOf } from "../../src/ui/MonthReview";
+import { statsOf } from "../../src/monthStats";
 
 const hour = (n: number, o: Partial<WeatherRow> = {}): WeatherRow => ({ date: "2026-11-10", n, type: "actual", provider: "JMA", raw: {}, quality: {}, ...o });
 

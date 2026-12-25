@@ -3,7 +3,8 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { MonthReport, statsOf } from "../../src/ui/MonthReview";
+import { MonthReport } from "../../src/ui/month/MonthReport";
+import { statsOf } from "../../src/monthStats";
 import type { WeatherStore } from "../../src/data/store";
 import { sameWeekdayBack } from "../../shared/prevYear";
 

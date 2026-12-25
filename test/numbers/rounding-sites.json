@@ -1388,56 +1388,6 @@
   "n": 2,
   "why": "SVG の線の座標"
  },
- "src/ui/MonthReview.tsx#MonthRange:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "グラフの目盛りの範囲の端"
- },
- "src/ui/MonthReview.tsx#MonthRange:Math.ceil": {
-  "kind": "geom",
-  "n": 1,
-  "why": "グラフの目盛りの範囲の端"
- },
- "src/ui/MonthReview.tsx#hm:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "分から時刻"
- },
- "src/ui/MonthReview.tsx#hm:Math.round": {
-  "kind": "time",
-  "n": 2,
-  "why": "分から時刻"
- },
- "src/ui/MonthReview.tsx#hLong:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "分から時間と分"
- },
- "src/ui/MonthReview.tsx#hLong:Math.round": {
-  "kind": "time",
-  "n": 2,
-  "why": "分から時間と分"
- },
- "src/ui/MonthReview.tsx#at:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "触れた位置から日の番号"
- },
- "src/ui/MonthReview.tsx#time:Math.round": {
-  "kind": "time",
-  "n": 1,
-  "why": "時刻・昼の長さの差（分）"
- },
- "src/ui/MonthReview.tsx#MonthReport:Math.round": {
-  "kind": "time",
-  "n": 1,
-  "why": "昼の長さの差（分）"
- },
- "src/ui/MonthReview.tsx#WeekDetail:Math.floor": {
-  "kind": "geom",
-  "n": 1,
-  "why": "グラフの目盛りの範囲の端"
- },
  "src/ui/MoonSheet.tsx#MoonSheet:Math.floor": {
   "kind": "time",
   "n": 2,
@@ -1837,6 +1787,56 @@
   "kind": "geom",
   "n": 8,
   "why": "SVG の線の座標"
+ },
+ "src/ui/month/MonthDayCard.tsx#hm:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "分から時刻"
+ },
+ "src/ui/month/MonthDayCard.tsx#hm:Math.round": {
+  "kind": "time",
+  "n": 2,
+  "why": "分から時刻"
+ },
+ "src/ui/month/MonthDayCard.tsx#hLong:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
+ },
+ "src/ui/month/MonthDayCard.tsx#hLong:Math.round": {
+  "kind": "time",
+  "n": 2,
+  "why": "分から時間と分"
+ },
+ "src/ui/month/MonthDayCard.tsx#time:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "時刻・昼の長さの差（分）"
+ },
+ "src/ui/month/MonthGraph.tsx#MonthRange:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
+ },
+ "src/ui/month/MonthGraph.tsx#MonthRange:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
+ },
+ "src/ui/month/MonthGraph.tsx#at:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "触れた位置から日の番号"
+ },
+ "src/ui/month/MonthReport.tsx#MonthReport:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "昼の長さの差（分）"
+ },
+ "src/ui/month/WeekDetail.tsx#WeekDetail:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "グラフの目盛りの範囲の端"
  },
  "src/ui/moonParts.tsx#MoonGlyph:toFixed": {
   "kind": "geom",

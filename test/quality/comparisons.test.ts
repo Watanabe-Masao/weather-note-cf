@@ -509,7 +509,9 @@ const NOT_REGISTERED: Record<string, string> = {
   "src/claimPeriodWords.ts": "月・年の組の差の文字。集計の入口（aggregateOf・pairDiffOf）が資料不足を外す。今日の範囲は月・年の側の決まり",
   "src/monthWeek.ts": "曜日のページの差。集計の入口が資料不足を外す",
   "src/pairDiffRead.ts": "月・年の概要の組の差。集計の入口が資料不足を外す",
-  "src/ui/MonthReview.tsx": "月の振り返りの差（pairSaid など）。集計の入口が資料不足を外す",
+  "src/ui/month/MonthTile.tsx": "月の振り返りの札と表の差（pairSaid など）。集計の入口が資料不足を外す",
+  "src/ui/month/MonthDayCard.tsx": "月の「日ごと」のなぞった日の差。どちらかが資料不足なら差を出さない",
+  "src/ui/month/WeekDetail.tsx": "月の「曜日」の日数の割合の差。集計の入口が資料不足を外す",
 };
 const hits = ["src", "shared", "worker"].flatMap(files).map((p) => p.replace(/\\/g, "/")).filter((p) => callsDiff(readFileSync(p, "utf8")));
 const registered = new Set(REGISTRY.flatMap((r) => r.files));

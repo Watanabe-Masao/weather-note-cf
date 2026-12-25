@@ -329,8 +329,8 @@
       "id": "P0-4",
       "kind": "集計：画面が集計の演算を入口を通さず直に使う",
       "file": "src/ui/MonthReview.tsx",
-      "from": "import { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from \"react\";",
-      "to": "import { aggMean } from \"../../shared/wpe/ops/agg\";\nexport const __aggDirect = aggMean;\nimport { type CSSProperties, Fragment, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from \"react\";",
+      "from": "import { useEffect, useMemo, useState } from \"react\";",
+      "to": "import { aggMean } from \"../../shared/wpe/ops/agg\";\nexport const __aggDirect = aggMean;\nimport { useEffect, useMemo, useState } from \"react\";",
       "tests": [
         "test/wpe/agg.test.ts"
       ],
@@ -339,7 +339,7 @@
     {
       "id": "P5-0",
       "kind": "月の画面：今日（予報の行）を月の平均・合計・日数に入れる",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d < today);",
       "to": "export const monthDays = (month: string, today: string) => daysOf(month).filter((d) => d <= today);",
       "tests": [
@@ -485,7 +485,7 @@
     {
       "id": "P4a-3",
       "kind": "画面で雨の日の閾値を直書きに戻す",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "    rainDays: count(\"period.rainDays\", \"rainDays\"),",
       "to": "    rainDays: ((k: string) => rows.flatMap((r) => num(r?.[k]) ?? []))(\"rain\").filter((v) => v >= 1).length,",
       "tests": [
@@ -540,7 +540,7 @@
     {
       "id": "P5a",
       "kind": "月の概要の雨の合計を、画面で計算し直す（集計の入口を通らない）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "    rain: agg(\"period.rainTotal\", \"rain\"),",
       "to": "    rain: rows.reduce((t, r) => t + (num(r?.rain) ?? 0), 0),",
       "tests": [
@@ -551,7 +551,7 @@
     {
       "id": "P5b",
       "kind": "月の報告の寒暖差の日数で、資料不足の値を外さない（DS-10 を破る）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "  const val = (r: WeatherRow | null, k: string) => (isInsufficient(r, k) ? null : num(r?.[k]));",
       "to": "  const val = (r: WeatherRow | null, k: string) => num(r?.[k]);",
       "tests": [
@@ -573,7 +573,7 @@
     {
       "id": "P5c-1b",
       "kind": "下限 0 を「少なくとも 0」と言う（無かったと読める）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "  if (s.q[k]?.lower) return v === 0 ? \"—\" : `",
       "to": "  if (s.q[k]?.lower) return `",
       "tests": [
@@ -584,7 +584,7 @@
     {
       "id": "P5c-1c",
       "kind": "前年同曜日がそろっていないのに日数を言う（0 日と言う）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "(counted(moB, k) ? `${lead}${moB[k]}日${tail}` : \"\");",
       "to": "`${lead}${moB[k]}日${tail}`;",
       "tests": [
@@ -672,7 +672,7 @@
     {
       "id": "P5c-2g",
       "kind": "タイルの前年の差を、値と違う桁で出す（雨 100mm に +99.5）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthTile.tsx",
       "from": "pairSaid(pair, digits)",
       "to": "pairSaid(pair, unit)",
       "tests": [
@@ -683,7 +683,7 @@
     {
       "id": "R-M01a",
       "kind": "雨の値がそろっていないのに「雨の日はなかった」と言う",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "        wet.exact && rainKnown > 0\n          ? wet.n",
       "to": "        true\n          ? wet.n",
       "tests": [
@@ -694,7 +694,7 @@
     {
       "id": "R-M01b",
       "kind": "前年同曜日の風がそろっていないのに「前年同曜日は 0日」と言う",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "${wb ? `、前年同曜日は ${stormsB}日` : \"\"}",
       "to": "${true ? `、前年同曜日は ${stormsB}日` : \"\"}",
       "tests": [
@@ -705,7 +705,7 @@
     {
       "id": "R-M03a",
       "kind": "欠けた日を冬日でないと数え、そろったように言う",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "s.whole[k] ? `${s[k]}日`",
       "to": "true ? `${s[k]}日`",
       "tests": [
@@ -716,7 +716,7 @@
     {
       "id": "R-M03b",
       "kind": "片側に欠けがあっても冬日・嵐の日の差を出す",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "a.whole[k] && b.whole[k] && !a.loading",
       "to": "!a.loading",
       "tests": [
@@ -749,7 +749,7 @@
     {
       "id": "R-P01",
       "kind": "途中の月でも、雨がいちばん多かった旬を言う（月の終わりまで来たかを見ない）",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "!picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length",
       "to": "!picked && last != null && days.length",
       "tests": [
@@ -760,7 +760,7 @@
     {
       "id": "R-P01b",
       "kind": "選んだ日だけのレポートでも、雨がいちばん多かった旬を言う",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "const monthDone = !picked && last",
       "to": "const monthDone = last",
       "tests": [
@@ -771,7 +771,7 @@
     {
       "id": "R-G01",
       "kind": "旬の表の雨の差を、値と違う桁で出す",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/ui/month/MonthReport.tsx",
       "from": "const cell = pairCell(t.pr[k], digits);",
       "to": "const cell = pairCell(t.pr[k], 1);",
       "tests": [
@@ -782,7 +782,7 @@
     {
       "id": "R-R01",
       "kind": "寄りの言葉を、見せる差でなく丸める前の値で判定する",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "return { a, b, d: roundJma(a - b, digits) };",
       "to": "return { a, b, d: p.d };",
       "tests": [
@@ -793,7 +793,7 @@
     {
       "id": "R-S01",
       "kind": "時間帯で絞った月で、時間ごとの記録が届く前の日を欠けとして数える",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)));",
       "to": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\");",
       "tests": [
@@ -848,7 +848,7 @@
     {
       "id": "R-W01",
       "kind": "アプリの 10% の札に、気象庁の「資料不足」の言葉を使う",
-      "file": "src/ui/MonthReview.tsx",
+      "file": "src/monthStats.ts",
       "from": "return o ? `${o.expected}日中${o.used}日の平均` : null;",
       "to": "return o ? `資料不足（${o.expected} 日中 ${o.used} 日）` : null;",
       "tests": [

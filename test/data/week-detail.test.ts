@@ -3,7 +3,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { WeekDetail } from "../../src/ui/MonthReview";
+import { WeekDetail } from "../../src/ui/month/WeekDetail";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { weekGroupText } from "../../src/monthWeek";
 import { fakeStore } from "../support/store";

@@ -31,7 +31,8 @@ const ALLOWED: Record<string, number> = {
   // 七十二候の糸：糸の頭（丸い挿絵と 1 字そのものを押す。横になぞっても選ぶので、radio の役の素のボタン。12/22）。
   "koyomi/KouIndex.tsx": 1,
   "ui/SunTestBoard.tsx": 3,
-  "ui/MonthReview.tsx": 6,
+  "ui/MonthReview.tsx": 2,
+  "ui/month/MonthCalendar.tsx": 4,
   "ui/ModalSheet.tsx": 1,
   "ui/Settings.tsx": 9,
   "ui/DateNav.tsx": 3,

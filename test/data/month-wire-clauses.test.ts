@@ -5,7 +5,7 @@ import type { WeatherRow } from "../../shared/types";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import { reviewWireOf } from "../../src/monthWire";
 import { standoutsOf } from "../../src/monthReport";
-import { pairsOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, statsOf } from "../../src/monthStats";
 import { fakeStore } from "../support/store";
 
 const S = "47893";

@@ -107,7 +107,7 @@
     {
      "id": "Y6-c",
      "why": "読み込み中を確かめない（届く前の日を欠けとして数える）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/WeekDetail.tsx",
      "find": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || store?.getDay(station, sameWeekdayBack(d)).state === \"empty\");\n",
      "replace": "  const loading = false;\n",
      "catch": [
@@ -159,7 +159,7 @@
     {
      "id": "Y6-f",
      "why": "曜日のページの前年同曜日の側に、今年の行を渡す（組の相手の取り違え。B-R2-05、RM18）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/WeekDetail.tsx",
      "find": "  const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.b)) });",
      "replace": "  const sides = (g: ReturnType<typeof of>) => ({ a: g.map((x) => agg(x.d, x.a)), b: g.map((x) => agg(x.dB, x.a)) });",
      "catch": [
@@ -174,7 +174,7 @@
     {
      "id": "Y6-g",
      "why": "曜日のページで、前年同曜日の側の読み込み中を見ない（B-R2-05、RM27）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/WeekDetail.tsx",
      "find": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\" || store?.getDay(station, sameWeekdayBack(d)).state === \"empty\");",
      "replace": "  const loading = days.some((d) => store?.getDay(station, d).state === \"empty\");",
      "catch": [
@@ -292,7 +292,7 @@
     {
      "id": "Y2-a",
      "why": "同じ量の旬から 1 つを選んで「いちばん」と言う",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": " && f0(byRain[0].rain) !== f0(byRain[1].rain) ? byRain[0] : null;",
      "replace": " ? byRain[0] : null;",
      "catch": [
@@ -307,7 +307,7 @@
     {
      "id": "Y2-b",
      "why": "月が終わったかを見ない（月の途中でも「いちばん多かった旬」を言う。12/13 完了審査 RM05b）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  const monthDone = !picked && last != null && addDays(last, 1).slice(5, 7) !== last.slice(5, 7) && days.length === +last.slice(8);",
      "replace": "  const monthDone = !picked;",
      "catch": [
@@ -347,7 +347,7 @@
     {
      "id": "Y3-a",
      "why": "最低が欠けた日があっても、寒暖差の日数を確かな数で言う",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  const spreadWhole = spread.length === days.length;",
      "replace": "  const spreadWhole = true;",
      "catch": [
@@ -362,7 +362,7 @@
     {
      "id": "Y3-b",
      "why": "前年同曜日の側：欠けがあっても日数を言う（prevDays）（12/13 完了審査 RM02）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "(counted(moB, k) ? `${lead}${moB[k]}日${tail}` : \"\");",
      "replace": "(true ? `${lead}${moB[k]}日${tail}` : \"\");",
      "catch": [
@@ -377,7 +377,7 @@
     {
      "id": "Y3-c",
      "why": "今月の側：欠けがあっても日数を言い切る（nDays）（12/13 完了審査 RM03）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "(counted(s, k) ? `${s[k]}日` : s[k] ? `少なくとも ${s[k]}日` : \"—\");",
      "replace": "(`${s[k]}日`);",
      "catch": [
@@ -391,7 +391,7 @@
     {
      "id": "Y3-d",
      "why": "年の冬日・嵐の日の差：片側が欠けていても差を出す（countDiff）（12/13 完了審査 RM25）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "  a.whole[k] && b.whole[k] && !a.loading && !b.loading ? `${a[k] - b[k] >= 0",
      "replace": "  true ? `${a[k] - b[k] >= 0",
      "catch": [
@@ -448,7 +448,7 @@
     {
      "id": "Y3-g",
      "why": "晴れの日の日数：資料不足の値も数える（台帳の数えを通さない。12/13 完了審査 RM30。数の誤りと下限の印の両方を壊す。数だけの誤りは test/data/month-count-review.test.ts の T01・T02・T05 が落とす）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "    sunnyDays: count(\"period.sunnyDays\", \"sunnyDays\"),",
      "replace": "    sunnyDays: rows.map((r) => num(r?.sun)).filter((v): v is number => v != null).filter((v) => meets(TH.sunnyDay, v)).length,",
      "catch": [
@@ -611,7 +611,7 @@
     {
      "id": "Y1-a",
      "why": "上旬の終わりを 11 日にする（中旬の 1 日目が上旬に入る）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  [\"上旬\", 1, 10],",
      "replace": "  [\"上旬\", 1, 11],",
      "catch": [
@@ -665,7 +665,7 @@
     {
      "id": "Y4-b",
      "why": "欠けた日があっても続いた日数を確かな数で言う",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "? `${rainSubj}がいちばん続いたのは 少なくとも ${wet.n}日",
      "replace": "? `${rainSubj}がいちばん続いたのは ${wet.n}日",
      "catch": [
@@ -680,7 +680,7 @@
     {
      "id": "Y4-c",
      "why": "雨の値が欠けていても「雨の日はなかった。」と言う（12/13 完了審査 RM01）。検査は、わけと同じ枝（雨が 0 日）を通る入力で見る（12/13 外の審査 T1-06）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "        wet.exact && rainKnown > 0\n          ? wet.n",
      "replace": "        true\n          ? wet.n",
      "catch": [
@@ -695,7 +695,7 @@
     {
      "id": "Y4-d",
      "why": "晴れの続いた日数に「少なくとも」を付けない（F-01 の前の形）（12/13 完了審査 NY4）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "いちばん続いたのは ${sunny.exact ? \"\" : \"少なくとも \"}${sunny.n}日",
      "replace": "いちばん続いたのは ${sunny.n}日",
      "catch": [
@@ -755,7 +755,7 @@
     {
      "id": "Y7-a",
      "why": "2/29 を足さず、組だけで差を出す（前の形：2/29 を無かったことにする）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "{ a: side(onlyA), b: side(onlyB) });",
      "replace": "{ a: [], b: [] });",
      "catch": [
@@ -829,7 +829,7 @@
     {
      "id": "Y8-a",
      "why": "記録に入っていない日を確かめない",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  const gaps = typhoonKnown?.record && recorded.length ? unknownStretches(typhoonKnown.record, recorded[0], recorded[recorded.length - 1]) : [];",
      "replace": "  const gaps: { from: string; to: string }[] = [];",
      "catch": [
@@ -844,7 +844,7 @@
     {
      "id": "Y8-b",
      "why": "台風の進路データが読めないときの文を出さない（B-R2-02、RM21）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthReport.tsx",
      "find": "  const tyUnknown = typhoonKnown?.none\n    ? \"台風の進路データが読めないため、台風の日は出せません。\"",
      "replace": "  const tyUnknown = false\n    ? \"台風の進路データが読めないため、台風の日は出せません。\"",
      "catch": [
@@ -1388,7 +1388,7 @@
     {
      "id": "Y10-b",
      "why": "前の形：タイルの雨を整数の桁に戻す",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "export const TILE_DIGITS = { temp: 1, rain: CLAIM_DIGITS.rain, sun: 1 } as const;",
      "replace": "export const TILE_DIGITS = { temp: 1, rain: 0, sun: 1 } as const;",
      "catch": [
@@ -1751,7 +1751,7 @@
     {
      "id": "Y12-d",
      "why": "組の差が、時間の記録の届く前を読み込み中と見ない（差だけ「組が足りない」。MK-08）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "|| (parts != null && store?.getDay(station, d).row != null && store.hoursComing(station, d)))) return {};",
      "replace": ")) return {};",
      "catch": [
@@ -1781,7 +1781,7 @@
     {
      "id": "Y12-f",
      "why": "月の集計が確定前の日を印に残さない（単独の値に確定前の印が付かない。C14）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "if (used?.some((u) => !u.fixed)) mark(k, { prov: true });",
      "replace": "",
      "catch": [
@@ -1827,7 +1827,7 @@
     {
      "id": "Y13-b",
      "why": "カードが時間帯を渡さない（帯の行が 1 日まるごとと同じ鍵）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthDayCard.tsx",
      "find": "{ place: station, bands: parts, missing }",
      "replace": "{ place: station, bands: null, missing }",
      "catch": [
@@ -1875,7 +1875,7 @@
     {
      "id": "Y14-a",
      "why": "タイルが、読み込み中の差の主張のときに値どうしの差に戻る（前の形）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/ui/month/MonthTile.tsx",
      "find": "const claimDiff = claims ? claimDiffText(claims.diff, digits) : undefined;",
      "replace": "const claimDiff = claims && claims.diff.value.why !== \"loading\" ? claimDiffText(claims.diff, digits) : undefined;",
      "catch": [
@@ -2239,7 +2239,7 @@
     {
      "id": "Y18-d",
      "why": "入口が断ったのを残さない（組が足りないと同じに言う。MK-08）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (!r.answer.ok)",
      "replace": "{ a: frame(days), b: frame(daysB) });\n    out[k] = r.result && \"d\" in r.result ? r.result : null;\n    if (r.result && \"short\" in r.result) (out.short ??= {})[k] = r.result.short;\n    else if (false)",
      "catch": [
@@ -2505,7 +2505,7 @@
     {
      "id": "Y21-a",
      "why": "月の集計の雨の使った日を、系列の日の事実から作る（前の形）",
-     "file": "src/ui/MonthReview.tsx",
+     "file": "src/monthStats.ts",
      "find": "const used = k === \"rain\" && r.adoption ? r.adoption.used : r.facts",
      "replace": "const used = false && r.adoption ? r.adoption.used : r.facts",
      "catch": [

@@ -7,7 +7,7 @@ import { standingStats } from "../../shared/wpe/ops/standing";
 import { aggregateOf } from "../../shared/wpe/publicPeriod";
 import { seriesOfDayRows } from "../../shared/wpe/series";
 import type { WeatherStore } from "../../src/data/store";
-import { statsOf } from "../../src/ui/MonthReview";
+import { statsOf } from "../../src/monthStats";
 
 const rng = (seed: number) => () => {
   seed = (seed + 0x6d2b79f5) | 0;

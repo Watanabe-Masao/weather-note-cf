@@ -2,7 +2,7 @@
 // 取れなかった日（error）は読み込み中にせず欠けに数え、値は「少なくとも」（下限）。期待値は固定の答え。
 import { describe, expect, it } from "vitest";
 import type { WeatherStore } from "../../src/data/store";
-import { countShown, shownOf, statsOf } from "../../src/ui/MonthReview";
+import { countShown, shownOf, statsOf } from "../../src/monthStats";
 import { row } from "../support/weather";
 
 const days = ["2026-11-01", "2026-11-02", "2026-11-03", "2026-11-04"];

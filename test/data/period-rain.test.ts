@@ -10,7 +10,7 @@ import type { WeatherRow } from "../../shared/types";
 import { type AggDay, pairDiffWithOnlyOf } from "../../shared/wpe/publicPeriod";
 import { aggDayOf, rowIn } from "../../src/bandRow";
 import type { WeatherStore } from "../../src/data/store";
-import { pairsOf, pairsWithOnlyOf, statsOf } from "../../src/ui/MonthReview";
+import { pairsOf, pairsWithOnlyOf, statsOf } from "../../src/monthStats";
 import { FIXED, storeWith } from "../support/store";
 import { day, MONTH_DAYS, monthRows, STATION, yearRows } from "../support/stage2Examples";
 

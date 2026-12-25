@@ -7,7 +7,8 @@ import { describe, expect, it } from "vitest";
 import { sameWeekdayBack } from "../../shared/prevYear";
 import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
-import { MonthReport, statsOf } from "../../src/ui/MonthReview";
+import { MonthReport } from "../../src/ui/month/MonthReport";
+import { statsOf } from "../../src/monthStats";
 import { febNoteText } from "../../src/ui/YearReview";
 import { checkSentences, type SentenceScenes, UI_REGISTERED } from "../support/packages/sentences";
 import { fakeStore } from "../support/store";
@@ -28,8 +29,8 @@ function monthTexts(rows: WeatherRow[]): string[] {
 
 const UI_REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[] = [
   {
-    name: "月の概要の報告の文（src/ui/MonthReview.tsx MonthReport）",
-    files: ["src/ui/MonthReview.tsx"],
+    name: "月の概要の報告の文（src/ui/month/MonthReport.tsx）",
+    files: ["src/ui/month/MonthReport.tsx"],
     scenes: () => {
       // 8/1〜10：8/5 だけ最高 25.44（夏日）。過ぎた月なので観測だけ。
       const base = days.map((d, i) => row(d, { rain: 0, max: i === 4 ? 25.44 : 24.04 }));

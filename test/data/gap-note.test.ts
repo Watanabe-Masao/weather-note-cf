@@ -6,7 +6,7 @@ import type { WeatherRow } from "../../shared/types";
 import type { WeatherStore } from "../../src/data/store";
 import { gapGroups, gapKind, gapLine, gapMore } from "../../src/gapWords";
 import { GapNote } from "../../src/ui/GapNote";
-import { statsOf } from "../../src/ui/MonthReview";
+import { statsOf } from "../../src/monthStats";
 import { type DayState, fakeStore } from "../support/store";
 
 const TODAY = "2026-12-01";
