@@ -64,11 +64,6 @@
   "why": "観測が届いた時刻を、その日の何時までか（時間の数）にする",
   "n": 1
  },
- "shared/claims/rainRadar.ts#spanOf:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "分から時間と分"
- },
  "shared/claims/moveUsual.ts#shareOut:Math.floor": {
   "kind": "ratio",
   "n": 1,
@@ -78,6 +73,11 @@
   "kind": "ratio",
   "n": 1,
   "why": "1℃ 以内だった日の割合を「10 日に N 日」にする"
+ },
+ "shared/claims/rainRadar.ts#spanOf:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
  },
  "shared/claims/shownDiff.ts#pairDiffState:Math.floor": {
   "kind": "other",
@@ -540,6 +540,16 @@
   "kind": "geom",
   "n": 2,
   "why": "描き直す写真の幅・高さ（画素）"
+ },
+ "src/account/startupText.ts#over:toFixed": {
+  "kind": "time",
+  "n": 1,
+  "why": "上限の秒"
+ },
+ "src/account/startupText.ts#ms:toFixed": {
+  "kind": "time",
+  "n": 1,
+  "why": "かかった時間（秒）"
  },
  "src/beta/BasisSheet.tsx#BaselineBasis:Math.round": {
   "kind": "ratio",
@@ -1038,16 +1048,6 @@
   "kind": "time",
   "n": 3,
   "why": "かかった時間（ミリ秒）と、読み込んだ量（KB）"
- },
- "src/account/startupText.ts#over:toFixed": {
-  "kind": "time",
-  "n": 1,
-  "why": "上限の秒"
- },
- "src/account/startupText.ts#ms:toFixed": {
-  "kind": "time",
-  "n": 1,
-  "why": "かかった時間（秒）"
  },
  "src/ui/AirBreakdownSheet.tsx#pick:Math.floor": {
   "kind": "geom",
@@ -1999,6 +1999,10 @@
   "n": 2
  },
  "worker/src/index.ts#handle:Math.floor": {
+  "kind": "unclassified",
+  "n": 1
+ },
+ "worker/src/missMaterials.ts#saveMissMaterials:Math.floor": {
   "kind": "unclassified",
   "n": 1
  },
