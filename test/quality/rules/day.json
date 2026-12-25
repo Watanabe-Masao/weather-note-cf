@@ -1256,9 +1256,9 @@
     {
      "id": "D13-d",
      "why": "見出しを「今日の今日ここまでの最高気温」と重ねる（前の形。K2-06）",
-     "file": "src/claimWords.ts",
-     "find": "(c.marks.soFar ? soFarLabel(c, \"最高気温\") : `${here}の最高気温`)",
-     "replace": "`${here}の${soFarLabel(c, \"最高気温\")}`",
+     "file": "shared/words/claimValue.ts",
+     "find": "(soFar ? soFarName(\"最高気温\") : `${place}の最高気温`)",
+     "replace": "`${place}の${soFar ? soFarName(\"最高気温\") : \"最高気温\"}`",
      "catch": [
       {
        "file": "test/data/claims-so-far.test.ts",
@@ -2018,9 +2018,9 @@
     {
      "id": "D21-c",
      "why": "上限に「以下」を付けない（確定の数の形で言う）",
-     "file": "src/claimWords.ts",
-     "find": "  return p.upper ? base + unit + \"以下\" : base + unit;",
-     "replace": "  return base + unit;",
+     "file": "shared/words/claimValue.ts",
+     "find": "  return upper ? `${base}以下` : base;",
+     "replace": "  return base;",
      "catch": [
       {
        "file": "test/data/closing-glance.test.ts",

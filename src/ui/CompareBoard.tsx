@@ -372,7 +372,7 @@ function SourceLegend({ station }: { station: string }) {
       <p className="no-value-head">値が無いときの印</p>
       <NoValueLegend shown={["outside", "absent", "unobserved", "undetermined", "failed"]} incomparable stat />
       <p>
-        補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] ? `補完の日の目安：${OM_BIAS_NOTE[station]}。` : ""}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。数字のあとの「]」は気象庁の資料不足（値は表のまま。差は出しません）。
+        補完・点線の値：<OpenMeteoCredit />。気象庁の予報：<JmaForecastLink />。寒暖差は最高−最低を Weather Note が計算。{OM_BIAS_NOTE[station] && <>補完の日の目安：<SaidText said={OM_BIAS_NOTE[station]} />。</>}日を押すと、値ごとにどの発表の値かが見られます（1日の画面の ⓘ）。数字のあとの「]」は気象庁の資料不足（値は表のまま。差は出しません）。
       </p>
     </div>
   );

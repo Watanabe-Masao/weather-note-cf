@@ -63,6 +63,7 @@ import { tap } from "../claimTap";
 import { claimValueParts, claimValueText, dayMaxHead } from "../claimWords";
 import { AirQualityCard } from "./AirQualityCard";
 import { useSummaryLines } from "./useSummaryLines";
+import { SaidText } from "./SaidText";
 import { SummaryText } from "./SummaryText";
 import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
@@ -159,7 +160,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             : []),
           ["そのほか", om("：平均・雨の量・湿度・風 など、気象庁の予報に無い値")],
           // 補完の日（最高も Open-Meteo）：低めに出やすい目安（比べた地点だけ）。
-          ...(!jmaValue(row, "max") && OM_BIAS_NOTE[station] ? ([["目安", OM_BIAS_NOTE[station]]] as [string, ReactNode][]) : []),
+          ...(!jmaValue(row, "max") && OM_BIAS_NOTE[station] ? ([["目安", <SaidText key="bias" said={OM_BIAS_NOTE[station]} />]] as [string, ReactNode][]) : []),
           ...(isJmaForecastDay(row) ? ([["気象庁", <JmaForecastLink key="jma" />]] as [string, ReactNode][]) : []),
         ]
       : [["出どころ", tag ? SOURCE_TEXT[tag] : "—"]];

@@ -14,6 +14,9 @@ import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { seriesInsufficient, withInsufficientMark } from "./compareBoardRead";
 
+/** 補完の日の目安の文（地点ごと。比べた高知だけ）。 */
+export { OM_BIAS_NOTE } from "../shared/words/omBias";
+
 export type SourceTag = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
 
 export const SOURCE_TAGS: SourceTag[] = ["確定", "暫定", "速報", "府県", "週間", "補完"];
@@ -173,11 +176,3 @@ export const OPEN_METEO_URL = "https://open-meteo.com/";
 export const OPEN_METEO_LICENCE_URL = "https://creativecommons.org/licenses/by/4.0/";
 /** 気象庁 府県天気予報（高知県）のページ。 */
 export const JMA_FORECAST_URL = "https://www.jma.go.jp/bosai/forecast/#area_type=offices&area_code=390000";
-
-/**
- * 補完の日の目安（FS-02 の6、2026-11-23）：Open-Meteo の予報を気象庁の観測（実績）と約1,000日比べると、最高は
- * いつも低め（平均 −1.3〜−2.2℃）。予報どうしは混ぜない・比べない。観測は事実として共通に使う（11/23 渡辺さん）。値は変えず（混ぜない・調整しない）、ⓘ で知らせるだけ。比べたのは高知だけ。
- */
-export const OM_BIAS_NOTE: Record<string, string> = {
-  "47893": "高知では、Open-Meteo の最高は実際（気象庁の観測）より平均 1〜2℃低めに出やすい（2024〜2026年の約1,000日、Open-Meteo の予報を気象庁の観測と Weather Note が比べた目安。値は直していません）",
-};

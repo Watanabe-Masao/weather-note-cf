@@ -45,6 +45,8 @@ export function diffSaid(d: ShownDiff, scale: DiffScale): DiffSaid | null {
   }
 }
 
+/** 項目の上限で止まった値（視程の「20以上」）。文字で返す：受け取る表の欄が文字のため。 */
+export const cappedText = (cap: number): string => `${cap}以上`;
 /** 時刻の差（分）：「+7分」「−3分」「±0」。差を書かないときは null。 */
 export const minutesDiffSaid = (d: ShownDiff): Said | null =>
   d.kind === "same" ? say`±0` : d.kind === "differs" ? (d.way === "more" ? say`+${sayNumber(d.by, 0)}分` : say`−${sayNumber(d.by, 0)}分`) : null;

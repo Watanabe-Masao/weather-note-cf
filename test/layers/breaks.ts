@@ -1893,6 +1893,14 @@ export const BREAKS: readonly Break[] = [
       { file: "worker/src/summaryText.ts", before: "import { foundText as zzF } from \"../../shared/words/dayInsight\";\n", after: "\nexport const zzT = zzF;\n" },
     ],
   },
+  {
+    id: "B15",
+    how: "画面が、言葉の層を通さずに向きの文を作る",
+    rules: ["screen.sentence"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", find: "  return { say, points, basis, source: maxSourceSaid(", put: "  const zzy = points?.[0]?.v, zzt = points?.[1]?.v;\n  if (zzy != null && zzt != null && zzt - zzy > 900) return { say: \"今日は昨日よりずっと高い\", points, basis, source: maxSourceSaid(\"lines\") };\n  return { say, points, basis, source: maxSourceSaid(" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */

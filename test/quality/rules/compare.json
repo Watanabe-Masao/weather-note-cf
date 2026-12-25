@@ -1254,8 +1254,8 @@
     {
      "id": "C22-f",
      "why": "値を言葉にする入口で資料不足の「]」を落とす（12/14 SA-C-04 の前の形：ひと目・まとめの札・見出しが印なし。日のカードも同じ入口になった）",
-     "file": "src/claimWords.ts",
-     "find": "${c.marks.insufficient ? \"]\" : \"\"}",
+     "file": "shared/words/claimValue.ts",
+     "find": "${insufficient ? \"]\" : \"\"}",
      "replace": "",
      "catch": [
       {

@@ -235,6 +235,8 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/typhoonTag.ts": "src/ui/TyphoonTag.tsx", // 台風の日の印と名前
   "shared/words/weatherMark.ts": "src/ui/WeatherIcon.tsx", // 天気の絵の「大」の印
   "shared/words/phraseBreaks.ts": "src/ui/PhraseText.tsx", // 空と明るさの言葉の折ってよい所
+  "shared/words/claimValue.ts": "src/claimWords.ts", // 1 つの値の「少なくとも」「以下」と、今日ここまでの見出し
+  "shared/words/omBias.ts": "src/sourceTag.ts", // 補完の日の目安
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
@@ -544,6 +546,7 @@ export const RULES: readonly Rule[] = [
       return edges(w, (e) => !is(e.from, "words") && e.kind === "runtime" && is(e.to, "words") && !listed.has(e.to) && !(e.to === notices && is(e.from, "notice")) && ALWAYS_SAID[e.to] !== e.from);
     },
   },
+  { id: "screen.sentence", says: "今日のページは、向きや大小を言う文を自分で作らない（言葉の正本から受け取る）", status: "decided", find: (w) => each(w, screens(w), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   { id: "elsewhere.sentence", says: "今日のページが読む shared のうち、言葉の層の外（insights など）で、向きや大小を言う文を作らない", status: "decided", find: (w) => each(w, at(w, "insights", "fact").filter((f) => inToday(w, f)), (v) => { const t = textOf(v); return t != null && SAYS.test(t) && !isLog(v) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   { id: "near.synonym", says: "「ほぼ同じ」を別の言い方で言わない（決めた線を通らないため。並べた言い方だけを見る補いの決まり）", status: "decided", find: (w) => each(w, w.files(/^(src|shared)\//).filter((f) => is(f, "words") || inToday(w, f)), (v) => { const t = textOf(v); return t != null && NEAR.test(t) ? `「${t.trim().slice(0, 60)}」` : null; }) },
   { id: "guard.allowList", says: "言葉の向きの見張りに、許す一覧の項目が無い（足して緑にしない）", status: "decided", find: (w) => { const f = "test/words/direction.test.ts"; const vs = w.visits(f); const d = vs.find((v) => v.node.type === "VariableDeclarator" && nameOf(v.node.id) === "WORDS_MAY_REACH"); return d && bare(d.node.init).type === "ArrayExpression" && !(bare(d.node.init).elements as Node[]).length ? [] : [{ file: f, line: d?.line ?? 0, what: d ? code(w, f, d.node) : "WORDS_MAY_REACH が無い" }]; } },
