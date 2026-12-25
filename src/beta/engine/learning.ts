@@ -1,7 +1,9 @@
 // MATH-07: how far the learning has got.
 // Contract: research/comfort-model/mathematical-contract.md
 
+import type { LearnMiss } from "../../../shared/claims/learning";
 import { partAt, type PartId } from "../../../shared/dayParts";
+import { learnMissText } from "../learningText";
 import { type Report, SCALE_VERSION, teaches } from "../reports";
 import { type Ensemble } from "./ensemble";
 import { type Observation } from "./estimation";
@@ -70,13 +72,7 @@ const jstDay = (at: string) => new Date(Date.parse(at) + 9 * 3_600_000).toISOStr
 /** How many bands have enough reports. */
 export const bandsCovered = (c: Record<TimeBand, number>) => Object.values(c).filter((n) => n >= LEARNING_RULES.minPerBand).length;
 
-export const LEARNING_LABELS: Record<Learning, string> = {
-  untrained: "未学習",
-  sparse: "情報不足",
-  provisional: "暫定",
-  testable: "検証可能",
-  verified: "検証済み",
-};
+export { LEARNING_LABELS } from "../learningText";
 
 export interface LearningView {
   state: Learning;
@@ -107,26 +103,26 @@ export function learningOf(reports: Report[], ens: Ensemble): LearningView {
 
 /** The rule itself, on observations (testable without whole reports). */
 export function learningFrom(obs: Observation[], days: number, checked: { probs: number[]; y: number; earlier: number[] }[], ens: Ensemble, bands: number = TIME_BANDS.length): LearningView {
-  if (!obs.length) return { state: "untrained", missing: ["感じ方の記録がまだありません"], muInterval: null };
-  const missing: string[] = [];
+  if (!obs.length) return { state: "untrained", missing: [learnMissText({ kind: "noReports" })], muInterval: null };
+  const missing: LearnMiss[] = [];
   const ys = obs.map((o) => o.y);
-  if (!ys.some((y) => y < 0) || !ys.some((y) => y > 0)) missing.push("暑くも寒くもないより寒い側と暑い側の両方の答え");
+  if (!ys.some((y) => y < 0) || !ys.some((y) => y > 0)) missing.push({ kind: "bothSides" });
   const es = obs.map((o) => o.e);
   const span = Math.max(...es) - Math.min(...es);
-  if (span < LEARNING_RULES.minSpan) missing.push(`肌感の幅（今 ${r1(span)}、${LEARNING_RULES.minSpan}以上）`);
-  if (days < LEARNING_RULES.minDays) missing.push(`記録した日（今 ${days}日、${LEARNING_RULES.minDays}日以上）`);
+  if (span < LEARNING_RULES.minSpan) missing.push({ kind: "feelSpan", now: r1(span), need: LEARNING_RULES.minSpan });
+  if (days < LEARNING_RULES.minDays) missing.push({ kind: "days", now: days, need: LEARNING_RULES.minDays });
   const muInterval = muIntervalOf(ens, obs[obs.length - 1]);
-  if (missing.length) return { state: "sparse", missing, muInterval };
+  if (missing.length) return { state: "sparse", missing: missing.map(learnMissText), muInterval };
   const width = muInterval[1] - muInterval[0];
-  if (width > LEARNING_RULES.maxMuWidth) return { state: "provisional", missing: [`中心（暑くも寒くもない）の幅（今 ${r1(width)}、${LEARNING_RULES.maxMuWidth}以下）`], muInterval };
+  if (width > LEARNING_RULES.maxMuWidth) return { state: "provisional", missing: [learnMissText({ kind: "centreWidth", now: r1(width), need: LEARNING_RULES.maxMuWidth })], muInterval };
   if (bands < LEARNING_RULES.minBands)
-    return { state: "provisional", missing: [`記録の時間帯（${LEARNING_RULES.minPerBand}件以上ある時間帯が今 ${bands}つ、${LEARNING_RULES.minBands}つ以上）`], muInterval };
+    return { state: "provisional", missing: [learnMissText({ kind: "bands", now: bands, need: LEARNING_RULES.minBands, perBand: LEARNING_RULES.minPerBand })], muInterval };
   // Verified: predictions made in advance while testable, better (RPS) than the plain reference.
   if (checked.length < LEARNING_RULES.minChecked)
-    return { state: "testable", missing: [`検証用の予測（今 ${checked.length}件、${LEARNING_RULES.minChecked}件以上）`], muInterval };
+    return { state: "testable", missing: [learnMissText({ kind: "checked", now: checked.length, need: LEARNING_RULES.minChecked })], muInterval };
   const model = checked.reduce((s, c) => s + rps(c.probs, c.y), 0) / checked.length;
   const ref = checked.reduce((s, c) => s + rps(referenceProbs(c.earlier), c.y), 0) / checked.length;
-  return model < ref ? { state: "verified", missing: [], muInterval } : { state: "testable", missing: ["過去の答えの割合より当たる予測"], muInterval };
+  return model < ref ? { state: "verified", missing: [], muInterval } : { state: "testable", missing: [learnMissText({ kind: "beatsPlain" })], muInterval };
 }
 
 /** States where the person's centre is not yet known: show the distribution, not a centre. */

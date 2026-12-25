@@ -60,6 +60,7 @@ import { FeelContext } from "./FeelBar";
 import "./compareOverview.css";
 import { GlanceTiles } from "./DayGlance";
 import type { Item as GlanceItem } from "./DayBars";
+import { CENTRE_NOTE, centreUnknownText } from "../beta/learningText";
 import { BASIS, ROW_NAME } from "../partText";
 
 interface Props {
@@ -702,7 +703,7 @@ function BetaRows({
           <span className="cs-beta-chev" aria-hidden="true"><Glyph name={open ? "up" : "down"} size="10px" /></span>
         </button>
         {open && <small>
-          {unknown ? `暑くも寒くもない肌感は記録からまだ特定できません（${learning?.missing.join("、")}）。` : "中心も範囲も、最近の気温への慣れや湿度で動きます。記録から学ぶ研究中の推定です。日なた・日かげは、中心からの差です。"}
+          {unknown ? centreUnknownText(`${learning?.missing.join("、")}`) : CENTRE_NOTE}
         </small>}
         {(onBasis || onReport) && (
           <span className="cs-beta-actions">
