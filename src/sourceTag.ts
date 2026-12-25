@@ -7,7 +7,7 @@
 // 今日は、ここまでの観測が予報の最高・最低を超えたら観測を優先（src/data/observed.ts、2026-11-24）：その値の出典は観測。
 // 札は短く、説明はふだん隠して ⓘ で出す（同じ日、2026-11-23「こういう部分は基本的に隠して必要に応じて取り出せるように」）。
 
-import type { Observed } from "./data/observed";
+import type { Observed } from "../shared/claims/observedSoFar";
 import type { JmaSource, JmaSources } from "./data/official";
 import { splitOf } from "../shared/daySplit";
 import { formatNumber } from "../shared/numbers";

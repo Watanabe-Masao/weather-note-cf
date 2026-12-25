@@ -122,7 +122,7 @@
   - 明日の朝は、今の観測が明日の最低の予報より高いときだけ「明日の朝は ◯℃ まで（下がりそう）」。同じか低い、今の観測が無いときは「明日の最低の予報は ◯℃」（`shared/words/nextMorning.ts`、#1124）。
 - 今日の雨と日照はたまる量なので、1〜24時の値が全部そろうとき、ここまでの観測とこのあとの1時間ごとの予報の和にする（2026-12-25 渡辺さん。前は日の予報の値のままで、実機で 30.8mm と、観測 22.0＋残り 16.5mm が食い違っていた）。1時間でも欠けたら日の予報の値のまま。言葉と札は「◯時まで」と「このあと」を分ける。
 - 寒暖差は 0〜24時の最高 − 最低。
-- コード：`src/data/observed.ts`、`shared/daySplit.ts`、`shared/claims/todaySplit.ts`、`shared/words/todaySplit.ts`、`shared/words/nextMorning.ts`、`shared/restTemp.ts`。
+- コード：`shared/claims/observedSoFar.ts`、`src/data/observed.ts`、`shared/daySplit.ts`、`shared/claims/todaySplit.ts`、`shared/words/todaySplit.ts`、`shared/words/nextMorning.ts`、`shared/restTemp.ts`。
 
 ### DS-07 予報が当たったかを見る実績
 - 発表と実績の画面（府県）：気象庁の予報の定義に合わせ、最高は 10〜18時、最低は 1〜9時の毎正時の値（`src/ui/forecastHistory/actual.ts`、time-bands.md 7章）。
@@ -143,7 +143,7 @@
 | 最高・最低・中央値（気圧・視程） | 20時間 | 出さない。24時間に足りなければ「取得できた範囲」と添える | `src/chartMetrics.ts`（`EXTREME_MIN_HOURS`・`minHoursFor`）、`src/daySummaryLines.ts` |
 | 平均（湿度・日射・空気質） | 24時間 | 出さない | 空気質は `shared/airDay.ts`（`airDayStats`：時間の数・平均・最大の正本。画面の `src/airSummary.ts`・`src/airBreakdown.ts` とふだんの物差し `shared/airUsual.ts` と Worker の比較の空気 `worker/src/airForecast.ts` の `airDaysOf` がここを呼ぶ：WPE M6 P1a・P1b）、Open-Meteo の日の値（空気のふだんの物差しは 20 時間。空気質の要る時間は用途ごとに `AIR_DAY_HOURS`：介良局の実測は終わった日で延べ 20 時間以上（環境省の告示の「有効」と同じ。今日は途中なので日平均と言わない）、CAMS は 24 時間、ふだんの物差しは 20 時間。基準との比べは見せる桁に丸めてから（35.3 は「35・内側」）：WPE M6 P1c-2、12/9 渡辺さん。基準値の正本は `shared/airStandards.ts`） |
 | 発表と実績の気温 | 範囲の時間の全部 | 出さない | `src/ui/forecastHistory/actual.ts` |
-| 今日の途中の最高・最低 | 1時間から | 「ここまで」と言う | `src/data/observed.ts` |
+| 今日の途中の最高・最低 | 1時間から | 「ここまで」と言う | `shared/claims/observedSoFar.ts` |
 
 - 数はコードの1か所（`shared/availability.ts` の `MIN_HOURS`）。画面の側はそこを使う（12/1）。
 

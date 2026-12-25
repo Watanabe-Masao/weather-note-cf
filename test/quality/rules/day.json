@@ -135,8 +135,8 @@
    "source": "11/24 渡辺さん「観測を優先します」",
    "scope": "今日の最高・最低（ひと目・1 日の画面・表）",
    "canon": {
-    "define": "src/data/observed.ts",
-    "compute": "src/data/observed.ts overlayObserved・observedExtremes",
+    "define": "shared/claims/observedSoFar.ts",
+    "compute": "shared/claims/observedSoFar.ts observedWins・observedExtremes（行に重ねるのは src/data/observed.ts overlayObserved）",
     "use": [
      "src/data/store.ts getDay（今日に重ねる）",
      "src/sourceTag.ts valueSource"
@@ -153,7 +153,7 @@
     {
      "id": "D3-a",
      "why": "このあとの予報の時間の気温も観測に数える",
-     "file": "src/data/observed.ts",
+     "file": "shared/claims/observedSoFar.ts",
      "find": "    if (r.type === \"forecast\") continue;\n    const t = num(r.temp);",
      "replace": "    const t = num(r.temp);",
      "probe": {
@@ -1198,7 +1198,7 @@
    "source": "12/15 意味の鍵の再審査 MK-06・K2-04・K2-06・K2-08・K2-10（R05・R16）、判断 1（渡辺さん「勧めで」）",
    "scope": "日の主張・1 日の画面・ひと目・まとめの文",
    "canon": {
-    "define": "shared/claims/day.ts dayDef・dayValueClaim、src/data/observed.ts Observed.upTo",
+    "define": "shared/claims/day.ts dayDef・dayValueClaim、shared/claims/observedSoFar.ts Observed.upTo",
     "compute": "shared/insights/day.ts dayFlow、src/claimWords.ts dayMaxHead",
     "use": [
      "src/data/dayClaimOf.ts",
@@ -1227,7 +1227,7 @@
     {
      "id": "D13-b",
      "why": "「まで」に極値の時刻を入れる（前の形。K2-04・R05）",
-     "file": "src/data/observed.ts",
+     "file": "shared/claims/observedSoFar.ts",
      "find": "if (out.upTo == null || r.n > out.upTo) out.upTo = r.n;",
      "replace": "",
      "catch": [
@@ -2189,10 +2189,10 @@
    "rule": "今日の最高・最低は、ここまでの観測が予報に届いたら（同じ値も含む）観測に替える。境目の同じ値は観測の側（「最高の見込み」と予報の印を付けない）（12/16 23:32 実機、段3 中の決まり①）",
    "weight": "必須",
    "source": "12/16 23:32〜23:42 の実機（main 2fdbb62）：14 時の観測 17.0℃ と府県の予報の最高 17 が同じなのに、夜も「最高の見込み 17.0」「値の種類 今日 予報」。23:51 渡辺さんの指示書 1",
-   "scope": "src/data/observed.ts overlayObserved／src/sourceTag.ts（出典の言葉）",
+   "scope": "shared/claims/observedSoFar.ts observedWins・src/data/observed.ts overlayObserved／src/sourceTag.ts（出典の言葉）",
    "canon": {
-    "define": "src/data/observed.ts overlayObserved",
-    "compute": "src/data/observed.ts observedExtremes",
+    "define": "shared/claims/observedSoFar.ts observedWins",
+    "compute": "src/data/observed.ts overlayObserved",
     "use": [
      "src/ui/DayGlance.tsx"
     ]
@@ -2202,7 +2202,7 @@
     {
      "id": "D23-a",
      "why": "最高の境目を「超えたら」に戻す（前の形：同じ値は予報のまま）",
-     "file": "src/data/observed.ts",
+     "file": "shared/claims/observedSoFar.ts",
      "find": "seen.max.v >= max",
      "replace": "seen.max.v > max",
      "catch": [
@@ -2223,7 +2223,7 @@
     {
      "id": "D23-b",
      "why": "最低の境目を「下回ったら」に戻す（前の形）",
-     "file": "src/data/observed.ts",
+     "file": "shared/claims/observedSoFar.ts",
      "find": "seen.min.v <= min",
      "replace": "seen.min.v < min",
      "catch": [
