@@ -5,7 +5,7 @@
 import { compassAt, WIND_DIR_IDS, windDirName } from "../../shared/ids/windDir";
 import { steadiness, windSummary } from "../../shared/windDirection";
 import type { WeatherStore } from "../data/store";
-import { shortDate } from "./HourCompare";
+import { shortDate } from "./hours/hourLook";
 
 const R0 = 6;
 const R1 = 44;

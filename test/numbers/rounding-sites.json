@@ -1258,46 +1258,6 @@
   "n": 1,
   "why": "降水確率（%）"
  },
- "src/ui/HourCompare.tsx#levelFill:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "明るさの段の番号"
- },
- "src/ui/HourCompare.tsx#levelFill:toFixed": {
-  "kind": "geom",
-  "n": 2,
-  "why": "グラデーションの位置（%）"
- },
- "src/ui/HourCompare.tsx#pick:Math.floor": {
-  "kind": "time",
-  "n": 2,
-  "why": "触れた位置から時と刻み"
- },
- "src/ui/HourCompare.tsx#LightStrip:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "明るさの段の番号"
- },
- "src/ui/HourCompare.tsx#LightStrip:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "太陽の高度（角度）"
- },
- "src/ui/HourCompare.tsx#pickAt:Math.ceil": {
-  "kind": "time",
-  "n": 1,
-  "why": "触れた位置から時"
- },
- "src/ui/HourCompare.tsx#pickAt:Math.round": {
-  "kind": "time",
-  "n": 1,
-  "why": "触れた位置から時"
- },
- "src/ui/HourCompare.tsx#HourChart:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "南中高度（角度）"
- },
  "src/ui/LearnedCompareBoard.tsx#f3:toFixed": {
   "kind": "other",
   "n": 1,
@@ -1787,6 +1747,46 @@
   "kind": "geom",
   "n": 8,
   "why": "SVG の線の座標"
+ },
+ "src/ui/hours/HourChart.tsx#pickAt:Math.ceil": {
+  "kind": "time",
+  "n": 1,
+  "why": "触れた位置から時"
+ },
+ "src/ui/hours/HourChart.tsx#pickAt:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "触れた位置から時"
+ },
+ "src/ui/hours/HourChart.tsx#HourChart:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "南中高度（角度）"
+ },
+ "src/ui/hours/LightStrip.tsx#levelFill:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "明るさの段の番号"
+ },
+ "src/ui/hours/LightStrip.tsx#levelFill:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "グラデーションの位置（%）"
+ },
+ "src/ui/hours/LightStrip.tsx#pick:Math.floor": {
+  "kind": "time",
+  "n": 2,
+  "why": "触れた位置から時と刻み"
+ },
+ "src/ui/hours/LightStrip.tsx#LightStrip:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "明るさの段の番号"
+ },
+ "src/ui/hours/LightStrip.tsx#LightStrip:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "太陽の高度（角度）"
  },
  "src/ui/month/MonthDayCard.tsx#hm:Math.floor": {
   "kind": "time",
