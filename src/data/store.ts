@@ -25,7 +25,8 @@ import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
 import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Merged, type Storage, type StorageMode } from "./db";
-import { checkedDay, checkedHours, obsoleteDay, obsoleteHours } from "./stored";
+import { checkedDay, checkedHours, obsoleteDay, obsoleteHours, ownRows, strayDay } from "./stored";
+import { UNREADABLE } from "./fetchJson";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -973,12 +974,13 @@ export class WeatherStore {
         const data = await this.fetchJson<{ rows: WeatherRow[]; latest: WeatherRow | null }>(
           `/api/current?station=${station}`,
         );
+        const rows = ownRows(date, data.rows ?? []);
         if (data.latest && ctx.session === this.session && ctx.gen === this.gen && !same(this.latest.get(station), data.latest)) {
           this.latest.set(station, data.latest);
           this.emit();
         }
         // Observed hours replace forecast hours; the forecast still lends solar radiation (AMeDAS has none).
-        await this.saveHours([this.hourRecord(ctx, station, date, data.rows ?? [], "variable", "current")], ctx);
+        await this.saveHours([this.hourRecord(ctx, station, date, rows, "variable", "current")], ctx);
       },
     };
   }
@@ -997,9 +999,10 @@ export class WeatherStore {
         for (const day of data.days) {
           const k = dayKey(station, day.date);
           const current = ctx.gen === this.gen && ctx.session === this.session;
-          if (day.error) {
-            if (current) this.errors.set("h:" + k, { message: day.error, at: this.now(), task: `hourly:${station}:${from}:${to}` });
-            failed = day.error;
+          const error = day.error ?? (day.rows.some((r) => strayDay(day.date, r)) ? UNREADABLE : null);
+          if (error) {
+            if (current) this.errors.set("h:" + k, { message: error, at: this.now(), task: `hourly:${station}:${from}:${to}` });
+            failed = error;
             continue;
           }
           const fixed = day.fixed && isFixedHourlyDay(day.date, day.rows, this.today);
@@ -1017,12 +1020,13 @@ export class WeatherStore {
   private dayRecord(ctx: RunContext, station: string, date: string, row: WeatherRow | null, kind: Kind, source: DayRecord["source"]): DayRecord {
     // 訂正の版は気象庁の表の写しだけに付ける（外部レビュー第4回 R4-02・再審査 R4R-03）。
     const rev = source === "jma" ? correctionRev(station, date, date, this.corrections) : 0;
+    if (row) ownRows(date, [row]);
     return { key: dayKey(station, date), station, date, row, kind, source, savedAt: this.now(), fetchedAt: ctx.at, ...(rev ? { rev } : {}) };
   }
 
   private hourRecord(ctx: RunContext, station: string, date: string, rows: WeatherRow[], kind: Kind, source: HourRecord["source"]): HourRecord {
     const rev = source === "jma" ? correctionRev(station, date, date, this.corrections) : 0;
-    return { key: dayKey(station, date), station, date, rows, kind, source, savedAt: this.now(), fetchedAt: ctx.at, ...(rev ? { rev } : {}) };
+    return { key: dayKey(station, date), station, date, rows: ownRows(date, rows), kind, source, savedAt: this.now(), fetchedAt: ctx.at, ...(rev ? { rev } : {}) };
   }
 
   /**
