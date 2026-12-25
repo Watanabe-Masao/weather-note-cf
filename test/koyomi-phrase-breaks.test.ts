@@ -1,10 +1,11 @@
 // 候と節気の話の本文を文節の切れ目でだけ折る変換（phraseBreaks.ts、12/22 渡辺さん「B. BudouX を組み立てのときだけ使う」）。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { BREAK, breakLine, breakSource, JOIN, PHRASE_FILES } from "../phraseBreaks";
+import { BREAK, breakLine, breakSource, PHRASE_FILES } from "../phraseBreaks";
 import { KOU_NOTES } from "../src/koyomi/kouNotes";
 import { SEKKI_LIGHT } from "../src/koyomi/sekkiLight";
 import { SEKKI_NOTES, SEKKI_SHORT } from "../src/koyomi/sekkiNotes";
+import { JOIN } from "../src/ui/phrase/join";
 
 const cut = (s: string) => breakLine(s).split(BREAK);
 
