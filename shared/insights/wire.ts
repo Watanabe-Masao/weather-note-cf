@@ -6,6 +6,7 @@
 import { addDays, isDay } from "../dates";
 import { splitOf } from "../daySplit";
 import { roundJma } from "../numbers";
+import { digitsOf } from "../shownDigits";
 import type { WeatherRow } from "../types";
 import type { DayInput, PairInput, Sky } from "./types";
 import { fromWireX1, toWireX1, type WireX1 } from "../x1/wire";
@@ -112,7 +113,7 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
 export function toWire(x: DayInput): WireDayInput {
   const rows = [...x.before, x.row, ...x.after].filter((r): r is WeatherRow => !!r);
   const days = rows.map((r) => toWireDay(r)!);
-  const now = x.date === x.today && x.nowTemp != null && Number.isFinite(x.nowTemp) ? { now: roundJma(x.nowTemp, 1) } : {};
+  const now = x.date === x.today && x.nowTemp != null && Number.isFinite(x.nowTemp) ? { now: roundJma(x.nowTemp, digitsOf("℃")) } : {};
   return x.x1 ? { v: 3, scope: "day", date: x.date, today: x.today, days, x1: toWireX1(x.x1), ...now } : { v: WIRE_V, scope: "day", date: x.date, today: x.today, days, ...now };
 }
 
@@ -143,7 +144,7 @@ function rowOf(w: unknown): WeatherRow {
     const { h, a, b, ...more } = o.r as Record<string, unknown>;
     const mm = (v: unknown) => typeof v === "number" && v >= FIELDS.rain[0] && v <= FIELDS.rain[1];
     if (typeof o.r !== "object" || Object.keys(more).length || o.t !== "f" || !Number.isInteger(h) || (h as number) < 1 || (h as number) > 24 || !mm(a) || !mm(b)) bad("雨の分け方が正しくありません。");
-    row.split = { rain: { upTo: h as number, seen: roundJma(a as number, 1), rest: roundJma(b as number, 1) } };
+    row.split = { rain: { upTo: h as number, seen: roundJma(a as number, digitsOf("mm")), rest: roundJma(b as number, digitsOf("mm")) } };
   }
   return row;
 }
@@ -186,7 +187,7 @@ export function fromWire(body: unknown): { scope: "day"; input: DayInput } | { s
     if (b.now != null) {
       if (date !== b.today) bad("今の気温は今日の送りだけです。");
       if (typeof b.now !== "number" || !Number.isFinite(b.now) || b.now < FIELDS.max[0] || b.now > FIELDS.max[1]) bad("今の気温が範囲の外です。");
-      nowTemp = roundJma(b.now as number, 1);
+      nowTemp = roundJma(b.now as number, digitsOf("℃"));
     }
     return {
       scope: "day",

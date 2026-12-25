@@ -6,6 +6,7 @@ import type { FeelStep } from "../feel";
 import type { WindDirId } from "../ids/windDir";
 import { nextMorningFalls } from "../nextMorning";
 import { roundJma } from "../numbers";
+import { digitsOf } from "../shownDigits";
 import { hoursOf } from "../timeBands";
 import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
@@ -212,7 +213,7 @@ function restRain(x: DaySummaryInput): RestRain {
   // 食い違わない。12/13 再審査 A-R2-01、渡辺さん J5）。欠けた時間があれば、合計は分かっている時間の分なので「少なくとも」（J6 と同じ形）。
   // 見せる桁（0.1mm）に丸めてから線を当てる（12/13 完了審査 F-02 と同じ考え方。0.1mm 刻みの予報では、24 時間までの足し算で
   // 0.5mm の手前に誤差で落ちる組は見つからなかったので、守りのための丸め）。
-  if (isWet(roundJma(mm, 1))) return { kind: "weak", mm, line: LIKELY, known: partial ? known.length : null };
+  if (isWet(roundJma(mm, digitsOf("mm")))) return { kind: "weak", mm, line: LIKELY, known: partial ? known.length : null };
   const light = known.find((s) => meets(TH.hourRainAny, s.rain));
   return { kind: "dry", known: partial ? known.length : null, light: light ? light.n - 1 : null, line: LIKELY };
 }
@@ -257,7 +258,7 @@ export function skyState(x: DaySummaryInput): SkyState {
   const outlook = isOutlook(x) || (!!x.today && x.row?.type === "forecast" && split?.rest !== 0);
   // 言葉の境目は見せている数（0.1 時間の桁に丸めた値）で決める（12/9 統計の相談、12/13 完了審査 F-02：予報の日照は秒÷3600 で
   // 0.96 時間などになり、丸める前で比べると表の「1.0」と文の「ほとんどなし」が食い違う）。
-  const sun: SkyState["sun"] = v == null ? (isInsufficient(x.row, "sun") ? { kind: "insufficient" } : null) : roundJma(v, 1) < GROUNDS["day.sun.little"].value.hours ? { kind: "little", outlook } : split && split.rest > 0 ? { kind: "soFar", seen: split.seen > 0 ? split.seen : null, rest: split.rest } : { kind: "hours", v, outlook };
+  const sun: SkyState["sun"] = v == null ? (isInsufficient(x.row, "sun") ? { kind: "insufficient" } : null) : roundJma(v, digitsOf("h")) < GROUNDS["day.sun.little"].value.hours ? { kind: "little", outlook } : split && split.rest > 0 ? { kind: "soFar", seen: split.seen > 0 ? split.seen : null, rest: split.rest } : { kind: "hours", v, outlook };
   return { sun, rise: clock(x.sun.rise), set: clock(x.sun.set) };
 }
 

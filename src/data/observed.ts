@@ -39,7 +39,7 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): We
   }
   if (sources) out.jmaSources = sources;
   for (const [k, s] of sums) {
-    out[k] = splitTotal(s);
+    out[k] = splitTotal(s, k);
     out.raw[k] = String(out[k]);
     out.quality[k] = "normal";
     origin[k] = "observed+forecast";
