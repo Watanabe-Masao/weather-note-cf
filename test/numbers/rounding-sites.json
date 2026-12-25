@@ -64,6 +64,11 @@
   "why": "観測が届いた時刻を、その日の何時までか（時間の数）にする",
   "n": 1
  },
+ "shared/claims/rainRadar.ts#spanOf:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "分から時間と分"
+ },
  "shared/claims/shownDiff.ts#pairDiffState:Math.floor": {
   "kind": "other",
   "n": 1,
@@ -1880,11 +1885,6 @@
   "kind": "geom",
   "n": 4,
   "why": "地図のタイルの番号"
- },
- "src/ui/rainNow/rainNowData.ts#span:Math.floor": {
-  "kind": "time",
-  "n": 1,
-  "why": "分から時間と分"
  },
  "src/ui/sheetMotion.ts#moveDuration:Math.round": {
   "kind": "time",

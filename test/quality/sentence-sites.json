@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 52,
+ "max": 51,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -97,7 +97,7 @@
    "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
    "why": "足りない材料の名前（N時間前）。画面の文ではない"
   },
-  "src/design/format.ts": {
+  "shared/words/timeText.ts": {
    "area": "文でない",
    "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
    "why": "時間の長さの書き方（〜時間〜分）。値の主張ではない"
@@ -231,11 +231,6 @@
    "area": "画面の文",
    "when": "段3 の中（その文を作る所を主張へ移すとき、移す PR で登録する）",
    "why": "雨と冷え込みの条件の文"
-  },
-  "src/ui/rainNow/rainNowData.ts": {
-   "area": "文でない",
-   "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
-   "why": "経過・先の時間（N時間後）"
   },
   "src/ui/tempFall.ts": {
    "area": "画面の文",

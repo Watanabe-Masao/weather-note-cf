@@ -8,6 +8,10 @@ import type { Said } from "../shared/said";
 import { amountSaid, bandNotes, type BandSaid, DRY_SAID, NOW_SAID, type OutlookSaid, outlookSaid } from "../shared/words/rainOutlook";
 import { radarSaid } from "../shared/words/rainRadar";
 
+/** こまの、今からの隔たり（地図と再生の棒）。 */
+export { frameGapOf } from "../shared/claims/rainRadar";
+export { frameGapText } from "../shared/words/rainRadar";
+
 /** 短い言葉と、雨のこと（いま雨・このあと雨）を言うものか。 */
 export interface RadarSay {
   said: Said;

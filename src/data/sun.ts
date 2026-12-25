@@ -4,6 +4,7 @@
 import { DATA_SHAPE } from "../../shared/versions";
 import { addDays, FIRST_DAY, FORECAST_DAYS } from "../../shared/dates";
 import { clockOf, dayEdges, type Where } from "../../shared/dayParts";
+import { NO_CLOCK } from "../timeText";
 import { altitudeCrossing, DEFAULT_LAT_LON, solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
 
 export interface SunTimes {
@@ -95,7 +96,7 @@ export function shownSunHours(date: string, where: Where): { rise: number; set: 
 }
 
 /** 文字に出す時刻（"6:31"）。無い日は「なし」。 */
-export const shownClock = (min: number | null) => (min == null ? "なし" : clockOf(min));
+export const shownClock = (min: number | null) => (min == null ? NO_CLOCK : clockOf(min));
 
 /** 昼の長さ（分）：表に出す丸めた時刻どうしの差（6:31〜17:01 は 10時間30分、表と食い違わない）。白夜は 24時間、極夜は 0。 */
 export const shownDayLength = (s: ShownSun) => (s.rise != null && s.set != null ? Math.round(s.set) - Math.round(s.rise) : s.none === "polarDay" ? 1440 : 0);
