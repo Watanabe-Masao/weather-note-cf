@@ -206,6 +206,8 @@
   iPhone の Safari は視点が動くたびに全部描き直すので、画面いっぱいに重ねると 1 秒に数回しか描けない。光・影・ぼかしは先に絵へ焼き込むか
   （`tone`、`scripts/story-cold-light.py`）、形の線をそのまま塗る（`coldTrunk.ts`）。いつも動く物（降る雪）は、止まっている世界と別の層にする。
   `test/data/story-scenes.test.ts` が見張る。
+- **見えていない物は描かない**（12/25、物語の終わりで落ちた件）：物語の間は後ろの画面を、通り過ぎたら場面を `visibility: hidden` にする。紙の章の
+  全体に `filter` をかけない。`will-change` を付けたままにしない。字の滲み（`blur`）は、浮かんでいる途中だけ（`src/ui/storyInk.ts`）。
 - 素材の画風（立体的・明るい）と場面の背景（平たい・夜）が合わないときは、場面の側で暗く沈めるか、素材の追加を頼む。北米の呼び名に日本の季節（ススキ・団子・桜）を混ぜない。
 - 色は `src/design/story/`（`palette.ts`・`parts.tsx`・場面のファイル）だけ。透け色も palette に置く（CSS の `color-mix` で割合を増やさない）。
 
