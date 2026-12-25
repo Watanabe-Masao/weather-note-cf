@@ -38,7 +38,6 @@ flowchart LR
     recipe_rainCool_1["雨の積算区間と、気温の急な下がり（観測の間の区間）が、時間の上で重なった<br><code>recipe.rainCool@1</code>"]
   end
   subgraph 使っている所
-    f_src_chartMetrics_ts["<code>src/chartMetrics.ts</code>"]
     f_src_hourAverage_ts["<code>src/hourAverage.ts</code>"]
     f_src_ui_TempStanding_tsx["<code>src/ui/TempStanding.tsx</code>"]
   end
@@ -75,7 +74,6 @@ flowchart LR
   series_features_4 --> recipe_wetCool_4
   series_features_4 --> recipe_rainCool_1
   temp_change_2 --> recipe_rainCool_1
-  radiation_midday_1 -.-> f_src_chartMetrics_ts
   hour_mean_4 -.-> f_src_hourAverage_ts
   hour_median_4 -.-> f_src_hourAverage_ts
   standing_stats_2 -.-> f_src_ui_TempStanding_tsx
@@ -91,7 +89,7 @@ flowchart LR
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |
 | `temp.change@2` | 気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり） | 2 | 1h | `hour.temp` | — | （まだ無い） |
-| `radiation.midday@1` | 平均日射（10〜14時） | 1 | 1h | `hour.radiation` | — | `src/chartMetrics.ts` |
+| `radiation.midday@1` | 平均日射（10〜14時） | 1 | 1h | `hour.radiation` | — | （まだ無い） |
 | `agg.mean@1` | 期間の平均 | 1 | 1d | `day.temp`・`day.max`・`day.min` | — | （まだ無い） |
 | `agg.sum@1` | 期間の合計 | 1 | 1d | `day.rain`・`day.sun` | — | （まだ無い） |
 | `agg.count@2` | 線を満たす日の数 | 1 | 1d | `day.rain`・`day.sun`・`day.max`・`day.min` | — | （まだ無い） |

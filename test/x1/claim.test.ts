@@ -6,7 +6,8 @@ import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 import { directionOf, x1DiffClaim, x1ValueClaim } from "../../shared/x1/claim";
 import { type Compared, question } from "../../shared/x1/question";
-import { compare, type SideStuff } from "../../src/data/x1/compare";
+import type { SideStuff } from "../../src/data/x1/compare";
+import { compare } from "../support/x1Compare";
 import { upToTMax } from "../../src/data/x1/values";
 
 const S = "47893";

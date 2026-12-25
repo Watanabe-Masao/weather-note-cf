@@ -80,7 +80,7 @@
 | ◆ | `flowStateOf` | 画面なし |
 | ◆ | `solsticeClaimOf` | `src/ui/todayAnswer/NearWords.tsx` |
 | ◆ | `koyomiSeasonOf` | `src/koyomi/KoyomiRing.tsx`<br>`src/koyomi/KoyomiSheet.tsx`<br>`src/koyomi/koyomiNow.ts` |
-| ◆ | `seasonOf` | `shared/claims/seasonTemp.ts`<br>`shared/koyomiSeason.ts`<br>`shared/seasonWalk.ts`<br>ほか 4 |
+| ◆ | `seasonOf` | `shared/claims/moveUsual.ts`<br>`shared/claims/seasonTemp.ts`<br>`shared/koyomiSeason.ts`<br>ほか 5 |
 | ◆ | `shareOf` | 画面なし |
 | ◆ | `tallyKinds` | 画面なし |
 | ◆ | `rainShapeOf` | 画面なし |

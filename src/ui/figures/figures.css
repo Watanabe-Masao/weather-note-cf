@@ -124,3 +124,5 @@ button.issue-v[data-on] { box-shadow: 0 0 0 var(--stroke-select) var(--ink-prima
 .stand-table-usual th, .stand-table-usual td { border-top: var(--stroke-hair) dashed var(--ink-tertiary); }
 .stand-table-usual td:last-child { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-secondary); }
 .stand-table-usual td:nth-child(3) { font-weight: var(--weight-bold); }
+/* 10 日の点（DotDays）：1℃ 以内でない日の点は、面の色に項目の色を混ぜて控えめに。 */
+.dot-far { fill: color-mix(in srgb, var(--dot) 45%, var(--surface-inset)); }

@@ -132,7 +132,7 @@ export const OP_ENTRIES: Readonly<Record<string, readonly string[]>> = {
   "hour.median": ["hourMedian"],
   "series.features": ["rainCoolOfDay"],
   "temp.change": ["rainCoolOfDay", "tempFallOfDay"],
-  "radiation.midday": ["radiationMidday"],
+  "radiation.midday": ["middayRadiationOfDay"],
   "day.delta": ["dayDeltaOf"],
 };
 

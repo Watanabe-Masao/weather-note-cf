@@ -5,6 +5,7 @@
 // 集計の演算の中身を最初の JS に入れない。ここに置くと、同じファイルの使われる関数がまとめて最初の JS に入る）。
 import { MS_H, strictMsOf } from "./grid";
 import { checkUse, dataUseOf, type UseAnswer, type UseRequest } from "./gate";
+import { MIDDAY_RADIATION, middaySeries, runMidday } from "./middayRadiation";
 import type { FetchState, Traced } from "./provenance";
 import { RAIN_COOL, rainCoolComponentParams, type RainCoolResult, runRainCoolTraced } from "./rainCool";
 import type { WeatherRow } from "../types";
@@ -134,4 +135,31 @@ export function tempFallOfDay(
   if ("why" in d) return { answer: { ok: false, asset: TEMP_FALL_NAME, refused: "data-use", why: d.why } };
   const temp = seriesOfHours("hour.temp", d.days, { from: `${d.prevDate}T22:00`, to: d.target.to }, d.opts);
   return { ...tempFallPublic(temp, d.target, { dataUse: "past-observed", claimUse: "fact", fetchedAt: d.fetchedAt, ...req }), fetchedAt: d.fetchedAt };
+}
+
+/** 平均日射（10〜14時、W/㎡）と、その出どころ（obs：気象庁の観測、fc：Open-Meteo の予報）。 */
+export interface MiddayRadiation {
+  mean: number;
+  origin: "obs" | "fc";
+}
+
+/** 平均日射（radiation.midday@1）を、公開の経路で求める。s：1 つの出どころだけの、その日の系列（middaySeries）。 */
+export function middayRadiationPublic(s: Series, req: Pick<UseRequest, "dataUse" | "claimUse" | "now">): { answer: UseAnswer; mean?: number | null } {
+  const answer = checkUse(MIDDAY_RADIATION, { ...req, channel: "public", inputs: [s] });
+  if (!answer.ok) return { answer };
+  return { answer, mean: runMidday(s) };
+}
+
+/**
+ * その日の平均日射（表の「10〜14」）。日の行が予報でも（今日）、窓の4時間が観測なら観測で出す。観測で出せず、4時間がすべて予報の行なら予報で出す。
+ * 今日の朝のように窓の一部がもう観測なら、どちらの系列も4つそろわないので出さない（null）。
+ */
+export function middayRadiationOfDay(date: string, hours: readonly WeatherRow[], req: Pick<UseRequest, "now"> = {}): MiddayRadiation | null {
+  for (const origin of ["obs", "fc"] as const) {
+    const s = middaySeries(date, nextDay(date, 1), hours, origin);
+    const u = s && (req.now ? dataUseOf([s], undefined, req.now) : dataUseOf([s]));
+    const mean = s && u && "use" in u ? middayRadiationPublic(s, { ...req, dataUse: u.use, claimUse: "fact" }).mean : null;
+    if (mean != null) return { mean, origin };
+  }
+  return null;
 }

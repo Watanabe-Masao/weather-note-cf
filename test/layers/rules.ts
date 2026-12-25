@@ -50,6 +50,16 @@ const PACKAGES = new Set([...Object.keys(pkg.dependencies).map((n) => (n.startsW
 const DATA = /^(src|shared)\/.*\.(json|css|webp|png|jpe?g|svg|txt)$/;
 /** 計算の入口と内部（公開の入口でない物）。 */
 export const CALC = /^shared\/(wpe\/(?!public\.ts$|publicPeriod\.ts$)|x1\/(question|claim)\.ts$)/;
+/**
+ * 今日のページと共通の部品が、入口を通さずに読んでよい物（12/25 メインの判断。渡辺さんの決定ではなく、戻せる）。
+ * 認めるのは 2 つだけ：数の表（決めた数と、その引き方）と、比べる日を決める関数。値を計算する関数・差を取る関数は足さない（公開の入口を通す）。
+ * 足すときは docs/engineering-principles.md 1 章の一覧も直す。
+ */
+export const CALC_NAMED: Readonly<Record<string, readonly string[]>> = {
+  "shared/wpe/needed.ts": ["MIN_HOURS", "neededHours"], // 数の表：何時間そろえば日の値を出すか
+  "shared/wpe/vars.ts": ["censorOf"], // 数の表：取得元の値が止まる上限（視程は 20 km）
+  "shared/x1/question.ts": ["question"], // 比べる日と、どの量どうしを比べるかを決める
+};
 
 // ---- 認めた形
 
@@ -170,20 +180,24 @@ export function lineOf(w: World, f: string): Found[] {
     return null;
   });
 }
-/** 決めた道具だけを、名前で読む。 */
-export function toolReads(w: World, files: string[], inside: (to: string) => boolean): Found[] {
-  const out = edges(w, (e) => files.includes(e.from) && e.kind === "runtime" && !inside(e.to) && !(e.to in TOOLS));
+/** 名前まで決めて読んでよいファイル（table）から、表に無い名前を読んだ所。 */
+function otherNames(w: World, files: string[], table: Readonly<Record<string, readonly string[]>>): Found[] {
+  const out: Found[] = [];
   for (const f of files)
     for (const v of w.visits(f)) {
       const n = v.node;
       if (!["ImportDeclaration", "ExportNamedDeclaration", "ExportAllDeclaration", "ImportExpression"].includes(n.type ?? "") || !n.source || n.importKind === "type" || n.exportKind === "type") continue;
       const spec = String(as(n.source).value);
-      const to = Object.keys(TOOLS).find((t) => `/${t}`.endsWith(`${spec.replace(/^(\.\.?\/)+/, "/").replace(/\.(js|ts)$/, "")}.ts`));
+      const to = Object.keys(table).find((t) => `/${t}`.endsWith(`${spec.replace(/^(\.\.?\/)+/, "/").replace(/\.(js|ts)$/, "")}.ts`));
       if (!to) continue;
       const names = ((n.specifiers as Node[] | undefined) ?? [as({ type: "全部" })]).filter((s) => s.importKind !== "type" && s.exportKind !== "type").map((s) => nameOf(s.imported ?? s.local) + (/Import(Namespace|Default)/.test(s.type ?? "") ? "（丸ごと）" : ""));
-      for (const x of names) if (!TOOLS[to]!.includes(x)) out.push({ file: f, line: v.line, what: `→ ${to} の ${x || "全部"}` });
+      for (const x of names) if (!table[to]!.includes(x)) out.push({ file: f, line: v.line, what: `→ ${to} の ${x || "全部"}` });
     }
   return out;
+}
+/** 決めた道具だけを、名前で読む。 */
+export function toolReads(w: World, files: string[], inside: (to: string) => boolean): Found[] {
+  return [...edges(w, (e) => files.includes(e.from) && e.kind === "runtime" && !inside(e.to) && !(e.to in TOOLS)), ...otherNames(w, files, TOOLS)];
 }
 
 /** 管理者への知らせを送る見張り。ほかの所から管理者へ送らない（そこに気象の文を書けば、言葉の層を通らずに届くため）。 */
@@ -240,11 +254,11 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/omBias.ts": "src/sourceTag.ts", // 補完の日の目安
   "shared/words/dayRef.ts": "src/dayRef.ts", // 日の呼び方と、対象・比較の見出し
   "shared/words/partText.ts": "src/partText.ts", // 札の見出し・根拠の行・図の説明
-  "shared/words/learning.ts": "src/beta/learningText.ts", // 肌感の学習（β）の段階と足りないもの
   "shared/words/timeText.ts": "src/timeText.ts", // 時間の長さと添え書き
   "shared/words/source.ts": "src/sourceTag.ts", // 値の出どころと信頼度
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
   "shared/words/dayStateNote.ts": "src/ui/YearReview.tsx", // 年の概要の、記録の届き具合の 1 行
+  "shared/words/moveUsual.ts": "src/ui/forecastHistory/MoveUsual.tsx", // 発表と実績の「何日前の予報は、これまでどれくらい動いたか」
   "shared/words/fetched.ts": "src/fetchedSaid.ts", // 記録・予報の届き具合（取れなかった・読み込み中・見つからない）
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
@@ -466,6 +480,40 @@ function comparedValues(w: World): Found[] {
   });
 }
 
+/** 見出しの欄。ここに直に置いた言葉は、いつも同じ札の名前とみる（条件で選んだ物・値を差し込んだ物は、欄によらず当たる）。 */
+const HEAD_KEYS = /^(label|title|name|heading|ariaLabel|unit)$/;
+/** 画面の中で、鍵で引いている表（HOW[state] の HOW）と、条件で選んだり文につないだりしている変数の名前。中の言葉も、データで変わる言葉とみる。 */
+const looked = once((w) => new Set(screens(w).flatMap((f) => w.visits(f).flatMap((v) => { const n = v.node; return n.type === "Identifier" && !inType(v) && as(v.up[0]).type !== "Property" && !(as(v.up[0]).type === "MemberExpression") && isMade(v, new Set()) ? [String(n.name)] : (n.type === "MemberExpression" && n.computed && bare(n.property).type !== "Literal" && bare(n.object).type === "Identifier" ? [nameOf(n.object)] : []); }))));
+/** 押す物（ボタン）の中か。 */
+const isPressed = (v: Visit) => v.up.some((u) => u.type === "JSXElement" && (as(as(u.openingElement).name).name === "button" || (as(u.openingElement).attributes as Node[]).some((a) => a.type === "JSXAttribute" && as(a.name).name === "onClick")));
+/** 関数から 2 か所以上で返しているか（どれを返すかを選んでいる）。 */
+const picks = (up: Node[], fn: Node) => { let n = 0; const walk = (x: unknown): void => { if (!x || typeof x !== "object") return; if (Array.isArray(x)) return x.forEach(walk); const y = as(x); if (/Function/.test(y.type ?? "")) return; if (y.type === "ReturnStatement" && y.argument) n++; Object.entries(y).forEach(([k, z]) => k !== "type" && walk(z)); }; walk(as(fn.body).body); return n > 1 && up.some((u) => u.type === "ReturnStatement"); };
+/** データで変わる言葉か：値を差し込む・ほかの物とつなぐ・条件や表で選ぶ。語は見ない。関数に並べて渡した言葉（f(v, ["長い", "短い"])）は追えない。 */
+function isMade(v: Visit, tables: ReadonlySet<string>): boolean {
+  if (isPressed(v)) return false;
+  let from = v.node;
+  let elements = 0;
+  if (from.type === "TemplateLiteral" && (from.expressions as Node[]).length) return true;
+  for (const [i, u] of v.up.entries()) {
+    if (u.type === "ConditionalExpression" && u.test !== from) return true;
+    if (u.type === "LogicalExpression" && u.right === from) return true;
+    if (u.type === "BinaryExpression" && u.operator === "+" && !(isText(u.left) && isText(u.right) && bare(u.left).type === "Literal" && bare(u.right).type === "Literal")) return true;
+    if (u.type === "BinaryExpression" && u.operator !== "+") return false; // 比べる相手の文字
+    if (u.type === "TemplateLiteral" || (u.type === "MemberExpression" && u.computed && u.object === from)) return true;
+    if (["IfStatement", "SwitchCase"].includes(u.type ?? "") && u.test !== from) return true;
+    if (u.type === "JSXElement" || u.type === "JSXFragment") {
+      const mixed = (u.children as Node[]).some((c) => c.type === "JSXExpressionContainer" && !["JSXEmptyExpression", "Literal"].includes(as(c.expression).type ?? "") && !/^JSX/.test(bare(c.expression).type ?? ""));
+      if (from.type === "JSXText" && mixed) return true;
+      if (++elements > 1) return false; // 選んだのは面であって、この言葉ではない
+    }
+    if (u.type === "JSXAttribute" || (u.type === "Property" && HEAD_KEYS.test(nameOf(u.key)))) return false;
+    if (u.type === "VariableDeclarator") return tables.has(nameOf(u.id));
+    if (/Function/.test(u.type ?? "")) return picks(v.up.slice(0, i), u);
+    from = u;
+  }
+  return false;
+}
+
 export const RULES: readonly Rule[] = [
   {
     id: "place.known",
@@ -527,6 +575,23 @@ export const RULES: readonly Rule[] = [
     says: "札選びは札の名前だけを見る（言葉の答えの中身も、札の文・根拠・図も見ない）",
     status: "decided",
     find: (w) => each(w, at(w, "select"), (v, f) => (inType(v) ? null : v.node.type === "Literal" && CARD_INSIDE.has(String(v.node.value)) && as(v.up[0]).type !== "MemberExpression" ? `欄の名前 ${String(v.node.value)}` : v.node.type === "MemberExpression" && CARD_INSIDE.has(lastName(v.node)) ? code(w, f, v.node) : v.node.type === "ObjectPattern" && (v.node.properties as Node[]).some((p) => CARD_INSIDE.has(nameOf(p.key))) ? code(w, f, v.node) : null)),
+  },
+  {
+    id: "screen.calc",
+    says: "今日のページと共通の部品は、X1 の差の計算と WPE の内部を呼ばない（直にも、shared の別のファイルを挟んでも）。公開の入口と、名前で認めた数の表・比べる日を決める関数（CALC_NAMED）だけ",
+    status: "decided",
+    find: (w) => {
+      const seen = new Set(screens(w));
+      const runtime = w.graph.edges.filter((e) => e.kind === "runtime");
+      for (const f of seen) for (const e of runtime) if (e.from === f && (placeOf(e.to) === "fact" || (e.to.startsWith("shared/") && placeOf(e.to) == null))) seen.add(e.to);
+      return [...edges(w, (e) => e.kind === "runtime" && seen.has(e.from) && CALC.test(e.to) && !(e.to in CALC_NAMED)), ...otherNames(w, [...seen].filter((f) => /\.tsx?$/.test(f)), CALC_NAMED)];
+    },
+  },
+  {
+    id: "screen.words",
+    says: "今日のページは、データで変わる日本語（値を差し込む文・条件で選ぶ言葉）を自分で作らない。いつも同じ見出し・説明と、押す物の名前は後で決める（12/24 渡辺さん「先に気象の文だけ」）",
+    status: "decided",
+    find: (w) => { const tables = looked(w); return each(w, screens(w), (v) => { const t = textOf(v); return t != null && JA.test(t) && !SAYS.test(t) && !isLog(v) && isMade(v, tables) ? `「${t.trim().slice(0, 60)}」` : null; }); },
   },
   { id: "screen.diff", says: "今日のページと共通の部品は、気象の値どうしを自分で引いたり比べたりしない（向きと差は状態の側が決める）。図の寸法と、保存・出どころの順は対象外（12/25 渡辺さん）", status: "decided", find: comparedValues },
   { id: "screen.sign", says: "今日のページと共通の部品は、矢印と符号（↑ ↓ + −）を自分で付けない。文と同じに、向きは状態の側から、書き方は言葉の層から受け取る（12/24 渡辺さん）", status: "decided", find: (w) => each(w, screens(w), (v, f) => { const t = textOf(v); return t != null && SIGN.test(t) ? `「${t.trim()}」：${code(w, f, v.up[0] as Node)}` : null; }) },
