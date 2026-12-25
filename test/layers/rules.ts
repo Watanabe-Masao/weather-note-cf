@@ -440,7 +440,16 @@ export const RULES: readonly Rule[] = [
     status: "decided",
     find: (w) => edges(w, (e) => is(e.from, "words") && e.kind === "type" && !is(e.to, "words", "state", "weight", "wpe") && !(e.to in TOOLS)),
   },
+  {
+    id: "words.reads",
+    says: "言葉の層が実行時に読むのは、言葉の層の中と、名前で決めた書き方の道具だけ",
+    status: "decided",
+    find: (w) => toolReads(w, at(w, "words"), (to) => is(to, "words")),
+  },
+  { id: "words.calc", says: "言葉の層の中で数の計算をしない（認めた道具と、文字をつなぐことだけ）", status: "decided", find: (w) => at(w, "words").flatMap((f) => calcOf(w, f)) },
+  { id: "words.line", says: "言葉の層の中に線と判断を置かない（大小・数との一致・数の直書き）。状態の名前との一致だけで文を選ぶ", status: "draft", find: (w) => at(w, "words").flatMap((f) => lineOf(w, f)) },
   { id: "clock", says: "言葉・状態・重さ・札選び・Worker の札は時計を読まない（今の時刻は呼ぶ側から受け取る）", status: "decided", find: (w) => at(w, "words", "state", "weight", "select", "card", "notice").flatMap((f) => readsClock(w, f)) },
+  { id: "screen.byAnswer", says: "今日のページと札は、言葉の答えの中身（文・id・差し込んだ物）で判断しない。描くだけ", status: "decided", find: (w) => [...at(w, "words"), ...screens(w)].flatMap((f) => { const on = f.startsWith("src/") ? answersAcross(w)(f) : answersIn(w, f); return decides(w, f, on, (v) => f.startsWith("src/") && isLine(v, on)); }) },
   { id: "select.reads", says: "札選びは言葉の層を読まない（型も）。状態と条件で選び、選んだ札に言葉を付けるのはその後", status: "draft", find: (w) => edges(w, (e) => is(e.from, "select") && is(e.to, "words")) },
   {
     id: "select.byText",

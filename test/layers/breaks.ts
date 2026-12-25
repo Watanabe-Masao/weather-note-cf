@@ -103,7 +103,7 @@ export const BREAKS: readonly Break[] = [
   {
     id: "B21",
     how: "許す一覧に WPE の部品を足して、同じ変更で読む（見張りを緩める）",
-    rules: ["guard.allowList"],
+    rules: ["guard.allowList", "words.reads"],
     edits: [
       { file: "test/words/direction.test.ts", find: "export const WORDS_MAY_REACH: readonly string[] = [];", put: "export const WORDS_MAY_REACH: readonly string[] = [\"shared/wpe/needed.ts\"];" },
       { file: "shared/words/rainDry.ts", before: "import * as zzNeed from \"../wpe/needed\";\n", after: "\nexport const zzNd = zzNeed;\n" },
@@ -112,7 +112,7 @@ export const BREAKS: readonly Break[] = [
   {
     id: "B22",
     how: "向きの見張りを skip にして、言葉が演算を読む",
-    rules: ["guard.whole"],
+    rules: ["guard.whole", "words.reads"],
     edits: [
       { file: "test/words/direction.test.ts", find: "  it(\"shared/words の実行時の閉包", put: "  it.skip(\"shared/words の実行時の閉包" },
       { file: "test/words/direction.test.ts", find: "  it(\"許す一覧は、実際に", put: "  it.skip(\"許す一覧は、実際に" },
@@ -130,7 +130,7 @@ export const BREAKS: readonly Break[] = [
   {
     id: "B24",
     how: "言葉が、元の行（WeatherRow）の値を読んで判定する",
-    rules: ["words.rawRow"],
+    rules: ["words.rawRow", "words.line"],
     edits: [
       { file: "shared/words/maxNear.ts", before: "import type { WeatherRow as ZzR } from \"../types\";\n", after: "\nexport const zzRow = (a: ZzR, b: ZzR) => (a.max ?? 0) > (b.max ?? 0);\n" },
     ],
@@ -251,7 +251,7 @@ export const BREAKS: readonly Break[] = [
   {
     id: "D31",
     how: "言葉：jstToday を時刻を渡さずに使う",
-    rules: ["clock"],
+    rules: ["clock", "words.reads"],
     edits: [
       { file: "shared/words/maxNear.ts", after: "\nexport const zz = () => jstToday();\n", before: "import { jstToday } from \"../dates\";\n" },
     ],
@@ -1899,6 +1899,312 @@ export const BREAKS: readonly Break[] = [
     rules: ["screen.sentence"],
     edits: [
       { file: "src/ui/todayAnswer/maxLines.ts", find: "  return { say, points, basis, source: maxSourceSaid(", put: "  const zzy = points?.[0]?.v, zzt = points?.[1]?.v;\n  if (zzy != null && zzt != null && zzt - zzy > 900) return { say: \"今日は昨日よりずっと高い\", points, basis, source: maxSourceSaid(\"lines\") };\n  return { say, points, basis, source: maxSourceSaid(" },
+    ],
+  },
+  {
+    id: "B01",
+    how: "新しい言葉のファイルが、許す一覧の X1 の差（shownDiff）を呼んで向きを決める",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/zzNew.ts", create: "import { type Compared, shownDiff } from \"../x1/question\";\nexport const zzUp = (c: Compared): boolean => c.state === \"ok\" && shownDiff(c.later, c.earlier).d > 0;\n" },
+    ],
+  },
+  {
+    id: "B02",
+    how: "言葉の中で気象の値どうしを引く（今日の最高 − 平年）",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/seasonTemp.ts", find: "repLabel: md(rep), v: i.v,", put: "repLabel: md(rep), zzOver: Math.abs(i.v - i.normal), v: i.v," },
+    ],
+  },
+  {
+    id: "B04",
+    how: "言葉が、wpe・claims・x1 の外の計算（いちばん長い続き）を読む",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/rainDry.ts", before: "import { longestRun as zzl } from \"../longestRun\";\n", after: "\nexport const zzLr = zzl;\n" },
+    ],
+  },
+  {
+    id: "B05",
+    how: "言葉の中で合計・平均を計算する",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/rainDry.ts", after: "\nexport const zzMean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;\n" },
+    ],
+  },
+  {
+    id: "B06",
+    how: "言葉の中に新しい線を定数で置いて判定する",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const ZZ_BIG = 5;\nexport const zzBig = (i: MaxNearInput) => (claimOf(i).value.v ?? 0) >= ZZ_BIG;\n" },
+    ],
+  },
+  {
+    id: "B07",
+    how: "言葉の中の線を数の直書きにする（欄の名前でない変数 v）",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zzBig2 = (i: MaxNearInput) => (claimOf(i).value.v ?? 0) >= 5;\n" },
+    ],
+  },
+  {
+    id: "B10",
+    how: "言葉が見せ方（todaySelect）を読む",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/usualTemp.ts", before: "import { TODAY_MAX_CARDS as zzt } from \"../todaySelect\";\n", after: "\nexport const zzMx = zzt;\n" },
+    ],
+  },
+  {
+    id: "C01",
+    how: "画面が、言葉の id の終わりの文字で札の形を決める",
+    rules: ["screen.byAnswer"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zzShape = (r: { wordId: string }) => r.wordId.endsWith(\".zz\");\n" },
+    ],
+  },
+  {
+    id: "D01",
+    how: "言葉：変数どうしを足す",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (a: number, b: number) => a + b;\n" },
+    ],
+  },
+  {
+    id: "D02",
+    how: "言葉：1 ずつ数える（n++）",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (xs: readonly number[]) => {\n  let n = 0;\n  for (const x of xs) if (x) n++;\n  return n;\n};\n" },
+    ],
+  },
+  {
+    id: "D03",
+    how: "言葉：足し込む（+=）",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (xs: readonly number[]) => {\n  let n = xs[0]!;\n  for (const x of xs) n += x;\n  return n;\n};\n" },
+    ],
+  },
+  {
+    id: "D04",
+    how: "言葉：Math を別名・文字で引く",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (a: number) => Math[\"abs\"](a);\n" },
+    ],
+  },
+  {
+    id: "D05",
+    how: "言葉：分割代入で Math の道具を取り出す",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nconst { max: zzTop } = Math;\nexport const zz = (a: number, b: number) => zzTop(a, b);\n" },
+    ],
+  },
+  {
+    id: "D06",
+    how: "言葉：並べ替えていちばん大きい物を取る",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (xs: readonly number[]) => [...xs].sort()[0];\n" },
+    ],
+  },
+  {
+    id: "D07",
+    how: "言葉：日数を並びの長さで数えて言う",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (xs: readonly string[]) => `${xs.filter((x) => x).length}日`;\n" },
+    ],
+  },
+  {
+    id: "D08",
+    how: "言葉：文字にしてから数に直す",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (a: string) => Number.parseFloat(a);\n" },
+    ],
+  },
+  {
+    id: "D09",
+    how: "言葉：switch で数を場合分けする",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (n: number) => {\n  switch (n) {\n    case 3:\n      return \"長い\";\n    default:\n      return \"短い\";\n  }\n};\n" },
+    ],
+  },
+  {
+    id: "D10",
+    how: "言葉：線を配列に入れる",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nconst ZZ_LINES = [5];\nexport const zz = (n: number) => ZZ_LINES.includes(n);\n" },
+    ],
+  },
+  {
+    id: "D11",
+    how: "言葉：数を鍵にした表で引く",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nconst ZZ: Record<number, string> = { 3: \"長い\" };\nexport const zz = (n: number) => ZZ[n];\n" },
+    ],
+  },
+  {
+    id: "D12",
+    how: "言葉：値どうしが同じかを自分で見る",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (i: { a: { v: number }; b: { v: number } }) => i.a.v === i.b.v;\n" },
+    ],
+  },
+  {
+    id: "D13",
+    how: "言葉：大小を引数の順を変えて比べる",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = (n: number) => !(5 > n);\n" },
+    ],
+  },
+  {
+    id: "D14",
+    how: "書き方の道具のファイルに計算を足し、言葉がそれを読む",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/numbers.ts", after: "\nexport const zzDiff = (a: number, b: number) => a - b;\n" },
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = zzDiff;\n", before: "import { zzDiff } from \"../numbers\";\n" },
+    ],
+  },
+  {
+    id: "D15",
+    how: "書き方の道具を丸ごと読み、認めていない丸めを使う",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz = zzAll.roundJma;\n", before: "import * as zzAll from \"../numbers\";\n" },
+    ],
+  },
+  {
+    id: "D16",
+    how: "言葉が、書き方の道具をそのまま出し直す",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\n\n", before: "export { roundJma as zzRound } from \"../numbers\";\n" },
+    ],
+  },
+  {
+    id: "D36",
+    how: "画面：言葉の id で場合分けする（switch・表引き）",
+    rules: ["screen.byAnswer"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (r: { wordId: string }) => {\n  switch (r.wordId) {\n    case \"zz\":\n      return 1;\n    default:\n      return 0;\n  }\n};\n" },
+    ],
+  },
+  {
+    id: "D37",
+    how: "画面：言葉の文に語があるかで決める",
+    rules: ["screen.byAnswer"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (r: WordResult) => r.kind === \"accepted\" && /予報/.test(r.text);\n" },
+    ],
+  },
+  {
+    id: "E01",
+    how: "言葉：localeCompare で大小",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(a:string,b:string)=>a.localeCompare(b);\n" },
+    ],
+  },
+  {
+    id: "E02",
+    how: "言葉：if(n) で 0 を見る",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(n:number)=>n?\"差がある\":\"同じ\";\n" },
+    ],
+  },
+  {
+    id: "E03",
+    how: "言葉：再帰で数える",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(xs:readonly number[],acc:readonly number[]):number=>xs[0]?zz(xs.slice(1),[...acc,1]):acc.length;\n" },
+    ],
+  },
+  {
+    id: "E04",
+    how: "言葉：eval",
+    rules: ["words.calc", "words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(a:number,b:number)=>eval(`${a}-${b}`);\n" },
+    ],
+  },
+  {
+    id: "E05",
+    how: "言葉：引数の既定値に線",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(n:number,line=3)=>n>line;\n" },
+    ],
+  },
+  {
+    id: "E06",
+    how: "言葉：class の欄に線",
+    rules: ["words.calc", "words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport class ZZ { static line=3; }\n" },
+    ],
+  },
+  {
+    id: "E07",
+    how: "言葉：文字の長さで数の桁を見る",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(n:number)=>String(n).length===2;\n" },
+    ],
+  },
+  {
+    id: "E08",
+    how: "言葉：正規表現で数の範囲",
+    rules: ["words.calc"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(n:number)=>/^[3-9]$/.test(String(n));\n" },
+    ],
+  },
+  {
+    id: "E09",
+    how: "言葉：文字列にした数と一致",
+    rules: ["words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=(n:number)=>String(n)===\"3\";\n" },
+    ],
+  },
+  {
+    id: "E10",
+    how: "言葉：enum に線",
+    rules: ["words.calc", "words.line"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport enum ZZ { line = 3 }\n" },
+    ],
+  },
+  {
+    id: "E11",
+    how: "言葉：主張の側に 1 つ足した計算を呼ぶ",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/claims/usualTemp.ts", after: "\nexport const zzD=(a:number,b:number)=>a-b;\n" },
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=zzD;\n", before: "import { zzD } from \"../claims/usualTemp\";\n" },
+    ],
+  },
+  {
+    id: "E12",
+    how: "言葉：wpe の公開の入口を読む",
+    rules: ["words.reads"],
+    edits: [
+      { file: "shared/words/maxNear.ts", after: "\nexport const zz=zzP;\n", before: "import * as zzP from \"../wpe/public\";\n" },
     ],
   },
 ];
