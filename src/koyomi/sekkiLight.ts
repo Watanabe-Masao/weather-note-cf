@@ -63,7 +63,7 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
     sources: [],
   },
   立春: {
-    head: "畳に落ちる春の光",
+    head: "床の途中の、日",
     scene: [
       "畳の途中に、窓の形の日が落ちています。",
       "塀の影の中では、土がまだ黒く濡れています。",
