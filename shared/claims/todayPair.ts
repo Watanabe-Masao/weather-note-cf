@@ -26,7 +26,8 @@ export interface PairVersus {
 export type PairLater = "crosses" | "open" | null;
 export type PairResult =
   | { kind: "closing" }
-  | { kind: "insufficient" }
+  /** 差は作らないが、今日の値は表と同じに出す（12/25 渡辺さん）。short は、今日の値が資料不足か。 */
+  | { kind: "insufficient"; shownToday: number; short: boolean }
   | { kind: "missing"; side: "today" | "partner" }
   | { kind: "same"; today: number; later: PairLater }
   | { kind: "differs"; way: "more" | "less"; by: number; today: number; later: PairLater };
@@ -36,6 +37,8 @@ export interface PairOf {
   scope: DayTarget;
   /** 相手の日の値（差を作らないときも、あれば持つ）。 */
   partner: number | null;
+  /** 相手の日の値が資料不足か（「]」を添える、DS-10）。 */
+  partnerShort: boolean;
   result: PairResult;
 }
 export interface PairWay {
@@ -75,7 +78,7 @@ function resultOf(a: WeatherRow, b: WeatherRow, item: PairItem, later: PairLater
   const [x, y] = [shown(a, item), shown(b, item)];
   if (x == null && y == null) return null;
   if (x == null || y == null) return { kind: "missing", side: y == null ? "partner" : "today" };
-  if (isInsufficient(a, item) || isInsufficient(b, item)) return { kind: "insufficient" };
+  if (isInsufficient(a, item) || isInsufficient(b, item)) return { kind: "insufficient", shownToday: x, short: isInsufficient(a, item) };
   const d = roundJma(x - y, SHOWN_DIGITS[item]);
   return d === 0 ? { kind: "same", today: x, later } : { kind: "differs", way: d > 0 ? "more" : "less", by: Math.abs(d), today: x, later };
 }
@@ -83,7 +86,7 @@ function pairOf(a: WeatherRow, b: WeatherRow, item: PairItem, rest: RestTemp | n
   const scope = dayTargetOf(a, item);
   const later = scope === "soFar" && item !== "rain" ? restOutlook(item, shown(a, item), rest, SHOWN_DIGITS[item]) : null;
   const result = resultOf(a, b, item, later);
-  return result && { item, scope, partner: shown(b, item), result };
+  return result && { item, scope, partner: shown(b, item), partnerShort: isInsufficient(b, item), result };
 }
 function overallOf(items: readonly PairOf[]): PairOverall | null {
   const wayOf = (item: PairItem): PairWay | null => {

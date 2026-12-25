@@ -55,11 +55,23 @@ describe("今日の答えの札：状態ごとの、読み上げの文と札の�
     const c = cardsOf("forecast", [5, -3.2, 0], [5, -3.2, 0]).cards[1]!;
     expect(c).toMatchObject({ item: "min", say: "最低はどちらも -3.2℃", value: "-3.2", unit: "℃", delta: "＝", dots: [-3.2, -3.2] });
   });
-  it("差を出せないとき：わけを言い、数・矢印・今日の点を出さない。相手の値は単位を付けて残す（12/24 まで単位が落ちていた）", () => {
+  it("資料不足の日：今日の値も相手の値も表と同じに出し、資料不足の側だけに「]」を添える。差と今日の点は出さない（12/25 渡辺さん）", () => {
+    const of = (today: object, other: object) => todayText(T, ready({ ...rowOf("actual", [13, 6, 3]), quality: today } as unknown as WeatherRow), ready(partner([17.5, 6.5, 7.5], other)));
+    const card = (r: ReturnType<typeof todayText>, i: number) => `${r.cards[i]!.value}${r.cards[i]!.unit ?? ""}｜${r.cards[i]!.delta ?? "差なし"}｜○ ${r.cards[i]!.partner}｜${r.cards[i]!.note}`;
+    const why = "資料不足のため差は出せません";
+    const own = of({ max: "insufficient", min: "insufficient", rain: "insufficient" }, {});
+    expect([0, 1, 2].map((i) => card(own, i))).toEqual([`13.0]℃｜差なし｜○ 17.5℃｜${why}`, `6.0]℃｜差なし｜○ 6.5℃｜${why}`, `3.0]mm｜差なし｜○ 7.5mm｜${why}`]);
+    expect(own.cards[0]!.dots).toEqual([null, 17.5]);
+    expect(card(of({ max: "insufficient" }, { max: "insufficient" }), 0)).toBe(`13.0]℃｜差なし｜○ 17.5]℃｜${why}`);
+    // 差を出せないわけが別でも、相手の値の印は落とさない。
+    const noToday = todayText(T, ready(rowOf("forecast", [null, 6, 3])), ready(partner([17.5, 6.5, 7.5], { max: "insufficient" })));
+    expect(card(noToday, 0)).toBe("―｜差なし｜○ 17.5]℃｜今日の値を確認できず、差は出せません");
+  });
+  it("差を出せないとき：わけを言い、矢印・今日の点を出さない（資料不足のほかは、数も出さない）。相手の値は単位を付けて残す（12/24 まで単位が落ちていた）", () => {
     expect(say(cardsOf("forecast", [13, 6, 3], [17.5, 6, 7.5], { quality: { max: "insufficient", rain: "insufficient" } }))).toEqual([
-      ["最高は資料不足の値があるため、差は出せません", "最高｜―｜差なし｜○ 17.5℃｜資料不足のため差は出せません"],
+      ["最高は資料不足の値があるため、差は出せません", "最高｜13.0℃｜差なし｜○ 17.5]℃｜資料不足のため差は出せません"],
       ["最低はどちらも 6.0℃", "最低｜6.0℃｜＝｜○ 6.0℃｜最低はどちらも 6.0℃"],
-      ["降水は資料不足の値があるため、差は出せません", "降水｜―｜差なし｜○ 7.5mm｜資料不足のため差は出せません"],
+      ["降水は資料不足の値があるため、差は出せません", "降水｜3.0mm｜差なし｜○ 7.5]mm｜資料不足のため差は出せません"],
     ]);
     const early = cardsOf("early", [20, 10, 2], [23.8, 13.9, 5.1]);
     expect(say(early).slice(0, 2)).toEqual([

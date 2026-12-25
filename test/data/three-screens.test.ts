@@ -33,9 +33,9 @@ function todayPage(store: Store): Read {
   const names: Record<Item, string> = { max: "最高", min: "最低", rain: "降水", sun: "日照", wind: "風", humidity: "湿度" };
   return Object.fromEntries(
     ITEMS.map((k) => {
-      const m = t.match(new RegExp(` ${names[k]} 予報 (${N})(?:℃|mm|h|m/s|%) (↑|↓|＝) ?([\\d.]*).*?○ (${N})`));
+      const m = t.match(new RegExp(` ${names[k]} 予報 (${N})(?:℃|mm|h|m/s|%) (↑|↓|＝|) ?([\\d.]*).*?○ (${N})`));
       if (!m) return [k, "取り出せない"];
-      const diff = m[2] === "＝" ? zero(m[1]) : `${m[2] === "↑" ? "+" : "−"}${m[3]}`;
+      const diff = m[2] === "" ? "—" : m[2] === "＝" ? zero(m[1]) : `${m[2] === "↑" ? "+" : "−"}${m[3]}`;
       return [k, `${m[1]}｜${diff}｜${m[4]}`];
     }),
   );
@@ -55,7 +55,7 @@ function todaySentence(store: Store): Read {
 function compareSummary(store: Store): Read {
   const t = renderPart(CompareSummary as never, { store, station: STATION, target: TODAY, other: LAST_YEAR, today: TODAY, all: true } as never);
   const names: Record<Item, string> = { max: "最高の見込み℃", min: "最低の見込み℃", rain: "降水mm", sun: "日照h", wind: "風速m/s", humidity: "湿度%" };
-  return Object.fromEntries(ITEMS.map((k) => [k, line(t.match(new RegExp(`(${N}) ${names[k]} ([+−±][\\d.]+) (${N})`)), [1, 2, 3])]));
+  return Object.fromEntries(ITEMS.map((k) => [k, line(t.match(new RegExp(`(${N}) ${names[k]} (?:([+−±][\\d.]+) )?(${N})`)), [1, 2, 3])]));
 }
 /** 比べる画面の表の 1 列（値と、対象の日との差）。日照の表はこの形で出ないので見ない。 */
 function compareTable(store: Store): Read {
@@ -108,13 +108,17 @@ describe("今日・比べる・日ごとで、同じ 2 日の値と差が同じ"
     });
   }
 
-  it("相手の最高と降水が資料不足（「]」）なら、どの画面も差を出さない。最低の差はそのまま出す（DS-10）", () => {
-    const store = rowsFor({ max: 18, min: 6, rain: 1 }, { max: 17, min: 6.5, rain: 3, quality: { max: "insufficient", rain: "insufficient" } });
-    const none = /^(取り出せない|[^｜]*｜—?｜[^｜]*)$/;
+  it.each([
+    ["相手", {}, { max: "insufficient", rain: "insufficient" }, { max: "18.0｜—｜17.0]", rain: "1.0｜—｜3.0]" }],
+    ["今日", { max: "insufficient", rain: "insufficient" }, {}, { max: "18.0]｜—｜17.0", rain: "1.0]｜—｜3.0" }],
+  ])("%sの最高と降水が資料不足（「]」）なら、どの画面も値は両方出して印を付け、差は出さない。最低の差はそのまま出す（DS-10、12/25 渡辺さん）", (_side, a, b, want) => {
+    const store = rowsFor({ max: 18, min: 6, rain: 1, quality: a }, { max: 17, min: 6.5, rain: 3, quality: b });
     for (const [screen, read] of Object.entries(SCREENS)) {
       const got = read(store);
-      expect(`${screen} ${none.test(got.max!)} ${none.test(got.rain!)} ${got.min}`).toBe(`${screen} true true 6.0｜−0.5｜6.5`);
+      const shown = (v?: string) => v?.replace("｜｜", "｜—｜"); // 比べるのまとめと表は、差の無い欄を空けておく
+      expect({ screen, max: shown(got.max), rain: shown(got.rain), min: got.min }).toEqual({ screen, ...want, min: "6.0｜−0.5｜6.5" });
     }
     expect(todaySentence(store)).toMatchObject({ max: "取り出せない", rain: "取り出せない", min: "−0.5" });
   });
+
 });
