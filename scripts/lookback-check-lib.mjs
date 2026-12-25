@@ -147,10 +147,13 @@ export function checkArticle(a, material, ledger = []) {
 
   // 数の照らし
   if (material != null) {
-    const have = numbersOf(material);
+    // 「あとから足す一行（end）のための値」の行（次の日の値）は、結び（end）だけが使える。本文の照らしからは外す。
+    const haveAll = numbersOf(material);
+    const haveBody = numbersOf(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
     const [, mo, dd] = String(a.date ?? "").split("-").map(Number);
     for (const t of texts) {
       // 日付（11/24、12月4日）と「2つ」「1日」のような数え方は、材料の値ではないので外す。
+      const have = t.where === "end" ? haveAll : haveBody;
       const body = t.text.replace(/\d+\/\d+/g, "").replace(/\d+月\d+日|\d+月|\d+日(?!間)/g, "");
       for (const m of body.match(NUM) ?? []) {
         const n = Number(m);
