@@ -502,6 +502,8 @@ img.event-pic { object-fit: contain; }
 /* 満月の物語（11/20 渡辺さん「GSAP + ScrollTrigger Apple風の複雑なスクロール演出」）：全画面・テーマによらず夜の色
    （onSkyVars）。動きは src/ui/MoonStory.tsx（GSAP）。動きを減らす設定では、全部を最初から見せる。 */
 .moon-story { word-break: normal; line-break: auto; overflow-wrap: normal; position: fixed; inset: 0; z-index: var(--layer-story); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); background-attachment: local; color: var(--ink-primary); outline: none; }
+/* 物語が画面をおおっている間、後ろのページと説明は描かない（12/25、iPhone のメモリ。置き場所はそのまま。閉じると元どおり）。 */
+body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
 /* 空の色が進む（11/21）：--sky-0 / --sky-1 を物語のスクロールで夕方 → 夜 → 深夜へ（MoonStory）。動きを減らす設定では夜のまま。 */
 .ms-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); right: var(--space-4); z-index: 3; }
 .ms-topband { position: fixed; inset: 0 0 auto; z-index: 2; height: calc(env(safe-area-inset-top, 0px) + var(--space-4) * 2 + var(--tap-min) + var(--space-4)); background: linear-gradient(var(--bk-night-1), transparent); opacity: 0.85; pointer-events: none; }
@@ -667,8 +669,7 @@ img.event-pic { object-fit: contain; }
 .ms-info h3 .ms-name { white-space: nowrap; }
 .ms-card { width: 100%; text-align: left; }
 /* 紙を重ねる（11/21）：外が沈み、内が滑り込む。後の紙ほど上に重なる（文書の順に描く）。 */
-.ms-sheet { position: relative; width: 100%; will-change: transform; }
-.ms-sheet-in { will-change: transform; }
+.ms-world-stage[data-away] { visibility: hidden; } .ms-sheet { position: relative; width: 100%; }
 .ms-card .event-moment-card { margin-top: 0; }
 .ms-card .emc-time { text-shadow: 0 0 var(--space-5) var(--ev-glow); }
 .ms-card .emc-clouds path { fill: var(--ink-tertiary); opacity: 0.35; }
@@ -677,7 +678,7 @@ img.event-pic { object-fit: contain; }
 /* 知識の章（11/20 20:43「古文書をイメージした紙質と文字」、20:56 の見本）：古い紙（繊維とむら、淡いしみ、縁の焼け）、
    角を内に丸く切った形（--notch）に金の二重の枠。字はにじませずに澄んだ墨色、最初の字だけ大きく金茶。象徴の言葉は小さな絵と
    並べた札、間に細い線。ページの下に淡いセピアの絵（場面ごと、PaperArt）。 */
-.ms-text { filter: drop-shadow(0 var(--space-5) var(--space-6) var(--bk-night-1)); }
+/* 紙の影：章の全体（画面の何枚分もの高さ）に影の filter をかけると、中の紙や字が動くたびに章ごと描き直す（12/25、iPhone で紙が入る所で落ちた）。角の丸い紙は箱の影で。角を切り欠いた紙（絵本の形でない満月）だけ、紙の外の .ms-sheet に影の filter。 */ .ms-text .ms-sheet:not(:has(.ms-paper.origin)) { filter: drop-shadow(0 var(--space-5) var(--space-6) var(--bk-night-1)); }
 .ms-paper { --notch: var(--space-8); position: relative; display: grid; gap: var(--space-4); justify-items: center; width: 100%; padding: var(--space-9) var(--space-8) var(--space-8); color: var(--bk-ink); font-family: var(--font-story); background: radial-gradient(ellipse 34% 20% at 12% 20%, var(--bk-stain), transparent 70%), radial-gradient(ellipse 26% 16% at 88% 62%, var(--bk-stain), transparent 72%), var(--bk-paper-tex), radial-gradient(ellipse at 50% 38%, var(--bk-paper-0) 55%, var(--bk-paper-1) 120%); background-size: auto, auto, 320px 320px, auto; background-blend-mode: normal, normal, multiply, normal; box-shadow: inset 0 0 var(--space-8) var(--bk-stain); -webkit-mask: radial-gradient(circle at 0 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at 100% 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom right / 51% 51% no-repeat; mask: radial-gradient(circle at 0 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at 100% 0, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at 0 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, transparent var(--notch), var(--bk-ink) calc(var(--notch) + 0.5px)) bottom right / 51% 51% no-repeat; }
 /* 金の二重の枠：外は太く、内は細く。角は紙の角を中心にした円弧（紙の切り欠きと平行に、枠の線をつなぐ）。 */
 .ms-paper::before, .ms-paper::after { --at: var(--space-3); --bw: var(--stroke-select); --R: calc(var(--notch) + var(--at)); content: ""; position: absolute; inset: var(--at); pointer-events: none; border: var(--bw) solid var(--bk-gold-1); -webkit-mask: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom right / 51% 51% no-repeat; mask: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-ink) calc(var(--R) + 0.5px)) bottom right / 51% 51% no-repeat; background: radial-gradient(circle at calc(var(--at) * -1) calc(var(--at) * -1), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) top left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(var(--at) * -1), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) top right / 51% 51% no-repeat, radial-gradient(circle at calc(var(--at) * -1) calc(100% + var(--at)), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) bottom left / 51% 51% no-repeat, radial-gradient(circle at calc(100% + var(--at)) calc(100% + var(--at)), transparent var(--R), var(--bk-gold-1) var(--R), var(--bk-gold-1) calc(var(--R) + var(--bw)), transparent calc(var(--R) + var(--bw) + 0.5px)) bottom right / 51% 51% no-repeat; background-origin: border-box; background-clip: border-box; }
@@ -699,7 +700,7 @@ img.event-pic { object-fit: contain; }
 .ms-paper .ms-symbols em + em::after { content: ""; position: absolute; left: calc(var(--space-4) * -1); top: 15%; bottom: 15%; width: var(--stroke-hair); background: var(--bk-gold-1); opacity: 0.6; }
 .ms-symbol-icon { width: 1.3em; height: 1.3em; color: var(--bk-gold-deep); }
 /* 紙のページの枠（21:04 の見本、21:14 で二枚ともこの形に）：角は丸く（切り欠かない）、金の二重の枠も丸く、四隅に唐草、上に月の満ち欠け。 */
-.ms-paper.origin { border-radius: var(--radius-lg); -webkit-mask: none; mask: none; padding-top: var(--space-8); }
+.ms-paper.origin { border-radius: var(--radius-lg); -webkit-mask: none; mask: none; padding-top: var(--space-8); box-shadow: inset 0 0 var(--space-8) var(--bk-stain), 0 var(--space-5) var(--space-8) var(--bk-night-1); }
 .ms-paper.origin.nature { padding-top: var(--space-9); }
 .ms-paper.origin::before, .ms-paper.origin::after { -webkit-mask: none; mask: none; background: none; border-radius: var(--radius-md); }
 .ms-paper.origin::after { border-radius: var(--radius-sm); }
@@ -830,8 +831,7 @@ img.event-pic { object-fit: contain; }
   .ms-caps .ms-still { display: block; width: 100%; max-width: 22rem; aspect-ratio: 1; margin: var(--space-3) auto 0; border-radius: var(--radius-md); object-fit: cover; }
 }
 .ms-still { display: none; }
-/* 読めなかった絵（src/ui/storyArt.ts）。演出が付ける visibility より強く。 */
-.moon-story [data-broken] { visibility: hidden !important; }
+.moon-story [data-broken] { visibility: hidden !important; } /* 読めなかった絵（src/ui/storyArt.ts）。演出が付ける visibility より強く。 */
 @keyframes ev-twinkle { 0%, 100% { opacity: 0.2; } 50% { opacity: 0.95; } }
 @keyframes ev-shoot { 0% { opacity: 0; transform: translateX(0) rotate(16deg); } 2% { opacity: 1; } 9% { opacity: 0; transform: translateX(260%) rotate(16deg); } 100% { opacity: 0; transform: translateX(260%) rotate(16deg); } }
 @keyframes ev-rise { from { opacity: 0; transform: translateY(var(--space-6)) scale(0.92); } to { opacity: 1; transform: none; } }

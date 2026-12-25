@@ -67,6 +67,7 @@ import { STARS } from "./eventBits";
 import { useEscLayer } from "./escLayers";
 import { factTags } from "./FullMoonSheet";
 import { useHideBrokenArt } from "./storyArt";
+import { dropBlur } from "./storyInk";
 import { type Pager, storyPager } from "./storyPager";
 import { restAt, type TextSpot, textSpots } from "./storyRest";
 import { BEAT_REST, beatToProgress, DIR_GLIDE, type Directed, directedPlan, progressToBeat, segBeat } from "./storyTiming";
@@ -1210,15 +1211,17 @@ export function MoonStory({
             onLeave: () => place(1),
             onLeaveBack: () => place(0),
           });
-          // 落ち葉や雪は、場面が画面にある間だけ動かす。
-          if (loop)
-            ScrollTrigger.create({
-              trigger: el.querySelector(".ms-world"),
-              scroller,
-              start: "top bottom",
-              end: "bottom top",
-              onToggle: (t) => (t.isActive ? loop.play() : loop.pause()),
-            });
+          // 落ち葉や雪は、場面が画面にある間だけ動かす。通り過ぎた場面は描かない（絵と層のメモリを手放す。12/25、iPhone で落ちた件）。
+          const stage = el.querySelector<HTMLElement>(".ms-world-stage");
+          ScrollTrigger.create({
+            trigger: el.querySelector(".ms-world"),
+            scroller,
+            start: "top bottom",
+            end: "bottom top",
+            onToggle: (t) => loop && (t.isActive ? loop.play() : loop.pause()),
+            // 「物語をとばす」などで場面を飛びこえると onToggle は来ないので、進みで見る。
+            onUpdate: (t) => stage?.toggleAttribute("data-away", t.progress === 1),
+          });
         }
         // 3〜6. 文・札・段落が、ページの上から順に浮かび上がる。
         gsap.utils
@@ -1326,11 +1329,13 @@ export function MoonStory({
           const q = (sel: string) =>
             gsap.utils.toArray<HTMLElement>(sel, pp);
           const head = gsap.timeline({ paused: true, defaults: { ease: "power2.out" } });
+          const inks = q(".ms-phases, .ms-paper-kicker, h3, .ms-leafrule, .bk-flourish");
           head.fromTo(
-            q(".ms-phases, .ms-paper-kicker, h3, .ms-leafrule, .bk-flourish"),
+            inks,
             { opacity: 0, filter: "blur(6px)" },
-            { opacity: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.25 },
+            { opacity: 1, filter: "blur(0px)", duration: 1.1, stagger: 0.25, onUpdate: () => dropBlur(inks) },
           );
+          dropBlur(inks);
           ScrollTrigger.create({
             trigger: pp,
             scroller,
@@ -1349,6 +1354,7 @@ export function MoonStory({
                 filter: "blur(0px)",
                 ease: "none",
                 stagger: 0.15,
+                onUpdate: () => dropBlur(block),
                 scrollTrigger: {
                   trigger: sub ?? para,
                   scroller,
@@ -1358,6 +1364,7 @@ export function MoonStory({
                 },
               },
             );
+            dropBlur(block);
           });
           const stamps = q(".ms-symbols em");
           if (stamps.length) {
