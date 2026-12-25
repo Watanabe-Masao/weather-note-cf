@@ -1243,8 +1243,8 @@
      "id": "D13-c",
      "why": "ⓘ の出典の「N時まで」に極値の時刻を書く",
      "file": "src/sourceTag.ts",
-     "find": "（今日 ${upTo ?? o.n}時までの観測。",
-     "replace": "（今日 ${o.n}時までの観測。",
+     "find": "upTo: upTo ?? o.n",
+     "replace": "upTo: o.n",
      "catch": [
       {
        "file": "test/data/claims-so-far.test.ts",

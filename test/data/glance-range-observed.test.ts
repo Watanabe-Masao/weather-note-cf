@@ -24,7 +24,7 @@ function rows(over: Record<string, Record<string, unknown>> = {}): Record<string
   return out;
 }
 const range = (date: string, over: Record<string, Record<string, unknown>>) => {
-  const text = renderPart(DayGlance as never, { store: storeWith(FIXED, rows(over)), station: ST, date, today: TODAY, kind: date > TODAY ? "週間" : "確定" } as never);
+  const text = renderPart(DayGlance as never, { store: storeWith(FIXED, rows(over)), station: ST, date, today: TODAY, kind: date > TODAY ? "weekly" : "fixed" } as never);
   return text.match(/この1か月 [\d.]+〜[\d.]+℃/)?.[0] ?? "（幅が出ない）";
 };
 

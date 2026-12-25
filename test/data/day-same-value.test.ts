@@ -27,7 +27,7 @@ const glanceText = () => {
     wantHours: () => {},
     subscribe: () => () => {},
   } as unknown as Parameters<typeof DayGlance>[0]["store"];
-  return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: D, kind: "確定" })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/,/g, "");
+  return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: D, kind: "fixed" })).replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").replace(/,/g, "");
 };
 
 describe("同じ値はひと目とまとめで同じ（D9）", () => {

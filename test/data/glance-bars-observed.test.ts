@@ -32,7 +32,7 @@ function rows(hours: WeatherRow[] = [hour(9, 12), hour(13, 20)]): Record<string,
  * 行の印（data-fc、斜線の元）を名前に「（予報）」として写し、名前の下の字（「予報 5.0」）を斜線の代わりに読む（前の日の値の棒の名前と同じ形）。この日は真ん中の線で、斜線の棒は無い。
  */
 const bars = (item?: string, hours?: WeatherRow[]) =>
-  renderPart(DayGlance as never, { store: storeWith(FIXED, rows(hours)), station: ST, date: "2026-12-14", today: TODAY, kind: "週間" } as never, item ? (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click() : null, (b) => {
+  renderPart(DayGlance as never, { store: storeWith(FIXED, rows(hours)), station: ST, date: "2026-12-14", today: TODAY, kind: "weekly" } as never, item ? (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click() : null, (b) => {
     const gs = [...b.querySelectorAll(".nb svg g[data-who]")];
     const names = gs.map((g) => `${g.querySelector(".nb-who")?.textContent?.trim() ?? ""}${g.getAttribute("data-fc") ? "（予報）" : ""}`);
     // 何の値か（名前の下の小さい字）が「予報 …」か。差が 0 の行は棒が無いので、斜線でなくこの字で読む。
@@ -57,7 +57,7 @@ describe("今日を開いて最低の棒：今日の最低が今日ここまで�
   });
   afterEach(() => vi.useRealTimers());
   const today = () =>
-    renderPart(DayGlance as never, { store: storeWith(FIXED, rows([hour(3, 2), hour(9, 12), hour(13, 20)])), station: ST, date: TODAY, today: TODAY, kind: "週間" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === "最低") as HTMLElement | undefined)?.click(), (b) => {
+    renderPart(DayGlance as never, { store: storeWith(FIXED, rows([hour(3, 2), hour(9, 12), hour(13, 20)])), station: ST, date: TODAY, today: TODAY, kind: "weekly" } as never, (b) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === "最低") as HTMLElement | undefined)?.click(), (b) => {
       // 12/18 案A：最低は差の棒。この日の名前は真ん中の線の上（.nb-here の 1 つ目）、添え書きは図の説明。
       const fig = b.querySelector(".nb");
       const here = fig?.querySelector("text.nb-here:not(.nb-here-v)")?.textContent?.trim();

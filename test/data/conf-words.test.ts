@@ -18,8 +18,8 @@ describe("信頼度の札の説明（title）", () => {
   it("気象庁の信頼度は気象庁の言葉", () => has(renderToStaticMarkup(createElement(Conf, { value: "C", jma: true })), "確度がやや低い予報", "ばらつき"));
   it("補完の日の印は Weather Note の計算の言葉", () => has(renderToStaticMarkup(createElement(Conf, { value: "C", jma: false })), "ばらつき", "確度"));
   it("日の札：週間は気象庁、補完はアプリの計算", () => {
-    has(renderToStaticMarkup(createElement(Badge, { kind: "週間", confidence: "B" })), "確度がやや高い予報", "ばらつき");
-    has(renderToStaticMarkup(createElement(Badge, { kind: "補完", confidence: "B" })), "ばらつき", "確度");
+    has(renderToStaticMarkup(createElement(Badge, { kind: "weekly", confidence: "B" })), "確度がやや高い予報", "ばらつき");
+    has(renderToStaticMarkup(createElement(Badge, { kind: "filled", confidence: "B" })), "ばらつき", "確度");
   });
 });
 

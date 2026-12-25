@@ -26,7 +26,7 @@ const rows: Record<string, WeatherRow> = {
 const pick = (item: string) => (b: HTMLElement) => ([...b.querySelectorAll("button")].find((x) => x.textContent?.trim() === item) as HTMLElement | undefined)?.click();
 /** 読み上げのラベルと、相手ごとの棒の向きと色（右・左と hot・cold）。 */
 const read = (item: string) =>
-  renderPart(DayGlance as never, { store: storeWith(FIXED, rows), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick(item), (b) => {
+  renderPart(DayGlance as never, { store: storeWith(FIXED, rows), station: STATION, date: TODAY, today: TODAY, kind: "weekly" } as never, pick(item), (b) => {
     const svg = b.querySelector(".nb svg");
     const mid = Number(svg?.querySelector("line.nb-mid")?.getAttribute("x1"));
     const sides = [...(svg?.querySelectorAll("g[data-who]") ?? [])].map((g) => {
@@ -68,7 +68,7 @@ describe("最低・平均の差の棒（案A）", () => {
     const fc = rows[TODAY]!;
     const st = storeWith(FIXED, { ...rows, [TODAY]: overlayObserved(fc, [hr(3, 2.0), hr(9, 10), hr(13, 14)])! });
     const store = new Proxy(st as object, { get: (o, k: string) => (k === "rawDay" ? (_s: string, d: string) => ({ state: "ready", rec: { row: d === TODAY ? fc : (rows[d] ?? null) }, liveAt: null }) : k === "officialDay" ? () => null : (o as Record<string, unknown>)[k]) });
-    const t = renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) =>
+    const t = renderPart(DayGlance as never, { store, station: STATION, date: TODAY, today: TODAY, kind: "weekly" } as never, pick("最低"), (b) =>
       (accName(b.querySelector(".nb svg")) ?? "（差の棒が無い）").split("、").filter((x) => x.startsWith("明日") || x.startsWith("今日")).join("｜"),
     );
     // 先に明日の差だけを見る（落ちたときの知らせに、その言葉がそのまま出るように）。
@@ -76,7 +76,7 @@ describe("最低・平均の差の棒（案A）", () => {
     expect(t).toBe("今日ここまでの最低 2.0｜明日（予報 9.5（今日の予報 8.0）） 今日の予報より 1.5℃高い");
   });
   it("最高は前と同じ差の棒（X1、スライダーつき）のまま：最低・平均の図に何時までのスライダーは無い", () => {
-    const t = renderPart(DayGlance as never, { store: storeWith(FIXED, rows), station: STATION, date: TODAY, today: TODAY, kind: "週間" } as never, pick("最低"), (b) => (b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"));
+    const t = renderPart(DayGlance as never, { store: storeWith(FIXED, rows), station: STATION, date: TODAY, today: TODAY, kind: "weekly" } as never, pick("最低"), (b) => (b.querySelector(".nb-t") ? "スライダーあり" : "スライダーなし"));
     expect(t).toBe("スライダーなし");
   });
 });

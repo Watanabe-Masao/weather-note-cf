@@ -11,7 +11,8 @@ import { useMemo, useState } from "react";
 import { rainAsOf, signed, type RainHour } from "../../shared/rainAsOf";
 import type { WeatherRow } from "../../shared/types";
 import { rainReceivedAt, useRainAsOf } from "../data/rainAsOf";
-import { SOURCE_TEXT, sourceTag, type SourceTag } from "../sourceTag";
+import type { SourceTag } from "../../shared/claims/source";
+import { sourceTag, sourceText } from "../sourceTag";
 import { Badge, Fold, InfoButton } from "./kit";
 import { OpenMeteoCredit } from "./SourceCredit";
 import { formatNumber } from "../../shared/numbers";
@@ -24,7 +25,7 @@ export const mdhm = (iso: string) => {
 };
 const f1 = (v: number | null) => (v == null ? "—" : formatNumber(v, 1));
 /** 札の弱い順（いちばん弱い札を一日の札に：1時間でも速報なら速報）。 */
-const WEAK: SourceTag[] = ["速報", "暫定", "確定"];
+const WEAK: SourceTag[] = ["flash", "provisional", "fixed"];
 
 interface Props {
   station: string;
@@ -111,12 +112,12 @@ export function RainAsOfCard({
               。気象庁の発表に雨の量は無いので補完
             </span>
             <span>
-              実績：{tag ? `${SOURCE_TEXT[tag]}${until}` : "気象庁の観測"}
+              実績：{tag ? `${sourceText(tag)}${until}` : "気象庁の観測"}
             </span>
           </p>
           <p className="asof-note">
             差は 実績 − 予報。
-            {tag && tag !== "確定"
+            {tag && tag !== "fixed"
               ? "実績が暫定・速報のあいだは、確定すると変わることがあります。"
               : ""}
           </p>
@@ -127,7 +128,7 @@ export function RainAsOfCard({
         <dl className="asof-nums">
           <div className="asof-num fc">
             <dt>
-              予報 <Badge kind="補完" detail />
+              予報 <Badge kind="filled" detail />
             </dt>
             <dd className="om">
               {f1(res.fc)}

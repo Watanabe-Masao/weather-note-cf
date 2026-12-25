@@ -47,12 +47,12 @@ export function PointPicker({ day, point, latest, onPoint, rainAt = null }: { da
           {latest ? (
             <>
               <span>
-                気温・天気：<b>{issueLabel(latest.at)}の発表</b> <Badge kind={latest.kind === "VPFD51" ? "府県" : "週間"} detail />
+                気温・天気：<b>{issueLabel(latest.at)}の発表</b> <Badge kind={latest.kind === "VPFD51" ? "pref" : "weekly"} detail />
                 <small>（保存している記録のうち、{pointLabel(day, point)}までの最新）</small>
               </span>
               {rainAt && (
                 <span>
-                  雨の量：<b>{mdhm(rainAt)} 受信</b> <Badge kind="補完" detail />
+                  雨の量：<b>{mdhm(rainAt)} 受信</b> <Badge kind="filled" detail />
                 </span>
               )}
               {corrected(latest) && <small>この発表には、あとで訂正あり（訂正がいつ出たかは記録に無いので、その時点で見えていたかは言い切れない）</small>}

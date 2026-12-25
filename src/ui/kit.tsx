@@ -5,7 +5,8 @@ import { type ButtonHTMLAttributes, type CSSProperties, Fragment, type MouseEven
 import { dayTone } from "../../shared/holidays";
 import type { Confidence } from "../../shared/confidence";
 import { formatNumber } from "../../shared/numbers";
-import { SOURCE_TAGS, SOURCE_TEXT, type SourceTag, tagWord } from "../sourceTag";
+import { SOURCE_TAGS, sourceKindOf, type SourceTag } from "../../shared/claims/source";
+import { confText, sourceKindWord, sourceName, sourceTitle } from "../sourceTag";
 import { type BandMark, barLook, barPath, type DataColor, type LineDay, type LineKind, type LineLook, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { dateLabel, digitsOf, monthDay, num, weekdayOf } from "../design/format";
 import { PhraseText } from "./PhraseText";
@@ -225,21 +226,20 @@ export function IconButton({ label, onClick, children, size = "md", disabled }: 
 }
 
 /** 日の値の出どころの札（src/sourceTag.ts）。 */
-export type Kind = "確定" | "暫定" | "速報" | "府県" | "週間" | "補完";
+export type Kind = SourceTag;
 
 /** Status of a day's values: where they came from. */
 /**
- * 札。出どころの札は「予報」「観測」の言葉で書き、細かい種類（府県・確定 …）と説明は title と読み上げに（12/18 初見の予行、src/sourceTag.ts tagWord）。
+ * 札。出どころの札は「予報」「観測」の言葉で書き、細かい種類（府県・確定 …）と説明は title と読み上げに（12/18 初見の予行、shared/words/source.ts sourceKindWord）。
  * detail は細かい種類をそのまま書く所（予報の履歴・雨の答え合わせなど、府県と週間を見分ける所）。
  */
 export function Badge({ kind, confidence, detail = false }: { kind: Kind | "今日" | "昨日" | "明日"; confidence?: Confidence | null; detail?: boolean }) {
-  const forecast = kind === "府県" || kind === "週間" || kind === "補完";
-  const cls = forecast ? "forecast" : kind === "暫定" || kind === "速報" ? "provisional" : kind === "確定" ? "actual" : "relative";
-  const src = (SOURCE_TAGS as string[]).includes(kind) ? (kind as SourceTag) : null;
+  const src = (SOURCE_TAGS as readonly string[]).includes(kind) ? (kind as SourceTag) : null;
+  const of = src && sourceKindOf(src);
   return (
-    <span className={`badge ${cls}`} {...(src && !detail ? { title: `${src}：${SOURCE_TEXT[src]}` } : {})}>
-      {src && !detail ? tagWord(src) : kind}
-      {forecast && confidence && <Conf value={confidence} jma={kind !== "補完"} />}
+    <span className={`badge ${of ?? "relative"}`} {...(src && !detail ? { title: sourceTitle(src) } : {})}>
+      {src && of ? (detail ? sourceName(src) : sourceKindWord(of)) : kind}
+      {of === "forecast" && confidence && <Conf value={confidence} jma={src !== "filled"} />}
     </span>
   );
 }
@@ -250,27 +250,11 @@ export function Badge({ kind, confidence, detail = false }: { kind: Kind | "今�
  */
 export function Conf({ value, jma }: { value: Confidence; jma: boolean }) {
   return (
-    <b className={`conf conf-${value}`} title={(jma ? JMA_CONF_TEXT : CONF_TEXT)[value]}>
+    <b className={`conf conf-${value}`} title={confText(value, jma)}>
       {value}
     </b>
   );
 }
-
-/**
- * 気象庁の信頼度の説明は気象庁の言葉だけ（週間天気予報の信頼度：確度。12/14 保守、design-system 4.0a「気象庁の言葉とアプリの言葉を分ける」）。
- * アプリの計算の言葉（CONF_TEXT）で気象庁の信頼度を説明しない。
- */
-export const JMA_CONF_TEXT: Record<Confidence, string> = {
-  A: "信頼度A（気象庁）：確度が高い予報",
-  B: "信頼度B（気象庁）：確度がやや高い予報",
-  C: "信頼度C（気象庁）：確度がやや低い予報",
-};
-/** 補完の日の印（Weather Note がアンサンブルのばらつきから計算。気象庁の信頼度ではない）。 */
-export const CONF_TEXT: Record<Confidence, string> = {
-  A: "信頼度A：予報の計算がよくそろっている",
-  B: "信頼度B：計算に少しばらつきがある",
-  C: "信頼度C：計算のばらつきが大きい（予報が変わりやすい）",
-};
 
 /** The 信頼度 of a day's row, when it is a forecast with one. */
 export const confidenceOfRow = (row: { type?: unknown; confidence?: unknown } | null | undefined): Confidence | null =>

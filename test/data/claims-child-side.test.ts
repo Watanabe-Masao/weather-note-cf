@@ -61,7 +61,7 @@ describe("日のカードの欄（月の日ごとの面。M19、B の C11）", (
     same(claimValueText(dayValueClaim(R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }), ST, "rain"), 1), "8.4]");
   });
   it("ひと目の降水の札：雨の量が資料不足なら「8.4]」（部品も同じ入口を通る）", () => {
-    const t = renderPart(DayGlance, { store: storeWith(FIXED, { "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), station: ST, date: "2026-12-10", kind: "確定" });
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { "2026-12-10": R("2026-12-10", "actual", { rain: 8.44, quality: { rain: "insufficient" } }) }), station: ST, date: "2026-12-10", kind: "fixed" });
     same(t.match(/降水 (?:雨あり )?([\d.]+\]?)mm/)?.[1], "8.4]");
   });
   it("資料不足の値の「]」は 1 つ（欄の言葉も値の言葉の入口を通る。「]]」にしない）", () => {

@@ -20,7 +20,7 @@ const ten = (): PointData => {
 
 describe("ひと目の札：締めの前の速報", () => {
   it("最高は「少なくとも 12.4℃」、最低は「3.0℃以下」（単位のあとに「以下」。「℃」を二重に書かない）", () => {
-    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [D]: aggregateRecentDay(ten(), D).daily }), station: STATION, date: D, kind: "速報" });
+    const t = renderPart(DayGlance, { store: storeWith(FIXED, { [D]: aggregateRecentDay(ten(), D).daily }), station: STATION, date: D, kind: "flash" });
     expect([t.match(/最高 (少なくとも [\d.]+)℃/)?.[1], t.match(/最低 ([\d.]+℃以下)/)?.[1], /以下℃/.test(t)]).toEqual(["少なくとも 12.4", "3.0℃以下", false]);
   });
 });

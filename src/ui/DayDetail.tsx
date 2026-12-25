@@ -12,7 +12,7 @@
 // Nothing here is computed anew: the values, hours, parts and words are the ones the comparison
 // screens already use (chartMetrics, dayDetail, dayParts, dayComment).
 
-import { dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, rangeSource, SOURCE_TEXT, sourceTag, valueSource } from "../sourceTag";
+import { confSource, dayHighLow, isJmaConfidence, isJmaForecastDay, jmaValue, OM_BIAS_NOTE, provisionalLead, rangeSource, sourceTag, sourceText, valueSource } from "../sourceTag";
 import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { windDirName } from "../../shared/ids/windDir";
 import { windSummary } from "../../shared/windDirection";
@@ -41,7 +41,7 @@ import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { StatsFace } from "./StatsFace";
-import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, JMA_CONF_TEXT, Segmented } from "./kit";
+import { Button, Chip, Conf, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays, jstHour } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
@@ -156,7 +156,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             ? ([
                 [
                   "信頼度",
-                  isJmaConfidence(row) ? `${valueSource(row, "confidence")}（${JMA_CONF_TEXT[conf]}）` : om(`のアンサンブル（ECMWF IFS）から Weather Note が計算（${CONF_TEXT[conf]}）`),
+                  isJmaConfidence(row) ? confSource(row, conf) : om(confSource(row, conf)),
                 ],
               ] as [string, ReactNode][])
             : []),
@@ -165,7 +165,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           ...(!jmaValue(row, "max") && OM_BIAS_NOTE[station] ? ([["目安", <SaidText key="bias" said={OM_BIAS_NOTE[station]} />]] as [string, ReactNode][]) : []),
           ...(isJmaForecastDay(row) ? ([["気象庁", <JmaForecastLink key="jma" />]] as [string, ReactNode][]) : []),
         ]
-      : [["出どころ", tag ? SOURCE_TEXT[tag] : "—"]];
+      : [["出どころ", tag ? sourceText(tag) : "—"]];
 
   // 帯で選んだ仲間（src/ui/ItemBar.tsx）。まとめ（summary）は帯の先頭、1日を開いたときはいつもここから（2026-11-24）。
   const group = summary ? "summary" : (ITEM_GROUPS.find((g) => g.items.includes(metric))?.id ?? "temp");
@@ -341,7 +341,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             )}
             {prov && provOpen && (
               <div className="dd-prov">
-                <p className="dd-prov-lead">{tag || "暫定"}：まだ確定していない値です</p>
+                <p className="dd-prov-lead">{provisionalLead(tag || "provisional")}</p>
                 <dl>
                   <dt>いまの値</dt>
                   <dd>{prov.source}</dd>

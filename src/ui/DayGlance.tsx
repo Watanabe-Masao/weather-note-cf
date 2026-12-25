@@ -32,7 +32,7 @@ import type { WeatherStore } from "../data/store";
 import { isNightAt, shownDayLength, shownSun, shownSunHours } from "../data/sun";
 import { dateLabel, digitsOf, formatValue, num } from "../design/format";
 import { DATA, type DataColor, STROKE } from "../design/tokens";
-import { dayText } from "../sourceTag";
+import { camsWord, dayText, hoursMeanText } from "../sourceTag";
 import type { MetricId } from "../metrics";
 import { Badge, Button, Chip, confidenceOfRow, Glyph, type Kind } from "./kit";
 import { useRadarSay } from "./rainNow/RainNowCard";
@@ -345,10 +345,10 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
           "air",
           <>
             <span>空気</span>
-            <span>{air.r ? (air.r.kind === "forecast" ? "CAMS の予測" : "CAMS のモデル") : ""}</span>
+            <span>{air.r ? camsWord(air.r.kind) : ""}</span>
           </>,
           <>
-            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? `（${pm.pmHours}時間の平均）` : ""}` : <SaidText said={airMissSaid(airMissOf(!!air.failed, !!air.r))} />}
+            <small className="dg-s dg-s-main">PM2.5 {pm?.pmMean != null ? `${formatNumber(pm.pmMean, 0)} µg/m³${pm.pmHours < 24 ? hoursMeanText(pm.pmHours) : ""}` : <SaidText said={airMissSaid(airMissOf(!!air.failed, !!air.r))} />}
               {D("air")}
             </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}

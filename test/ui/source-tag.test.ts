@@ -19,16 +19,16 @@ const weekly: OfficialDay = {
 
 describe("出どころの札", () => {
   it("names what an observed day's values are", () => {
-    expect(sourceTag(row({}), "fixed")).toBe("確定");
-    expect(sourceTag(row({}), "variable")).toBe("暫定");
-    expect(sourceTag(row({ provider: "JMA-recent", provisional: true }), "variable")).toBe("速報");
+    expect(sourceTag(row({}), "fixed")).toBe("fixed");
+    expect(sourceTag(row({}), "variable")).toBe("provisional");
+    expect(sourceTag(row({ provider: "JMA-recent", provisional: true }), "variable")).toBe("flash");
   });
 
   it("names a forecast day by the JMA issue of its values, or 補完 when JMA has none", () => {
     const om = row({ type: "forecast", provider: "Open-Meteo", max: 15.3, min: 7.1, temp: 10.2, confidence: "A" });
-    expect(sourceTag(om, "variable")).toBe("補完");
+    expect(sourceTag(om, "variable")).toBe("filled");
     const jma = overlayOfficial(om, weekly);
-    expect(sourceTag(jma, "variable")).toBe("週間");
+    expect(sourceTag(jma, "variable")).toBe("weekly");
     expect([jma.max, jma.min, jma.probability, jma.confidence, jma.dayWeather]).toEqual([14, 6, 30, "B", "曇"]);
     // 平均は Open-Meteo のまま：その値だけ点線。最高・最低・寒暖差は気象庁（書き方の桁は項目ごとに 1 つ、11/29）。
     expect([omValue(jma, "temp"), omValue(jma, "max"), omValue(jma, "range")]).toEqual([true, false, false]);

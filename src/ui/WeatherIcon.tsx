@@ -5,7 +5,7 @@ import { compoundOf, pictureOf, plainWeather, type SkyId, type Weather, type Wea
 import type { WeatherRow } from "../../shared/types";
 import { ICON } from "../design/tokens";
 import { STORM, stormOfRow, stormReason, type StormLevel } from "../../shared/storm";
-import { HEAVY_SIGN } from "../../shared/words/weatherMark";
+import { estimatedName, estimatedTitle, HEAVY_SIGN } from "../../shared/words/weatherMark";
 import { SaidText } from "./SaidText";
 
 // Colours are named here and read from ICON when drawn, so a change of theme redraws them (#241).
@@ -119,7 +119,7 @@ export function DayWeatherIcon({ row, station, size = 26, compound = false }: { 
       <Pic wx={wx} size={size} />
     )
   ) : (
-    <span className="weather-estimated" title={`${text}（推定：日照と降水から。気象庁の天気概況はまだ）`} aria-label={`${text}（推定）`}>
+    <span className="weather-estimated" title={estimatedTitle(text!)} aria-label={estimatedName(text!)}>
       <Pic wx={wx} size={size} />
     </span>
   );
