@@ -45,6 +45,9 @@
 | 画面 | 判定と推測値を見せる | 計算 |
 
 - `src/core/` の中のファイルは、`src/core/` の外を import しない（例外は `shared/types.ts` の型だけ）。テストで確かめる（`test/data/core-boundary.test.ts`）
+- **画面は WPE の計算を直に呼ばない**（見張り `test/layers/rules.ts` の `screen.calc`、12/25）。今日のページと共通の部品が WPE から読むのは、公開の入口（`shared/wpe/public.ts`・`publicPeriod.ts`）だけ。入口を通さずに読んでよい物は、名前で決める（`CALC_NAMED`）。12/25 のメインの判断で、渡辺さんの決定ではなく、戻せる
+  - 認める条件：**数の表（決めた数と、その引き方）**か、**比べる日を決める関数**であること。値を計算する関数・差を取る関数は認めない
+  - 今の一覧：`shared/wpe/needed.ts` の `MIN_HOURS`・`neededHours`（何時間そろえば日の値を出すか）／`shared/wpe/vars.ts` の `censorOf`（取得元の値が止まる上限）／`shared/x1/question.ts` の `question`（比べる日と、どの量どうしを比べるか）
 - 取得（保存データ・API）は `src/core/` の外。core の関数は、材料を引数で受け取る純粋な関数にする。同じ入力なら必ず同じ答え
 
 ## 2. データがないものは扱わない

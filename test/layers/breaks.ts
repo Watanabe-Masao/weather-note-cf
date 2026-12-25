@@ -2343,6 +2343,159 @@ export const BREAKS: readonly Break[] = [
       { file: "src/ui/figures/figures.tsx", after: "\nexport const zz = (a: { max: number }, b: { max: number }) => {\n  const p = a.max;\n  const q = b.max;\n  return p - q;\n};\n" },
     ],
   },
+  {
+    id: "B16",
+    how: "画面が、X1 の差の計算を直に呼ぶ",
+    rules: ["screen.calc"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { shownDiff as zzs } from \"../../../shared/x1/question\";\n", after: "\nexport const zzSd = zzs;\n" },
+    ],
+  },
+  {
+    id: "B19",
+    how: "画面が、shared の別のファイルを挟んで WPE の内部を読む",
+    rules: ["screen.calc"],
+    edits: [
+      { file: "shared/zzOp.ts", create: "export { run } from \"./wpe/op\";\n" },
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { run as zzr } from \"../../../shared/zzOp\";\n", after: "\nexport const zzU = zzr;\n" },
+    ],
+  },
+  {
+    id: "D41",
+    how: "画面：見張りの語に無い文を書く（今日は暖かい）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"今日は暖かい\" : null);\n" },
+    ],
+  },
+  {
+    id: "D42",
+    how: "画面：見張りの語に無い文を書く（夕方から冷え込みます）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"夕方から冷え込みます\" : null);\n" },
+    ],
+  },
+  {
+    id: "D43",
+    how: "画面：見張りの語に無い文を書く（大雨です）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"大雨です\" : null);\n" },
+    ],
+  },
+  {
+    id: "D44",
+    how: "画面：見張りの語に無い文を書く（昼すぎにやみます）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"昼すぎにやみます\" : null);\n" },
+    ],
+  },
+  {
+    id: "D45",
+    how: "画面：見張りの語に無い文を書く（15時がピークです）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"15時がピークです\" : null);\n" },
+    ],
+  },
+  {
+    id: "D46",
+    how: "画面：見張りの語に無い文を書く（3日連続です）",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"3日連続です\" : null);\n" },
+    ],
+  },
+  {
+    id: "D47b",
+    how: "画面：「昨日並み」と言う",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => (yes ? \"昨日並みです\" : null);\n" },
+    ],
+  },
+  {
+    id: "H01",
+    how: "画面：言葉を定数に置いてから、条件で選ぶ",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nconst ZZ_WARM = \"暖かい日\";\nexport const zz = (yes: boolean) => (yes ? ZZ_WARM : null);\n" },
+    ],
+  },
+  {
+    id: "H02",
+    how: "画面：言葉を表に置いて、状態の名前で引く",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nconst ZZ_HOW = { warm: \"暖かい日\", cold: \"冷える日\" };\nexport const zz = (k: \"warm\" | \"cold\") => ZZ_HOW[k];\n" },
+    ],
+  },
+  {
+    id: "H03",
+    how: "画面：早く返す形で言葉を選ぶ",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport function zz(yes: boolean) {\n  if (yes) return null;\n  return \"冷える日\";\n}\n" },
+    ],
+  },
+  {
+    id: "H04",
+    how: "画面：見出しの欄に、条件で選んだ言葉を入れる",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (yes: boolean) => ({ label: yes ? \"暖かい日\" : \"冷える日\" });\n" },
+    ],
+  },
+  {
+    id: "H05",
+    how: "画面：描く所で、値の後ろに言葉をつなぐ",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = (p: { n: number }) => <p>{p.n}日つづけて冷えています</p>;\n" },
+    ],
+  },
+  {
+    id: "H06",
+    how: "画面：描く所で、面を選ぶ形にして言葉を選ぶ",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = (p: { yes: boolean }) => (p.yes ? <b>暖かい日</b> : <b>冷える日</b>);\n" },
+    ],
+  },
+  {
+    id: "H07",
+    how: "画面：並びに置いた言葉を番号で引く",
+    rules: ["screen.words"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", after: "\nexport const zz = (n: number) => [\"暖かい日\", \"冷える日\"][n];\n" },
+    ],
+  },
+  {
+    id: "B16b",
+    how: "画面が、差を取る関数を、比べる日を決める関数と並べて読む",
+    rules: ["screen.calc"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { combine as zzc, question as zzq } from \"../../../shared/x1/question\";\n", after: "\nexport const zzCq = [zzc, zzq];\n" },
+    ],
+  },
+  {
+    id: "B16c",
+    how: "画面が、数の表のファイルを丸ごと読む",
+    rules: ["screen.calc"],
+    edits: [
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import * as zzn from \"../../../shared/wpe/needed\";\n", after: "\nexport const zzNd = zzn;\n" },
+    ],
+  },
+  {
+    id: "B19b",
+    how: "画面が、WPE の演算を入口を通さずに走らせる",
+    rules: ["screen.calc"],
+    edits: [
+      { file: "src/chartMetrics.ts", before: "import { radiationMidday as zzm } from \"../shared/wpe/ops/radiation\";\n", after: "\nexport const zzMd = zzm;\n" },
+    ],
+  },
 ];
 
 /** 決まりを守った変更（見張りが鳴りすぎないかを見る）。どの決まりにも新しい違反を出さないこと。 */
@@ -2441,4 +2594,7 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
       { file: "shared/claims/usualTemp.ts", before: "import { WORD_BOUNDS } from \"../wpe/ledger\";\n", after: "\nexport const zzCut = (d: number) => Math.abs(d) < WORD_BOUNDS.nearSame.run;\n" },
     ],
   },
+  { id: "SP1", how: "いつも同じ見出しと説明を書く", edits: [{ file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = () => <h3 title=\"見出し\">最高気温の見出し</h3>;\n" }] },
+  { id: "SP2", how: "ボタンの名前を、開いているかで変える", edits: [{ file: "src/ui/todayAnswer/sunCards.tsx", after: "\nexport const Zz = (p: { open: boolean; flip: () => void }) => <button onClick={p.flip}>{p.open ? \"とじる\" : \"ひらく\"}</button>;\n" }] },
+  { id: "SP3", how: "画面が、名前で認めた数の表と、比べる日を決める関数を読む", edits: [{ file: "src/ui/todayAnswer/maxLines.ts", before: "import { censorOf as zzc } from \"../../../shared/wpe/vars\";\nimport { question as zzq } from \"../../../shared/x1/question\";\n", after: "\nexport const zzOk = [zzc, zzq];\n" }] },
 ];

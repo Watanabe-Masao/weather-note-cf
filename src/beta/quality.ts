@@ -10,6 +10,8 @@
 
 import type { Origin } from "../data/authority";
 import type { Report } from "./reports";
+import type { UnfitWhy } from "../../shared/claims/learning";
+import { unfitText } from "./learningText";
 
 /** Observations older than this (minutes before the report) are not taken as "now". */
 export const MAX_LAG_MIN = 120;
@@ -36,7 +38,7 @@ export function observedAt(date: string, hour: number): number {
 
 export function inputQuality(r: Report): InputQuality {
   const s = r.snapshot;
-  if (!s || s.temp == null) return { status: "missing", lagMin: null, flags: ["no-snapshot"], trainable: false, reason: "その時刻の気温がない" };
+  if (!s || s.temp == null) return { status: "missing", lagMin: null, flags: ["no-snapshot"], trainable: false, reason: unfitText({ kind: "noTemp" }) };
   const status = statusOf(s.from.temp);
   const lagMin = Math.round((Date.parse(r.at) - observedAt(s.date, s.hour) - (s.minute ?? 0) * 60_000) / 60_000);
   const flags: string[] = [];
@@ -52,17 +54,17 @@ export function inputQuality(r: Report): InputQuality {
   if (!r.baseline) flags.push("no-baseline");
   if (!r.history?.length) flags.push("no-history");
 
-  const reason =
+  const why: UnfitWhy | null =
     status === "forecast"
-      ? "気温が予報の値（観測がまだない）"
+      ? { kind: "forecastTemp" }
       : lagMin > MAX_LAG_MIN
-        ? `観測が記録より${Math.round(lagMin / 60)}時間以上前`
+        ? { kind: "stale", hours: Math.round(lagMin / 60) }
         : lagMin < -60
-          ? "観測の時刻が記録より後"
+          ? { kind: "future" }
           : !r.history?.length
-            ? "最近の基準の履歴がない"
+            ? { kind: "noHistory" }
             : s.sunTemp == null && s.shadeTemp == null
-              ? "肌感（日なた・日かげ）が計算できない"
+              ? { kind: "noFeel" }
               : null;
-  return { status, lagMin, flags, trainable: reason == null, reason };
+  return { status, lagMin, flags, trainable: why == null, reason: why && unfitText(why) };
 }

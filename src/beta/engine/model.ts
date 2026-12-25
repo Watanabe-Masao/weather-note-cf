@@ -2,6 +2,7 @@
 // Contract: research/comfort-model/mathematical-contract.md
 
 import { type DriverKey, type Drivers, DRIVERS } from "./drivers";
+import { paramText } from "../learningText";
 
 export interface ModelSpec {
   id: string;
@@ -44,7 +45,7 @@ export const usable = (m: ModelSpec, x: Drivers) => missingDrivers(m, x).length 
 const dv = (k: DriverKey, x: Drivers) => DRIVERS[k].value(x) ?? 0;
 
 export function paramNames(m: ModelSpec): string[] {
-  return ["m0", ...m.mu.map((k) => `中心:${k}`), "l0", ...m.h.map((k) => `範囲:${k}`), ...(m.e ?? []).map((k) => `場所:${k}`), "q0", "r0", "wS", "wN"];
+  return ["m0", ...m.mu.map((k) => paramText("centre", k)), "l0", ...m.h.map((k) => paramText("range", k)), ...(m.e ?? []).map((k) => paramText("place", k)), "q0", "r0", "wS", "wN"];
 }
 
 export type Theta = number[];

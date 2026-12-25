@@ -5,7 +5,8 @@ import { describe, expect, it } from "vitest";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import type { WeatherRow } from "../../shared/types";
 import { CHECKED_MEANING, check, type Diff, type DiffKind, diff, diffKind, flip, question, roundDiff, shiftDate } from "../../shared/x1/question";
-import { compare, type SideStuff } from "../../src/data/x1/compare";
+import type { SideStuff } from "../../src/data/x1/compare";
+import { compare } from "../support/x1Compare";
 import type { X1Value } from "../../shared/x1/types";
 
 const S = "47893";
