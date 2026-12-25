@@ -239,6 +239,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/claimValue.ts": "src/claimWords.ts", // 1 つの値の「少なくとも」「以下」と、今日ここまでの見出し
   "shared/words/omBias.ts": "src/sourceTag.ts", // 補完の日の目安
   "shared/words/dayRef.ts": "src/dayRef.ts", // 日の呼び方と、対象・比較の見出し
+  "shared/words/partText.ts": "src/partText.ts", // 札の見出し・根拠の行・図の説明
   "shared/words/timeText.ts": "src/timeText.ts", // 時間の長さと添え書き
   "shared/words/source.ts": "src/sourceTag.ts", // 値の出どころと信頼度
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き

@@ -9,6 +9,7 @@ import { DATA, STROKE, lineLook } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
 import { Frame, Ruler, share, type FigureScale } from "../figures/figures";
 import { linePath } from "../figures/scale";
+import { BASIS } from "../../partText";
 
 type V = number | null;
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
@@ -101,7 +102,7 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
                 <line x1={nowP.x} x2={nowP.x} y1={0} y2={D.rainBase} className="day-curve-now" />
                 <circle cx={nowP.x} cy={nowP.y} r={D.now} className="fig-hollow day-curve-now" />
                 <text x={nowP.x + (nowLeft ? -D.now : D.now)} y={D.text - 2} textAnchor={nowLeft ? "end" : "start"} className="day-curve-rain day-curve-nowv">
-                  いま
+                  {BASIS.now}
                   {nowV != null && !nowSame && ` ${f1(nowV)}${UNIT.temp}`}
                 </text>
               </g>

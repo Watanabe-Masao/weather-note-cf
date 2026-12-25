@@ -17,6 +17,7 @@ import { shownDiffOf } from "../shownDiff";
 import { joined, signedDiffText } from "./DiffText";
 import { type HereDay, hereSaid, valueOrNoneSaid } from "./nearBars/barWords";
 import { SaidText } from "./SaidText";
+import { BASIS, DAY_BARS } from "../partText";
 
 export type Item = "temp" | "rain" | "sun" | "wind" | "humidity" | "pressure" | "air";
 export type TempKey = "max" | "min" | "temp";
@@ -34,7 +35,7 @@ export interface DayBarsInput {
   today: string;
   rowOf: (d: string) => WeatherRow | null;
   airOf: Record<Who | "self", AirHour[]>;
-  nameOf: (w: Who) => string;
+  nameOf: (w: Who, plain?: boolean) => string;
 }
 export interface DayBar {
   w: Who | "self";
@@ -62,7 +63,7 @@ export function dayBarsOf({ item, valueKey: key, store, station, date, today, ro
   };
   // 予報か実績かは行の種類で（全体レビュー C-06）。最高・最低の棒は項目の出どころで：今日の観測に替えた値は観測（12/15 再審査 K2-08）。
   const seen = (w: Who) => (key === "max" || key === "min") && !!(rowOf(addDays(date, OFFSET[w]))?.observed as Record<string, unknown> | undefined)?.[key];
-  const side = (w: "week" | "prev") => ({ w, name: seen(w) ? nameOf(w).replace("（予報）", "") : nameOf(w), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
+  const side = (w: "week" | "prev") => ({ w, name: nameOf(w, seen(w)), v: valueOf(w), fc: !seen(w) && (rowOf(addDays(date, OFFSET[w]))?.type === "forecast" || addDays(date, OFFSET[w]) > today) });
   const rest = restTempFor(store, station, date, today);
   const scopeWith = (a: number | null, b: number | null) => dayScope(rowOf(date), station, key, { a, b, digits, day: date, today, rest });
   const self: HereDay["name"] = date !== today ? "day" : scopeWith(null, null).target === "soFar" ? "soFar" : "today";
@@ -103,9 +104,9 @@ export function DayBars(props: DayBarsInput & { color: string }) {
   return (
     <figure className="dg-bars">
       <figcaption className="ds-note">
-        日の値（色の数は この日 − その日）
-        {fit ? "・目盛りは0からではない" : ""}
-        {note && <>・<SaidText said={soFarValueSaid(note)} /></>}
+        {DAY_BARS.head}
+        {fit ? DAY_BARS.cut : ""}
+        {note && <>{BASIS.dot}<SaidText said={soFarValueSaid(note)} /></>}
       </figcaption>
       <span id={labelId} hidden>
         {joined(bars.map((b) => <>{b.name} {b.v == null ? <SaidText said={valueOrNoneSaid(null)} /> : `${b.v}${insOf(b.w) ? "]" : ""}`}</>), "、")}

@@ -5,6 +5,7 @@
 import { type Ref, useEffect, useState } from "react";
 import { METRICS } from "../metrics";
 import { ItemIcon } from "./icons";
+import { AIR_SHORT } from "../partText";
 
 export const ITEM_GROUPS: { id: string; label: string; items: string[] }[] = [
   { id: "temp", label: "気温", items: ["temp"] },
@@ -37,7 +38,7 @@ function useNarrow(): boolean {
 }
 
 /** 帯での名前（項目の名前と違うもの）。 */
-const BAR_LABEL: Record<string, string> = { visibility: "空気" };
+const BAR_LABEL: Record<string, string> = { visibility: AIR_SHORT };
 
 export function ItemBar({
   metric,

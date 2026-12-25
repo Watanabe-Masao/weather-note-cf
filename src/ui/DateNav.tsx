@@ -8,6 +8,7 @@ import { addDays } from "../../shared/dates";
 import { weekSteps } from "../compare";
 import { dateLabel, shortDay } from "../design/format";
 import { ChevronIcon } from "./icons";
+import { weeksHint, weeksText } from "../partText";
 
 const LONG_PRESS_MS = 400;
 /** 長押しを離してから、捨てる click が来るまでの猶予（長押しの長さと同じ。click は離した直後に来る）。 */
@@ -155,8 +156,8 @@ export function DateNav({ label, date, canBack, canForward, onStep, onOpenCalend
       <span className="today-slot">
         {preview ? (
           <span className="week-badge" role="status" aria-live="assertive">
-            {preview.weeks === 0 ? "取り消し" : `${preview.weeks}週${preview.dir < 0 ? "前" : "後"}`}
-            <em>{preview.weeks === 0 ? "下へ引くと週を選べます" : "↓で増える・↑で取り消し"}</em>
+            {weeksText(preview.weeks || null, preview.dir < 0)}
+            <em>{weeksHint(preview.weeks || null)}</em>
           </span>
         ) : todayChip && (
           <button className="today-chip" onClick={onToday}>

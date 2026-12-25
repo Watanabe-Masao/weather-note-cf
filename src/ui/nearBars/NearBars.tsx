@@ -15,6 +15,7 @@ import type { Who } from "../DayBars";
 import { SaidText } from "../SaidText";
 import { type BarValue, basisSaid, basisValueSaid, degreesSaid, gapHeadSaid, gapLink, type HereDay, hereSaid, nearBasis, nearGapText, nearCaptionSaid, noGapSaid, seenBasis, versusOutlookSaid } from "./barWords";
 import { DiffFigure } from "./DiffFigure";
+import { upToText } from "../../partText";
 import "./nearBars.css";
 
 const ROWS: { who: Who; off: -7 | -1 | 1 }[] = [
@@ -22,7 +23,7 @@ const ROWS: { who: Who; off: -7 | -1 | 1 }[] = [
   { who: "prev", off: -1 },
   { who: "next", off: 1 },
 ];
-export function NearBars({ store, station, date, today, nameOf }: { store: WeatherStore | null; station: string; date: string; today: string; nameOf: (w: Who) => string }) {
+export function NearBars({ store, station, date, today, nameOf }: { store: WeatherStore | null; station: string; date: string; today: string; nameOf: (w: Who, plain?: boolean) => string }) {
   // スライダーで選んだ T（この日を開いている間だけ。日を変えたら今の時に戻す）。今の時より先は選べない。
   // 見出しの文も同じ T を読む（nearPick.ts、表示の矛盾の審査 V12）。棒が消えたら時計に戻す。
   const { T, nowT, now } = useNearTime(station, date, today);
@@ -36,7 +37,7 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
   const usesT = views.some((r) => r.v.T != null);
   if (views.every((r) => !r.v.vsSeen && !r.v.partnerValue)) return null;
   const here: HereDay = { name: date === today ? "today" : "day", outlook: false };
-  const label = (r: (typeof views)[number]) => nameOf(r.who).replace("（予報）", "");
+  const label = (r: (typeof views)[number]) => nameOf(r.who, true);
   const partnerOf = (v: NearView): BarValue | null => (v.partnerValue ? { v: v.partnerValue.v, digits: 1, mark: null } : null);
   const seenOf = (v: NearView): BarValue | null => (v.seenValue ? { v: v.seenValue.v, digits: v.seenValue.digits, mark: v.seenValue.lower ? "atLeast" : null } : null);
   // 真ん中の線の上の値（12/18 案A）：前の日との比べ（1〜T 時か日の最高）の見ている日の側。前の比べが無ければ明日との比べ（予報）の側。
@@ -83,7 +84,7 @@ export function NearBars({ store, station, date, today, nameOf }: { store: Weath
     >
       {usesT && nowT > 1 && (
         <div className="nb-t">
-          <Slider min={1} max={nowT} step={1} thumbs={[{ value: T, label: "何時までの最高で比べるか", valueText: `${T}時まで`, onChange: (v) => setNearPick({ station, date, T: v }) }]} />
+          <Slider min={1} max={nowT} step={1} thumbs={[{ value: T, label: "何時までの最高で比べるか", valueText: upToText(T), onChange: (v) => setNearPick({ station, date, T: v }) }]} />
           <span className="nb-t-v">
             <SaidText said={basisSaid({ kind: "upTo", T })} />
           </span>

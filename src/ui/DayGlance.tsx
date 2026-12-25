@@ -52,6 +52,7 @@ import { DayFlow } from "./day/DayFlow";
 import { DayTiles } from "./day/DayTiles";
 import { dayStormOf, inMonthSpanSaid, mainWindSaid, plainWhy, rainSeen, rangeText, stormSaid, sunShareOf, sunShareSaid, tempHead as headOfTemp, tempNameText, tempText, visibilityMinSaid } from "./day/tileWords";
 import { DayDiffBars } from "./nearBars/DayDiffBars";
+import { AIR_SHORT, BASIS, GLANCE_TITLE, gustText, hoursChartLabel, hourTick, monthRangeLabel, pageLabel, pmLabel, pressureRangeLabel, windMaxLabel } from "../partText";
 
 const WHO: Who[] = ["prev", "week", "next"];
 /** 項目の色の名前。値は描くときに DATA から読む（テーマで入れ替わる、design-system 2.0b）。 */
@@ -144,7 +145,7 @@ function Lead({ row, station, date, kind, lead, onOpen }: { row: WeatherRow; sta
         {words && <b className="dg-words wx-words">{breakBeforeTurns(words)}</b>}
         {storm && (
           <b className="dg-storm">
-            <SaidText said={stormSaid(storm)} />（最大瞬間 {dayText(row, "gust", formatValue(row.gust, "m/s"))} m/s）
+            <SaidText said={stormSaid(storm)} />{gustText(dayText(row, "gust", formatValue(row.gust, "m/s")))}
           </b>
         )}
         {lead && <span>{lead}</span>}
@@ -263,7 +264,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
         </>,
         <>
           {/* レーダーの一言は、名前の横ではなく下の行に（改善レビュー R-06、12/10 渡辺さん A）：横だと 2 行に折れて窮屈。 */}
-          {date === today && radar && <span className="dg-radar tone-rain">レーダー：<SaidText said={radar.said} /></span>}
+          {date === today && radar && <span className="dg-radar tone-rain">{BASIS.radar}<SaidText said={radar.said} /></span>}
           <b className="dg-v tone-rain">
             {claimValueText(rainC, 1)}
             <i>mm</i>
@@ -307,14 +308,14 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
             </b>
             {D("wind")}
           </span>
-          <Bar value={windMax} max={25} color={DATA.wind} marks={[STORM.strong.mean, STORM.storm.mean]} label={`最大風速 ${windMax == null ? "—" : formatNumber(windMax, 1)}。強風 ${STORM.strong.mean}・暴風 ${STORM.storm.mean}`} />
+          <Bar value={windMax} max={25} color={DATA.wind} marks={[STORM.strong.mean, STORM.storm.mean]} label={windMaxLabel(windMax == null ? "—" : formatNumber(windMax, 1), STORM)} />
         </>,
       )}
       {tile(
         "humidity",
         <>
           <span>湿度</span>
-          <span>{short("humidity") ?? "1日の平均"}</span>
+          <span>{short("humidity") ?? BASIS.dayMean}</span>
         </>,
         <span className="dg-row">
           <Ring part={hum == null ? null : hum / 100} color={DATA.humidity} />
@@ -353,7 +354,7 @@ export function GlanceTiles({ store, row, station, date, today, item = null, onP
               {D("air")}
             </small>
             {/* 環境基準（日平均 35）と並べるのは、24 時間そろった日平均だけ（airSummary.ts の決まり、全体レビュー S-04） */}
-            <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pm && pm.pmHours >= 24 ? `環境基準 ${PM25_STANDARD}` : "PM2.5"} />
+            <Bar value={pm?.pmMean ?? null} max={PM25_STANDARD * 2} color={DATA.humidityLow} marks={pm && pm.pmHours >= 24 ? [PM25_STANDARD] : []} label={pmLabel(pm && pm.pmHours >= 24 ? PM25_STANDARD : null)} />
             <small className="dg-s">
               <SaidText said={visibilityMinSaid(visMin)} />
               {visMin == null && plainWhy(hoursFieldWhy(store, station, date, "visibility", today))}
@@ -402,9 +403,9 @@ function Graph({
     return h?.state === "ready" ? h.rows : [];
   };
   const isToday = date === today;
-  const nameOf = (w: Who) => {
+  const nameOf = (w: Who, plain = false) => {
     const d = addDays(date, OFFSET[w]);
-    const fc = rowOf(d)?.type === "forecast" || d > today;
+    const fc = !plain && (rowOf(d)?.type === "forecast" || d > today);
     return partnerText({ who: w, fromToday: isToday, weekday: weekdayNumber(d), forecast: fc });
   };
   // ページは 項目 × 比べる日 を1列に。なぞった位置 → 項目と比べる日。札・チップを押したら、その位置へ。
@@ -437,7 +438,7 @@ function Graph({
   const airNext = useAir(station, addDays(date, 1), airNear);
   const airOf: Record<Who | "self", AirHour[]> = { self: air.r?.hours ?? [], prev: airPrev.r?.hours ?? [], week: airWeek.r?.hours ?? [], next: airNext.r?.hours ?? [] };
   const color = DATA[TONE[item]];
-  const title = { temp: "気温", rain: "降水", sun: "日照", wind: "風", humidity: "湿度", pressure: "気圧", air: "空気（PM2.5）" }[item];
+  const title = GLANCE_TITLE[item];
   const night = useMemo(() => {
     const s = shownSun(date, station);
     return s.rise != null && s.set != null ? { rise: s.rise / 60, set: s.set / 60 } : null;
@@ -473,7 +474,7 @@ function Graph({
             // いまのページと両隣だけ描く（なぞる間に次が見えるように。遠いページは空の枠）。
             const near = Math.abs(i - at) <= 1;
             return (
-              <section key={`${it}-${w}`} className="dg-page" aria-label={`${it === "air" ? "空気" : it}：${nameOf(w)}と比べる`} aria-hidden={i !== at}>
+              <section key={`${it}-${w}`} className="dg-page" aria-label={pageLabel(it === "air" ? AIR_SHORT : it, nameOf(w))} aria-hidden={i !== at}>
                 {near && (
                   <>
                     {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
@@ -615,7 +616,7 @@ function HourChart({
   const ticks = [lo, Math.round(mid * 10) / 10, hi];
   const marks = (s.marks ?? []).filter((m) => m <= hi);
   return (
-    <svg className="dg-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`この日の時間ごとの${item === "air" ? "PM2.5" : SERIES[item].key}と、${otherName}`}>
+    <svg className="dg-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={hoursChartLabel(item === "air" ? "PM2.5" : SERIES[item].key, otherName)}>
       {night && night.rise > 0 && <rect x={x(0)} y={T} width={x(night.rise) - x(0)} height={H - T - B} className="chart-night" />}
       {night && night.set < 24 && <rect x={x(night.set)} y={T} width={x(24) - x(night.set)} height={H - T - B} className="chart-night" />}
       {ticks.map((t) => (
@@ -667,7 +668,7 @@ function HourChart({
       </defs>
       {[0, 6, 12, 18, 24].map((h) => (
         <text key={h} x={x(h)} y={H - 4} className="chart-tick" textAnchor={h === 0 ? "start" : h === 24 ? "end" : "middle"}>
-          {h}時
+          {hourTick(h)}
         </text>
       ))}
     </svg>
@@ -692,7 +693,7 @@ function TempRange({ lo, hi, mean, min, max }: { lo: number | null; hi: number |
   const Wd = 300;
   const x = (q: number) => Math.max(0, Math.min(Wd, ((q - min) / (max - min || 1)) * Wd));
   return (
-    <svg className="dg-bar" viewBox={`0 0 ${Wd} 14`} role="img" aria-label={`この1か月 ${min}〜${max}℃ の中の、この日の最低〜最高`}>
+    <svg className="dg-bar" viewBox={`0 0 ${Wd} 14`} role="img" aria-label={monthRangeLabel(min, max)}>
       <defs>
         <linearGradient id="dg-temp-grad">
           <stop offset="0" stopColor={DATA.cold} />
@@ -738,7 +739,7 @@ function Range({ lo, hi, min, max, mark, color }: { lo: number | null; hi: numbe
   const Wd = 140;
   const x = (q: number) => Math.max(0, Math.min(Wd, ((q - min) / (max - min)) * Wd));
   return (
-    <svg className="dg-bar" viewBox={`0 0 ${Wd} 14`} role="img" aria-label={`${min}〜${max} hPa の中の位置。線は ${mark}（標準）`}>
+    <svg className="dg-bar" viewBox={`0 0 ${Wd} 14`} role="img" aria-label={pressureRangeLabel(min, max, mark)}>
       <rect x={0} y={4} width={Wd} height={6} rx={3} className="dg-track" />
       {lo != null && hi != null && <rect x={x(lo)} y={4} width={Math.max(5, x(hi) - x(lo))} height={6} rx={3} fill={color} />}
       <line x1={x(mark)} x2={x(mark)} y1={0} y2={14} className="dg-axis" />
