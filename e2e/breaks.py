@@ -4,13 +4,13 @@
 import os, re
 
 JS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "breaks.js")
-HELD = re.compile("(?<=\\d)\u00a0(?=まで|から|ごろ|以上|以下|未満)")  # 数と受ける言葉の間の、折れない空白（cuts.ts の hold）
+HELD = re.compile("(?<=\\d)\u00a0(?=まで|から|ごろ|以上|以下|未満)|(?<=最高|最低|平均|降水|確率|向き)\u00a0(?=[+＋−-]?\\d)")  # 数と受ける言葉・項目の名前と数の間の、折れない空白（cuts.ts の hold）
 OVERLAPS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "overlaps.js")
 SIDEWAYS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sideways.js")
 # 画面の文を照らす手順は、幅の無い印を抜いた文で比べる（印は折る所のためだけの物）。
 PLAIN = """(() => { for (const [proto, key] of [[Node.prototype, 'textContent'], [HTMLElement.prototype, 'innerText']]) {
   const d = Object.getOwnPropertyDescriptor(proto, key);
-  Object.defineProperty(proto, key, { ...d, get() { const t = d.get.call(this); return typeof t === 'string' ? t.replaceAll('\\u200b', '').replace(/(\\d)\\u00a0(?=まで|から|ごろ|以上|以下|未満)/g, '$1 ') : t; } }); } })()"""
+  Object.defineProperty(proto, key, { ...d, get() { const t = d.get.call(this); return typeof t === 'string' ? t.replaceAll('\\u200b', '').replace(/(?<=\\d)\\u00a0(?=まで|から|ごろ|以上|以下|未満)|(?<=最高|最低|平均|降水|確率|向き)\\u00a0(?=[+＋−-]?\\d)/g, ' ') : t; } }); } })()"""
 # 欄が 1 つの語より狭く、語の中で折るしかない所。直したら外す。
 NARROW = (".ro-label",)  # 比べるの表の左の見出し（幅 320 で、長い見出しと単位が並ぶとき）
 

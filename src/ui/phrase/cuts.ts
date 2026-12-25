@@ -16,8 +16,8 @@ const NOT_AFTER = /[\d.（「『［＋−+\-±約]/;
 /** この字の前では折らない（行の頭に来ない字・単位の記号）。 */
 const NOT_BEFORE = /[、。・）」』］％%℃ー〜：:／ぁぃぅぇぉっゃゅょァィゥェォッャュョ\s]/;
 
-/** 数と、それを受ける言葉の間の空白（「21:20 まで」）：折れない空白にして、数だけを行に残さない（12/25 渡辺さんの iPhone の録画）。長さは変わらない。 */
-const HELD = /(?<=\d) (?=まで|から|ごろ|以上|以下|未満)/g;
+/** 数と、それを受ける言葉の間の空白（「21:20 まで」）：折れない空白にして、数だけを行に残さない（12/25 渡辺さんの iPhone の録画）。項目の名前と数の間（「降水 40%」）も同じ。長さは変わらない。 */
+const HELD = /(?<=\d) (?=まで|から|ごろ|以上|以下|未満)|(?<=最高|最低|平均|降水|確率|向き) (?=[+＋−-]?\d)/g;
 export const hold = (s: string): string => s.replace(HELD, "\u00a0");
 
 const parser = new Parser(jaModel);
@@ -40,6 +40,7 @@ function find(s: string): readonly number[] {
     if (OPEN.includes(b) && !OPEN.includes(a)) at.add(k);
   }
   for (const m of s.matchAll(BEFORE)) if (m.index > 0 && JA.test(s[m.index - 1]!)) at.add(m.index);
+  for (const m of s.matchAll(HELD)) at.delete(m.index + 1); // 折れない空白のすぐ後にも印を残さない
   for (const w of JOIN) for (let p = s.indexOf(w); p >= 0; p = s.indexOf(w, p + 1)) for (let k = p + 1; k < p + w.length; k++) at.delete(k);
   return [...at].sort((x, y) => x - y);
 }

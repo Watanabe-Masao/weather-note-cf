@@ -27,8 +27,8 @@ describe("折ってよい所", () => {
     expect(s).toContain("、|まだ");
     expect(s).not.toContain("ま|だ");
   });
-  it("文字は変えない：印を抜くと元の文に戻る", () => {
-    for (const s of SAMPLES) expect(strip(String(kids("p", s)))).toBe(s);
+  it("文字は変えない：印を抜き、折れない空白をふつうの空白に戻すと、元の文に戻る", () => {
+    for (const s of SAMPLES) expect(strip(String(kids("p", s))).replaceAll("\u00a0", " ")).toBe(s);
   });
   it("数の途中・数と単位・かっこの頭・句読点の前では折らない", () => {
     for (const s of SAMPLES) expect(show(s), s).not.toMatch(/\d\|[\d.℃%日月年時分]|[.（「]\||\|[、。）」℃]/);
@@ -44,6 +44,8 @@ describe("折ってよい所", () => {
   });
   it("数と、それを受ける言葉（まで・から…）の間の空白では折らない", () => {
     expect(show("雨なし（21:20 まで。その先は一部予報なし）")).toContain("（21:20\u00a0まで。");
+    expect(show("くもり・降水 40%")).toContain("降水\u00a040%"); // 項目の名前と数（12/25 の 2 本目の録画）
+    expect(show("最低 −1.5℃")).toBe("最低\u00a0−1.5℃"); // 切れ目の無い短い文でも効く
     const parts = kids("p", ["日の出は ", 7, " ごろ、昼は晴れ"]) as ReactNode[];
     expect(strip(String(parts[2]))).toBe("\u00a0ごろ、昼は晴れ"); // 数が別の子でも同じ
     expect(show("11/10 の 最高")).not.toContain("\u00a0"); // ほかの空白は変えない
