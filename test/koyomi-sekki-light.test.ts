@@ -59,7 +59,7 @@ describe("水と空気の扉：文が言っていることの計算", () => {
     return SearchHourAngle(Body.Sun, o, (hour + 12) % 24, new Date(`${ymd}T00:00:00+09:00`)).hor.altitude;
   };
   const NIJI = 42; // 虹は太陽と反対の方向から約 42 度。日がこれより高いと、地平線の上に出ない
-  it.each(Object.entries(PLACES))("清明「真昼だったら、見つかりませんでした」・小雪「背中には、低い日」：%s", (_, ll) => {
+  it.each(Object.entries(PLACES))("清明「真昼だったら、見つからなかったでしょう」・小雪「背中には、低い日」：%s", (_, ll) => {
     for (const d of ["2027-04-05", "2027-04-19"]) {
       expect(altAt(d, 12, ll), d).toBeGreaterThan(NIJI);
       expect(altAt(d, 16.5, ll), d).toBeLessThan(NIJI - 10);
@@ -70,7 +70,7 @@ describe("水と空気の扉：文が言っていることの計算", () => {
       expect(altAt(d, 14, ll), d).toBeGreaterThan(5);
     }
   });
-  it("処暑「立春から数えて、二百十日目」は、処暑の間にある", () => {
+  it("処暑「立春から、二百十日目」は、処暑の間にある", () => {
     const day = new Date(Date.parse("2027-02-04T00:00:00Z") + 209 * 86400000).toISOString().slice(0, 10);
     expect(day).toBe("2027-09-01");
     expect(solarTermOn("2027-08-23")?.ja).toBe("処暑");
@@ -79,6 +79,21 @@ describe("水と空気の扉：文が言っていることの計算", () => {
 });
 
 describe("節気の昼の光の一瞬：文が言っていることの計算", () => {
+  // 扉の文は次の節気の前の日まで出る。先のことを言う文は、最後の日でも成り立つことを見る（12/25 査読：小満の「ひと月あまり先」は、終わりごろには 22〜28 日だった）。
+  it.each(Object.entries(PLACES))("節気の最後の日でも成り立つ：%s", (_, ll) => {
+    const last = { 立夏: "2027-05-20", 小満: "2027-06-05", 寒露: "2027-10-23" } as const;
+    const next = { 立夏: "小満", 小満: "芒種", 寒露: "霜降" } as const;
+    for (const k of ["立夏", "小満", "寒露"] as const) {
+      const after = new Date(Date.parse(`${last[k]}T00:00:00Z`) + 86400000).toISOString().slice(0, 10);
+      expect(solarTermOn(after)?.ja, `${k}の次の日`).toBe(next[k]);
+    }
+    // 立夏「昼の長さは、もう立秋と同じくらい」＝立秋の日の長さに、もう届いている（丸めの 3 分まで）
+    for (const d of [DAYS.立夏, last.立夏]) expect(sunOf(d, ll).len, d).toBeGreaterThan(sunOf(DAYS.立秋, ll).len - 3);
+    // 小満「いちばん遅い夕方は、まだこの先に」＝最後の日より、夏至の日の入りの方が遅い
+    expect(sunOf(DAYS.夏至, ll).set).toBeGreaterThan(sunOf(last.小満, ll).set + 1);
+    // 寒露「日暮れは、これからも早く」＝最後の日より、立冬の日の入りの方が早い
+    expect(sunOf(DAYS.立冬, ll).set).toBeLessThan(sunOf(last.寒露, ll).set - 5);
+  });
   it("計算に使う日は、暦要項の節気の日", () => {
     for (const [k, d] of Object.entries(DAYS)) expect(solarTermOn(d)?.ja, `${k} ${d}`).toBe(k);
   });
@@ -102,21 +117,21 @@ describe("節気の昼の光の一瞬：文が言っていることの計算", (
     // 春分「右へ寄っていきます」、秋分「冬の屋根の方へ寄っていきます」
     expect(s.立夏.az).toBeGreaterThan(s.春分.az + 5);
     expect(s.寒露.az).toBeLessThan(s.秋分.az - 5);
-    // 立夏「立秋も、昼の長さは、この日と同じくらい」「日の暮れるのも、少しずつ遅く」
+    // 立夏「昼の長さは、もう立秋と同じくらい」「日の暮れるのも、少しずつ遅く」
     expect(s.小満.set).toBeGreaterThan(s.立夏.set + 5);
     expect(Math.abs(s.立夏.len - s.立秋.len)).toBeLessThan(3);
-    // 小満「いちばん遅い夕方は、もうひと月あまり先」＝夏至のころの方が、日の入りも薄明の終わりも遅い
+    // 小満「いちばん遅い夕方は、まだこの先に」＝夏至のころの方が、日の入りも薄明の終わりも遅い
     expect(s.夏至.set + s.夏至.glow).toBeGreaterThan(s.小満.set + s.小満.glow);
     expect(s.小満.glow).toBeGreaterThan(s.春分.glow + 2);
     expect(s.夏至.glow).toBeGreaterThan(s.小満.glow);
-    // 寒露「夏なら、この時刻は、まだ明るかった」＝寒露の薄明の終わりには、立秋の日はまだ沈んでいない
+    // 寒露「夏には、この時刻でもまだ明るかった」＝寒露の薄明の終わりには、立秋の日はまだ沈んでいない
     expect(s.寒露.set + s.寒露.glow).toBeLessThan(s.立秋.set);
-    // 寒露「日暮れは、もうしばらく早く」
+    // 寒露「日暮れは、これからも早く」
     expect(s.立冬.set).toBeLessThan(s.寒露.set - 20);
     expect(s.秋分.set - s.寒露.set).toBeGreaterThan(15);
     expect(s.秋分.set - s.寒露.set).toBeLessThan(28);
     expect(s.寒露.glow).toBeLessThan(s.夏至.glow - 3);
-    // 立冬「部屋の日は、立春と同じ、畳の途中まで」＝届く長さの違いが 2% より小さい
+    // 立冬「日が、立春と同じ畳の途中まで」＝届く長さの違いが 2% より小さい
     expect(Math.abs(s.立冬.shadow / s.立春.shadow - 1)).toBeLessThan(0.02);
     expect(Math.abs(s.立冬.alt - s.立春.alt)).toBeLessThan(0.5);
   });
