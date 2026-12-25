@@ -228,17 +228,6 @@ export function layerCrossings(g: Pick<Graph, "edges">): string[] {
   ].sort();
 }
 
-/** 読まれる数・読む数（実行時の線、ファイルの重なりは1回）。 */
-export function fans(g: Pick<Graph, "files" | "edges">): Record<string, { in: number; out: number }> {
-  const r: Record<string, { in: number; out: number }> = Object.fromEntries(g.files.map((f) => [f, { in: 0, out: 0 }]));
-  for (const k of new Set(g.edges.filter((e) => e.kind === "runtime").map((e) => `${e.from}\n${e.to}`))) {
-    const [a, b] = k.split("\n");
-    r[a].out++;
-    r[b].in++;
-  }
-  return r;
-}
-
 /** アプリの入口（段階0 で固定）。 */
 export const APP_ENTRIES = ["src/main.tsx", "worker/src/index.ts"];
 /** 試験・研究・台本の範囲（アプリの外から使われているかを見るため）。 */

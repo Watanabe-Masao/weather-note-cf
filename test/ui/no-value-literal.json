@@ -55,6 +55,14 @@
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },
+  "src/account/startupText.ts#startupText": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
+  "src/account/startupText.ts#startupText.ms": {
+    "n": 1,
+    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
+  },
   "src/account/typeCasesText.ts#candidateText": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
@@ -140,14 +148,6 @@
     "why": "WeekDetail.fmt から移しただけ（12/12 段1 月年 rd-1c）。読み込み中か、使える値が 1 つも無い曜日の「—」（月の表と同じ）"
   },
   "src/sourceTag.ts#dayFigure": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/account/startupText.ts#startupText": {
-    "n": 1,
-    "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
-  },
-  "src/account/startupText.ts#startupText.ms": {
     "n": 1,
     "why": "2026-12-10 の時点で既にあった（増やさない。直したら減らす）"
   },

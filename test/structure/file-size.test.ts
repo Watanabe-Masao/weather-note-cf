@@ -10,6 +10,7 @@ import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from "
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { mayWrite } from "../support/golden";
+import { GROWN_MARK, unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
 
 export const LIMIT = 800;
 export const SLACK = 30;
@@ -31,6 +32,14 @@ const linesOf = (p: string) => countLines(readFileSync(p, "utf8"));
 
 type Listed = { lines: number; why?: string };
 
+/** 書き直すときの 1 行：余白の中の増減では数を動かさない（回すたびに上限が少しずつ上がらないように）。余白を超えて増えたら、わけに印を付ける。 */
+export function rewritten(prev: Listed | undefined, now: number, slack = SLACK): Listed {
+  if (!prev) return { lines: now };
+  if (Math.abs(now - prev.lines) <= slack) return prev;
+  const why = whyAfterWrite({ n: prev.lines, why: prev.why }, now);
+  return { lines: now, ...(why ? { why } : {}) };
+}
+
 /** 一覧と今の行数を比べる（試験の外からも使えるよう、比べ方だけを取り出す）。 */
 export function judge(listed: Record<string, Listed>, now: Record<string, number>, limit = LIMIT, slack = SLACK) {
   const over = Object.keys(now).filter((p) => now[p] > limit);
@@ -49,6 +58,13 @@ describe("行数の見張りの比べ方（反証の試験）", () => {
     expect(r).toEqual({ newOver: ["d.ts：801 行（上限 800）"], grown: ["b.ts：1000 → 1040 行"], underLimit: ["c.ts"], shrunk: [] });
     expect(judge({ "a.ts": { lines: 900 } }, { "a.ts": 860 }, 800, 30).shrunk).toEqual(["a.ts：900 → 860 行"]);
   });
+  it("書き直しは、余白の中では数を動かさず、超えた増え方には印を付ける", () => {
+    const why = "前からある";
+    expect(rewritten({ lines: 900, why }, 930, 30)).toEqual({ lines: 900, why });
+    expect(rewritten({ lines: 900, why }, 860, 30)).toEqual({ lines: 860, why });
+    expect(rewritten({ lines: 900, why }, 931, 30).why?.startsWith(GROWN_MARK)).toBe(true);
+    expect(rewritten(undefined, 801)).toEqual({ lines: 801 });
+  });
   it("行数は wc -l と同じに数える", () => {
     expect(countLines("a\nb\n")).toBe(2);
     expect(countLines("a\nb")).toBe(2);
@@ -60,8 +76,8 @@ describe(`1つのファイルの行数（上限 ${LIMIT} 行）`, () => {
   const now = Object.fromEntries(ROOTS.flatMap(walk).map((p) => [p, linesOf(p)]));
   if (mayWrite(LIST, "FILESIZE_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
-    const over = Object.keys(now).filter((p) => now[p] > LIMIT).sort((a, b) => now[b] - now[a]);
-    writeFileSync(LIST, JSON.stringify(Object.fromEntries(over.map((p) => [p, { lines: now[p], ...(prev[p]?.why ? { why: prev[p].why } : {}) }])), null, 2) + "\n");
+    const over = Object.keys(now).filter((p) => now[p] > LIMIT).sort();
+    writeFileSync(LIST, JSON.stringify(Object.fromEntries(over.map((p) => [p, rewritten(prev[p], now[p])])), null, 2) + "\n");
   }
   const listed: Record<string, Listed> = JSON.parse(readFileSync(LIST, "utf8"));
   const r = judge(listed, now);
@@ -69,5 +85,6 @@ describe(`1つのファイルの行数（上限 ${LIMIT} 行）`, () => {
   it(`一覧のファイルは、載せた行数 + ${SLACK} 行まで（超えたら先に分ける）`, () => expect(r.grown).toEqual([]));
   it("上限を下回ったら一覧から外す（FILESIZE_WRITE=1）", () => expect(r.underLimit).toEqual([]));
   it(`${SLACK} 行より多く縮んだら一覧も下げる（FILESIZE_WRITE=1）`, () => expect(r.shrunk).toEqual([]));
+  it("増えた項目には新しいわけを書く（前のわけのまま通さない）", () => expect(unexplainedGrowth(listed)).toEqual([]));
   it("一覧のどの項目にも why がある（作り直しで黙って足さない）", () => expect(Object.keys(listed).filter((p) => !listed[p].why)).toEqual([]));
 });

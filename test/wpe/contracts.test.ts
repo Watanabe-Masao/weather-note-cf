@@ -16,6 +16,7 @@ import { valOfItem } from "../../shared/wpe/series";
 import { aggregateRecentDay, parseLivePoint, type PointData } from "../../worker/src/amedas";
 import { parseTable } from "../../worker/src/jma-tables";
 import { forecastUrl, normalizeForecast } from "../../worker/src/open-meteo";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 import { ratchet } from "./calcSites";
 import { contractFields, fieldDiff, grainViolations, READERS, readFile, valueViolations } from "./contracts";
 import { impactOf } from "./impact";
@@ -40,7 +41,7 @@ describe("外へ出る場所の一覧（R2-05：未登録の取得経路）", ()
     it("一覧を書き直す（新しい識別子は use: new。人が取得の仕様の id か outside に変え、why を書く）", () => {
       const old = existsSync(LIST) ? listed() : {};
       const now = outCounts(allOutSites());
-      const out = Object.fromEntries(Object.entries(now).map(([k, n]) => [k, { ...(old[k] ?? { use: "new" }), n }]));
+      const out = rewriteList<OutListed>(old, now, (_, n) => ({ use: "new", n }));
       writeFileSync(LIST, `${JSON.stringify(out, null, 2)}\n`);
     });
 
@@ -49,6 +50,10 @@ describe("外へ出る場所の一覧（R2-05：未登録の取得経路）", ()
     const unclassified = Object.entries(listed()).filter(([, v]) => usesOf(v).includes("new") || !v.why).map(([k]) => k);
     const msg = "外へ取りに行く場所が増えた。気象の取得なら shared/wpe/vars.ts の SOURCES に登録し、WPE_WRITE=1 で test/wpe/outbound.json を書き直して use に取得元の id を書く（WPE の外なら outside と理由）";
     expect({ added: r.added, grown: r.grown, unclassified }, msg).toEqual({ added: [], grown: [], unclassified: [] });
+  });
+
+  it("増えた場所には新しいわけを書く（前のわけのまま通さない）", () => {
+    expect(unexplainedGrowth(listed())).toEqual([]);
   });
 
   it("一覧の use は、取得の仕様の id か outside。取得の仕様の入口（code.entry）と一覧が食い違わない", () => {

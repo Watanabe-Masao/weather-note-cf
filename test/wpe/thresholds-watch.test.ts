@@ -6,6 +6,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 import { allThresholdSites, thresholdKey, thresholdSitesIn } from "./thresholdSites";
 
 interface Listed {
@@ -26,7 +27,7 @@ describe("閾値の見張り（照らし 4）", () => {
     const now = counts();
     const old = listed();
     if (process.env.WPE_WRITE) {
-      const next = Object.fromEntries(Object.entries(now).sort(([a], [b]) => a.localeCompare(b)).map(([k, n]) => [k, { ...(old[k] ?? { cls: "not-threshold", why: "" }), n }]));
+      const next = rewriteList<Listed>(old, Object.fromEntries(Object.entries(now).sort(([a], [b]) => a.localeCompare(b))), (_, n) => ({ cls: "not-threshold", why: "", n }));
       writeFileSync(FILE, `${JSON.stringify(next, null, 1)}\n`);
     }
     const l = listed();
@@ -39,6 +40,10 @@ describe("閾値の見張り（照らし 4）", () => {
   it("一覧のどの行にも分類と理由がある（理由の無い not-threshold は認めない）", () => {
     const bad = Object.entries(listed()).filter(([, v]) => !["kept", "display", "not-threshold"].includes(v.cls) || !v.why.trim());
     expect(bad.map(([k]) => k)).toEqual([]);
+  });
+
+  it("増えた場所には新しいわけを書く（前のわけのまま通さない）", () => {
+    expect(unexplainedGrowth(listed())).toEqual([]);
   });
 
   it("D-P7-04 の閉じる条件：画面に雨の日の閾値を直書きで足すと、見張りが見つける（一覧に無い場所になる）", () => {

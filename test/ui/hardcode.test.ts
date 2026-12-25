@@ -14,7 +14,16 @@ const hits = hardcodedValues(SRC);
 const now = budgetOf(hits);
 
 describe("直書きの見張り (#142)", () => {
-  if (process.env.HARDCODE_WRITE) it("writes the list", () => writeFileSync(BUDGET, JSON.stringify(now, null, 2) + "\n"));
+  // "down"（npm run ledgers）：減った分だけ下げる。増えた分は書かず、下の試験に落とさせる（一覧に載せるのは、理由を PR に書いて =1 で）。
+  if (process.env.HARDCODE_WRITE)
+    it("writes the list", () => {
+      const down = process.env.HARDCODE_WRITE === "down";
+      const was = JSON.parse(readFileSync(BUDGET, "utf8")) as typeof now;
+      const next = down
+        ? Object.fromEntries(Object.entries(now).map(([kind, vs]) => [kind, Object.fromEntries(Object.entries(vs).map(([v, n]) => [v, Math.min(n, was[kind]?.[v] ?? 0)]).filter(([, n]) => n))]))
+        : now;
+      writeFileSync(BUDGET, JSON.stringify(next, null, 2) + "\n");
+    });
   if (process.env.HARDCODE_CSV)
     it("writes where each one is", () =>
       writeFileSync(
