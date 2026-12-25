@@ -102,12 +102,18 @@ describe("コールドムーンの最終の演出（第3次品質改善）", () 
   });
   it("8P の光の順：穴の縁の月光 → 寝顔の光（背景はまだ暗い）→ 夜明け", () => {
     const end8 = 7 + BEAT_REST; // 8P の区間の終わり（文が消えはじめる拍）
-    const band = span(".cw-band");
+    const band = span(".cw-rim-r");
     const face = span(".cw-birdlight");
     const dawn = span(".cw-sky-dawn");
     const night = span(".cw-shade-night", steps.filter((x) => x.target === ".cw-shade-night").length - 1);
     // 1. 穴の縁の月光は、寝顔の光より先に動きはじめる。
     expect(band.from).toBeLessThan(face.from);
+    //    縁の光は、右 → 上下 → 左の順に移り、消えきる前に次が出る（絵の入れ替え、2026-12-25）。
+    const [top, left] = [span(".cw-rim-c"), span(".cw-rim-l")];
+    expect(top.from).toBeGreaterThan(band.from);
+    expect(left.from).toBeGreaterThan(top.from);
+    expect(top.from).toBeLessThan(span(".cw-rim-r", 1).to);
+    expect(left.from).toBeLessThan(span(".cw-rim-c", 1).to);
     // 2. 寝顔の光は、8P の文が消えたあと（字のない時間）に届く。
     expect(face.from).toBeGreaterThan(end8);
     // 3. 寝顔の光がいちばん明るくなってから、夜明け（空が白む・夜の陰が薄れる）がはじまる。寝顔に光が届く間、背景は暗いまま。

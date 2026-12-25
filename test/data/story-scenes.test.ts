@@ -8,6 +8,9 @@ import { STORY_SCENES } from "../../src/design/story/scenes";
 
 const tale = (name: string) => (name === "ブルームーン" ? BLUE_MOON.tale : fullMoonInfo(name)?.tale);
 
+/** 前からある分（増やさない。実機でなめらかに動いているので、そのまま）。 */
+const HEAVY_BEAVER = 2;
+
 describe("満月の物語の場面", () => {
   for (const [name, scene] of Object.entries(STORY_SCENES)) {
     describe(name, () => {
@@ -20,6 +23,12 @@ describe("満月の物語の場面", () => {
       it("場面の満月は一つで、今夜の情報の月へ引き継ぐ目印がある（StoryMoon）", () => {
         expect(world.match(/data-story-moon/g)?.length).toBe(1);
         expect(world.match(/data-story-disc/g)?.length).toBe(1);
+      });
+      // 2026-12-25：コールドムーンは、画面いっぱいの型抜きと色の重ね方が何枚も重なり、iPhone で 1 秒に 1〜5 回しか描けなかった。
+      // Safari は、視点が動くたびにこれらを全部描き直す。光・影・ぼかしは先に絵へ焼き込むか、形をそのまま塗る（docs/moon-story.md）。
+      it("毎コマの型抜き（mask）・ぼかし（filter）・色の重ね方（blend）を使わない（重い描き方）", () => {
+        const heavy = (world.match(/ mask="| filter="|mix-blend-mode/g) ?? []).length;
+        expect(heavy, "減ったら、この数も下げる").toBe({ ビーバームーン: HEAVY_BEAVER }[name] ?? 0);
       });
       it("絵に文字を描き込まない（文は画面の側で重ねる）", () => {
         expect(world).not.toMatch(/<text[\s>]/);

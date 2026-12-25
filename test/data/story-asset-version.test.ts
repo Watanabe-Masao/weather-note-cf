@@ -17,6 +17,8 @@ const DIGESTS: Record<number, string> = {
   3: "09708e0571cbd97c0d6b8c6f21501d3e8aea69d9d8a1d16073227a89eb3a2952",
   // ウルフムーンの絵を足した（既刊の絵はそのまま）。
   4: "52482784543819a72f58f195c12472cf0ad7b17b4b1fdb3d970baf1058bbb399",
+  // コールドムーンの、型抜き・ぼかし・色の重ね方を焼き込んだ絵を足した（既刊の絵はそのまま）。
+  5: "834a437a9f971ef89e7e3716b241daa0f5014528ee9d753ce3a0925410b95059",
 };
 
 function walk(dir: string): string[] {

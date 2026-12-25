@@ -879,20 +879,10 @@
   "n": 4,
   "why": "SVG の座標"
  },
- "src/design/story/ColdWorld.tsx#limbShape:toFixed": {
-  "kind": "geom",
-  "n": 4,
-  "why": "SVG の座標"
- },
  "src/design/story/ColdWorld.tsx#(top):Math.round": {
   "kind": "geom",
   "n": 2,
   "why": "星の位置（座標）"
- },
- "src/design/story/ColdWorld.tsx#MainBirch:toFixed": {
-  "kind": "geom",
-  "n": 3,
-  "why": "SVG の座標・回転の角度"
  },
  "src/design/story/ColdWorld.tsx#ColdWorld:toFixed": {
   "kind": "geom",

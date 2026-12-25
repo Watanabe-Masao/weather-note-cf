@@ -30,6 +30,12 @@ const WOLF_TONE = {
   nightPack: { mul: [0.5, 0.57, 0.76], sat: 0.7, add: [4, 8, 18] },
 } satisfies Record<string, NonNullable<StoryAsset["tone"]>>;
 const WOLF = "design-src/story/wolf/pack";
+/** コールドムーンの、夕方・夜に沈める色（ColdWorld.tsx の SHADE と同じ）の一色の形。物の絵に同じ濃さで重ねる。 */
+const COLD_SHADE = {
+  dusk: { mul: [0, 0, 0], sat: 1, add: [42, 56, 118] },
+  night: { mul: [0, 0, 0], sat: 1, add: [7, 17, 49] },
+} satisfies Record<string, NonNullable<StoryAsset["tone"]>>;
+const COLD = "design-src/story/cold/pack";
 /** 6 頭（毛色と印は Project「ウルフムーン_物語企画シート」の台帳。a が主人公）。 */
 export const WOLF_PACK = ["a", "b", "c", "d", "e", "f"] as const;
 const perWolf = (make: (k: (typeof WOLF_PACK)[number]) => Record<string, StoryAsset>) => Object.assign({}, ...WOLF_PACK.map(make)) as Record<string, StoryAsset>;
@@ -39,9 +45,10 @@ const perWolf = (make: (k: (typeof WOLF_PACK)[number]) => Record<string, StoryAs
  * 差し替えたら必ず上げる（上げないと、前に開いた端末は古い絵を使い続ける）。
  * 3：#530 で A-11（hole-sleep）を外側をぼかした版に替えたのに 2 のままで、iPhone で 8P の幹に古い A-11 の四角い縁が残っていた（#525）。
  * 4：ウルフムーンの絵を足した（既刊の絵は変えていない）。
+ * 5：コールドムーンの、型抜き・ぼかし・色の重ね方を焼き込んだ絵を足した（既刊の絵は変えていない）。
  * 上げ忘れは test/data/story-asset-version.test.ts が落とす。
  */
-export const STORY_ASSET_VERSION = 4;
+export const STORY_ASSET_VERSION = 5;
 
 export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
   // どの満月にも使う物。本棚（11/20 18:50 渡辺さんの絵、1199×1312、外は透けている）。
@@ -170,6 +177,31 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
     "hole-sleep": { file: "design-src/story/cold/pack/a11-hole-sleep-feather.png", width: 1024 },
     // 動きを減らす設定の 8P の止まった絵（月の光が届いたあとの寝顔。A-11 に月の光と穴の縁の霜を重ねた 8P の画面から切り出した 720px 角。元は 8P の画面なので、場面を変えたら撮り直す）。
     "sleep-still": { file: "design-src/story/cold/pack/a11s-sleep-still.png", width: 720 },
+    // 描く負荷を減らすために、型抜き・ぼかし・色の重ね方を先に焼き込んだ版（2026-12-25、pack/light/ は scripts/story-cold-light.py が作る）。
+    // -c は幹のある所だけに切った物、-over は足し算・かけ算の層を透けた絵にした物。
+    limbs: { file: `${COLD}/light/limbs.png`, width: 672, quality: 0.8 },
+    "trunk-fork-c": { file: `${COLD}/light/fork.png`, width: 772, quality: 0.8 },
+    "trunk-hole-c": { file: `${COLD}/light/hole.png`, width: 834, quality: 0.8 },
+    "trunk-plain-c": { file: `${COLD}/c05b-trunk-plain.png`, rect: [296, 0, 424, 1536], width: 424, quality: 0.8 },
+    "trunk-dawn-c": { file: `${COLD}/c05c-trunk-dawn.png`, rect: [438, 0, 448, 1536], width: 448, quality: 0.8 },
+    "perch-warm": { file: `${COLD}/light/perch-warm.png`, width: 640 },
+    "cling-warm": { file: `${COLD}/light/cling-warm.png`, width: 640 },
+    mound: { file: `${COLD}/light/mound.png`, width: 860 },
+    longshadow: { file: `${COLD}/light/longshadow.png`, width: 480 },
+    afterglow: { file: `${COLD}/light/afterglow.png`, width: 270 },
+    crest: { file: `${COLD}/light/crest.png`, width: 1000 },
+    birdlight: { file: `${COLD}/light/birdlight.png`, width: 480 },
+    "rim-r": { file: `${COLD}/light/rim-r.png`, width: 320 },
+    "rim-c": { file: `${COLD}/light/rim-c.png`, width: 320 },
+    "rim-l": { file: `${COLD}/light/rim-l.png`, width: 320 },
+    "air-over": { file: `${COLD}/light/air.png`, width: 512, quality: 0.8 },
+    "moon-air-over": { file: `${COLD}/light/moon-air.png`, width: 512, quality: 0.8 },
+    "mist-over": { file: `${COLD}/light/mist.png`, width: 1000, quality: 0.8 },
+    "relief-over": { file: `${COLD}/light/relief.png`, width: 512 },
+    "middle-top-dusk": { file: `${COLD}/light/middle-top.png`, width: 1240, quality: 0.8, tone: COLD_SHADE.dusk },
+    "middle-top-night": { file: `${COLD}/light/middle-top.png`, width: 1240, quality: 0.8, tone: COLD_SHADE.night },
+    "bough-dusk": { file: `${COLD}/c09c-bough.png`, width: 600, quality: 0.8, tone: COLD_SHADE.dusk },
+    "bough-night": { file: `${COLD}/c09c-bough.png`, width: 600, quality: 0.8, tone: COLD_SHADE.night },
   },
   // ウルフムーン（第1便の反映版と第2便、2026-12-21 検収。Project「ウルフムーン_第2便の検収」）。幅は画面で出す最大の大きさの約3倍。
   // 立ち姿と遠吠えは同じ原点・倍率（1700×1500）なので、同じ幅で書き出して重ねる。

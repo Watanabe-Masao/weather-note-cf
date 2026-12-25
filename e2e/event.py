@@ -221,7 +221,7 @@ with sync_playwright() as p:
     pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
     pg.locator(".event-sheet .fm-book-btn").click(); pg.wait_for_selector(".moon-story.ready", timeout=10000)
     cw = pg.evaluate("""() => { const s = document.querySelector('.moon-story'); return {
-        h2: s.querySelector('h2')?.textContent, cw: s.querySelectorAll('svg.cw').length, bw: s.querySelectorAll('svg.bw').length,
+        h2: s.querySelector('h2')?.textContent, cw: s.querySelectorAll('svg.cw:not([data-over])').length, bw: s.querySelectorAll('svg.bw').length,
         trunk: s.querySelectorAll('svg.cw .cw-trunk').length, caps: s.querySelectorAll('.ms-cap').length, beats: s.querySelectorAll('.ms-beat').length,
         cover: s.querySelectorAll('.bk-cover svg.bca').length, medal: !!s.querySelector('img.ms-endbook-art[src*="/cold/emboss-medal"]'),
         moon: s.querySelectorAll('svg.cw [data-story-moon]').length } }""")
