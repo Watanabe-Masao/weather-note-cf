@@ -15,6 +15,8 @@ export type UsualTempClaim =
       guarantee: "observed" | "forecast";
       provisional: boolean;
       answer: UsualAnswer;
+      /** 段の向き：ふつうより高い側・ふつう・低い側（answer.step の符号）。 */
+      side: "high" | "usual" | "low";
     }
   | { kind: "none"; why: "noValue" | "target" | "quality" | "guarantee" | "valueKind" | "noScale" };
 
@@ -30,5 +32,14 @@ export function usualTempClaimOf(today: string, claim: Claim): UsualTempClaim {
   if (!ok || (vk !== "fixed" && vk !== "lower" && vk !== "upper")) return { kind: "none", why: "valueKind" };
   const answer = usualOf(key.place, key.item, today, claim.value.v);
   if (!answer) return { kind: "none", why: "noScale" };
-  return { kind: "ok", item: key.item, station: key.place, today, v: answer.v, valueKind: vk, guarantee: claim.guarantee, provisional: claim.marks.provisional === true, answer };
+  return { kind: "ok", item: key.item, station: key.place, today, v: answer.v, valueKind: vk, guarantee: claim.guarantee, provisional: claim.marks.provisional === true, answer, side: answer.step > 0 ? "high" : answer.step < 0 ? "low" : "usual" };
 }
+
+type UsualTempOk = Extract<UsualTempClaim, { kind: "ok" }>;
+/** 何もない日の一言の材料：最高と最低の答え。pair は、同じ地点の、最高・最低の組か（取り違えなら false）。 */
+export interface UsualQuiet<T extends UsualTempOk> {
+  max: T;
+  min: T;
+  pair: boolean;
+}
+export const usualQuietOf = <T extends UsualTempOk>(max: T, min: T): UsualQuiet<T> => ({ max, min, pair: max.item === "max" && min.item === "min" && max.station === min.station });

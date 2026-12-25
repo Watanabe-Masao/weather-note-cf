@@ -3,8 +3,9 @@
 // 言い分け：
 // - 確定・予報：どの段も言う（「今日の最高気温は 18.2℃、この時季としては高め」）。
 // - 今日ここまで：最高は下限なので、高い側の段（+1 以上）だけ。最低は上限なので、低い側の段（−1 以下）だけ。主語を「ここまでの〜」にする。
-// 札に出す線は重さの層（shared/weight/usualTemp.ts、線は shared/weight/lines.ts）が決め、ここは段の名前（card・inLine）だけを読む（選ぶ側で引き直さない）。
+// 札に出す線は重さの層（shared/weight/usualTemp.ts、線は shared/weight/lines.ts）が決め、ここは段の名前（inLine）だけを読む。card は札のファイルが重さから直に受け取る（選ぶ側で引き直さない）。
 // 何もない日の一言（usual.quiet.*）：札が 1 枚も無い日に、最高と最低の両方を確定か予報の値で言えるときだけ言う。
+import type { UsualQuiet } from "../claims/usualTemp";
 import { type Said, sayNumber } from "../said";
 import type { UsualTempWeighed } from "../weight/usualTemp";
 import type { Weighed } from "../weighed";
@@ -25,8 +26,8 @@ const c1 = (v: number) => sayNumber(v, 1, "℃");
 const SAME: Cond = { id: "today", says: "主張の今日が基準日", risks: ["K07"], evaluate: (i, ctx) => yes(i.today === ctx.baseDate) };
 const item = (k: "max" | "min"): Cond => ({ id: `item.${k}`, says: `項目が${NAME[k]}`, risks: ["K15"], evaluate: (i) => yes(i.item === k) });
 const WHOLE: Cond = { id: "kind.fixed", says: "値が確定（観測の日の値か予報の日の値）", risks: ["K04", "K05"], evaluate: (i) => yes(i.valueKind === "fixed") };
-const SOFAR_HIGH: Cond = { id: "soFar.high", says: "最高が今日ここまでの下限で、段が +1 以上（このあと上がっても段は下がらない）", risks: ["K04", "K05"], evaluate: (i) => yes(i.valueKind === "lower" && i.answer.step >= 1) };
-const SOFAR_LOW: Cond = { id: "soFar.low", says: "最低が今日ここまでの上限で、段が −1 以下（このあと下がっても段は上がらない）", risks: ["K04", "K05"], evaluate: (i) => yes(i.valueKind === "upper" && i.answer.step <= -1) };
+const SOFAR_HIGH: Cond = { id: "soFar.high", says: "最高が今日ここまでの下限で、段が +1 以上（このあと上がっても段は下がらない）", risks: ["K04", "K05"], evaluate: (i) => yes(i.valueKind === "lower" && i.side === "high") };
+const SOFAR_LOW: Cond = { id: "soFar.low", says: "最低が今日ここまでの上限で、段が −1 以下（このあと下がっても段は上がらない）", risks: ["K04", "K05"], evaluate: (i) => yes(i.valueKind === "upper" && i.side === "low") };
 
 const formOf = (i: UsualTempInput): FormKey => (i.valueKind !== "fixed" ? "soFar" : i.guarantee === "forecast" ? "forecast" : i.provisional ? "observedProvisional" : "observed");
 const evidence = (i: UsualTempInput) => [`day.${i.item}@${i.station}:${i.today}`, `usual.${i.item}@${i.station}:${i.answer.scale.period}`];
@@ -42,7 +43,7 @@ const rule = (id: string, k: "max" | "min", conditions: Cond[], forms: Partial<R
   tests: ["test/words/usual-temp.test.ts"],
   fallbackIds: [],
   bind: (i) => ({ v: c1(i.v), word: usualNameOf(i.answer.step) }),
-  parts: (i) => ({ step: i.answer.step, card: i.weight.card ? 1 : 0, side: i.answer.step > 0 ? "high" : i.answer.step < 0 ? "low" : "usual", period: i.answer.scale.period }),
+  parts: (i) => ({ step: i.answer.step, side: i.side, period: i.answer.scale.period }),
 });
 const whole = (k: "max" | "min") => {
   const t = `今日の${NAME[k]}は{v}、この時季としては{word}`;
@@ -58,24 +59,18 @@ export const USUAL_TEMP_WORDS: readonly WordRule<UsualTempInput>[] = [
 export const USUAL_TEMP_BY_ID: ReadonlyMap<string, WordRule<UsualTempInput>> = new Map(USUAL_TEMP_WORDS.map((r) => [r.id, r]));
 export const USUAL_TEMP_MAIN: readonly string[] = USUAL_TEMP_WORDS.map((r) => r.id);
 
-/** 札に出すか（重さの段の名前 card を、言葉の答えの parts で受け取る）。 */
-export const usualCardShown = (r: { kind: string; bindings?: Record<string, string | number> }): boolean => r.kind === "accepted" && r.bindings?.card === 1;
-
 // ── 何もない日の一言 ──
-export interface UsualQuietInput {
-  max: UsualTempInput;
-  min: UsualTempInput;
-}
+export type UsualQuietInput = UsualQuiet<UsualTempInput>;
 type QCond = Condition<UsualQuietInput>;
 const Q_SAME: QCond = { id: "today", says: "最高も最低も主張の今日が基準日", risks: ["K07"], evaluate: (i, ctx) => yes(i.max.today === ctx.baseDate && i.min.today === ctx.baseDate) };
-const Q_PAIR: QCond = { id: "pair", says: "最高と最低が同じ地点の、最高・最低の組", risks: ["K15"], evaluate: (i) => yes(i.max.item === "max" && i.min.item === "min" && i.max.station === i.min.station) };
+const Q_PAIR: QCond = { id: "pair", says: "最高と最低が同じ地点の、最高・最低の組", risks: ["K15"], evaluate: (i) => yes(i.pair) };
 const Q_WHOLE: QCond = { id: "kind.fixed", says: "最高も最低も確定（観測の日の値か予報の日の値）。ここまでの値ではふつうの範囲と言えない", risks: ["K04", "K05"], evaluate: (i) => yes(i.max.valueKind === "fixed" && i.min.valueKind === "fixed") };
-const Q_USUAL: QCond = { id: "both.usual", says: "最高も最低も段が 0（ふつう）", risks: ["K10"], evaluate: (i) => yes(i.max.answer.step === 0 && i.min.answer.step === 0) };
+const Q_USUAL: QCond = { id: "both.usual", says: "最高も最低も段が 0（ふつう）", risks: ["K10"], evaluate: (i) => yes(i.max.side === "usual" && i.min.side === "usual") };
 const Q_NEAR: QCond = {
   id: "both.inLine.notUsual",
   says: "最高も最低も札の線の内側で、どちらかが 0 でない（両方ふつうの言葉と重ならない）",
   risks: ["K10"],
-  evaluate: (i) => yes(i.max.weight.inLine && i.min.weight.inLine && !(i.max.answer.step === 0 && i.min.answer.step === 0)),
+  evaluate: (i) => yes(i.max.weight.inLine && i.min.weight.inLine && !(i.max.side === "usual" && i.min.side === "usual")),
 };
 const qForm = (i: UsualQuietInput): FormKey =>
   i.max.guarantee === "forecast" || i.min.guarantee === "forecast" ? "forecast" : i.max.provisional || i.min.provisional ? "observedProvisional" : "observed";

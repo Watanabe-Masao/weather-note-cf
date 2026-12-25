@@ -29,8 +29,7 @@ const GUIDE = say`Weather Note の目安です。警報・注意報は気象庁�
 
 export const typhoonWords = (state: Stated<TyphoonState>): NoticeWords => {
   const s = readState(state);
-  const place = stationNameOf(s.station);
-  if (place === null) throw new TypeError("地点の表に無い番号");
+  const place = stationNameOf(s.station)!; // StationId は地点の表と照らして作る（shared/facts.ts）。万一名前が無ければ say が投げ、文は出ない
   const typhoon = s.number === null ? say`台風` : say`台風${s.number}号`;
   return s.kind === "warning"
     ? {
