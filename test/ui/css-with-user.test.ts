@@ -22,8 +22,11 @@ export function strays(files: Files, main: string): string[] {
   const statics = new Map<string, string[]>();
   const roots = new Set<string>();
   for (const [f, text] of files) {
-    if (f.endsWith(".css")) continue;
     const find = (re: RegExp) => [...text.matchAll(re)].map((m) => resolve(files, f, m[1]!)).filter((p): p is string => p !== null);
+    if (f.endsWith(".css")) {
+      statics.set(f, find(/^@import "([^"]+)";/gm));
+      continue;
+    }
     statics.set(f, find(/^(?:import|export)\s(?!type\b)[^;]*?"([^"]+)";?$/gm));
     for (const p of find(/\bimport\("([^"]+)"\)/g)) roots.add(p);
   }
@@ -58,7 +61,8 @@ describe("拾う道具が読めること（反証の試験）", () => {
   const app = (book: string): Files =>
     new Map([
       ["src/main.tsx", 'import "./styles.css";\nconst A = () => import("./Today");\nconst B = () => import("./Book");'],
-      ["src/styles.css", ".btn { color: red; }"],
+      ["src/styles.css", '@import "./styles/kit.css"; /* 部品 */'],
+      ["src/styles/kit.css", ".btn { color: red; }"],
       ["src/Today.tsx", 'import "./today.css";\nexport const T = () => <p className="entry" />;'],
       ["src/today.css", "/* .ghost */ .entry { display: flex; }"],
       ["src/Book.tsx", book],

@@ -1,0 +1,193 @@
+/* ---- settings ---------------------------------------------------------------------------------- */
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+  margin-bottom: var(--space-5);
+}
+
+.field select,
+.field input,
+.threshold input {
+  width: 100%;
+  background: var(--surface-raised);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  font-size: var(--size-md);
+  color: var(--ink-primary);
+}
+
+.threshold {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+  position: relative;
+}
+
+/* Groups: 地点・肌感の基準・表示・保存データ. One raised surface each; rows inside are plain. */
+.set-group {
+  display: grid;
+  gap: var(--space-5);
+  margin-bottom: var(--space-5);
+}
+.set-group h3 { margin: 0; font-size: var(--size-md); color: var(--ink-primary); }
+.set-lead { margin: calc(-1 * var(--space-3)) 0 0; font-size: var(--size-base); color: var(--ink-secondary); line-height: 1.55; }
+.set-row { display: grid; gap: var(--space-3); min-width: 0; }
+.set-row.inline { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); }
+.set-label { display: grid; gap: var(--space-1); font-size: var(--size-base); color: var(--ink-secondary); }
+.set-help { font-size: var(--size-sm); color: var(--ink-tertiary); line-height: 1.5; }
+.audit-text { white-space: pre-wrap; margin: 0; }
+/* Help: the first sentence, and the rest under ⓘ (#151). */
+.help { display: grid; gap: var(--space-2); }
+.help-more { color: var(--ink-secondary); }
+.set-row select {
+  width: 100%;
+  background: var(--surface-inset);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  font-size: var(--size-md);
+  color: var(--ink-primary);
+}
+.set-number { display: inline-flex; align-items: center; gap: var(--space-3); color: var(--ink-secondary); }
+.set-number input {
+  width: 72px;
+  background: var(--surface-inset);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  font-size: var(--size-md);
+  text-align: right;
+  color: var(--ink-primary);
+  font-variant-numeric: tabular-nums;
+}
+/* Segmented switches fill the row, so four choices fit a phone. */
+.set-row .seg { display: grid; width: 100%; }
+.set-row .seg button { padding: var(--space-3) var(--space-2); min-height: 36px; white-space: normal; line-height: 1.25; }
+
+/* The five levels as one band (the 肌感 bar's colours), boundaries as handles. */
+.level-set { display: grid; gap: var(--space-3); }
+.level-band {
+  position: relative;
+  height: 40px;
+  margin: 18px 0 0;
+  border-radius: var(--radius-md);
+  overflow: visible;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: ew-resize;
+}
+.level-seg {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  color: var(--ink-on-accent);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-bold);
+}
+.level-seg:first-child { border-radius: var(--radius-md) 0 0 var(--radius-md); }
+.level-seg:nth-child(5) { border-radius: 0 var(--radius-md) var(--radius-md) 0; }
+.level-seg span { white-space: nowrap; padding: 0 var(--space-1); }
+.level-handle {
+  position: absolute;
+  top: calc(-1 * var(--space-2));
+  bottom: calc(-1 * var(--space-2));
+  width: 4px;
+  margin-left: calc(-1 * var(--space-1));
+  border-radius: var(--radius-tick);
+  background: var(--ink-primary);
+  box-shadow: 0 0 0 var(--stroke-select) var(--surface-raised);
+  pointer-events: none;
+}
+.level-handle b {
+  position: absolute;
+  bottom: calc(100% + var(--space-1));
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: var(--size-sm);
+  color: var(--ink-primary);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+.level-scale { position: relative; height: 14px; font-size: var(--size-xs); color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.level-scale span { position: absolute; transform: translateX(-50%); }
+.level-scale span:first-child { transform: none; }
+.level-scale span:last-child { transform: translateX(-100%); }
+.level-steppers { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-2); }
+.level-stepper {
+  display: grid;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+}
+.level-stepper small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.3; }
+.level-stepper small span { display: inline-flex; align-items: center; gap: var(--space-2); } .level-stepper small i { width: 8px; height: 8px; border-radius: var(--radius-tick); flex: none; }
+.level-stepper div { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; }
+.level-stepper button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--size-md);
+}
+.level-stepper output { text-align: center; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-md); }
+
+.set-data summary { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-4); list-style: none; cursor: pointer; }
+.set-data summary::-webkit-details-marker { display: none; }
+.set-data summary small { font-size: var(--size-sm); color: var(--ink-tertiary); }
+.set-data summary::after {
+  content: "";
+  align-self: center;
+  margin-left: auto;
+  border-inline: 4px solid transparent;
+  border-top: 5px solid var(--ink-tertiary);
+}
+.set-data[open] summary::after { transform: rotate(180deg); }
+
+.report {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3) var(--space-6);
+  font-size: var(--size-base);
+  margin: 0;
+}
+
+.report dt {
+  color: var(--ink-tertiary);
+}
+
+.report dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.warn {
+  color: var(--status-warning);
+  font-size: var(--size-base);
+}
+
+.credit {
+  margin-top: var(--space-7);
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+}
+
+.credit a {
+  color: var(--ink-secondary);
+}

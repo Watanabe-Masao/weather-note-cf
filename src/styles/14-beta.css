@@ -1,0 +1,379 @@
+/* ---- β (最近との差): marked as a trial, kept visually apart from 肌感 ----------------------------- */
+
+.beta-tag {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 var(--space-2);
+  border-radius: var(--radius-xs);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  color: var(--ink-secondary);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset;
+  vertical-align: 2px;
+}
+/* The rows join the summary's grid (like .cs-row); the heading spans it. */
+.cs-beta { display: contents; }
+.cs-beta-head {
+  grid-column: 1 / -1;
+  margin-top: var(--space-3) !important;
+  padding-top: var(--space-3);
+  border-top: var(--stroke-hair) dashed var(--line-strong);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-2) var(--space-4);
+  margin: 0 0 var(--space-2);
+  font-size: var(--size-base);
+  color: var(--ink-secondary);
+}
+.cs-beta-head small { font-size: var(--size-sm); color: var(--ink-tertiary); }
+/* The β rows fold (the summary stays short): the head is the switch; the buttons stay. */
+.cs-beta-fold {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 36px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+.cs-beta-chev { display: inline-flex; align-items: center; color: var(--accent-base); }
+.cs-beta.folded .cs-beta-head { align-items: center; }
+.cs-row.beta .cs-val { font-size: var(--size-base); }
+/* β の行は、上の行と同じ数の大きさ・同じ幅の箱で小数点をそろえる（#151 の格子。箱の幅は文字の大きさで決まるため）。
+   真ん中の列の幅は上の行で決める（β を開いても上の表が横に動かない、12/10 17:49 の画面）。 */
+.cs-row.beta .cs-num { font-size: var(--size-md); }
+.cs-row.beta .cs-mid { contain: inline-size; }
+.beta-fc { display: block; font-size: var(--size-xs); color: var(--status-forecast); line-height: 1.1; }
+.beta-short { font-size: var(--size-sm); }
+
+/* β②: recording how it feels. Neutral buttons (the 肌感 colours stay with 肌感). */
+.report-form { display: grid; gap: var(--space-5); padding-bottom: var(--space-3); }
+/* Seven steps in one row: cold on the left, hot on the right, as on the scale. */
+/* 感じ方の 7 つは 4 つと 3 つの 2 行（改善レビュー 12/10 R-05、12/10 渡辺さん A）：1 行に 7 つだと「暑くも寒くもない」が 3 行に折れて読みにくい。
+   8 列に 2 列ずつ置き、2 行目の 3 つは真ん中に寄せる（並びの順は寒い→暑いのまま）。 */
+.report-scale { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 3px; }
+.report-scale .report-pick { grid-column: span 2; }
+.report-scale .report-pick:nth-child(5) { grid-column: 2 / span 2; }
+.report-pick {
+  min-height: 52px;
+  padding: var(--space-2) 1px;
+  font-size: var(--size-sm);
+  white-space: pre-line;
+  line-height: 1.25;
+  word-break: keep-all;
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-inset);
+  color: var(--ink-secondary);
+  line-height: 1.25;
+}
+.report-pick.on {
+  border-color: var(--accent-base);
+  box-shadow: 0 0 0 var(--stroke-select) var(--accent-base) inset;
+  color: var(--ink-primary);
+  font-weight: var(--weight-bold);
+}
+.actions.tight { margin-top: 0; } .actions.tight:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } /* 4 つは 2 つずつ：1 列だと幅 360 で横へはみ出し、390 台でも字が端に付く */
+.beta-alpha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-5); align-items: baseline; font-size: var(--size-sm); color: var(--ink-secondary); line-height: 1.55; }
+.beta-alpha b { font-family: var(--font-numeric); font-size: var(--size-lg); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.beta-alpha b small { display: block; font-family: var(--font-family); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); white-space: nowrap; }
+
+/* β: 計算の根拠 — formulas and the numbers that went into them. */
+.cs-beta-actions { margin-left: auto; display: inline-flex; align-items: center; gap: var(--space-4); }
+.basis { display: grid; gap: var(--space-5); padding-bottom: var(--space-6); }
+.basis .seg { display: grid; width: 100%; }
+.basis-sec { display: grid; gap: var(--space-3); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-raised); min-width: 0; }
+.basis-sec h4 { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); font-size: var(--size-base); color: var(--ink-secondary); }
+.basis-sec h4 b { font-family: var(--font-numeric); font-size: var(--size-md); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
+.basis-formula { margin: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-inset); font-family: var(--font-numeric); font-size: var(--size-base); color: var(--ink-primary); overflow-x: auto; }
+.basis-note { margin: 0; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
+.basis-note.lead { font-size: var(--size-sm); }
+.after-answer { position: fixed; left: max(var(--space-6), env(safe-area-inset-left, 0px)); right: max(var(--space-6), env(safe-area-inset-right, 0px)); bottom: calc(var(--space-6) + env(safe-area-inset-bottom, 0px)); z-index: var(--layer-popover); max-width: 480px; margin: 0 auto; background: var(--surface-raised); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); padding: var(--space-5) var(--space-6); box-shadow: var(--shadow-float); font-size: var(--size-base); }
+.after-answer-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-4); }
+.after-answer ul { margin: var(--space-3) 0 0; padding-left: 1.1em; display: grid; gap: var(--space-1); }
+.after-answer p { margin: var(--space-3) 0 0; color: var(--ink-secondary); }
+.outlook { display: grid; gap: var(--space-3); padding: 0 var(--space-2); }
+.outlook-rows { display: grid; gap: var(--space-2); }
+.outlook-row { display: grid; grid-template-columns: 3em minmax(0, 1fr) auto; gap: var(--space-4); align-items: center; font-size: var(--size-base); }
+.outlook-part { color: var(--ink-secondary); }
+.outlook-word { display: flex; align-items: center; gap: var(--space-3); font-weight: var(--weight-bold); }
+.outlook-word i { width: 10px; height: 10px; border-radius: var(--radius-tick); flex: none; }
+.outlook-word small { font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.outlook-why { margin: 0; font-size: var(--size-sm); line-height: 1.6; }
+.outlook-why b { margin-right: var(--space-2); color: var(--ink-secondary); }
+.outlook-sure, .outlook-none { font-size: var(--size-sm); color: var(--ink-secondary); }
+.outlook-sure { display: inline-flex; align-items: center; gap: var(--space-1); }
+.hour-bands { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.chart-guide-shared { stroke: var(--ink-primary); stroke-opacity: 0.55; stroke-width: 1.4; stroke-dasharray: 1.5 3.5; stroke-linecap: round; }
+.try-it { display: grid; gap: var(--space-4); }
+.try-wind { display: grid; gap: var(--space-2); font-size: var(--size-base); }
+.try-wind input { width: 100%; }
+.basis-cusum { width: 100%; max-width: 320px; height: 84px; }
+.basis-cusum path { fill: none; stroke: var(--accent-base); stroke-width: var(--stroke-focus); }
+.basis-pit { width: 100%; max-width: 320px; height: 64px; }
+.basis-pit rect { fill: var(--accent-base); opacity: 0.75; }
+.basis-pit-even { stroke: var(--ink-secondary); stroke-dasharray: calc(var(--stroke-hair) * 3) calc(var(--stroke-hair) * 3); }
+.basis-table td.warn, .basis-table tr.warn td { color: var(--status-warning); }
+.beta-fc.inline { display: inline; margin-left: var(--space-3); }
+.basis-table { width: 100%; border-collapse: collapse; font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
+.basis-table th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-tertiary); padding: var(--space-1) var(--space-2); border-bottom: var(--stroke-hair) solid var(--line-strong); white-space: nowrap; }
+.basis-table td { padding: 3px var(--space-2); border-bottom: var(--stroke-hair) solid var(--line-soft); color: var(--ink-primary); white-space: nowrap; }
+.basis-table td small { color: var(--ink-tertiary); font-size: var(--size-xs); }
+.basis-table td.num { text-align: right; position: relative; }
+.basis-table tr.missing td { color: var(--ink-disabled); }
+.basis-table tr.rest td { color: var(--ink-secondary); border-bottom: none; }
+.basis-table tr.best td { color: var(--accent-base); font-weight: var(--weight-bold); }
+.basis-bar { position: absolute; left: 0; top: 50%; height: 6px; margin-top: -3px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--ink-secondary) 22%, transparent); }
+.basis-list { margin: 0; padding-left: 1.1em; display: grid; gap: var(--space-2); font-size: var(--size-sm); line-height: 1.55; color: var(--ink-secondary); }
+.basis-list b { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.basis-scroll { overflow-x: auto; margin: 0 calc(-1 * var(--space-2)); padding: 0 var(--space-2); }
+.predict-card { margin: 0; display: grid; gap: var(--space-1); }
+.predict-card p { margin: 0; font-size: var(--size-base); color: var(--ink-primary); }
+.predict-card b { font-size: var(--size-md); }
+.predict-card .predict-num { font-family: var(--font-numeric); color: var(--ink-secondary); }
+.predict-card .predict-sub { font-size: var(--size-sm); color: var(--ink-tertiary); line-height: 1.5; }
+.predict-card.waiting { font-size: var(--size-sm); color: var(--ink-tertiary); box-shadow: none; }
+.predict-bars { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; align-items: end; height: 54px; margin: var(--space-2) 0 var(--space-1); }
+.predict-bars span { display: grid; grid-template-rows: 1fr auto; height: 100%; align-items: end; justify-items: center; border-radius: var(--radius-xs); }
+.predict-bars i { width: 70%; border-radius: var(--radius-tick) var(--radius-tick) 0 0; background: color-mix(in srgb, var(--ink-secondary) 35%, transparent); }
+.predict-bars .mode i { background: var(--accent-base); }
+.predict-bars .mine { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }
+.predict-bars small { font-size: var(--size-xs); color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
+.basis-table td.wrap { white-space: normal; min-width: 9em; }
+.beta-in, .beta-out { display: block; font-size: var(--size-xs); line-height: 1.1; }
+.beta-in { color: var(--ink-tertiary); }
+.beta-out { color: var(--ink-secondary); font-weight: var(--weight-bold); }
+.beta-range { font-size: var(--size-sm); white-space: nowrap; }
+
+/* Accounts (settings) and the administrator's screen. */
+.login-form { display: grid; gap: var(--space-5); }
+.login-form label { display: grid; gap: var(--space-2); font-size: var(--size-base); color: var(--ink-secondary); }
+.login-form input {
+  width: 100%;
+  background: var(--surface-inset);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-5);
+  font-size: var(--size-input); /* 16px keeps iPhone from zooming in */
+  color: var(--ink-primary);
+}
+.login-form .actions, .once-secret .actions, .admin .actions { flex-wrap: wrap; }
+.login-form .actions > button, .admin .actions > button { min-width: 0; }
+.set-small {
+  background: var(--surface-raised);
+  border: var(--stroke-hair) solid var(--line-strong);
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-6);
+  font-size: var(--size-base);
+  color: var(--ink-primary);
+  white-space: nowrap;
+}
+.once-secret { display: grid; gap: var(--space-3); padding: var(--space-6); border: var(--stroke-hair) solid var(--accent-base); border-radius: var(--radius-md); background: var(--surface-inset); }
+.once-secret code { font-family: var(--font-mono); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.3; letter-spacing: 0.06em; color: var(--ink-primary); user-select: all; overflow-wrap: anywhere; }
+.once-secret small { color: var(--ink-secondary); font-size: var(--size-sm); }
+.admin { display: grid; gap: var(--space-5); }
+.admin-users { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-5); }
+.admin-users li { display: grid; gap: var(--space-2); padding: var(--space-5) 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.admin-users li.off { opacity: 0.6; }
+.admin-users li > div:first-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-4); }
+.admin-users li small { color: var(--ink-tertiary); font-size: var(--size-sm); }
+.admin-tag { font-size: var(--size-sm); padding: 1px var(--space-3); border-radius: var(--radius-pill); border: var(--stroke-hair) solid var(--line-strong); color: var(--ink-secondary); }
+.admin-tag.off { color: var(--status-error); border-color: color-mix(in srgb, var(--status-error) 50%, transparent); }
+
+/* The header's 記録 button (logged in): reporting at any time, not only from a notification. */
+.app-head-actions { display: flex; align-items: center; gap: var(--space-4); }
+/* Settings › 記録の通知 */
+.notify-times { display: flex; flex-wrap: wrap; gap: var(--space-4); align-items: center; }
+.notify-time {
+  display: inline-flex; align-items: center; gap: var(--space-2);
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6); border-radius: var(--radius-pill);
+  background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-strong);
+  font-family: var(--font-mono); font-size: var(--size-base); font-weight: var(--weight-bold); line-height: 1; color: var(--ink-primary);
+}
+.notify-time button { width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--ink-secondary); font-size: var(--size-md); }
+.notify-add { display: inline-flex; gap: var(--space-3); align-items: center; }
+.notify-add input {
+  background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); font-size: var(--size-input); color: var(--ink-primary);
+}
+.notify-add button, .notify-days button {
+  min-height: 34px; padding: 0 var(--space-6); border-radius: var(--radius-md);
+  border: var(--stroke-hair) solid var(--line-strong); background: var(--surface-raised); color: var(--ink-primary); font-size: var(--size-base);
+}
+.notify-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: var(--space-3); }
+/* 台風の目安: 通知の時間帯 (from 〜 to). */
+.notify-hours { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: center; font-size: var(--size-base); color: var(--ink-secondary); }
+.notify-hours input {
+  background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4); font-size: var(--size-input); color: var(--ink-primary);
+}
+.notify-days button { padding: 0; }
+.notify-days button.on { background: color-mix(in srgb, var(--accent-base) 22%, var(--surface-raised)); border-color: var(--accent-base); font-weight: var(--weight-bold); }
+.notify .actions { flex-wrap: wrap; }
+.notify-bands { display: grid; grid-template-columns: repeat(5, 1fr); gap: var(--space-3); }
+.notify-bands button {
+  display: grid; gap: var(--space-1); justify-items: center; padding: var(--space-3) 0;
+  border-radius: var(--radius-md); border: var(--stroke-hair) solid var(--line-strong); background: var(--surface-raised); color: var(--ink-secondary);
+}
+.notify-bands button b { font-size: var(--size-base); color: var(--ink-primary); }
+.notify-bands button small { font-family: var(--font-mono); font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1; }
+.notify-bands button.on { background: color-mix(in srgb, var(--accent-base) 22%, var(--surface-raised)); border-color: var(--accent-base); }
+.notify-bands button.on b { font-weight: var(--weight-bold); }
+.notify-time em { font-style: normal; font-family: var(--font-family); font-size: var(--size-sm); color: var(--ink-secondary); margin-right: var(--space-1); }
+
+/* β: how far the learning has got (comfort.ts: learningOf). */
+.learn-tag { display: inline-block; width: fit-content; justify-self: start; margin-right: var(--space-3); padding: 1px var(--space-4); border-radius: var(--radius-pill); font-size: var(--size-sm); font-weight: var(--weight-bold); border: var(--stroke-hair) solid var(--line-strong); color: var(--ink-secondary); }
+.learn-tag.provisional { border-color: color-mix(in srgb, var(--accent-base) 50%, transparent); color: var(--ink-primary); }
+.learn-tag.testable, .learn-tag.verified { border-color: var(--accent-base); color: var(--ink-primary); }
+.predict-state { font-size: var(--size-base); color: var(--ink-secondary); }
+.predict-sides { font-size: var(--size-base); color: var(--ink-secondary); }
+.predict-sides b { color: var(--ink-primary); }
+.report-quality { margin: 0; font-size: var(--size-base); }
+/* 任意の問い（#569、11/30）：必ず答える4つの下に、細い線と見出しでまとめる。 */
+.report-optional { display: grid; gap: var(--space-5); padding-top: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); }
+.report-optional-head { font-size: var(--size-sm); color: var(--ink-secondary); font-weight: var(--weight-bold); }
+.report-consent { margin-top: var(--space-4); }
+.admin-delete { display: grid; gap: var(--space-3); padding: var(--space-4) 0; }
+.admin-delete input { background: var(--surface-inset); border: var(--stroke-hair) solid var(--line-strong); border-radius: var(--radius-md); padding: var(--space-4); font-size: var(--size-input); color: var(--ink-primary); }
+.admin-exports { font-size: var(--size-base); color: var(--ink-secondary); }
+.admin-exports ul { margin: var(--space-3) 0 0; padding-left: 18px; }
+.admin-imports { margin: 0; padding-left: 18px; font-size: var(--size-base); color: var(--ink-secondary); display: grid; gap: var(--space-3); }
+.admin-imports li { overflow-wrap: anywhere; }
+/* データの保守（MaintenanceSheet）：毎日の運用の順に、今の状態 → 取得 → 欠け → エラー → 重なり → 大きさ */
+.mt { display: grid; gap: var(--space-5); }
+.mt-badge { display: inline-block; margin-left: var(--space-2); padding: 0 var(--space-3); border-radius: var(--radius-pill); font-size: var(--size-xs); font-weight: var(--weight-bold); vertical-align: middle; border: var(--stroke-hair) solid currentColor; color: var(--ink-secondary); }
+.mt-badge.note { color: var(--status-warning); }
+.mt-badge.bad { color: var(--status-error); }
+.mt-line { margin: 0; font-size: var(--size-base); color: var(--ink-primary); line-height: 1.5; overflow-wrap: anywhere; }
+.mt-line.bad { color: var(--status-error); }
+.mt-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-4); font-size: var(--size-base); color: var(--ink-primary); }
+.mt-list li { display: grid; gap: var(--space-1); overflow-wrap: anywhere; }
+.mt-list.small { gap: var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
+.mt-list li.warn { color: var(--status-warning); }
+.mt-fine { color: var(--ink-tertiary); }
+/* 発表の原文（forecastHistory/Sources.tsx） */
+.tg { display: grid; gap: var(--space-3); }
+.tg-meta { display: grid; grid-template-columns: auto 1fr; gap: var(--space-1) var(--space-4); margin: 0; font-size: var(--size-sm); }
+.tg-meta dt { color: var(--ink-tertiary); }
+.tg-meta dd { margin: 0; color: var(--ink-primary); overflow-wrap: anywhere; }
+.tg-id { font-family: var(--font-numeric); font-size: var(--size-xs); }
+.tg-xml { margin: 0; padding: var(--space-3); max-height: 60vh; overflow: auto; border-radius: var(--radius-sm); background: var(--surface-inset); font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-secondary); white-space: pre-wrap; word-break: break-all; }
+.mt-tables code { font-family: var(--font-numeric); color: var(--ink-primary); }
+.mt-errors code { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-secondary); white-space: pre-wrap; word-break: break-all; }
+
+/* The research analysis (#55, in the app): aggregates as small tables. */
+.research { display: grid; gap: var(--space-4); }
+.research-table { overflow-x: auto; }
+.research-table h3 { margin: 0 0 var(--space-3); }
+.research-table table { width: 100%; border-collapse: collapse; font-size: var(--size-base); font-variant-numeric: tabular-nums; }
+.research-table th, .research-table td { padding: var(--space-3) var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); text-align: right; vertical-align: top; }
+.research-table thead th { border-top: 0; font-weight: var(--weight-bold); color: var(--ink-secondary); font-size: var(--size-sm); }
+.research-table tbody th { text-align: left; font-weight: var(--weight-medium); }
+.research-table tr.small { opacity: 0.55; }
+
+/* A day's weather estimated from sunshine and precipitation (JMA's summary not out yet). */
+/* 推定（日照と降水から）：線はふつうのまま、絵の下に小さな点（Q177 B、12/7 渡辺さん。形で分け、薄さに頼らない）。 */
+.weather-estimated { display: inline-flex; position: relative; }
+.weather-estimated::after { content: ""; position: absolute; left: 50%; bottom: calc(-1 * var(--space-1)); width: var(--space-1); height: var(--space-1); border-radius: 50%; background: var(--ink-secondary); transform: translateX(-50%); pointer-events: none; }
+/* 予報の天気の絵は点線（点線は予報だけ、Q177 B）。 */
+.weather-forecast { display: inline-flex; }
+.weather-forecast svg[data-sky] path:not(.icon-veil) { stroke-dasharray: 2.2 2.6; }
+
+/* The weather of each band above the hourly graph: the day's icon, the partner day's smaller. */
+.band-wx { position: relative; height: 34px; margin-top: 0; }
+/* The loading / error cover stays on the plot, above the axis and the weather row. */
+.hour-chart-wrap:has(.band-wx) .state-overlay { bottom: calc(26px + 22px + 34px); }
+.ro-wx { display: inline-flex; align-items: center; gap: var(--space-2); }
+.ro-wx small { font-size: var(--size-sm); color: var(--ink-secondary); }
+/* 風向の行（風速のときだけ）：1時間ごとの矢印（吹いていく向き）と静穏の丸。比べる日は下の段で控えめに。 */
+.band-wind { position: relative; height: var(--space-5); }
+.band-wind.two { height: calc(var(--space-5) * 2); }
+.band-wind-cell { position: absolute; top: 0; width: var(--space-3); height: var(--space-3); transform: translateX(-50%); color: var(--data-wind); }
+.band-wind-cell.other { top: var(--space-5); opacity: var(--effect-quiet); }
+.band-wind-cell svg { display: block; width: 100%; height: 100%; fill: none; stroke: currentColor; stroke-width: var(--stroke-select); stroke-linecap: round; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+.band-wx-name { position: absolute; left: 0; text-align: right; font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1; }
+.band-wx-name.main { top: var(--space-2); }
+.band-wx-name.other { top: 21px; }
+.band-wx-cell { position: absolute; top: 0; transform: translateX(-50%); display: inline-flex; flex-direction: column; align-items: center; gap: 0; }
+.band-wx-main, .band-wx-other { display: inline-flex; }
+.band-wx-other { opacity: var(--effect-quiet); }
+/* The comparison day's icon: the same picture in a finer line (the main day 1.9). */
+.band-wx-other svg[data-sky] { stroke-width: 1.65; }
+.band-wx .none { font-size: var(--size-sm); color: var(--ink-secondary); }
+
+/* Bands with few reports, and a notification to add for each (#62 B). */
+.notify-nudge { display: grid; gap: var(--space-3); padding: var(--space-4) var(--space-5); border-radius: var(--radius-md); background: color-mix(in srgb, var(--status-warning) 12%, transparent); }
+
+/* 移り変わり (LightTrend): 日照's third face. Line rules as everywhere: target solid, comparison dashed, 晴れなら pale and wide. */
+.trend-btn { flex-shrink: 0; }
+.light-trend { display: flex; flex-direction: column; gap: var(--space-3); padding: var(--space-2) 0 var(--space-6); }
+.lt-controls { display: flex; gap: var(--space-4); flex-wrap: wrap; }
+.lt-controls .seg { flex: 1 1 140px; }
+.lt-chips { display: flex; gap: var(--space-3); flex-wrap: wrap; }
+.lt-head { display: flex; flex-direction: column; gap: var(--space-3); }
+.lt-head p { margin: 0; }
+.lt-head-main { font-size: var(--size-md); line-height: 1.45; }
+.lt-head-main b { font-size: var(--size-xl); color: var(--accent-base); margin: 0 var(--space-1); }
+.lt-parts { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.lt-parts span { font-size: var(--size-sm); padding: var(--space-1) var(--space-4); border-radius: var(--radius-md); background: var(--surface-inset); color: var(--ink-secondary); }
+.lt-season { font-size: var(--size-sm); color: var(--ink-tertiary); line-height: 1.5; }
+.lt-chart { display: block; overflow: visible; }
+.lt-panel { fill: var(--ink-secondary); font-size: var(--size-xs); }
+.lt-date { fill: var(--ink-primary); font-size: var(--size-xs); }
+.lt-date.on { fill: var(--accent-base); font-weight: var(--weight-bold); }
+.lt-date.sub { fill: var(--ink-tertiary); font-size: var(--size-xs); }
+.lt-len { fill: var(--ink-primary); font-size: var(--size-xs); }
+.lt-len.on { fill: var(--accent-base); font-weight: var(--weight-bold); }
+.lt-len.sub { fill: var(--ink-tertiary); font-size: var(--size-xs); }
+.lt-clear-line { fill: none; stroke: color-mix(in srgb, var(--data-sun) 28%, transparent); stroke-width: 7; stroke-linecap: round; stroke-linejoin: round; }
+.lt-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) 14px; margin: 0; font-size: var(--size-sm); color: var(--ink-tertiary); }
+.lt-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.lt-legend i { display: inline-block; width: 18px; }
+.lt-clear { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--data-sun) 28%, transparent); }
+
+/* テスト板 (#96): 日なたの計算の比較. */
+.sun-test-body { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-9); }
+.sun-test-nav { display: flex; align-items: center; gap: var(--space-4); }
+.sun-test-legend { display: flex; flex-direction: column; gap: 3px; margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.sun-test-legend span { display: inline-flex; align-items: center; gap: var(--space-3); }
+.sun-test-table { overflow-x: auto; }
+.sun-test-table table { border-collapse: collapse; font-size: var(--size-sm); font-variant-numeric: tabular-nums; width: 100%; letter-spacing: -0.02em; }
+.sun-test-table th, .sun-test-table td { padding: 3px var(--space-1); text-align: right; white-space: nowrap; border-bottom: var(--stroke-hair) solid var(--line-soft); }
+.sun-test-table th:nth-last-child(-n + 4), .sun-test-table td:nth-last-child(-n + 4) { color: var(--ink-primary); padding-left: var(--space-2); }
+.sun-test-table th { color: var(--ink-tertiary); font-weight: var(--weight-regular); }
+.sun-test-table tr.fc td { color: var(--ink-tertiary); }
+
+/* A graph on the seven-day drum (useDayDrum): sideways drags are the drum's, the page still scrolls. */
+.drum-pane {
+  touch-action: pan-y;
+}
+
+/* 記録: the save button stays at the bottom of the sheet while the form scrolls (#151). */
+.report-foot {
+  position: sticky;
+  bottom: calc(-1 * max(18px, env(safe-area-inset-bottom)));
+  z-index: 2;
+  margin: var(--space-4) -14px calc(-1 * max(18px, env(safe-area-inset-bottom)));
+  padding: var(--space-6) 14px max(18px, env(safe-area-inset-bottom));
+  background: linear-gradient(180deg, transparent, var(--surface-overlay) 22px);
+}
+.report-missing { display: grid; gap: var(--space-1); line-height: 1.25; }
+.report-missing small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.report-save:disabled { border: var(--stroke-hair) dashed var(--line-strong); }
+.report-lead p { font-size: var(--size-base); color: var(--ink-secondary); }
+
+/* Drawn marks (kit Glyph): no line box of their own, so a flex parent centres them exactly. */
+.glyph { display: block; flex: none; }
+
+/* The item's picture before a sheet title: quiet ink, centred on the title (#151). */
+.item-icon { display: inline-flex; color: var(--ink-secondary); flex: none; }
+/* Below 375px a long title (日照と明るさの時間帯) keeps its words whole; the picture steps aside. */
+@media (max-width: 374px) {
+  .item-icon.long { display: none; }
+}

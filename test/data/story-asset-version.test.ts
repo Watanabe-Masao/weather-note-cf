@@ -3,7 +3,7 @@
 // 絵の中身を変えて版を上げないと、前に開いた端末は古い絵を使い続ける（#525：#530 で A-11 を外側をぼかした版に替えたが版が 2 のままで、
 // iPhone の 8P の幹に、古い A-11 の四角い縁が残った）。
 // 絵を足す・差し替える・消すと、下の指紋が変わってこのテストが落ちる。そのときは STORY_ASSET_VERSION を 1 つ上げ、表に新しい版と指紋を足す
-// （前の行は消さない・書き換えない）。字の書体（fonts/）は src/styles.css の @font-face に自分の版があるので、ここでは数えない。
+// （前の行は消さない・書き換えない）。字の書体（fonts/）は src/styles/03-event-story.css の @font-face に自分の版があるので、ここでは数えない。
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";

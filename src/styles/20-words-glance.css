@@ -1,0 +1,352 @@
+/* どこの天気か（App.tsx、見出しの下の 1 行、11/29）：文字の行そのものを押す（押せる範囲は縦に 44）。 */
+.place-line {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: calc(var(--space-2) * -1) 0 var(--space-3);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink-secondary);
+  font: inherit;
+  font-size: var(--size-sm);
+  cursor: pointer;
+}
+.place-line b { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.place-line::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: max(100%, var(--tap-min));
+  transform: translateY(-50%);
+}
+
+/* 比べ方（CompareBoard、下の表の上の 1 行、11/29 見本 案 2）：名前が切れないように、表の見出しの外に置く。 */
+.compare-how {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0 0 var(--space-2);
+  padding: 0 var(--space-2);
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+}
+.side-compare .compare-how select.chip.sm.mode { max-width: none; }
+/* 見出しの日付の前の呼び方（今日・明日・昨日・対象日、DateNav、11/29） */
+.date-role {
+  margin-right: var(--space-2);
+  font-size: var(--size-sm);
+  font-weight: var(--weight-bold);
+  color: var(--ink-secondary);
+}
+/* 差の 1 文（GraphReadout の lead、11/29） */
+.ro-lead {
+  margin: 0 0 var(--space-3);
+  font-size: var(--size-base);
+  font-weight: var(--weight-bold);
+  color: var(--ink-primary);
+  text-wrap: balance;
+}
+
+/* まとめの文（気づき、2026-11-29）：いちばん大事な1つを先頭に、残りは小さな見出しで区切る。
+   文の数は画面の広さでは切らない（情報を的確に届ける。「新たな視点」だけ 1 画面 2 件まで、12/13 J2）。拾い読みできるように、見出しは左の列にそろえる。 */
+.insight { display: grid; gap: var(--space-2); }
+.insight p, .insight dl, .insight dd { margin: 0; }
+.insight-lead { color: var(--ink-primary); font-size: var(--size-md); font-weight: var(--weight-bold); line-height: 1.5; }
+.insight-sections { display: grid; gap: var(--space-2); }
+.insight-section { display: grid; grid-template-columns: minmax(0, 1fr); }
+.insight-section dt { color: var(--ink-secondary); font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.insight-section dd { display: grid; gap: var(--space-1); color: var(--ink-primary); font-size: var(--size-base); line-height: 1.6; }
+/* 1日のまとめ：文が増えるので、天気の絵は上にそろえる（真ん中だと、強風の印が文の頭に寄る）。 */
+.dd-hero:has(.insight) { align-items: start; }
+
+/* 前日14時の予報と実績（雨、2026-11-29 #569、src/ui/RainAsOfCard.tsx）：出どころが先、一文、3つの数、押すと6時間ごと。 */
+.asof { padding: var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
+.asof-title { margin: 0; font-size: var(--size-md); font-weight: var(--weight-bold); }
+/* 「参考」：気象庁の発表に無い値を添えている印（11/29）。 */
+.asof-title small { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+.asof-src { margin: var(--space-2) 0 0; display: grid; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.6; }
+.asof-src a { color: inherit; }
+.asof-lead { margin: var(--space-2) 0 var(--space-3); font-size: var(--size-sm); line-height: 1.6; }
+.asof-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
+.asof-num { min-width: 0; padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-base); text-align: center; }
+.asof-num.fc { border: var(--stroke-hair) dashed var(--ink-tertiary); background: transparent; }
+.asof-num dt { display: flex; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.asof-num dd { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+.asof-num dd small { margin-left: var(--space-1); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.asof-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+.asof .fold { margin-top: var(--space-3); }
+.asof-bands { width: 100%; margin-top: var(--space-2); border-collapse: collapse; font-size: var(--size-sm); font-variant-numeric: tabular-nums; }
+.asof-bands th, .asof-bands td { padding: var(--space-1) var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); text-align: right; white-space: nowrap; }
+.asof-bands thead th { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); }
+.asof-bands th:first-child { text-align: left; font-weight: var(--weight-regular); }
+.asof-bands thead th:first-child { color: var(--ink-secondary); }
+.asof-bands tfoot th, .asof-bands tfoot td { font-weight: var(--weight-bold); border-bottom: 0; }
+.asof-bands tr.pending td { color: var(--ink-tertiary); }
+.asof-bar { width: 30%; }
+.asof-bar i { display: block; height: 4px; margin: var(--space-1) 0; border-radius: var(--radius-xs); }
+.asof-bar i.f { height: 2px; border: var(--stroke-hair) dashed var(--ink-tertiary); }
+.asof-bar i.a { background: var(--ink-secondary); }
+
+/* まとめの文の言い回し（AI、β、2026-11-29）：印と、元の文へ戻すボタン。文より小さく、弱い色で。 */
+.insight-ai { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); font-weight: var(--weight-regular); line-height: 1.5; }
+.insight-ai-btn { min-height: var(--tap-min); padding: 0 var(--space-2); border: 0; background: none; color: var(--ink-secondary); font: inherit; text-decoration: underline; cursor: pointer; }
+/* 言い回しの見比べ（管理者、SummaryCompare） */
+.sum-cmp { display: grid; gap: var(--space-4); padding: var(--space-4); }
+.sum-cmp-model { display: grid; gap: var(--space-2); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); }
+.sum-cmp-model h4 { margin: 0; font-size: var(--size-base); font-weight: var(--weight-bold); overflow-wrap: anywhere; }
+.sum-cmp-meta { margin: 0; color: var(--ink-secondary); font-size: var(--size-xs); line-height: 1.5; }
+.sum-cmp-lines { display: grid; gap: var(--space-3); margin: 0; padding-left: var(--space-6); font-size: var(--size-base); line-height: 1.55; }
+.sum-cmp-lines li { display: grid; gap: var(--space-1); }
+.sum-cmp-lines li.ng .sum-cmp-ai, .sum-cmp-lines li.same .sum-cmp-ai { color: var(--ink-secondary); }
+.sum-cmp-lines small { color: var(--ink-tertiary); font-size: var(--size-xs); }
+.sum-cmp-raw { font-size: var(--size-xs); color: var(--ink-secondary); }
+.sum-cmp-raw pre { margin: var(--space-2) 0 0; white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+
+/* 発表と実績の結論の文（InsightList、11/30）：ページの先頭。下の「この日の予報の変化」と間を取る。 */
+.fh-say { margin-bottom: var(--space-4); }
+
+/* 概要：項目の欄に、その項目の気づきの文をまとめる（11/30 渡辺さん）。1行目は今までの一言、その下に文。
+   気温の欄は文が多いので、小さな見出し（昨日・先週と／この先は／この1か月では）で拾い読みできるように。 */
+.dd-sum-body { display: grid; gap: var(--space-2); min-width: 0; }
+.dd-sum-more { display: grid; gap: var(--space-1); }
+.dd-sum-head { color: var(--ink-secondary); font-size: var(--size-xs); font-weight: var(--weight-bold); line-height: 1.4; }
+.dd-sum-say { font-size: var(--size-sm); line-height: 1.5; white-space: normal; }
+/* 文のある欄は、項目名を上にそろえる（背の高い欄の真ん中に名前が浮かないように）。矢印は真ん中のまま。 */
+.dd-sum-line.btn:has(.dd-sum-more) { align-items: start; }
+.dd-sum-line.btn:has(.dd-sum-more) > .dd-sum-label { padding-top: var(--space-1); }
+.dd-sum-line.btn:has(.dd-sum-more) > svg { align-self: center; }
+/* 欄の中の短い形（11/30）：左に「何と比べて」、右に「どうか」。数字は太く。文のかたまりにしない。 */
+.dd-sum-kv { display: grid; grid-template-columns: minmax(0, 8em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); line-height: 1.5; }
+.dd-sum-k { color: var(--ink-secondary); }
+.dd-sum-v { color: var(--ink-primary); }
+/* ボタンの中（.btn は折り返さない）なので、ここで折り返しを戻す。広い字でも欄からはみ出さないように。 */
+.dd-sum-k, .dd-sum-v, .dd-sum-head { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.dd-sum-d { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }
+.dd-sum-body { white-space: normal; }
+.dd-sum-v b { font-weight: var(--weight-bold); }
+.dd-sum-fc { margin-left: var(--space-2); color: var(--ink-tertiary); font-size: var(--size-xs); white-space: nowrap; }
+/* まとめの欄（11/30）：項目名を左上、矢印を右上、本文をその下に全幅で。欄の下に、雨雲レーダーと予報の変化（その項目の物だけ）。 */
+.dd-sum-row { display: grid; gap: var(--space-2); padding-bottom: var(--space-2); }
+.dd-sum-row > .chip { justify-self: start; margin: 0 var(--space-2); }
+.dd-sum-row > .dd-change.btn { margin-top: 0; }
+.dd-sum-line.btn { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label go" "body body"; align-items: center; row-gap: var(--space-1); }
+.dd-sum-line.btn > .dd-sum-label { grid-area: label; padding-top: 0; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
+.dd-sum-line.btn > svg { grid-area: go; align-self: center; }
+.dd-sum-line.btn > .dd-sum-body { grid-area: body; }
+/* 気温の面の「最高気温の比べ」：まとめと同じ短い形（左に相手、右にその日の最高気温と今日との差）。 */
+.dd-cmp { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+/* まとめの下の空き：下の帯に、最後の欄（空気）と下のボタンが隠れないように。 */
+.day-detail[data-group="summary"] { padding-bottom: var(--space-6); }
+/* 比較日のまとめ・発表と実績の、先頭の1文の下：短い形（左に何が、右にどうか。数字は太字）。1日のまとめの欄と同じ読み方。 */
+.insight-kv { display: grid; grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); line-height: 1.5; }
+.insight-k { color: var(--ink-secondary); }
+.insight-v { overflow-wrap: anywhere; }
+.insight-v small { margin-left: var(--space-2); color: var(--ink-secondary); font-size: var(--size-xs); }
+/* 月・年の概要：平年との差（気象庁の平年値、11/30）。前年の行の下に同じ形で。出どころは札の下に小さく。 */
+.month-tile-normal { color: var(--ink-tertiary); }
+/* ここ5年の ⓘ（ui-11）：年ごとの値と重み。重みは細い棒で */
+.recent-more { display: grid; gap: var(--space-1); }
+.recent-table { display: grid; gap: var(--space-1); margin-top: var(--space-1); font-family: var(--font-numeric); }
+.recent-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: var(--space-1); align-items: center; }
+.recent-row.head, .recent-row.foot { color: var(--ink-tertiary); font-family: var(--font-family); }
+.recent-w { display: block; height: var(--space-1); width: var(--w); background: var(--ink-secondary); border-radius: var(--radius-tick); }
+
+.month-normal-note { margin: var(--space-2) 0 0; }
+/* 向こう1か月の見通し（月の概要、気象庁の1か月予報）：左に項目、右に読み方（太字）と3つの階級の確率。 */
+.month-outlook { display: grid; gap: var(--space-2); margin-bottom: var(--space-5); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.month-outlook p { margin: 0; }
+.mo-when, .mo-sub { font-size: var(--size-xs); color: var(--ink-secondary); }
+.mo-sub { margin-top: var(--space-2); font-weight: var(--weight-bold); }
+.mo-head { font-size: var(--size-base); font-weight: var(--weight-bold); line-height: 1.5; }
+.mo-rows { display: grid; gap: var(--space-2); margin: 0; }
+.mo-row { display: grid; grid-template-columns: minmax(0, 6.5em) minmax(0, 1fr); gap: var(--space-3); align-items: baseline; font-size: var(--size-sm); }
+.mo-row dt { color: var(--ink-secondary); }
+.mo-row dt small { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.mo-row dd { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); }
+.mo-row dd b { font-weight: var(--weight-bold); }
+.mo-classes { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-2); font-size: var(--size-xs); color: var(--ink-tertiary); font-family: var(--font-numeric); }
+.mo-classes .top { color: var(--ink-primary); }
+.mo-text { font-size: var(--size-sm); line-height: 1.6; color: var(--ink-primary); }
+/* 月のふりかえり（AI の試作、管理者）：モデルに渡した事実の一覧。 */
+.review-facts { margin: var(--space-2) 0 0; padding-left: var(--space-5); display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; }
+/* 月・年の概要：平年と比べた1行（前年との1文のすぐ下、同じ大きさで少し控えめに）。 */
+.month-lean-normal { margin: var(--space-1) 0 0; font-size: var(--size-base); color: var(--ink-secondary); }
+/* 発表と実績・比較：先頭の1文（判断）のすぐ下の、元の値。 */
+.insight-lead-rows { display: grid; gap: var(--space-1); }
+
+/* 警報・注意報の電文の一覧（管理者、#412、11/30）：1通1行、等幅でなく本文の字で。 */
+.ad-warn-list { margin: var(--space-2) 0 0; padding-left: var(--space-5); font-size: var(--size-sm); color: var(--ink-secondary); }
+.ad-warn-list li { padding: var(--space-1) 0; }
+
+/* 1日の画面の「ひと目」（DayGlance、12/1 渡辺さんと見本で決めた形。形はデザインシステム 4.12c・4.13a）：
+   1枚の浮いた面（.ds-lead）の中に、天気の面・絵の札7つ（沈んだ面 .dg-tile）・選んだ項目のグラフ（沈んだ面 .dg-graph）。 */
+.dg { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-4); } .day-detail .ds-lead.dg { background: none; box-shadow: none; padding: 0; margin: 0; } /* 面を 3 重にしない（12/16、design-system 4 章） */
+.dg-empty { height: 120px; border-radius: var(--radius-lg); }
+.dg-lead-btn { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: var(--space-5); width: 100%; min-width: 0; text-align: left; color: var(--ink-primary); }
+.dg-lead-btn.btn { min-height: 0; height: auto; padding: 0; justify-content: stretch; font-weight: var(--weight-regular); border: none; background: transparent; white-space: normal; }
+.dg-lead-btn.btn > svg:last-child { color: var(--ink-tertiary); }
+.dg-wx { display: grid; justify-items: center; gap: var(--space-2); }
+.dg-wx > svg,
+.dg-wx .wx-with-storm > svg { width: 40px; height: 40px; }
+/* 強風・暴風の札は絵の右肩に（札が絵と同じ大きさで見出しに重なっていた）。 */
+.dg-wx .wx-with-storm { margin: var(--space-2) var(--space-3) 0 0; }
+.dg-say { display: grid; gap: var(--space-1); font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); min-width: 0; }
+.dg-storm { font-size: var(--size-xs); color: var(--status-warning); }
+.dg-words { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.dg-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
+.dg-tile { padding: 0; min-width: 0; overflow: hidden; }
+.dg-tile.wide { grid-column: 1 / -1; }
+/* 選んでいる札だけ、その項目の色の縁（デザインシステム 4.12 の「選んでいるものだけ縁」）。 */
+.dg-tile.on { box-shadow: 0 0 0 var(--stroke-select) var(--tile-tone) inset; }
+.dg-tile-btn { display: grid; align-content: start; gap: var(--space-2); width: 100%; height: 100%; text-align: left; color: var(--ink-primary); }
+.dg-tile-btn.btn { padding: var(--space-5) var(--space-6); /* .btn.quiet の余白より強く（前は上下 0 になっていた。12/16） */ min-height: 0; justify-content: stretch; font-weight: var(--weight-regular); white-space: normal; border: none; background: transparent; border-radius: 0; }
+.dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
+.dg-tile-head > span:first-child { flex: none; }
+.dg-tile-head { flex-wrap: wrap; }
+/* 頭の右の短い言葉（読み込み中・値なし など）は語の途中で折らない。入らなければ言葉ごと次の行へ（R-06）。 */
+.dg-tile-head > span:last-child:not(:first-child) { text-align: right; margin-left: auto; white-space: nowrap; }
+.dg-radar { font-size: var(--size-xs); line-height: 1.4; }
+.insight-lead-note { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
+.insight-lead-note { margin: 0; }
+.dg-temps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.dg-t { display: grid; gap: var(--space-1); min-width: 0; }
+.dg-t small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.dg-t b, .dg-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); line-height: 1.1; white-space: nowrap; }
+/* 気圧の幅（「1014.5〜1020.5hPa」）は、札より長ければ「〜」のあとで折る。数と単位は離さない（.fact-v と同じ、12/24）。 */
+.dg-v { white-space: normal; word-break: keep-all; }
+.dg-v i { white-space: nowrap; }
+.dg-t b i, .dg-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); margin-left: var(--space-1); color: var(--ink-secondary); }
+.dg-row { display: flex; align-items: center; gap: var(--space-3); }
+.dg-s { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.4; }
+.dg-s-main { color: var(--ink-primary); }
+.dg-tile-btn .dg-ring { width: 38px; height: 38px; flex: none; }
+.dg-tile-btn .dg-arrow { width: 28px; height: 28px; flex: none; }
+.dg-tile-btn .dg-strip, .dg-tile-btn .dg-bar { width: 100%; height: auto; }
+.dg-ring-bg { stroke: var(--line-soft); }
+.dg-track { fill: var(--line-soft); }
+.dg-mark { stroke: var(--status-warning); stroke-width: var(--stroke-select); }
+.dg-axis { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.dg-mean { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
+.dg-cell { fill: var(--line-soft); }
+.dg-cell.on { fill: var(--data-rain); }
+.dg-cell.none { fill: transparent; stroke: var(--line-soft); }
+.dg-graph { display: grid; gap: var(--space-2); min-width: 0; }
+.dg-graph-head { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: 32px; }
+.dg-graph-head > b { font-size: var(--size-base); }
+.dg-pick, .dg-who { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.dg-pick .chip, .dg-who .chip { min-width: 0; padding-inline: var(--space-3); }
+.dg-who { justify-content: center; }
+.dg-pages { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; min-width: 0; overscroll-behavior-x: contain; }
+.dg-pages::-webkit-scrollbar { display: none; }
+.dg-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--space-2); }
+.dg-chart { display: block; width: 100%; height: auto; }
+.dg-self { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
+.dg-self.fc { stroke-dasharray: 1.5 3.5; }
+.dg-other { stroke-width: var(--stroke-select); stroke-dasharray: 5 4; opacity: 0.6; }
+.dg-other.fc { stroke-dasharray: 1.5 3; }
+.dg-other-bar { stroke-width: var(--stroke-hair); opacity: 0.75; }
+.dg-hatch { stroke-width: var(--stroke-focus); }
+.dg-now { stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.dg-bar.fc { stroke-dasharray: 3 2; }
+.dg-bar { stroke-width: var(--stroke-select); }
+.dg-bar-v { fill: var(--ink-primary); font-size: var(--size-xs); font-family: var(--font-numeric); }
+.dg-bar-v.me { font-weight: var(--weight-bold); }
+.dg-bars { margin: 0; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-1); }
+/* 気温の立ち位置（#646）：範囲の日の棒、平均・中央値の線、ふつうの幅の帯、触った日の欄、統計値の欄。 */
+.dg-stand { padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-2); min-width: 0; }
+.dd-stats .dg-stand { padding-top: 0; border-top: 0; }
+.sw-val.faint { opacity: 0.3; }
+/* 資料不足（DS-10）：値のまま置くが、点線の枠と札で「計算に入れていない」と分かるように */
+.dg-stand-ins { fill: var(--status-warning); }
+.dg-stand-ins-note .info-more { display: grid; gap: var(--space-1); }
+.dg-stand-ins-note > p:first-child { color: var(--status-warning); }
+.dg-stand-ins-h { font-weight: var(--weight-bold); color: var(--ink-secondary); margin-top: var(--space-1); }
+.dg-stand-band { fill: var(--ink-secondary); opacity: 0.08; }
+/* 平年の線（inbox-1・Q17）：平均・中央値の点線と分けて、実線の細い線 */
+/* 平年より高めに出やすいわけの図とグラフ（ui-10）：ⓘ の中。考え方の図と、高知の年ごとの平年との差 */
+.nw { display: grid; gap: var(--space-2); margin-top: var(--space-1); }
+/* 季節の歩み（「気温の立ち位置」の［この季節］、SeasonWalk.tsx）：上が今年、下が比べる年（横のスワイプで替える）。同じ目盛り・同じ帯。帯は dg-stand-band を 2 枚重ね（内側の「ふつうの幅」が濃く見える）、薄い線は dg-stand-pt.dim と同じ透かし */
+.sw, .sw-fig, .sw-cmp { display: grid; gap: var(--space-1); min-width: 0; margin: 0; } .sw { gap: var(--space-2); } .sw-cmp { touch-action: pan-y; user-select: none; } .sw-fig svg { width: 100%; height: auto; display: block; } .sw-fig figcaption, .sw-cmp-head { font-size: var(--size-sm); } .sw-fig figcaption small, .sw-foot { color: var(--ink-secondary); font-size: var(--size-xs); } .sw-foot { margin: 0; } .sw-cmp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
+.sw-grid { stroke: var(--line-soft); stroke-width: var(--stroke-hair); } .sw-ax { fill: var(--ink-tertiary); font-size: var(--size-xs); font-family: var(--font-numeric); } .sw-today { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; } .sw-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; }
+.sw-val { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-linejoin: round; stroke-linecap: round; } .sw-val.faint { stroke-width: var(--stroke-hair); } .sw-val.fc { stroke-dasharray: 3 3; } .sw-dot { fill: var(--c); } .sw-yr { fill: var(--ink-tertiary); pointer-events: none; } .sw-yr-hit { fill: transparent; cursor: pointer; } .sw-yr.on { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); } .sw-dot.ins { fill: none; stroke: var(--status-warning); stroke-width: var(--stroke-hair); }
+.sw-tw { overflow-x: auto; } .sw-tb { width: 100%; border-collapse: collapse; font-size: var(--size-sm); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; } .sw-tb th, .sw-tb td { padding: var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); text-align: right; white-space: nowrap; } .sw-tb tbody th { text-align: left; font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: normal; font-family: inherit; } .sw-tb thead th { font-size: var(--size-xs); color: var(--ink-secondary); font-weight: var(--weight-regular); } .sw-tb tr.diff th, .sw-tb tr.diff td { font-weight: var(--weight-bold); color: var(--ink-primary); } .sw-tb tr.dim th, .sw-tb tr.dim td { color: var(--ink-tertiary); }
+.dg-dots { display: flex; justify-content: center; gap: var(--space-2); }
+.dg-dots i { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--line-strong); }
+.dg-dots i.on { background: var(--ink-secondary); }
+.dg-none { padding: var(--space-6) 0; text-align: center; }
+.chart-night { fill: var(--line-soft); opacity: 0.45; }
+/* 幅 370 以下：札の値を一段小さく（気圧の「1015〜1015 hPa」が札からはみ出した、12/1。年の概要の日照「1443.9時間」も隣の列に届いた、12/24）。 */
+@media (max-width: 370px) {
+  .month-tile b { font-size: var(--size-lg); }
+  .dg-t b, .dg-v { font-size: var(--size-md); }
+  .dg-tile-btn.btn { padding: var(--space-4) var(--space-5); }
+}
+/* 気温のグラフの上の、0・6・12・18・24時の天気（この日は大きく、比べる日は小さく。位置はグラフの時刻と同じ）。 */
+.dg-tw { position: relative; height: 36px; }
+.dg-tw-at { position: absolute; top: 0; transform: translateX(-50%); display: grid; justify-items: center; gap: var(--space-1); }
+.dg-tw-icon { display: inline-flex; }
+.dg-tw-at:first-child { transform: none; }
+.dg-tw-at:last-child { transform: translateX(-100%); }
+.dg-tw-none { font-size: var(--size-xs); color: var(--ink-tertiary); }
+
+/* 天気の合成の絵（12/3、src/ui/WeatherIcon.tsx の CompoundWeatherIcon）：のちは「›」で並べ、時々・一時は右上に小さく従、
+   雷・大雨は右下に小さな印。1日のまとめと日の予報だけ（時間帯には使わない）。 */
+.wx-compound { display: inline-flex; align-items: center; }
+.wx-compound-step { display: inline-flex; align-items: center; }
+.wx-compound-then { color: var(--ink-tertiary); font-size: var(--size-xs); margin: 0 var(--space-1); line-height: 1; }
+.wx-compound-seg { position: relative; display: inline-grid; place-items: center; }
+.wx-compound-seg.with-sub { margin-right: calc(var(--wx-sub) * 0.35); }
+.wx-compound-sub { position: absolute; top: calc(var(--wx-sub) * -0.3); right: calc(var(--wx-sub) * -0.55); line-height: 0; padding: var(--space-1); border-radius: 50%; background: var(--surface-base); }
+.wx-compound .wx-compound-sub svg { width: var(--wx-sub); height: var(--wx-sub); }
+.wx-compound .wx-compound-seg > svg { width: var(--wx-size); height: var(--wx-size); }
+.wx-compound-marks { display: inline-flex; gap: var(--space-1); margin-left: var(--space-2); align-self: flex-end; }
+.wx-compound .wx-compound-marks svg { width: 12px; height: 12px; }
+.wx-compound-heavy { font-size: var(--size-xs); font-weight: var(--weight-bold); border: var(--stroke-hair) solid currentColor; border-radius: var(--radius-tick); padding: 0 var(--space-1); line-height: 1.2; }
+/* 合成の絵に強風／暴風の札が付くときは、右上の従と重ならないよう、札を絵の右に並べる。 */
+.wx-with-storm:has(.wx-compound) { display: inline-flex; align-items: flex-start; gap: var(--space-2); }
+.wx-with-storm:has(.wx-compound) .storm-mark { position: static; }
+/* 比べた期間（ER-11）：「ここ5年」の ※ と、下の1行。 */
+.month-tile-mark { font-size: var(--size-xs); margin-left: var(--space-1); vertical-align: super; line-height: 0; }
+.month-review .month-scope-note { margin-top: var(--space-3); }
+/* 月の 1 日（終わった日がまだ無い、P5-0）：数字の代わりの 1 文。 */
+.month-empty { margin: var(--space-4) 0; font-size: var(--size-base); color: var(--ink-secondary); }
+
+/* 降水と気温の下がりが重なった時間（WPE M3a、RainCoolOverlap） */
+.rain-cool { margin-top: var(--space-3); }
+.rain-cool-tag { font-size: var(--size-xs); color: var(--ink-secondary); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-pill); padding: 0 var(--space-2); white-space: nowrap; }
+.rain-cool-line { margin: var(--space-2) 0 0; }
+.rain-cool-unknown, .rain-cool-note { margin: var(--space-2) 0 0; color: var(--ink-secondary); font-size: var(--size-sm); }
+.rain-cool .fold { margin-top: var(--space-2); }
+.rain-cool-basis { font-size: var(--size-sm); }
+.rain-cool-basis dl { margin: 0 0 var(--space-2); }
+.rain-cool-basis dt { font-weight: var(--weight-bold); }
+.rain-cool-basis dd { margin: 0; }
+/* 「20時 1.5 mm」の中で改行しない（時刻と値と単位がばらけない） */
+.rain-cool-nw { white-space: nowrap; }
+.rain-cool-basis h4 { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); }
+.rain-cool-rep { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.rain-cool-about { margin: 0; color: var(--ink-secondary); }
+.rain-cool-rules { margin: var(--space-2) 0 0; padding-left: 1.2em; color: var(--ink-secondary); }
+
+/* 気温の下がり（WPE M3b、12/8 設計審査）：該当は薄い青系の面、判定できないは上の細い斜線。グラフが主役なので淡く。 */
+.chart-fall { fill: var(--data-cold); }
+.chart-fall-unknown { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; }
+.temp-fall { margin: var(--space-2) 0 var(--space-4); font-size: var(--size-sm); color: var(--ink-secondary); }
+.temp-fall-line { margin: 0; display: flex; align-items: flex-start; gap: var(--space-2); }
+.temp-fall-text { flex: 1; min-width: 0; }
+.temp-fall-line b { font-weight: var(--weight-regular); color: var(--ink-primary); }
+.temp-fall-key { display: inline-flex; gap: var(--space-1); padding-top: var(--space-1); }
+.temp-fall-key i { display: inline-block; width: var(--space-4); height: var(--space-1); }
+.temp-fall-key i.fall { background: var(--data-cold); }
+.temp-fall-key i.unknown { border: var(--stroke-hair) dashed var(--ink-secondary); }
+.temp-fall-about { margin: var(--space-1) 0 0; }
+.temp-fall .fold { margin-top: var(--space-1); }
+.temp-fall-basis h4 { margin: var(--space-2) 0 var(--space-1); font-size: var(--size-sm); }
+.temp-fall-basis ul { margin: 0; padding-left: var(--space-4); }
+.temp-fall-nw { white-space: nowrap; }
+.temp-fall-rules { margin: var(--space-2) 0 0; font-size: var(--size-xs); }
+.cs-group-head { grid-column: 1 / -1; margin: var(--space-3) 0 var(--space-1); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }

@@ -1,10 +1,10 @@
 // 満月の物語の上の帯（.ms-topband）：動きを減らす設定では、文が横書きで上へ流れて「物語をとばす」「止める」「×」の下を
 // 通る（#525、12/01 iPhone の録画）。そのときだけ、ボタンの下端の少し下まで夜の色で透けさせない。通常の物語は変えない。
 // 画面での確かめ（帯の中に字が透けて見えるか、4 つの大きさ・両方の満月）は PR のコメント。
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { appCss } from "../support/appCss";
 
-const css = readFileSync("src/styles.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = appCss().replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** @media の中身（波かっこの釣り合いで切り出す）。 */
 function mediaBlocks(query: string): string[] {

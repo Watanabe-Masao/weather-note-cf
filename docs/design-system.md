@@ -1,7 +1,7 @@
 # Weather Note デザインシステム
 
 見た目と操作のルール。値は `src/design/tokens.ts` が唯一の出どころで、`applyTokens()` が CSS 変数（`--surface-*` など）として配ります。
-`styles.css` に生の色・時間・z-index を書かないこと。
+`styles.css`（中身は `src/styles/` に、当たる順に番号を付けて分けてある。並びは変えない）に生の色・時間・z-index を書かないこと。
 
 ## 1. 原則
 
@@ -478,7 +478,7 @@ CSS の見張り（文字・角・重なり・色）は、`styles.css` だけで
 
 ## 4.13 カード（#151）
 
-カードは2種類だけ。面・角・縁・余白は styles.css のカードの規則1か所で決め、個別に書き直さない（`test/ui/tokens.test.ts` が見張る）。
+カードは2種類だけ。面・角・縁・余白は `src/styles/11-card-button.css` のカードの規則1か所で決め、個別に書き直さない（`test/ui/tokens.test.ts` が見張る）。
 
 | 種類 | 使う所 | 面・角・縁・余白 |
 | --- | --- | --- |

@@ -1,0 +1,243 @@
+/* 月の振り返り（MonthReview） */
+.month-review .ds-hours + .section-head,
+.month-review .readout-card + .section-head { margin-top: var(--space-6); }
+.month-feel { display: grid; gap: var(--space-3); }
+.month-feel-row { display: grid; grid-template-columns: 40px 1fr; align-items: center; gap: var(--space-3); }
+.month-feel-name { font-size: var(--size-sm); color: var(--ink-secondary); }
+.month-feel-bars { display: grid; gap: 3px; }
+.month-feel-bar { display: flex; gap: 1.5px; height: 18px; border-radius: var(--radius-xs); overflow: hidden; }
+.month-feel-bar.thin { height: 14px; opacity: 0.7; }
+/* The days of the step, written in it (white on the step's colour, as 肌感マップ's cells). */
+.month-feel-bar i { display: grid; place-items: center; min-width: 0; overflow: hidden; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-xs); font-weight: var(--weight-bold); font-style: normal; line-height: 1; }
+.month-feel-bar.empty { background: var(--line-soft); }
+.month-review .chart-key-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+
+.month-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.month-tile { display: grid; gap: var(--space-1); justify-items: start; }
+.month-tile small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.month-tile b { font-family: var(--font-numeric); font-size: var(--size-xl); font-weight: var(--weight-regular); }
+.month-tile b .unit { font-size: var(--size-xs); color: var(--ink-tertiary); margin-left: var(--space-1); }
+.month-tile em { font-style: normal; font-size: var(--size-xs); color: var(--ink-secondary); font-family: var(--font-numeric); }
+/* 数と単位は離さない。前に付く「少なくとも」は数の上の行に（12/24 渡辺さん：単位だけが次の行に落ちていた）。 */
+.month-tile b { white-space: nowrap; }
+.month-tile-lower:first-child { display: block; }
+/* 欠けのある値（WPE M6 P5c-1、案 A）：下限の「少なくとも」は数より小さく、平均の札は注意の色の小さな札。 */
+.month-tile-lower { font-size: var(--size-xs); font-family: var(--font-family); color: var(--ink-secondary); }
+.month-tile-tag { display: inline-block; align-self: flex-start; font-size: var(--size-xs); padding: 0 var(--space-1); border-radius: var(--radius-xs); border: var(--stroke-hair) solid var(--status-warning); color: var(--status-warning); }
+.month-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; margin-top: var(--space-5); }
+.month-cal-head { text-align: center; font-size: var(--size-xs); color: var(--ink-tertiary); padding-bottom: var(--space-1); }
+.month-cal-head.tone-saturday { color: var(--day-saturday); }
+.month-cal-head.tone-holiday { color: var(--day-holiday); }
+.month-cal-day { display: grid; justify-items: center; gap: 1px; padding: var(--space-2) var(--space-1) 3px; border-radius: var(--radius-sm); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; min-width: 0; }
+.month-cal-date { font-size: var(--size-xs); font-family: var(--font-numeric); color: var(--ink-secondary); justify-self: start; padding-left: 3px; line-height: 1; }
+.month-cal-icon { height: 18px; }
+.month-cal-temp { display: flex; gap: var(--space-2); font-family: var(--font-numeric); font-size: var(--size-xs); }
+.month-cal-temp i { font-style: normal; }
+.month-cal-feel { width: 100%; padding: 0 3px; }
+.month-cal-feel .feel-bar { height: 5px; }
+.month-cal-rain { font-size: var(--size-xs); font-family: var(--font-numeric); color: var(--data-rain); height: 13px; line-height: 13px; }
+
+.month-review .ds-lead .month-tiles { margin-top: var(--space-5); padding-top: var(--space-5); border-top: var(--stroke-hair) solid var(--line-soft); }
+
+.month-head .month-tiles { margin-top: var(--space-4); padding-top: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); }
+.month-lean { margin: 0; font-size: var(--size-md); color: var(--ink-primary); }
+.month-lean small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.month-tabs { display: flex; justify-content: center; margin: var(--space-5) 0 var(--space-4); }
+.month-tabs .seg { width: 100%; }
+
+.month-cal.pickable { grid-template-columns: 26px repeat(7, minmax(0, 1fr)); }
+.month-cal-pick { border: none; background: none; padding: var(--space-2) 0; border-radius: var(--radius-sm); color: var(--ink-tertiary); font: inherit; font-size: var(--size-xs); }
+.month-cal-pick.week { display: grid; place-items: center; align-self: stretch; font-family: var(--font-numeric); font-size: var(--size-sm); color: var(--ink-secondary); line-height: 1.1; }
+.month-cal-pick.week small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.month-cal-pick.on { background: var(--accent-wash); color: var(--accent-base); box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; }
+.month-cal-pick.corner { font-size: var(--size-xs); }
+button.month-cal-day { border: none; font: inherit; color: inherit; cursor: pointer; }
+.month-cal-day.picked { background: var(--accent-wash); box-shadow: 0 0 0 var(--stroke-select) var(--accent-base) inset !important; }
+.month-picked { margin-right: var(--space-3); border: none; border-radius: var(--radius-pill); padding: var(--space-1) var(--space-5); background: var(--accent-wash); color: var(--accent-base); font: inherit; font-size: var(--size-xs); box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; vertical-align: middle; }
+
+.month-metric { margin-bottom: var(--space-3); }
+.month-picked-bands rect { fill: var(--accent-wash); }
+.month-empty { font-size: var(--size-xs); color: var(--ink-tertiary); padding: var(--space-5) 0; }
+
+.month-cal-day.muted { opacity: 0.45; }
+.month-scrub { touch-action: pan-y; cursor: crosshair; }
+
+.month-report { display: grid; gap: var(--space-5); }
+.month-thirds { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); gap: var(--space-2) var(--space-3); align-items: baseline; }
+.month-thirds > small { font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
+.month-thirds > b { font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.month-thirds > span { display: grid; justify-items: end; font-family: var(--font-numeric); line-height: 1.2; }
+.month-thirds i { font-style: normal; font-size: var(--size-md); }
+.month-thirds em { font-style: normal; font-size: var(--size-xs); color: var(--ink-tertiary); }
+/* 欠けた日のある旬の合計（M-02）：取れた日の分なので「少なくとも」を値の上に小さく。 */
+.month-thirds-lower { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.month-report-part { display: grid; grid-template-columns: 72px 1fr; gap: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); padding-top: var(--space-4); }
+.month-report-part b { font-size: var(--size-sm); color: var(--ink-secondary); font-weight: var(--weight-bold); }
+.month-report-part p { margin: 0; display: grid; gap: 3px; font-size: var(--size-sm); line-height: 1.55; color: var(--ink-primary); }
+.month-report-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
+
+.week-detail { display: grid; gap: var(--space-4); }
+/* 列は 1 つの格子：値の欄は、いちばん長い値と日数が 1 行に収まる幅で全部の行がそろう（棒の長さの物差しも同じまま）。 */
+.week-detail-rows { display: grid; grid-template-columns: 20px 1fr minmax(64px, auto) auto; column-gap: var(--space-4); }
+.week-detail-num { white-space: nowrap; display: grid; justify-items: end; font-family: var(--font-numeric); line-height: 1.15; }
+.week-detail-num i { font-style: normal; font-size: var(--size-md); }
+.week-detail-num i small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.week-detail-num > small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.week-detail-icons { display: flex; gap: var(--space-1); justify-content: flex-end; opacity: 0.85; }
+.week-detail-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }
+.week-detail-note b { color: var(--ink-primary); font-weight: var(--weight-bold); }
+
+.month-filter { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); }
+.month-filter-row { display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); align-items: start; }
+.month-filter-name { padding-top: 7px; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.month-filter-days .tone-saturday { color: var(--day-saturday); }
+.month-filter-days .tone-holiday { color: var(--day-holiday); }
+.month-filter-days-area .month-cal { touch-action: auto; }
+.month-filter-row.cal { grid-template-columns: 1fr; }
+
+.week-detail-row { display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: center; padding: var(--space-3) var(--space-3); border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-hair) transparent inset; transition: box-shadow var(--motion-base) var(--ease-standard); }
+.week-detail-row.on { box-shadow: 0 0 0 var(--stroke-select) var(--accent-base) inset; }
+.week-detail-row > b { font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.week-detail-row > b.tone-saturday { color: var(--day-saturday); }
+.week-detail-row > b.tone-holiday { color: var(--day-holiday); }
+.week-detail-bar { display: grid; gap: 3px; }
+.week-detail-bar i, .week-detail-bar em { display: block; min-width: 2px; border-radius: 0 var(--radius-xs) var(--radius-xs) 0; }
+.week-detail-bar i { height: 8px; }
+.week-detail-bar em { height: 6px; border: var(--stroke-select) solid; border-left-width: 0; box-sizing: border-box; opacity: 0.8; }
+.week-groups { display: grid; border-top: var(--stroke-hair) solid var(--line-soft); }
+.week-group { display: grid; grid-template-columns: 1fr auto; gap: var(--space-4); align-items: center; padding: var(--space-4) var(--space-1); border-bottom: var(--stroke-hair) solid var(--line-soft); }
+.week-group-days { flex-wrap: nowrap; gap: var(--space-2); min-width: 0; }
+.week-group-days .chip { flex: 1 1 0; min-width: 0; justify-content: center; padding-inline: 0; }
+.week-group-val { display: grid; justify-items: end; min-width: 76px; line-height: 1.25; }
+.week-group-val b { font-family: var(--font-numeric); font-size: var(--size-lg); font-weight: var(--weight-regular); }
+.week-group-val small { font-size: var(--size-xs); color: var(--ink-tertiary); white-space: nowrap; }
+.month-fold { display: flex; justify-content: center; width: 100%; height: 22px; margin-top: calc(-1 * var(--space-3)); padding: var(--space-4) 0 0; border: none; background: none; touch-action: none; }
+.month-fold .grabber { width: 32px; height: 4px; margin: 0; opacity: 0.4; }
+.month-fold:active .grabber, .month-fold.open .grabber { width: 42px; opacity: 0.85; background: var(--ink-primary); }
+
+/* 台風の日 (#220): the corner of the day, as the 強風／暴風 tag — outlined inside the 強風域, filled inside the 暴風域. */
+.month-cal-day { position: relative; }
+.month-cal-ty { position: absolute; top: var(--space-1); right: var(--space-1); display: grid; place-items: center; width: 16px; height: 16px; border-radius: 50%; font-size: var(--size-xs); line-height: 1; color: var(--status-warning); box-shadow: 0 0 0 var(--stroke-hair) var(--status-warning) inset; }
+.month-cal-ty.violent { color: var(--surface-base); background: var(--status-warning); box-shadow: none; }
+
+/* 雨の強さ: the mm under each word (強い 20mm〜), small. */
+.cond-body .seg:not(.multi) small {
+  display: block;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-regular);
+  opacity: 0.6;
+}
+
+/* 近づいている台風 (#220, TyphoonCard): a raised line at the top as the status line, its edge in the
+   warning colour while the station is inside one of JMA's areas. The 台 mark is the calendar's. */
+.typhoon-cards { display: grid; gap: var(--space-3); margin: 0 0 var(--space-4); }
+.typhoon-card {
+  display: grid;
+  gap: var(--space-2);
+  padding: 9px var(--space-6) var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+  animation: fade-in var(--motion-base) var(--ease-standard);
+}
+.typhoon-card.gale,
+.typhoon-card.storm { box-shadow: 0 0 0 var(--stroke-select) var(--status-warning) inset; }
+.typhoon-card header { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-4); align-items: center; }
+.typhoon-card header b { font-size: var(--size-md); color: var(--ink-primary); }
+.typhoon-card header b small { margin-left: var(--space-3); font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.typhoon-mark { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; font-size: var(--size-xs); color: var(--status-warning); box-shadow: 0 0 0 var(--stroke-hair) var(--status-warning) inset; }
+.typhoon-mark.violent { color: var(--surface-base); background: var(--status-warning); box-shadow: none; }
+.typhoon-pressure { font-size: var(--size-md); color: var(--ink-primary); }
+.typhoon-pressure small { margin-left: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.typhoon-where { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.typhoon-here { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
+.typhoon-here strong { color: var(--status-warning); font-weight: var(--weight-bold); }
+.typhoon-actions { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-1); flex-wrap: wrap; }
+.typhoon-link { font-size: var(--size-sm); color: var(--accent-base); text-decoration: none; }
+.typhoon-source { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+
+/* 台風の日 in the table (#220): 台 on the weather picture's left shoulder (the 強風／暴風 tag takes the
+   right). Outlined in the 強風域, filled in the 暴風域, dashed for the 暴風警戒域 ahead. */
+.cell-icon { position: relative; }
+.typhoon-tag { position: absolute; top: -3px; left: calc(50% - 31px); display: grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; font-size: var(--size-xs); line-height: 1; color: var(--status-warning); box-shadow: 0 0 0 var(--stroke-hair) var(--status-warning) inset; background: var(--surface-base); }
+.typhoon-tag.storm { color: var(--surface-base); background: var(--status-warning); box-shadow: none; }
+.typhoon-tag.warning { box-shadow: none; border: var(--stroke-hair) dashed var(--status-warning); box-sizing: border-box; }
+
+/* 期間 in dates under its words (「'23/5/18〜'26/5/16」): small, quiet. */
+.cond-value .cond-sub { display: block; margin-top: 1px; font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
+
+/* 台風情報の取れなさ (#220, review 2026-11-16): a quiet line, never read as "no typhoon". */
+.typhoon-failed { margin: 0 0 var(--space-4); padding: var(--space-3) var(--space-5); border-radius: var(--radius-md); font-size: var(--size-xs); color: var(--ink-tertiary); background: var(--surface-raised); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
+.typhoon-stale { margin: 0; font-size: var(--size-xs); color: var(--status-warning); }
+
+/* 台風の日 beside any day's picture (#220, TyphoonTag): on the shoulder in a calendar's cell; in the
+   line beside the picture in the summaries. */
+.cal-icon { position: relative; }
+.cal-icon .typhoon-tag { left: calc(50% - 25px); top: calc(-1 * var(--space-2)); }
+.typhoon-tag.inline { position: static; flex: none; }
+
+/* その日の要約 → 台風の詳細 (#220): one raised line under the words, in the warning colour's edge. */
+.ds-typhoon {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--space-3);
+  width: 100%; padding: var(--space-5) 14px; border: none; border-radius: var(--radius-md);
+  background: var(--surface-raised); box-shadow: 0 0 0 var(--stroke-hair) var(--status-warning) inset;
+  color: var(--ink-primary); font-size: var(--size-base); text-align: left;
+}
+.ds-typhoon span:first-child { display: grid; gap: var(--space-1); }
+.ds-typhoon small { color: var(--ink-secondary); font-size: var(--size-xs); }
+.ds-typhoon-go { color: var(--status-warning); font-size: var(--size-lg); }
+
+/* 台風の詳細 (#220, TyphoonSheet): a map of its own, the chips under it, then the station's line. */
+.typhoon-sheet .seg { display: grid; width: 100%; }
+.ty-sub { margin: 0 var(--space-1); color: var(--ink-secondary); font-size: var(--size-sm); }
+.ty-map { position: relative; border-radius: var(--radius-lg); overflow: hidden; background: var(--surface-inset); }
+.ty-map svg { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1.05; }
+.ty-land { fill: var(--surface-overlay); stroke: var(--line-strong); stroke-linejoin: round; }
+.ty-track { fill: none; stroke: var(--ink-primary); stroke-linejoin: round; stroke-linecap: round; }
+.ty-track.quiet { stroke: var(--ink-disabled); }
+.ty-forecast { fill: none; stroke: var(--status-forecast); stroke-linejoin: round; }
+.ty-gale { fill: color-mix(in srgb, var(--status-warning) 6%, transparent); stroke: var(--status-warning); }
+.ty-gale.thin { fill: none; opacity: 0.7; }
+.ty-storm { fill: color-mix(in srgb, var(--status-warning) 38%, transparent); stroke: none; }
+.ty-warning { fill: color-mix(in srgb, var(--status-warning) 5%, transparent); stroke: var(--status-warning); }
+.ty-prob { fill: none; stroke: var(--status-forecast); opacity: 0.8; }
+.ty-centre { fill: var(--surface-page); stroke: var(--ink-primary); }
+.ty-centre.at { stroke: var(--accent-base); }
+.ty-tick circle { fill: var(--ink-primary); }
+.ty-tick text { fill: var(--ink-secondary); font-family: var(--font-numeric); }
+.ty-tick.quiet circle { fill: var(--ink-disabled); }
+.ty-station { fill: var(--status-warning); stroke: var(--surface-page); }
+.ty-station-name { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+.ty-zoom { position: absolute; right: var(--space-4); top: var(--space-4); display: grid; gap: var(--space-2); }
+.ty-zoom button { width: 32px; height: 32px; border: none; border-radius: var(--radius-sm); background: color-mix(in srgb, var(--surface-base) 85%, transparent); box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset; color: var(--ink-primary); font-size: var(--size-md); }
+.ty-map-note { position: absolute; left: var(--space-5); bottom: var(--space-4); margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); }
+.ty-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) 14px; margin: 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); }
+.ty-legend i { display: inline-block; vertical-align: middle; margin-right: 5px; }
+.ty-legend .tr { width: 16px; border-top: var(--stroke-focus) solid var(--ink-primary); }
+.ty-legend .fc { width: 16px; border-top: var(--stroke-focus) dashed var(--status-forecast); }
+.ty-legend .g { width: 10px; height: 10px; border: var(--stroke-select) solid var(--status-warning); border-radius: 50%; }
+.ty-legend .s { width: 10px; height: 10px; background: color-mix(in srgb, var(--status-warning) 45%, transparent); border-radius: 50%; }
+.ty-legend .p { width: 10px; height: 10px; border: var(--stroke-select) dashed var(--status-forecast); border-radius: 50%; }
+.ty-legend .w { width: 10px; height: 10px; border: var(--stroke-select) dashed var(--status-warning); border-radius: 50%; }
+.ty-chips { display: flex; gap: var(--space-3); overflow-x: auto; padding-bottom: var(--space-1); scrollbar-width: none; }
+.ty-chips button { flex: none; display: grid; gap: 1px; padding: var(--space-3) var(--space-5); border: none; border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-secondary); font-size: var(--size-sm); font-family: var(--font-numeric); text-align: left; }
+.ty-chips button small { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ty-chips button[aria-pressed="true"] { background: var(--accent-wash); color: var(--accent-base); box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; }
+.ty-say { margin: 0 var(--space-1); min-height: 3em; line-height: 1.6; color: var(--ink-secondary); font-size: var(--size-base); }
+.ty-say b { color: var(--ink-primary); }
+.ty-say strong.in { color: var(--status-warning); }
+.ty-band-title { margin: var(--space-2) var(--space-1) 0; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.ty-rows { display: grid; }
+.ty-row { display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: var(--space-5); padding: 9px var(--space-1); border-top: var(--stroke-hair) solid var(--line-soft); align-items: baseline; font-size: var(--size-sm); color: var(--ink-primary); }
+.ty-row:first-child { border-top: 0; }
+.ty-row time { font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-secondary); }
+.ty-row.none div { color: var(--ink-secondary); }
+.ty-row.real { margin-top: var(--space-3); padding: 9px var(--space-5); border-top: 0; border-radius: var(--radius-md); background: color-mix(in srgb, var(--status-warning) 12%, transparent); }
+.ty-row.real time { color: var(--status-warning); }
+.ty-bar { position: relative; height: 8px; margin-top: 5px; border-radius: var(--radius-xs); overflow: hidden; background: var(--surface-inset); }
+.ty-bar span { position: absolute; top: 0; bottom: 0; }
+.ty-bar .w { background: repeating-linear-gradient(90deg, var(--status-warning) 0 2px, transparent 2px 4px); }
+.ty-bar .g { background: color-mix(in srgb, var(--status-warning) 35%, transparent); }
+.ty-bar .s { background: var(--status-warning); }
+.ty-axis { display: flex; justify-content: space-between; margin-top: 3px; font-size: var(--size-xs); color: var(--ink-disabled); font-family: var(--font-numeric); }
+.ty-source { margin: 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }

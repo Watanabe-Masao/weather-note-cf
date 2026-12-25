@@ -1,0 +1,350 @@
+/* ---- 時間帯 -------------------------------------------------------------------------------- */
+
+.section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 32px;
+  margin: var(--space-6) 0 var(--space-3);
+  padding: var(--space-5) var(--space-2) 0;
+  border-top: var(--stroke-hair) solid var(--line-soft);
+}
+
+.section-title {
+  margin: 0;
+  font-size: var(--size-sm);
+  font-weight: var(--weight-bold);
+  color: var(--ink-secondary);
+  letter-spacing: 0.04em;
+}
+
+.section-note {
+  font-size: var(--size-sm);
+  color: var(--ink-tertiary);
+}
+
+.day-chart {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+/* The sun's height through the day: a faint hill along the bottom of the graph. */
+.day-sun { fill: none; stroke: var(--ink-secondary); stroke-width: 1.2; }
+.day-sun-casing { fill: none; stroke: var(--surface-page); stroke-opacity: 0.55; stroke-width: 3.2; stroke-linejoin: round; }
+.day-sun.over-sky { fill: none; stroke: var(--ink-primary); stroke-opacity: 0.85; stroke-width: 1.2; }
+.day-sun-label { fill: var(--ink-primary); font-size: var(--size-xs); paint-order: stroke; stroke: var(--surface-page); stroke-width: 3px; stroke-opacity: 0.55; }
+/* The strip's name (太陽) in the axis column, like the unit over the value axis. */
+.day-sun-model { fill: var(--ink-secondary); }
+.day-sun-name { fill: var(--accent-base); font-size: var(--size-xs); }
+.day-sun-chevron { fill: none; stroke: var(--accent-base); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+
+.day-sun-button { position: absolute; left: 0; right: 0; height: 32px; padding: 0; border: none; background: transparent; cursor: pointer; z-index: 1; }
+.day-sun-button:focus-visible { outline: var(--stroke-focus) solid var(--accent-base); outline-offset: -2px; border-radius: var(--radius-sm); }
+/* 明るさ under the 日差し graph: 24 cells per day, aligned with the plot (its left edge is --plot-left,
+   set by the graph from its own axis column; right 10px). */
+.hour-compare { --plot-left: 34px; }
+.light-strip { display: flex; flex-direction: column; gap: var(--space-2); margin-top: var(--space-3); }
+.light-title { font-size: var(--size-sm); color: var(--ink-secondary); }
+/* 「昼は いつもの…倍」: xs (a bare <small> is the browser's "smaller", 10px under 12px). */
+.light-title small { font-size: var(--size-xs); }
+.light-row { display: flex; align-items: center; }
+.light-row-label { width: var(--plot-left); font-size: var(--size-sm); color: var(--ink-tertiary); }
+.light-cells { flex: 1; display: grid; grid-template-columns: repeat(24, minmax(0, 1fr)); gap: 1px; margin-right: var(--space-5); }
+.light-cells i { height: 18px; border-radius: var(--radius-tick); }
+.light-cells i.on { outline: var(--stroke-select) solid var(--ink-primary); outline-offset: -1px; }
+.light-note { margin: var(--space-1) 0 0 var(--plot-left); }
+.light-legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: var(--space-1) 0 0 var(--plot-left); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.light-legend span { display: inline-flex; align-items: center; gap: 3px; }
+.light-legend i { width: 10px; height: 10px; border-radius: var(--radius-tick); border: var(--stroke-hair) solid var(--line-soft); }
+/* 明るさと空: each hour as its six 10-minute sky colours (zenith above horizon) over a thin line of the light's levels. */
+.light-rows { position: relative; display: flex; flex-direction: column; gap: var(--space-2); }
+.light-cells.sky i { height: 30px; display: flex; flex-direction: column; overflow: hidden; box-shadow: inset 0 0 0 var(--stroke-hair) var(--line-swatch); }
+.light-cells.sky i.none { box-shadow: none; }
+.light-cells.sky i b { display: block; }
+.light-cells.sky i b:first-of-type { flex: 3; }
+.light-cells.sky i b:last-of-type { flex: 2; }
+.light-cells.sky i u { display: block; flex: none; height: 5px; border-top: var(--stroke-hair) solid var(--surface-page); }
+/* The strip is traced with a finger: never the iOS loupe, selection or the copy menu (#: 拡大鏡でないように). */
+.light-trace { display: none; }
+.light-trace.on {
+  display: block;
+  position: absolute;
+  inset: 0 var(--space-5) 0 var(--plot-left);
+  z-index: 1;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sky-zoom {
+  position: absolute;
+  bottom: calc(100% + var(--space-5));
+  z-index: 3;
+  width: 264px;
+  box-sizing: border-box;
+  padding: var(--space-5) var(--space-6) var(--space-6);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-overlay);
+  border: var(--stroke-hair) solid var(--line-strong);
+  box-shadow: var(--shadow-float);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  transform-origin: 50% 100%;
+  animation: sky-zoom-in var(--motion-quick) ease-out;
+}
+@keyframes sky-zoom-in { from { opacity: 0; transform: translateY(8px) scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .sky-zoom { animation: none; } }
+.sky-zoom-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); font-size: var(--size-sm); }
+.sky-zoom-head small, .sky-zoom-now small { font-size: var(--size-xs); color: var(--ink-secondary); }
+.sky-zoom-steps { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 3px; align-items: end; }
+.sky-zoom-steps span { display: flex; flex-direction: column; gap: 3px; }
+.sky-zoom-steps i { height: 56px; border-radius: var(--radius-sm); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line-swatch); }
+.sky-zoom-steps span.on i { height: 70px; outline: var(--stroke-focus) solid var(--ink-primary); outline-offset: 1px; }
+.sky-zoom-steps small { font-size: var(--size-xs); text-align: center; color: var(--ink-secondary); }
+.sky-zoom-steps u { display: block; height: 4px; border-radius: var(--radius-tick); }
+.sky-zoom-light { font-size: var(--size-sm); color: var(--ink-secondary); margin-top: calc(-1 * var(--space-1)); }
+.sky-zoom-steps span.on small { color: var(--ink-primary); font-weight: var(--weight-bold); }
+.sky-zoom-day { display: flex; flex-direction: column; gap: var(--space-3); }
+.sky-zoom-day + .sky-zoom-day { padding-top: var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); }
+.sky-zoom-day:not(:only-of-type) .sky-zoom-steps i { height: 36px; }
+.sky-zoom-day:not(:only-of-type) .sky-zoom-steps span.on i { height: 44px; }
+.sky-zoom-now em { font-style: normal; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); margin-right: var(--space-3); }
+.sky-zoom-now { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--size-md); }
+.sky-zoom-close {
+  position: absolute;
+  top: calc(-1 * var(--space-6));
+  right: calc(-1 * var(--space-6));
+  width: 32px;
+  height: 32px;
+  border-radius: var(--radius-pill);
+  border: var(--stroke-hair) solid var(--line-strong);
+  background: var(--surface-raised);
+  color: var(--ink-primary);
+  font-size: var(--size-md);
+}
+.sky-word i { display: inline-block; width: 9px; height: 12px; margin-right: 3px; vertical-align: -1px; border-radius: var(--radius-tick); box-shadow: inset 0 0 0 var(--stroke-hair) var(--line-swatch); }
+.day-band-edge { stroke: var(--line-soft); }
+
+.day-band-label {
+  fill: var(--ink-tertiary);
+  font-size: var(--size-xs);
+}
+
+.day-now {
+  stroke: var(--accent-base);
+  stroke-dasharray: 3 3;
+}
+
+.day-now-label {
+  fill: var(--accent-base);
+  font-size: var(--size-xs);
+}
+
+.day-cursor-bar {
+  fill: var(--ink-primary);
+  opacity: 0.08;
+}
+
+/* The values at the touched (or selected) position: one card above every graph.
+   Columns: what · 対象 · 比較 · 差. Fixed row heights so the graph below never jumps. */
+.readout-card {
+  margin: 0 var(--space-1) var(--space-3);
+  transition: box-shadow var(--motion-quick) var(--ease-standard);
+}
+
+/* While the finger is on the graph, the card lights up: it is reading what you touch. */
+.readout-card.live {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--accent-base) 55%, transparent) inset,
+    var(--shadow-glow);
+}
+
+/* The readout's grid (#151 一文字ずつ): a name column, then 対象・比較・差 of one width each, every
+   row 24 high (icons too), names and numbers on one baseline, numbers right-aligned so their
+   decimal points stand in one line (they carry the same number of decimals, and no unit). */
+.ro-grid {
+  --ro-col: 62px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(3, var(--ro-col));
+  grid-auto-rows: minmax(24px, auto);
+  align-items: baseline;
+  column-gap: var(--space-4);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+}
+/* 幅 320 の画面：名前の欄が 56px しかなく「降水／量」と折れるので、列の間を詰めて名前へ回す。 */
+@media (max-width: 340px) { .ro-grid.ro-pair { --ro-col: 56px; column-gap: var(--space-2); } }
+/* One day alone (1日モード, #247): the value column only. */
+.ro-grid.ro-single { grid-template-columns: minmax(0, 1fr) var(--ro-col); }
+/* 気温のときだけの切り替えの場所：ほかの項目では見えないまま場所だけ取る（切り替えで下が動かない）。 */
+.seg-slot.off { visibility: hidden; }
+/* 1日だけ：横1列（時刻・値・平均・差・天気）。名前は値の上に小さく。入らなければ折り返す（2026-11-18）。 */
+.readout-card.ro-strip {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-2) var(--space-5);
+  font-family: var(--font-numeric); font-variant-numeric: tabular-nums;
+}
+.ro-strip .ro-title { align-self: center; }
+.ro-strip .ro-cell { display: grid; gap: 0; min-width: 0; }
+.ro-strip .ro-cell .ro-label { font-size: var(--size-xs); color: var(--ink-tertiary); white-space: nowrap; display: inline-flex; align-items: center; gap: var(--space-1); }
+.ro-strip .ro-cell .ro-unit { font-size: var(--size-xs); }
+.ro-strip .ro-cell .ro-v { font-size: var(--size-md); text-align: left; line-height: 1.3; }
+.ro-strip .ro-cell-text .ro-v { font-size: var(--size-sm); }
+
+.ro-title {
+  font-size: var(--size-base);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ro-title small {
+  font-family: var(--font-family);
+  font-weight: var(--weight-regular);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+.ro-col {
+  font-family: var(--font-family);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+  text-align: right;
+  line-height: 1.25;
+}
+
+/* The day under its column head: 対象 / 11/10. */
+.ro-col em {
+  display: block;
+  font-style: normal;
+  font-family: var(--font-numeric);
+  white-space: nowrap;
+}
+
+.ro-label {
+  display: inline-flex;
+  align-items: baseline;
+  gap: var(--space-2);
+  font-family: var(--font-family);
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  overflow-wrap: anywhere; /* 欄が言葉より狭い所（幅 320）は、値の列にはみ出さず中で折る */
+  white-space: normal; /* 2 日の表の見出し：「今日ここまでの最低」は 360 幅で値の列にはみ出すので折り返す（12/17 rd-26。1 日の横 1 列は下の .ro-strip で nowrap） */
+}
+
+.ro-unit {
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+.ro-v {
+  text-align: right;
+  font-size: var(--size-md);
+  line-height: 24px;
+  white-space: nowrap;
+}
+
+/* A picture (the sky): centred in its 24-high row, at the column's right edge like the numbers.
+   The empty strut before it carries the numbers' baseline, so the row's label sits where it does
+   in every other row. */
+.ro-v.ro-icon {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  height: 24px;
+}
+.ro-v.ro-icon svg { width: 20px; height: 20px; }
+.ro-v.ro-icon::before { content: "\200b"; width: 0; }
+
+.ro-v.ro-b {
+  opacity: 0.72;
+}
+
+/* A row of words is two lines tall: its name sits in the middle of them, like the words. */
+.ro-label.ro-text-label { align-self: center; }
+
+/* Words (明るさ・空・段): smaller and up to two lines inside their column, never into the next one.
+   Always two lines tall, so the card keeps its height from hour to hour. */
+.ro-v.ro-text {
+  font-size: var(--size-xs);
+  line-height: 1.25;
+  white-space: normal;
+  /* Two lines tall whatever it holds, so the card keeps its height from hour to hour, and the
+     words — one line or two — sit in the middle of that height, level with the row's name. */
+  min-height: 2.5em;
+  align-self: center;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+/* The words themselves: break where the code allows (before the last word); a word too long for the
+   column may still break inside rather than run into the next; never more than two lines. */
+.ro-words {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.ro-v.ro-diff {
+  font-size: var(--size-base);
+  color: var(--ink-primary);
+}
+/* 差の下の小さな 1 行（比べた日数、B2-08）。 */
+.ro-diff-note { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); white-space: nowrap; }
+
+/* 明るさと空の言葉（帯の下、日ごとに1行）。1行に収め、入らなければ省く（高さを変えない）。 */
+.light-words { display: grid; gap: var(--space-1); margin: var(--space-3) 0 var(--space-2); min-width: 0; }
+.light-words-head { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.light-words-row { margin: 0; display: flex; align-items: baseline; gap: var(--space-4); font-size: var(--size-sm); color: var(--ink-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.light-words-row b { font-family: var(--font-numeric); font-weight: var(--weight-bold); color: var(--ink-secondary); font-size: var(--size-xs); min-width: 3.6em; }
+.light-words-row > span { flex: none; }
+.light-words-row > span + span::before { content: "・"; margin-right: var(--space-2); color: var(--ink-tertiary); }
+.light-words-row { gap: var(--space-2); }
+
+/* The guide that follows the finger. */
+.guide-v {
+  stroke: var(--ink-primary);
+  stroke-width: var(--stroke-hair);
+  opacity: 0.55;
+}
+
+/* The value where a guide meets the axis: a tag in the line's colour. */
+.guide-tag {
+  stroke: color-mix(in srgb, var(--surface-page) 60%, transparent);
+  stroke-width: var(--stroke-hair);
+}
+
+.guide-tag-text {
+  fill: var(--ink-on-accent);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums;
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+}
+
+.guide-h {
+  stroke-width: var(--stroke-hair);
+  stroke-dasharray: 2 3;
+  opacity: 0.75;
+}
+
+.day-chart,
+svg.scrub {
+  touch-action: pan-y;
+  cursor: crosshair;
+}
+
+.mark-icon {
+  flex: none;
+}

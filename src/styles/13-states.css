@@ -1,0 +1,451 @@
+/* ---- states & motion ------------------------------------------------------------------------- */
+
+.skeleton {
+  display: block;
+  width: 70%;
+  height: 12px;
+  margin: 0 auto;
+  border-radius: var(--radius-xs);
+  background: linear-gradient(90deg, var(--surface-raised) 0%, var(--line-strong) 50%, var(--surface-raised) 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.skeleton.icon {
+  width: 24px;
+  height: 20px;
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes pin-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton,
+  .today-chip,
+  .cs-pin > .compare-summary.pinned {
+    animation: none;
+  }
+  .chip,
+  .seg button,
+  .grabber,
+  .center-band,
+  .icon-btn,
+  .cond-caret {
+    transition: none;
+  }
+}
+
+.cell-value.cell-diff {
+  font-size: var(--size-base);
+  color: var(--ink-primary);
+}
+
+/* Nine days in 表に集中 — numbers a size smaller to fit. */
+.app.wide .cell-value {
+  font-size: var(--size-base);
+}
+
+.app.wide .cell-value.minor,
+.app.wide .cell-value.cell-diff {
+  font-size: var(--size-sm);
+}
+
+.app.wide .cell-date {
+  font-size: var(--size-xs);
+  letter-spacing: -0.02em;
+}
+
+.app.wide .cell-icon svg {
+  width: 18px;
+  height: 18px;
+}
+
+.app.wide .cell-kind {
+  font-size: var(--size-xs);
+  letter-spacing: -0.02em;
+}
+
+/* Nine days: the 信頼度 badge sits tight to 予報 so the pair fits the narrower column. */
+.app.wide .cell-kind .conf {
+  margin-left: 1px;
+  padding: 0 1px;
+}
+
+/* The pinned line, docked under the sheet's head, outside the scrolling area. */
+.sheet-dock:empty {
+  display: none;
+}
+
+.sheet-dock {
+  padding: var(--space-3) var(--space-4) 0;
+  border-bottom: var(--stroke-hair) solid var(--line-soft);
+}
+
+.cs-dock > .compare-summary.pinned {
+  margin: 0 0 var(--space-3);
+  cursor: pointer;
+  animation: pin-in var(--motion-base) var(--ease-standard);
+}
+
+/* ---- pulling sideways: where it goes ------------------------------------------------------- */
+
+.swipe-frame {
+  position: relative;
+}
+
+.swipe-frame > .swipeable,
+.swipe-frame > .cs-wrap {
+  position: relative;
+  z-index: 1;
+}
+
+/* The space a pull opens shows the day it moves to; at "far enough" it lights up. */
+.swipe-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  color: var(--ink-tertiary);
+  transition: color var(--motion-quick) var(--ease-standard);
+}
+
+.swipe-hint.to-next {
+  justify-content: flex-end;
+}
+
+.swipe-hint.to-prev {
+  justify-content: flex-start;
+}
+
+.swipe-hint-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0 var(--space-2);
+  padding: var(--space-3) var(--space-5);
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--surface-overlay) 92%, transparent);
+  -webkit-backdrop-filter: blur(var(--effect-blur));
+  backdrop-filter: blur(var(--effect-blur));
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong), var(--shadow-pinned);
+  transition: box-shadow var(--motion-quick) var(--ease-standard);
+}
+
+.swipe-hint.ready .swipe-hint-inner {
+  box-shadow: 0 0 0 var(--stroke-select) var(--accent-base), var(--shadow-glow);
+}
+
+.swipe-hint-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
+}
+
+.swipe-hint.to-next .swipe-hint-text {
+  align-items: flex-end;
+}
+
+.swipe-hint-text b {
+  font-family: var(--font-numeric);
+  font-size: var(--size-sm);
+  white-space: nowrap;
+}
+
+.swipe-hint-text small {
+  font-size: var(--size-xs);
+}
+
+.swipe-hint.ready {
+  color: var(--accent-base);
+}
+
+.swipe-hint.ready .swipe-hint-chevron {
+  transform: scale(1.25);
+}
+
+.swipe-hint-chevron {
+  flex: none;
+  transition: transform var(--motion-quick) var(--ease-standard);
+}
+
+/* A date that opens its calendar: dotted underline, as in the table's date headers. */
+.cs-date-btn {
+  display: inline-flex;
+  align-items: center;
+  border: none;
+  background: none;
+  padding: var(--space-1) 0;
+  color: inherit;
+  font: inherit;
+  border-bottom: var(--stroke-hair) dashed var(--ink-tertiary);
+}
+
+.cs-date-btn:active {
+  opacity: 0.6;
+}
+
+/* ---- states: loading, slow, failed, offline (rules: 状態の見せ方) ------------------------- */
+
+/* One line under the item chips; nothing when all is well. */
+.status-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin: calc(-1 * var(--space-1)) 0 var(--space-4);
+  padding: 7px var(--space-5);
+  border-radius: var(--radius-md);
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+  animation: fade-in var(--motion-base) var(--ease-standard);
+}
+
+.status-bar > i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--ink-tertiary);
+}
+
+.status-detail {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-3) 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.status-detail u {
+  margin-left: var(--space-3);
+  color: var(--accent-base);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* ---- 取得できなかったもの ---- */
+.failure-face {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  padding: 0 var(--space-1) var(--space-7);
+}
+
+.failure-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.failure-item {
+  padding: var(--space-5) var(--space-6);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+}
+
+.failure-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.failure-head b {
+  font-size: var(--size-md);
+}
+
+.failure-kind {
+  flex: 1;
+  font-size: var(--size-sm);
+  color: var(--ink-secondary);
+}
+
+.failure-facts {
+  display: grid;
+  grid-template-columns: 4.5em minmax(0, 1fr);
+  gap: var(--space-2) var(--space-4);
+  margin: var(--space-4) 0 0;
+  font-size: var(--size-sm);
+}
+
+.failure-facts dt {
+  color: var(--ink-tertiary);
+}
+
+.failure-facts dd {
+  margin: 0;
+  color: var(--ink-primary);
+  overflow-wrap: anywhere;
+}
+
+.failure-note {
+  font-size: var(--size-xs);
+  color: var(--ink-tertiary);
+}
+
+.status-bar.error {
+  box-shadow: 0 0 0 var(--stroke-hair) color-mix(in srgb, var(--status-error) 45%, transparent) inset;
+}
+
+.status-bar.error > i {
+  background: var(--status-error);
+}
+
+.status-bar.offline > i {
+  background: var(--status-provisional);
+}
+
+/* 新しい版（12/4 ②・S4-V1）：開き直すまで保存を休む。 */
+.status-bar.version > i {
+  background: var(--status-provisional);
+}
+
+.status-bar > span:not(.state-spinner) {
+  flex: 1;
+  min-width: 0;
+}
+
+/* 再試行: one look wherever it appears. */
+.state-spinner {
+  width: 14px;
+  height: 14px;
+  flex: none;
+  border-radius: 50%;
+  border: var(--stroke-focus) solid var(--line-strong);
+  border-top-color: var(--accent-base);
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Over the graph area while its data is not there: the graph keeps its size, nothing jumps. */
+.hour-chart-wrap {
+  position: relative;
+}
+
+.state-overlay {
+  position: absolute;
+  inset: 18px var(--space-5) 26px var(--plot-left);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  text-align: center;
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--surface-base) 72%, transparent);
+  -webkit-backdrop-filter: blur(2px);
+  backdrop-filter: blur(2px);
+  color: var(--ink-secondary);
+  font-size: var(--size-sm);
+}
+
+.state-overlay small {
+  color: var(--ink-tertiary);
+  font-size: var(--size-xs);
+}
+
+.state-overlay.error b {
+  color: var(--ink-primary);
+  font-size: var(--size-base);
+}
+
+.state-overlay.loading {
+  background: color-mix(in srgb, var(--surface-base) 40%, transparent);
+}
+
+/* 値が無いときの印（src/ui/NoValue.tsx、2026-11-25）：静かな色のアイコン。取得失敗だけ赤。場所があれば下に名前。 */
+.no-value { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-1); color: var(--ink-disabled); vertical-align: middle; }
+.no-value.why-failed { color: var(--status-error); }
+.no-value-label { font-size: var(--size-xs); line-height: 1; white-space: nowrap; }
+.incomparable-hatch { display: inline-block; width: var(--space-5); height: var(--space-4); border-radius: var(--radius-sm); background: repeating-linear-gradient(45deg, var(--line-strong) 0 var(--stroke-hair), transparent var(--stroke-hair) var(--space-1)); }
+/* 出どころの説明（.source-legend dl）の中でも、この並びが勝つように2重のクラス。 */
+.no-value-legend.no-value-legend { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: var(--space-2) var(--space-3); font-size: var(--size-sm); align-items: baseline; }
+.no-value-legend.no-value-legend > div { display: contents; }
+.no-value-head { margin: var(--space-3) 0 var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
+.no-value-legend dt { display: flex; align-items: center; gap: var(--space-1); color: var(--ink-primary); white-space: nowrap; }
+.no-value-legend dd { margin: 0; color: var(--ink-secondary); }
+
+.cell-kind.failed {
+  color: var(--status-error);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .state-spinner {
+    animation-duration: 3s;
+  }
+  .status-bar {
+    animation: none;
+  }
+}
+
+/* 信頼度 after 予報: a small letter; only C (caution) carries a colour. The box is centred on 予報
+   (not on its baseline: a Latin capital and a kanji share a baseline but not a middle), and the
+   letter is trimmed to its cap height so it centres in the box. */
+.cell-kind:has(.conf) {
+  display: inline-flex;
+  align-items: center;
+}
+.conf {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 13px;
+  margin-left: 3px;
+  padding: 0 3px;
+  border-radius: var(--radius-tick);
+  font-family: var(--font-numeric);
+  font-size: var(--size-xs);
+  font-weight: var(--weight-bold);
+  line-height: 1;
+  text-box: trim-both cap alphabetic;
+  color: var(--ink-secondary);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset;
+}
+
+.conf.conf-C {
+  color: var(--status-warning);
+  box-shadow: 0 0 0 var(--stroke-hair) color-mix(in srgb, var(--status-warning) 55%, transparent) inset;
+}
+
+.line-legend .conf {
+  margin: 0 1px 0 0;
+}
+
+/* Switches that change the days wait while a drum moves: dimmed for that moment, not hidden. */
+.chip:disabled {
+  opacity: 0.45;
+  transition: opacity var(--motion-quick) var(--ease-standard);
+}
