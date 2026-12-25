@@ -1,7 +1,7 @@
 // 保存してある記録を、いま使ってよいか（読み戻すときと片付けるときで同じ決まり。store.ts から分けた、2026-12-25）。
 import { isFixedDay, isFixedHourlyDay } from "../../shared/fixed";
 import type { DayRecord, HourRecord } from "./db";
-import { UNREADABLE } from "./fetchJson";
+import { unreadable } from "./fetchJson";
 
 /**
  * 頼んだ日と違う日付の行を断る（PR 1278 の外部レビューの勧め）。どの画面も店（store.ts）から行を受け取るので、日付はここだけで確かめる：
@@ -11,7 +11,7 @@ import { UNREADABLE } from "./fetchJson";
  */
 export const strayDay = (date: string, row: { date: string } | null | undefined): boolean => !!row && row.date !== date;
 export function ownRows<T extends { date: string }>(date: string, rows: T[]): T[] {
-  if (rows.some((r) => strayDay(date, r))) throw new Error(UNREADABLE);
+  if (rows.some((r) => strayDay(date, r))) throw unreadable();
   return rows;
 }
 

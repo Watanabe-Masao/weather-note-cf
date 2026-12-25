@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { type DayRecord, type HourRecord, memoryStorage, type Storage } from "../../src/data/db";
-import { UNREADABLE } from "../../src/data/fetchJson";
+import { unreadable } from "../../src/data/fetchJson";
 import { WeatherStore } from "../../src/data/store";
 import { fakeApi, NOW, TODAY } from "./fake-api";
 
@@ -55,7 +55,7 @@ describe("届いた行の日が、頼んだ日と違う", () => {
     store.setView(KOCHI, [LAST_YEAR]);
     store.wantHours(KOCHI, [LAST_YEAR, next]);
     await store.idle();
-    expect(store.getHours(KOCHI, LAST_YEAR)).toMatchObject({ state: "error", rows: [], error: UNREADABLE });
+    expect(store.getHours(KOCHI, LAST_YEAR)).toMatchObject({ state: "error", rows: [], error: unreadable().message });
     expect(store.getHours(KOCHI, next)).toMatchObject({ state: "ready", kind: "fixed" });
     bad.on = false;
     store.retryDay(KOCHI, LAST_YEAR);
