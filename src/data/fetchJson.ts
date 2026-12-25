@@ -8,7 +8,8 @@ const TIMEOUT_MS = 35_000;
 /** The Worker's messages are Japanese sentences; anything else is not shown as it is. */
 const ownMessage = (m: unknown): m is string => typeof m === "string" && /[぀-ヿ一-鿿]/.test(m) && m.length <= 200;
 
-export const UNREADABLE = "取得したデータを読み取れませんでした。時間をおいて再試行してください。";
+/** 届いた答えが読めない・頼んだ物でないとき。 */
+export const unreadable = () => new Error("取得したデータを読み取れませんでした。時間をおいて再試行してください。");
 
 export async function fetchJson<T>(path: string, fetcher: typeof fetch = fetch): Promise<T> {
   let r: Response;
@@ -24,6 +25,6 @@ export async function fetchJson<T>(path: string, fetcher: typeof fetch = fetch):
     const message = (data as { error?: unknown } | null)?.error;
     throw new Error(ownMessage(message) ? message : "取得に失敗しました。時間をおいて再試行してください。");
   }
-  if (data === null) throw new Error(UNREADABLE);
+  if (data === null) throw unreadable();
   return data as T;
 }

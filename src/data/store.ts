@@ -26,7 +26,7 @@ import { overlayObserved } from "./observed";
 import { hasOfficial, overlayOfficial } from "./official";
 import { DATA_VERSION, type DayRecord, type HourRecord, type Kind, type Merged, type Storage, type StorageMode } from "./db";
 import { checkedDay, checkedHours, obsoleteDay, obsoleteHours, ownRows, strayDay } from "./stored";
-import { UNREADABLE } from "./fetchJson";
+import { unreadable } from "./fetchJson";
 import { type Direction, isRecent, lastDay, Priority, sourceFor, viewPlan } from "./plan";
 import { RequestQueue } from "./queue";
 
@@ -999,7 +999,7 @@ export class WeatherStore {
         for (const day of data.days) {
           const k = dayKey(station, day.date);
           const current = ctx.gen === this.gen && ctx.session === this.session;
-          const error = day.error ?? (day.rows.some((r) => strayDay(day.date, r)) ? UNREADABLE : null);
+          const error = day.error ?? (day.rows.some((r) => strayDay(day.date, r)) ? unreadable().message : null);
           if (error) {
             if (current) this.errors.set("h:" + k, { message: error, at: this.now(), task: `hourly:${station}:${from}:${to}` });
             failed = error;
