@@ -334,11 +334,10 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
       .bind(station, date)
       .all<{ hour: number; pm2_5: number | null; ox: number | null; spm: number | null; no2: number | null; so2: number | null; wd: string | null; ws: number | null; fetched_at: string }>()
   ).results;
-  const checked = await db.prepare("SELECT at, newest FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string | null; newest: string | null }>();
-  // どこまで出ているか：この6時間のうまくいった取得のうち、いちばん新しい時（6時間ごとの検索の回は前日までしか返さないので、1回だけを見ない）。
-  const out = checked?.at
-    ? await db.prepare("SELECT MAX(newest) AS newest FROM soramame_fetch_log WHERE ok = 1 AND at >= ?").bind(new Date(Date.parse(checked.at) - 6 * 3_600_000).toISOString()).first<{ newest: string | null }>()
-    : null;
+  const checked = await db.prepare("SELECT at FROM soramame_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string }>();
+  // どこまで出ているか：保存した値のうち、いちばん新しい時。取得の記録の newest は使わない（12/25：直近7日の CSV から最後の値が
+  // 外れると null になり、止まりが7日を超えたとき「まだ出ていない」が「実測はありません」に変わる）。
+  const out = await db.prepare("SELECT date, hour FROM soramame_hourly WHERE station = ? ORDER BY date DESC, hour DESC LIMIT 1").bind(station).first<{ date: string; hour: number }>();
   const end = date < today ? date : today;
   const from = addDays(end, -USUAL_DAYS);
   const back = (
@@ -355,7 +354,7 @@ export async function readMeasured(db: Db, station: string, name: string, date: 
     date,
     hours: rows.map((r) => ({ hour: r.hour, pm2_5: r.pm2_5, ox: r.ox, spm: r.spm, no2: r.no2, so2: r.so2, wd: r.wd, ws: r.ws, fetchedAt: r.fetched_at })),
     checkedAt: checked?.at ?? null,
-    newestOut: out?.newest ?? null,
+    newestOut: out ? `${out.date} ${String(out.hour).padStart(2, "0")}` : null,
     usual: {
       from,
       to: addDays(end, -1),
