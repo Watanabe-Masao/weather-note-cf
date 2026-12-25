@@ -1,12 +1,14 @@
 // 概要の札の言葉（1日の概要の札 GlanceTiles と、骨組みをそろえた札 DayTiles が同じ物を読む）。値と言い方は主張から（shared/claims/day.ts・src/claimWords.ts）。
 import type { ReactNode } from "react";
 import { dayRainSeen, type TempKey, tempHeadOf } from "../../../shared/claims/dayTile";
-import type { Claim } from "../../../shared/claims/types";
+import type { Claim, UnknownWhy } from "../../../shared/claims/types";
+import { claimWhyName } from "../../../shared/claims/why";
 import { formatNumber } from "../../../shared/numbers";
 import type { WeatherRow } from "../../../shared/types";
 import type { WindDirId } from "../../../shared/ids/windDir";
 import type { Said } from "../../../shared/said";
 import { dayRainSaid, tempHeadSaid, windRowSaid } from "../../../shared/words/dayTile";
+import { UNSURE_SAID } from "../../fetchedSaid";
 import { claimUnitInText, claimValueText } from "../../claimWords";
 import { SaidText } from "../SaidText";
 
@@ -20,9 +22,9 @@ export const rangeText = (lo: number, hi: number, digits: number) => (formatNumb
 /**
  * 札の中の「値が無いわけ」の言い方。「判定できない」の 1 語は、初めての人には壊れて見えた（12/18 初見の予行）。
  * 札では「記録から値を確かめられません」と言う（意味は正本 shared/availability.ts の undetermined と同じ：まだ出ていないのか、
- * 観測していないのかを記録から決められない。欠測・取得失敗とは言わない）。ほかのわけはそのまま。
+ * 観測していないのかを記録から決められない。欠測・取得失敗とは言わない）。ほかのわけは正本の名前のまま。
  */
-export const plainWhy = (w: string) => (w === "判定できない" ? "記録から値を確かめられません" : w);
+export const plainWhy = (why: UnknownWhy): ReactNode => (why === "undetermined" ? <SaidText said={UNSURE_SAID} /> : claimWhyName(why));
 
 /** 上限（締めの前の速報の最低「8.1℃以下」）は単位ごと文字に書く。ほかは数と小さな「℃」。 */
 export const tempText = (c: Claim): ReactNode =>

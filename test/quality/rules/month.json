@@ -2377,8 +2377,8 @@
      "id": "Y19-g",
      "why": "データの訂正の版を定義の版にする（訂正で鍵が変わる。T25 の誤答）",
      "file": "shared/claims/day.ts",
-     "find": "rev: DAY_REV, rules:",
-     "replace": "rev: (typeof row.rev === \"number\" ? row.rev : DAY_REV), rules:",
+     "find": "rev: DAY_REV, rules: rulesOf(\"day.target\", bs.length",
+     "replace": "rev: (typeof row.rev === \"number\" ? row.rev : DAY_REV), rules: rulesOf(\"day.target\", bs.length",
      "catch": [
       {
        "file": "test/data/claims-key.test.ts",

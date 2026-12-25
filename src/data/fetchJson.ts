@@ -10,6 +10,8 @@ const ownMessage = (m: unknown): m is string => typeof m === "string" && /[぀-�
 
 /** 届いた答えが読めない・頼んだ物でないとき。 */
 export const unreadable = () => new Error("取得したデータを読み取れませんでした。時間をおいて再試行してください。");
+/** わけの文の無い失敗。 */
+export const noReason = () => new Error("取得できませんでした");
 
 export async function fetchJson<T>(path: string, fetcher: typeof fetch = fetch): Promise<T> {
   let r: Response;

@@ -45,8 +45,10 @@ import { Button, Chip, Conf, CONF_TEXT, confidenceOfRow, Fold, Glyph, JMA_CONF_T
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays, jstHour } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
-import { claimMissingText, dayClaimOf } from "../data/dayClaimOf";
-import { hoursStateOf, missingText } from "../data/dayStates";
+import { missingOf } from "../../shared/claims/fetched";
+import { HOURS_WAIT, missingSaid } from "../fetchedSaid";
+import { claimMissingOf, dayClaimOf } from "../data/dayClaimOf";
+import { hoursStateOf } from "../data/dayStates";
 import { DayWeatherIcon, WeatherIcon, wxMarkClass } from "./WeatherIcon";
 import { WxChart } from "./WxChart";
 import { RainNowBoard } from "./lazyScreens";
@@ -97,7 +99,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const row = day?.state === "ready" ? (day.row ?? null) : null;
   // 行が無いわけ（S-03）：読み込み中だけを「…」に。失敗・記録なしは、そう言う。
   // 段2 工程5（移すだけ）：行が無いわけは日の主張の不明のわけから（src/data/dayClaimOf.ts）。
-  const dayMissing = row ? null : claimMissingText(dayClaimOf(store, station, date, today, "max"), today);
+  const dayMissing = row ? null : claimMissingOf(dayClaimOf(store, station, date, today, "max"), today);
   const hours = store?.getHours(station, date);
   const rows = hours?.state === "ready" ? hours.rows : null;
   const ty = useTyphoonOn()(date);
@@ -314,7 +316,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             <ModalSheet title={`${dateLabel(date)}のまとめ`} label={`${dateLabel(date)}の文字のまとめ`} onClose={() => setTextOpen(false)} size="fit" className="day-text-sheet">
             <div className="dd-hero">
               <span className="dd-pic">{row ? <DayWeatherIcon row={row} station={station} size={44} compound /> : dayMissing ? null : <span className="skeleton icon" />}</span>
-              {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">{dayMissing ?? "…"}</p>}
+              {row ? <InsightList picked={picked} today={date === today} className="dd-say" label="この日のまとめ" leadOnly /> : <p className="dd-say">{dayMissing ? <SaidText said={missingSaid(dayMissing)} /> : "…"}</p>}
               <span className="dd-kind">
                 <KindWord tag={kindLabel(store, station, date)} />
                 {conf && <Conf value={conf} jma={isJmaConfidence(row)} />}
@@ -544,7 +546,10 @@ function Parts({ store, station, date, today, show }: { store: WeatherStore | nu
     setShownFor(date);
     setOpen(null);
   }
-  if (!rows.length) return <p className="dd-hint">{missingText(hoursStateOf(store, station, date), "hours", date > today) ?? "時間ごとの値を読み込み中…"}</p>;
+  if (!rows.length) {
+    const missing = missingOf(hoursStateOf(store, station, date), "hours", date > today);
+    return <p className="dd-hint">{missing ? <SaidText said={missingSaid(missing)} /> : <SaidText said={HOURS_WAIT} />}</p>;
+  }
   const temp = hourSeries(rows, "temp", feel, station);
   const prob = hourSeries(rows, "probability", feel, station);
   const rain = hourSeries(rows, "rain", feel, station);

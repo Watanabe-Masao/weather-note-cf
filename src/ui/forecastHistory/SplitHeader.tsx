@@ -3,7 +3,7 @@
 // - 下の段：降った時間帯の一言と、時間帯の表（行が「予報」「実績」）。予報は降水確率の数、実績は天気の絵と量。棒は使わない（棒は雨の量に見える）。
 //   府県天気予報は4つの時間帯ごと、週間は「1日」で4列をまたぐ1マス。過ぎた時間帯は斜線の空き枠。
 
-import type { OneState } from "../../data/dayStates";
+import type { OneState } from "../../../shared/claims/fetched";
 import { JMA_MAX, JMA_MIN } from "../../../shared/timeBands";
 import { WeatherIcon } from "../WeatherIcon";
 import { weatherOf } from "../../../shared/ids/weather";

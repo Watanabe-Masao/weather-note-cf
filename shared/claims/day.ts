@@ -8,7 +8,7 @@ import { closingPending } from "../closing";
 import type { WeatherRow } from "../types";
 import { setOf } from "./period";
 import { rulesOf } from "./rules";
-import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue } from "./types";
+import { DAY_REV, type Claim, type ClaimMarks, type ClaimValue, type UnknownWhy } from "./types";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -76,6 +76,19 @@ export function dayValueClaim(row: WeatherRow, place: string, item: "max" | "min
     source: band
       ? `時間ごとの記録から（選んだ時間帯の${item === "rain" ? "和" : item === "max" ? "最高" : "最低"}。予定した時刻がそろった日だけ値にする。src/bandRow.ts bandDayOf）`
       : item === "rain" ? "日の行の雨（WeatherRow.rain）" : seen ? "今日ここまでの観測（src/data/observed.ts、予報に届いたので観測を優先）" : "日の行の最高・最低（src/sourceTag.ts dayHighLow と同じ値）",
+  };
+}
+
+/** 行の無い日の 1 項目の主張：値は不明で、わけは店の届き具合から（src/data/dayClaimOf.ts が決めて渡す）。 */
+export function noRowClaim(o: { station: string; item: "max" | "min" | "rain"; date: string; target: "forecast" | "observed"; why: UnknownWhy }): Claim {
+  return {
+    // 値の無い主張も、問いの対象を持つ（MK-06）：今日と先の日は 1 日の予報、過ぎた日は 1 日の観測。
+    key: { place: o.station, item: o.item, grain: "day", span: { from: o.date, to: o.date }, side: "value", def: dayDef(o.item, o.target), rev: DAY_REV, rules: rulesOf("day.target") },
+    value: { kind: "unknown", v: null, unit: o.item === "rain" ? "mm" : "℃", why: o.why },
+    marks: {},
+    conds: {},
+    guarantee: o.target,
+    source: "日の状態（src/data/dayStates.ts dayStateOf）",
   };
 }
 

@@ -347,37 +347,37 @@
    "scope": "1 日の画面・ひと目・月年の状態の 1 行",
    "canon": {
     "define": "shared/availability.ts whyMissing（判定できない）",
-    "compute": "src/data/dayStates.ts missingText・dayStateNote",
+    "compute": "shared/claims/fetched.ts missingOf・dayStateNoteOf と shared/words/fetched.ts missingSaid・dayStateNoteSaid",
     "use": [
      "src/ui/DayGlance.tsx",
      "src/ui/DayDetail.tsx",
-     "src/ui/MonthReview.tsx・YearReview.tsx（dayStateNote）",
-     "src/data/dayClaimOf.ts dayClaimOf・claimMissingText（段2 工程5：日の主張の不明のわけ）"
+     "src/ui/MonthReview.tsx・YearReview.tsx（dayStateNoteOf）",
+     "src/data/dayClaimOf.ts dayClaimOf・claimMissingOf（段2 工程5：日の主張の不明のわけ）"
     ]
    },
    "answers": [
     {
-     "module": "src/data/dayStates.ts",
+     "module": "test/support/fetchedText.ts",
      "expr": "M.missingText('none', 'day', false)",
      "expect": "この日の記録が見つかりません（まだ出ていないのか、観測していないのかは分かりません）"
     },
     {
-     "module": "src/data/dayStates.ts",
+     "module": "test/support/fetchedText.ts",
      "expr": "M.missingText('failed', 'day', false)",
      "expect": "この日の記録を取れませんでした"
     },
     {
-     "module": "src/data/dayClaimOf.ts",
+     "module": "test/support/fetchedText.ts",
      "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'),'2026-12-13')",
      "expect": "この日の記録を取れませんでした"
     },
     {
-     "module": "src/data/dayClaimOf.ts",
+     "module": "test/support/fetchedText.ts",
      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()",
      "expect": "loading｜null"
     },
     {
-     "module": "src/data/dayClaimOf.ts",
+     "module": "test/support/fetchedText.ts",
      "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'ready',row:null})},'47893','2026-12-30','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()",
      "expect": "outside｜この日の予報はありません"
     }
@@ -386,11 +386,11 @@
     {
      "id": "S2b-a",
      "why": "行の無い過ぎた日を「ありません」と言い切る（前の形）",
-     "file": "src/data/dayStates.ts",
-     "find": "return future ? `${thing}はありません` : `${thing}が見つかりません",
-     "replace": "return future ? `${thing}はありません` : `${thing}はありません` + \"\" || `${thing}が見つかりません",
+     "file": "shared/words/fetched.ts",
+     "find": "return future ? say`${thing}はありません` : say`${thing}が見つかりません（まだ出ていないのか、観測していないのかは分かりません）`;",
+     "replace": "return say`${thing}はありません`;",
      "probe": {
-      "module": "src/data/dayStates.ts",
+      "module": "test/support/fetchedText.ts",
       "expr": "M.missingText('none', 'day', false)"
      },
      "catch": [
@@ -415,7 +415,7 @@
       }
      ],
      "probe": {
-      "module": "src/data/dayClaimOf.ts",
+      "module": "test/support/fetchedText.ts",
       "expr": "M.claimMissingText(M.dayClaimOf({getDay:()=>({state:'error'})},'47893','2025-11-10','2026-12-13','max'),'2026-12-13')"
      }
     },
@@ -433,15 +433,15 @@
       }
      ],
      "probe": {
-      "module": "src/data/dayClaimOf.ts",
+      "module": "test/support/fetchedText.ts",
       "expr": "(()=>{const c=M.dayClaimOf({getDay:()=>({state:'empty',row:null})},'47893','2026-12-10','2026-12-13','max');return c.value.why+'｜'+M.claimMissingText(c,'2026-12-13')})()"
      }
     },
     {
      "id": "S2b-c3",
      "why": "先の日で行が無いとき、過ぎた日の言い方にする（12/14 段2 完了審査 A の M23）（12/15 から言葉は日付で決めるので、効いたかは保証の試験で見る）",
-     "file": "src/data/dayClaimOf.ts",
-     "find": "    guarantee: target,\n",
+     "file": "shared/claims/day.ts",
+     "find": "    guarantee: o.target,\n",
      "replace": "    guarantee: \"observed\",\n",
      "catch": [
       {
@@ -469,8 +469,9 @@
    "layer": 3,
    "contract": "個別（型「状態」の判定できないを文で言う）",
    "targets": [
-    "missingText",
-    "dayStateNote"
+    "missingOf",
+    "missingSaid",
+    "dayStateNoteOf"
    ],
    "fills": [
     "状態：画面がどの日の行・どの項目で呼ぶか（使う所）（1 日の画面・ひと目の行の無い日の文）"
@@ -484,7 +485,7 @@
    "scope": "ひと目の札",
    "canon": {
     "define": "shared/availability.ts NO_VALUE・whyMissing",
-    "compute": "src/data/dayStates.ts hoursFieldWord",
+    "compute": "src/data/dayStates.ts hoursFieldWhy・hoursFieldWord（名前は shared/claims/why.ts）",
     "use": [
      "src/ui/DayGlance.tsx 気圧・見通しの札"
     ]
@@ -499,14 +500,10 @@
    "mutations": [
     {
      "id": "S9a-a",
-     "why": "前の形（無いわけを言わず「値なし」）",
-     "file": "src/data/dayStates.ts",
-     "find": "  return why ? NO_VALUE[why].label : \"読み込み中\";",
-     "replace": "  return why ? \"値なし\" : \"読み込み中\";",
-     "probe": {
-      "module": "src/data/dayStates.ts",
-      "expr": "M.hoursFieldWord({getDay:()=>({state:'ready',row:{}}),getHours:()=>({state:'ready',rows:[{date:'2026-11-10',n:12,type:'actual',provider:'JMA',raw:{pressure:'×'},quality:{},pressure:null}]}),hoursComing:()=>false},'47893','2026-11-10','pressure','2026-11-12')"
-     },
+     "why": "前の形（無いわけを言わず「値なし」）。わけの名前は正本から引くので、札が描く所を壊す",
+     "file": "src/ui/day/tileWords.tsx",
+     "find": "(why === \"undetermined\" ? <SaidText said={UNSURE_SAID} /> : claimWhyName(why))",
+     "replace": "(why ? \"値なし\" : claimWhyName(why))",
      "catch": [
       {
        "file": "test/data/day-glance-states.test.ts",

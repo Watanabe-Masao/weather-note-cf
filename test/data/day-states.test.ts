@@ -1,7 +1,9 @@
 // 日の記録の状態（全体レビュー S-02）：読み込み中は empty の日だけ。失敗・記録なしを読み込み中と言わない。
 import { describe, expect, it } from "vitest";
-import { dayStateCounts, dayStateNote, dayStateOf, hoursStateOf, missingText } from "../../src/data/dayStates";
+import { dayStateCounts } from "../../src/data/dayStateCounts";
+import { dayStateOf, hoursStateOf } from "../../src/data/dayStates";
 import type { WeatherStore } from "../../src/data/store";
+import { dayStateNote, missingText } from "../support/fetchedText";
 
 const days = ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"];
 const storeOf = (s: Record<string, "empty" | "error" | "none" | "ready">) =>

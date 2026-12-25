@@ -1,5 +1,6 @@
 import type { NoValueWhy } from "../../shared/availability";
 import type { WeatherRow } from "../../shared/types";
+import { wxMissText } from "../fetchedSaid";
 
 /**
  * 天気の印が無い時刻の理由（12/2 渡辺さん「— ではなくアイコンありませんでしたっけ」：値が無いときの印、11/25 の決まり）。
@@ -27,8 +28,5 @@ export function wxCodes(rows: readonly WeatherRow[], hours: readonly number[]): 
 /** 印の説明（読み上げ・押したとき）。 */
 export function wxMissingDetail(rows: readonly WeatherRow[], hours: readonly number[], why: NoValueWhy): string {
   const codes = wxCodes(rows, hours);
-  if (codes.length) return `気象庁の天気の番号 ${codes.join("・")} は届きましたが、表示の文字に変換できない番号です（まだ確かめていない番号）`;
-  if (why === "absent") return "気象庁の記録で、この時刻の天気は欠測（×）";
-  if (why === "unobserved") return "気象庁の記録で、この時刻の天気は欠測または未観測を示す記号（///）";
-  return "この時刻の天気の記録が空欄です。まだ出ていないのか、観測していないのかは、記録からは決められません";
+  return wxMissText(codes.length ? { kind: "codes", codes } : { kind: why === "absent" || why === "unobserved" ? why : "blank" });
 }
