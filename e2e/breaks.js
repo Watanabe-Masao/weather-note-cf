@@ -1,4 +1,4 @@
-// 行の折れ目を 1 字ずつの位置から読み、文節の切れ目の印（U+200B、src/ui/phrase）の無い所で折れた文を集める（breaks.py が使う）。
+// 行の折れ目を 1 字ずつの位置から読み、文節の切れ目の印（U+200B、src/ui/phrase）の無い所で折れた文を集める（breaks.py が使う）。縦書きは見ない。
 // 同じ文・同じ幅は 1 度だけ調べる。どの幅でも起きうる折れ方が分かるよう、印の有無で見る（文節の辞書は要らない）。
 (() => {
   const JA = /[\u3040-\u30ff\u3400-\u9fff]/;
@@ -66,7 +66,7 @@
       seen.set(block, `${width} ${text}`);
       const cs = getComputedStyle(block);
       if (cs.webkitLineClamp !== "none" && block.scrollHeight > block.clientHeight + 2) cut.set(`${nameOf(block)}「${text.replaceAll("\u200b", "").slice(0, 40)}」`, width);
-      if (cs.whiteSpace === "nowrap" || block.getClientRects().length === 0) continue;
+      if (cs.writingMode !== "horizontal-tb" || cs.whiteSpace === "nowrap" || block.getClientRects().length === 0) continue;
       look(block, nodes, width);
     }
     return { found: [...found], cut: [...cut] };
