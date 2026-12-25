@@ -32,9 +32,16 @@ async function oneEach() {
 describe("R2 に置く物の一覧", () => {
   it("R2 に書くファイルは、みな一覧にあるか、わけを書いて外してある", () => {
     const writers = readdirSync(DIR, { recursive: true, encoding: "utf8" })
-      .filter((f) => f.endsWith(".ts") && /\b(bucket|ARCHIVE)[!?]?\.put\(/.test(readFileSync(new URL(f, DIR), "utf8")))
+      .filter((f) => f.endsWith(".ts") && f !== "r2Files.ts" && /\b(bucket|ARCHIVE)[!?]?\.put\(|\bputTelegram\(/.test(readFileSync(new URL(f, DIR), "utf8")))
       .sort();
     expect(writers).toEqual([...new Set([...R2_TABLES.map((t) => t.by), ...Object.keys(NOT_COPIED)])].sort());
+  });
+
+  it("sha256・PNG の確かめは r2Files.ts の1つだけを使う（保存の道ごとに写しを作らない。アカウントの処理は別）", () => {
+    const copies = readdirSync(DIR, { recursive: true, encoding: "utf8" })
+      .filter((f) => f.endsWith(".ts") && /subtle\.digest\("SHA-256"|=== 0x89|!== 0x89/.test(readFileSync(new URL(f, DIR), "utf8")))
+      .sort();
+    expect(copies).toEqual(["accounts.ts", "r2Files.ts"]);
   });
 
   it("一覧の表は、みな控え・R2 の量・週の点検に入る", async () => {

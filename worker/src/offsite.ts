@@ -20,6 +20,7 @@ import type { Bucket } from "./r2Archive";
 import { R2_TABLES } from "./r2Tables";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { sha256 } from "./r2Files";
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -198,8 +199,6 @@ export function tar(files: { name: string; data: Uint8Array }[], mtime: number):
   return out;
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256", b as Uint8Array<ArrayBuffer>));
 
 /** その日の part 番目（1から）の tar を作る（R2 から読む）。無いファイルは manifest に missing として残す。 */
 export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number, done: Set<number> = new Set(), partFiles = PART_FILES) {
@@ -229,7 +228,7 @@ export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number
     part,
     parts,
     madeAt: new Date(now).toISOString(),
-    note: "Weather Note の R2 の原本の控え（日本時間でこの日に保存したもの。控えの対象に後から足した種類は、足す前の日の分も最初の1日にまとめて入る）。sha256 は電文・長い先の予報は元の XML の、ほかはファイルそのものの値。出典：気象庁。",
+    note: "Weather Note の R2 の原本の控え（日本時間でこの日に保存したもの。控えの対象に後から足した種類は、足す前の日の分も最初の1日にまとめて入る）。sha256 は、電文とアメダスは gzip をほどいた中身の、ほかはファイルそのものの値。出典：気象庁。",
     files: files.filter((f) => !missing.includes(f.key)),
     missing,
   };

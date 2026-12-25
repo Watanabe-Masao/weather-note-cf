@@ -12,8 +12,9 @@
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
-import { type Bucket, gzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { gzip, sha256 } from "./r2Files";
 
 export const AMEDAS_ARCHIVE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS amedas_saved (
@@ -58,7 +59,6 @@ export function ensureAmedasSchema(db: Db): Promise<void> {
 /** 保存するアメダスの地点（STATION_PLACES の amedas）。 */
 export const amedasPoints = () => [...new Set(Object.values(STATION_PLACES).map((p) => p.amedas))];
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 
 /** 3時間ごとのファイルの名前（日本時間の日付と始まりの時）と、R2 の置き場所。 */
 export const amedasUrl = (point: string, day: string, hour: number) =>
@@ -126,7 +126,7 @@ export async function saveAmedas(db: Db, bucket: Bucket, now = Date.now(), get: 
       await bucket.put(w.key, zipped, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { source: w.url, block: w.blockAt } });
       await db
         .prepare("INSERT OR REPLACE INTO amedas_saved (key, point, block_at, times, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?)")
-        .bind(w.key, w.point, w.blockAt, times, zipped.length, hex(await crypto.subtle.digest("SHA-256", body)), at)
+        .bind(w.key, w.point, w.blockAt, times, zipped.length, await sha256(body), at)
         .run();
       count++;
     } catch (e) {

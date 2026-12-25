@@ -19,6 +19,8 @@ import type { Db } from "./accounts";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { sha256 } from "./r2Files";
+import { issuedOf, kindOf, officeOfUrl } from "./telegramName";
 
 export const WARNING_ARCHIVE_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS warning_telegrams (
@@ -85,9 +87,6 @@ export const WARNING_KINDS = [
 export const WARNING_OFFICES = ["390000"] as const;
 
 /** The kind in a telegram's file name: VPWW53, VXKO51 … (V and 3 letters, 2 digits; VP ones as before). */
-const kindOf = (url: string) => /_(V[A-Z]{3}\d\d)_/.exec(url)?.[1] ?? "";
-const officeOfUrl = (url: string) => /_(\d{6})\.xml$/.exec(url)?.[1] ?? "";
-const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.exec(xml)?.[1] ?? null;
 export const isWanted = (url: string) =>
   (WARNING_KINDS as readonly string[]).includes(kindOf(url)) && (WARNING_OFFICES as readonly string[]).includes(officeOfUrl(url));
 
@@ -124,11 +123,6 @@ async function noteUnkept(db: Db, atom: string, at: string, now: number): Promis
   } catch (e) {
     console.error("weather-note: warning unkept", e);
   }
-}
-
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;

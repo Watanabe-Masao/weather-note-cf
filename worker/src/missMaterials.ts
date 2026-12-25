@@ -15,8 +15,9 @@ import type { Station } from "../../shared/types";
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
 import { coords } from "./open-meteo";
-import { type Bucket, gzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { gzip, sha256 } from "./r2Files";
 
 export const MISS_KINDS = ["model", "wind", "tanki", "shukan"] as const;
 export type MissKind = (typeof MISS_KINDS)[number];
@@ -80,7 +81,6 @@ const LOG_DAYS = 400;
 export type MissFetch = (url: string, init?: RequestInit) => Promise<Pick<Response, "ok" | "status" | "headers" | "arrayBuffer">>;
 
 const bytesOf = (s: string) => new Uint8Array(new TextEncoder().encode(s));
-const sha256 = async (b: Uint8Array<ArrayBuffer>) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", b))].map((x) => x.toString(16).padStart(2, "0")).join("");
 /** 日本時間の「2026-12-25T18:05」。 */
 const jstMinute = (ms: number) => new Date(ms + 9 * 60 * MIN).toISOString().slice(0, 16);
 
