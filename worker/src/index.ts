@@ -28,7 +28,7 @@ import { runForecastTypes } from "./forecastTypeWatch";
 import { runForecastMoves } from "./records/forecastMove";
 import { watchForecastArchive } from "./forecastWatch";
 import { copyTelegrams, saveCharts } from "./r2Archive";
-import { saveRadar } from "./radarArchive";
+import { radarFile, saveRadar } from "./radarArchive";
 import { saveRainForecast } from "./rainForecastArchive";
 import { saveAmedas } from "./amedasArchive";
 import { recordArrival } from "./amedasArrival";
@@ -113,6 +113,8 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
   if (url.pathname.startsWith("/api/rain-tile/")) return rainTile(url.pathname, url.origin, waitUntil);
   // 保存した天気図の絵（R2、wxchartSaved.ts）。名前が1回の発表なので変わらない。
   if (url.pathname.startsWith("/api/wxchart-file/")) return wxchartFile(url.pathname, env.ARCHIVE);
+  // 保存した雨雲レーダー・解析雨量の絵（R2、radarArchive.ts）。読むだけ。名前が1つの時刻なので変わらない。
+  if (url.pathname.startsWith("/api/radar-file/")) return radarFile(url.pathname, env.ARCHIVE);
 
   switch (url.pathname) {
     case "/api/rain-now": {

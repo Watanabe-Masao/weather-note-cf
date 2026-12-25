@@ -735,6 +735,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `POST /api/admin/summary-compare`（管理者） | 同じ文を候補のモデルすべてに通して並べる（モデルを決めるための見比べ）。保存はしない。使った量は数える |
 | `GET /api/wxchart-forecast` | 予想天気図（最新の24・48時間後）。エッジに30分 |
 | `GET /api/wxchart-at?at=` ・ `GET /api/wxchart-file/…` | その発表の時点で出ていた予想天気図（保存した分、エッジに10分）と、保存した天気図の絵（R2、変わらない） |
+| `GET /api/radar-file/radar/hrpns/…` ・ `…/radar/rasrf/…` | 保存した雨雲レーダー・解析雨量の絵を1枚（R2、変わらない。読むだけ。鍵は `radar_saved` の `key` のとおり） |
 | `GET /api/typhoon` | 近づいている台風（気象庁の台風情報）。エッジに30分 |
 | `GET /api/typhoon-recent?from=YYYY-MM-DD` ・ `GET /api/typhoon-telegrams?number=yyNN` | 保存した台風の電文から：その日からの台風／1つの台風の当時の発表 |
 | `POST /api/client-error` ・ `POST /api/csp-report` | 端末のエラーと CSP の違反の報告（数えるだけ、`worker/src/clientErrors.ts`） |
