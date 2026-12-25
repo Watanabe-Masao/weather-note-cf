@@ -73,17 +73,20 @@ const UNIT: Record<PairItem, Said> = { max: say`℃`, min: say`℃`, rain: say`m
 const wayWord = (item: PairItem, way: "more" | "less"): Said => (item === "rain" ? (way === "more" ? say`多い` : say`少ない`) : way === "more" ? say`高い` : say`低い`);
 const laterWord = (item: PairItem, later: Exclude<PairLater, null>): Said => (later === "open" ? say`このあと変わることがある` : item === "min" ? say`まだ下がりそう` : say`まだ上がりそう`);
 
-function cardSaid({ item, scope, partner, result: r }: PairOf, who: Said): PairCardSaid {
+/** 札に出す値。資料不足なら、表と同じ「]」を添える（DS-10、12/25 渡辺さん）。 */
+const shownSaid = (v: number, short: boolean): Said => (short ? say`${sayNumber(v, 1)}]` : sayNumber(v, 1));
+
+function cardSaid({ item, scope, partner, partnerShort, result: r }: PairOf, who: Said): PairCardSaid {
   const label = LABEL[item];
   const unit = UNIT[item];
   const subject = scope === "soFar" ? say`今日ここまでの${label}` : label;
-  const base = { item, label, partner: partner == null ? null : say`${sayNumber(partner, 1)}${unit}` };
+  const base = { item, label, partner: partner == null ? null : say`${shownSaid(partner, partnerShort)}${unit}` };
   const without = (full: Said, note: Said): PairCardSaid => ({ ...base, full, value: say`―`, unit: null, delta: null, note });
   switch (r.kind) {
     case "closing":
       return without(say`${subject}は、0 時の締めの前の値なので、差はまだ出せません`, say`0 時の締めの前の値で、差はまだ出せません`);
     case "insufficient":
-      return without(say`${subject}は資料不足の値があるため、差は出せません`, say`資料不足のため差は出せません`);
+      return { ...without(say`${subject}は資料不足の値があるため、差は出せません`, say`資料不足のため差は出せません`), value: shownSaid(r.shownToday, r.short), unit };
     case "missing":
       return r.side === "partner" ? without(say`${who}の${subject}を確認できず、差は出せません`, say`${who}の値を確認できず、差は出せません`) : without(say`この日の${subject}を確認できず、差は出せません`, say`今日の値を確認できず、差は出せません`);
     case "same": {

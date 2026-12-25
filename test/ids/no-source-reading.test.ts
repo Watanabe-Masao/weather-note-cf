@@ -68,6 +68,7 @@ const ALLOWED: Record<string, { reads: string[]; why: string }> = {
   "src/ui/DayDetail.tsx": { reads: ["鍵：雨", "比べ：雨", "比べ：雨"], why: APP_WORDS },
   "src/ui/EventPath.tsx": { reads: ["配列：東", "配列：南", "配列：西"], why: "空の図の、東・南・西の目盛りの文字（風向ではない）" },
   "src/ui/InsightList.tsx": { reads: ["/([+−]?\\d+(?:\\.\\d+)?(?:〜\\d+(?:\\.\\d+)?)?(?:℃|mm|時間|回|日)|雨なし)/"], why: APP_WORDS },
+  "src/ui/phrase/join.ts": { reads: ["配列：にわか雨"], why: "行の途中で折らない語の一覧（文を読んで判定しない）" },
   "src/ui/useHere.ts": { reads: ["番号：code === 1"], why: "位置情報の誤りの番号（天気の番号ではない）" },
   "shared/dayWeather.ts": { reads: ["鍵：晴れ", "鍵：曇り時々晴れ", "鍵：曇り", "shown に渡す：雪", "shown に渡す：雨"], why: "観測の数から推定した天気の文を、アプリが自分で作る（取得した文は weatherOf に渡す）" },
   "shared/forecastTypes.ts": { reads: ["比べ：くもり"], why: "予報の当たりの型の研究で決めた区分の名前（番号の百の位から作る。定義は凍結）" },
