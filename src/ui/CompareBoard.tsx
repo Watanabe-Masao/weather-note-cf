@@ -343,7 +343,7 @@ function Labels({
 }
 
 /** 表の列の出どころ：「予報」「観測」の言葉で、細かい種類と説明は title と札の説明（ⓘ）に（12/18 初見の予行）。 */
-function KindWord({ tag }: { tag: SourceTag | "" }) {
+export function KindWord({ tag }: { tag: SourceTag | "" }) {
   return tag ? <span title={`${tag}：${SOURCE_TEXT[tag]}`}>{tagWord(tag)}</span> : null;
 }
 
