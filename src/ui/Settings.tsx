@@ -140,9 +140,14 @@ function LevelBand({ thresholds, onChange }: { thresholds: SavedFeel["thresholds
         {thresholds.map((t, i) => (
           <div key={i} className="level-stepper" role="group" aria-label={`${LEVELS[i]}と${LEVELS[i + 1]}の境目`}>
             <small>
-              <i style={{ background: LEVEL_COLORS[i] }} />
-              {LEVELS[i]}｜{LEVELS[i + 1]}
-              <i style={{ background: LEVEL_COLORS[i + 1] }} />
+              <span>
+                <i style={{ background: LEVEL_COLORS[i] }} />
+                {LEVELS[i]}｜
+              </span>
+              <span>
+                {LEVELS[i + 1]}
+                <i style={{ background: LEVEL_COLORS[i + 1] }} />
+              </span>
             </small>
             <div>
               <button onClick={() => onChange(moveThreshold(thresholds, i, t - STEP))} aria-label={`${LEVELS[i]}と${LEVELS[i + 1]}の境目を0.5度下げる`}>

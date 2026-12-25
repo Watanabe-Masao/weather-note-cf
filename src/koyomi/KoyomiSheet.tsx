@@ -9,6 +9,7 @@ import type { Where } from "../../shared/dayParts";
 import { KOYOMI_PARTS, KOYOMI_PREFIX, koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import tojiThumb from "../reading/art/toji-thumb.webp";
+import "../reading/readEntry.css";
 import { TOJI_MINUTES, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button, IconButton } from "../ui/kit";

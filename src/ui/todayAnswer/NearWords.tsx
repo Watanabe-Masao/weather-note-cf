@@ -39,6 +39,7 @@ import { ReadingSheet } from "../lazyScreens";
 import { TOJI_ENTRY_STAGES, TOJI_MINUTES, TOJI_TITLE } from "../../reading/catalog";
 import tojiThumb from "../../reading/art/toji-thumb.webp";
 import "./todayAnswer.css";
+import "../../reading/readEntry.css";
 
 /** 雨の続きを数える日の数（昨日までの 30 日。頭まで続けば「少なくとも 30 日」）。 */
 export const RAIN_DAYS = 30;

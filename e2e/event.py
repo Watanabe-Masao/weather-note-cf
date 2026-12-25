@@ -349,6 +349,7 @@ with sync_playwright() as p:
     pg.locator(".admin-page-sheet .seg button", has_text="確認用").click()
     pg.locator(".admin-page-sheet .btn", has_text="帯の一覧と、この日として表示").click(); pg.wait_for_selector(".ev-preview")
     pg.wait_for_function("document.querySelectorAll('.ev-year li').length > 0", timeout=10000)
+    side = pg.evaluate("__sideways()"); check("見出しの確かめのシートが横へ動かない", not side, side)
     kinds = pg.locator(".ev-kinds li").count(); arts = pg.locator(".ev-kinds .brand-art").count(); hands = pg.locator(".ev-kinds .brand-event").count(); words = pg.locator(".ev-kinds .brand-art-word").count()
     year = pg.locator(".ev-year").inner_text(); meta = pg.locator(".ev-kinds").inner_text()
     if SHOTS: pg.locator(".ev-kinds").screenshot(path=f"{SHOTS}-preview-{W}.png")
