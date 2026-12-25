@@ -1,10 +1,11 @@
 // 割合の言い方（shared/words/share.ts、12/22）：10mm以上の雨の日の数え（period.rain10Days）の答えから、言い分けを 1 つ選ぶ。
 // 入力は本物の入口 aggregateOf で作る（手で書いた答えを信じない）。期待の数は手で数えた（雨の量の並びを書き、10 以上の日を数えた）。
 import { describe, expect, it } from "vitest";
+import { SHARE_LINE, type ShareInput, shareOf, shareStateOf } from "../../shared/claims/share";
 import type { WeatherRow } from "../../shared/types";
 import { TH } from "../../shared/weatherThresholds";
 import { judgeWord, sayOneOf } from "../../shared/words/rule";
-import { SHARE_BY_ID, SHARE_LINE, SHARE_MAIN, SHARE_WORDS, type ShareInput, shareOf } from "../../shared/words/share";
+import { SHARE_BY_ID, SHARE_MAIN, SHARE_WORDS } from "../../shared/words/share";
 import { MEANINGS } from "../../shared/wpe/ledger";
 import { type AggDay, aggregateOf } from "../../shared/wpe/publicPeriod";
 
@@ -32,7 +33,7 @@ function inputOf(from: string, pat: string): ShareInput {
 }
 /** 行の無い日は、行を null にして予定に残す。 */
 const withPlan = (ds: string[], days: AggDay[]): AggDay[] => ds.map((d) => days.find((x) => x.date === d) ?? ({ date: d, row: null, fixed: true, fetchedAt: FETCHED } as unknown as AggDay));
-const say = (i: ShareInput) => sayOneOf(SHARE_MAIN, SHARE_BY_ID, i, { baseDate: "2027-02-10" });
+const say = (i: ShareInput) => sayOneOf(SHARE_MAIN, SHARE_BY_ID, shareStateOf(i), { baseDate: "2027-02-10" });
 const textOf = (i: ShareInput) => {
   const r = say(i);
   return r.kind === "accepted" ? r.text : null;
@@ -111,7 +112,7 @@ describe("言葉の台帳の決まり", () => {
   it("どの入力でも、成り立つ言い分けはちょうど 1 つ（互いに排他）", () => {
     for (const p of cases) {
       const i = inputOf(p.length === 7 ? "2027-01-04" : "2026-11-01", p);
-      expect(SHARE_WORDS.filter((w) => judgeWord(w, i, { baseDate: "2027-02-10" }).verdict === "satisfied").map((w) => w.id), p).toHaveLength(1);
+      expect(SHARE_WORDS.filter((w) => judgeWord(w, shareStateOf(i), { baseDate: "2027-02-10" }).verdict === "satisfied").map((w) => w.id), p).toHaveLength(1);
     }
   });
   it("どの文も、期間の日数（または確かめられた日数）と数えた日数を残す。「およそ」は割り切れない言い分けだけ", () => {

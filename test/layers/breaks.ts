@@ -80,7 +80,7 @@ export const BREAKS: readonly Break[] = [
     how: "別のフォルダの札が、台帳に無い言葉を読む（TS11 の範囲の外）",
     rules: ["ledger.words"],
     edits: [
-      { file: "src/ui/todayCards/zzCard.ts", create: "export { MOST_MIN_DAYS } from \"../../../shared/words/mostKind\";\n" },
+      { file: "src/ui/todayCards/zzCard.ts", create: "export { MOST_KIND_MAIN } from \"../../../shared/words/mostKind\";\n" },
     ],
   },
   {
@@ -88,8 +88,8 @@ export const BREAKS: readonly Break[] = [
     how: "今日のページの札が、間のファイルを挟んで台帳に無い言葉を読む",
     rules: ["ledger.words"],
     edits: [
-      { file: "src/zzWords.ts", create: "export { MOST_MIN_DAYS } from \"../shared/words/mostKind\";\n" },
-      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { MOST_MIN_DAYS as zzm } from \"../../zzWords\";\n", after: "\nexport const zzT = zzm;\n" },
+      { file: "src/zzWords.ts", create: "export { MOST_KIND_MAIN } from \"../shared/words/mostKind\";\n" },
+      { file: "src/ui/todayAnswer/maxLines.ts", before: "import { MOST_KIND_MAIN as zzm } from \"../../zzWords\";\n", after: "\nexport const zzT = zzm;\n" },
     ],
   },
   {
