@@ -255,9 +255,6 @@ describe("流れの状態", () => {
       "flow.trend.min.up": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "flow.trend.min.down": { 1: '{"span":5,"sum":2,"moves":3}|provisional' },
       "day.sun.little": { 1: '{"hours":1}|provisional' },
-      "move.clue.models": { 1: '{"gap":1,"biasDays":60,"biasMin":40}|provisional' },
-      "move.clue.issue": { 1: '{"step":2}|provisional' },
-      "move.clue.rain": { 1: '{"pop":50}|provisional' },
     };
     for (const [id, g] of Object.entries(GROUNDS)) {
       expect(FROZEN[id]?.[g.version], id).toBe(`${JSON.stringify(g.value)}|${g.grounds}`);

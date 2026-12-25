@@ -13,9 +13,9 @@
 //   予報どうしは混ぜない：モデルの値で気象庁の予報を直したり、平均したりしない。離れを手がかりとして数えるだけ。
 //   材料が 1 つでも欠けたら決めない（unknown とわけ）。欠けを「手がかり無し」に数えない。
 //   段：手がかりの数。最高は 0・1・2 以上、最低は 0・1 以上（最低の 2 つは件数が足りず、分けて言えない）。
-//   決めるのは数えた 5 日前と 3 日前だけ。線の値と根拠は台帳（grounds.ts の move.*、research/forecast-move/README.md）。
+//   決めるのは数えた 5 日前と 3 日前だけ。線の値と根拠は台帳（moveGrounds.ts の move.*、research/forecast-move/README.md）。
 import { TEMP_STEP } from "../forecastChanges";
-import { GROUNDS, type GroundsId } from "./grounds";
+import { MOVE_GROUNDS, type MoveGroundsId } from "./moveGrounds";
 
 export type MoveItem = "max" | "min";
 /** 数えた「何日前」。ほかの日数は決めない。 */
@@ -24,9 +24,9 @@ export const MOVE_LEADS = [5, 3] as const;
 export const MOVE_MODELS = ["jma_gsm", "ecmwf_ifs025", "gfs_global", "icon_global"] as const;
 export type MoveModel = (typeof MOVE_MODELS)[number];
 
-const MODELS = GROUNDS["move.clue.models"].value;
-const ISSUE = GROUNDS["move.clue.issue"].value;
-const RAIN = GROUNDS["move.clue.rain"].value;
+const MODELS = MOVE_GROUNDS["move.clue.models"].value;
+const ISSUE = MOVE_GROUNDS["move.clue.issue"].value;
+const RAIN = MOVE_GROUNDS["move.clue.rain"].value;
 
 const finite = (v: number | null | undefined): v is number => typeof v === "number" && Number.isFinite(v);
 const mean = (xs: readonly number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -72,7 +72,7 @@ export type MoveMissing = "issue" | "before" | "pop" | "models" | "bias";
 /** none：手がかり無し、some：あり（最高は 1 つ・最低は 1 つ以上）、many：2 つ以上（最高だけ）。 */
 export type MoveLevel = "none" | "some" | "many";
 export type MoveLook =
-  | { status: "ok"; item: MoveItem; lead: number; level: MoveLevel; clues: MoveClue[]; groundsIds: GroundsId[] }
+  | { status: "ok"; item: MoveItem; lead: number; level: MoveLevel; clues: MoveClue[]; groundsIds: MoveGroundsId[] }
   | { status: "unknown"; item: MoveItem; lead: number; missing: MoveMissing[] }
   | { status: "refused"; item: MoveItem; lead: number; reason: "lead" };
 

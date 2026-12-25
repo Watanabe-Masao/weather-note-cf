@@ -1,6 +1,8 @@
 // 予報がこの先動きそうか（shared/claims/forecastMove.ts）：線のちょうど・欠け・段・くせの引き方。値は手で作った物。
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { biasOf, MOVE_LEADS, MOVE_MODELS, type MoveInput, moveLookOf, moveOutcomeOf, rangeOfHours } from "../shared/claims/forecastMove";
+import { MOVE_GROUNDS } from "../shared/claims/moveGrounds";
 
 const models = (...v: (number | null)[]): MoveInput["models"] => Object.fromEntries(MOVE_MODELS.map((m, i) => [m, { value: v[i], bias: 0 }]));
 /** 手がかりが 1 つも無い日（最高 15℃、3 日前）。 */
@@ -98,4 +100,16 @@ describe("材料の作り方", () => {
     expect(moveOutcomeOf(15, 16)).toEqual({ moved: false, by: 1 });
     expect(moveOutcomeOf(15, null)).toBeNull();
   });
+});
+
+it("根拠の台帳：値か確かさだけを変えて版を上げなければ落ちる。根拠の場所は実在する", () => {
+  const FROZEN: Record<string, Record<number, string>> = {
+    "move.clue.models": { 1: '{"gap":1,"biasDays":60,"biasMin":40}|provisional' },
+    "move.clue.issue": { 1: '{"step":2}|provisional' },
+    "move.clue.rain": { 1: '{"pop":50}|provisional' },
+  };
+  for (const [id, g] of Object.entries(MOVE_GROUNDS)) {
+    expect(FROZEN[id]?.[g.version], id).toBe(`${JSON.stringify(g.value)}|${g.grounds}`);
+    expect(readFileSync(g.ref, "utf8").length).toBeGreaterThan(0);
+  }
 });
