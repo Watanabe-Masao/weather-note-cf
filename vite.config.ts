@@ -49,6 +49,10 @@ function phraseBreaks(): Plugin {
   };
 }
 
+// 画面に出す文は、どの部品の物も src/ui/phrase/jsx-runtime.ts を通る（文節の切れ目に印を入れる）。React の jsx の入口をここで差し替えるので、部品の側で書き忘れようがない。
+const phraseJsx = (file: string) => join(import.meta.dirname, "src/ui/phrase", file);
+
 export default defineConfig({
-  plugins: [phraseBreaks(), react(), cloudflare(), serviceWorkerManifest()],
+  resolve: { alias: { "@phrase/jsx-runtime": phraseJsx("jsx-runtime.ts"), "@phrase/jsx-dev-runtime": phraseJsx("jsx-dev-runtime.ts") } },
+  plugins: [phraseBreaks(), react({ jsxImportSource: "@phrase" }), cloudflare(), serviceWorkerManifest()],
 });

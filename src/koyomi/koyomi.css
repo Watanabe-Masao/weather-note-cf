@@ -71,7 +71,7 @@
 /* 段の頭は「問い（小さく）→ 答え（大きく）→ 根拠」（見直し 9）。問いは .msheet h3 に負けないよう強く書く */
 .msheet .koyomi-sec { margin: var(--space-9) 0 var(--space-1); font-size: var(--size-base); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .koyomi-answer { margin: 0 0 var(--space-4); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); text-wrap: balance; }
-.koyomi-lead { margin: 0 0 var(--space-4); font-size: var(--size-sm); color: var(--ink-secondary); text-wrap: pretty; }
+.koyomi-lead { margin: 0 0 var(--space-4); font-size: var(--size-sm); color: var(--ink-secondary); }
 .koyomi-hint { margin: 0 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-year { display: flex; align-items: center; justify-content: flex-end; gap: var(--space-5); margin: var(--space-3) 0 0; color: var(--ink-primary); font-size: var(--size-base); }
 
@@ -168,7 +168,7 @@
 .koyomi-story-paper::after { content: ""; position: absolute; inset: var(--space-6); border: var(--stroke-hair) solid color-mix(in oklch, var(--surface-page) 12%, transparent); pointer-events: none; }
 .koyomi-story-art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
 .koyomi-story-art figcaption { margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); text-align: right; }
-.koyomi-story p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; text-wrap: pretty; }
+.koyomi-story p { margin: 0 0 var(--space-7); font-size: var(--size-md); line-height: 1.9; letter-spacing: 0.02em; }
 /* 見出し：読みものの節の見出し（.rd-section h3）と同じ大きさと太さ。句点なし。 */
 .koyomi-story .koyomi-story-part h3.koyomi-story-title { margin: 0 0 var(--space-6); font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.5; letter-spacing: 0.06em; color: var(--ink-primary); text-wrap: balance; }
 /* 一行目の下に光の色の短い線で本文へ一息おく（docs/koyomi.md 3b。12/22 見直しで CSS に無いと分かった） */
@@ -305,8 +305,6 @@
    （Safari の keep-all は句読点のあとの扱いが版で違うので、当てにしない）。切れ目の無い長い語は端で折る（はみ出さない）。12/22 渡辺さん「B」
    text-wrap は pretty にしない：文節でだけ折るときに重ねると、Safari が段落ぜんたいの行を短くそろえ、右が大きく空く（実測で 1 行あたり平均 5.6 字 → 3.1 字、390px）。 */
 .koyomi-story p, .koyomi-door p, .koyomi-thread p, .koyomi-origin p { word-break: keep-all; overflow-wrap: anywhere; line-break: strict; text-wrap: wrap; }
-/* 資料と注記は切れ目を入れていないので、ふつうに折る */
-.koyomi-story .koyomi-colophon p, .koyomi-door .koyomi-colophon p { word-break: normal; text-wrap: pretty; }
 /* 真ん中にそろえる行（一行目・次へ渡す一行・一言）は、今までどおり行の長さをそろえる */
 .koyomi-story .koyomi-story-lead, .koyomi-door-part p.koyomi-door-turn, .koyomi-door p.koyomi-door-short { text-wrap: balance; }
 /* 本文の欄の幅は、字の幅（字送り 0.02em を含む）の整数倍。余りは左右の余白へ均等に配る（余白は 16px より狭くしない）：

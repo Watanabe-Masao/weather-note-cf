@@ -34,7 +34,7 @@
    語の途中では折らず（keep-all）、数と単位は離さない（12/24 渡辺さん、月・年の概要 .month-tile と同じ決まり）。 */
 .fact-answer .fact-v { white-space: normal; word-break: keep-all; }
 .fact-answer .fact-v small { white-space: nowrap; }
-.fact.wide .fact-answer .fact-v { font-size: var(--size-lg); line-height: 1.35; word-break: normal; }
+.fact.wide .fact-answer .fact-v { font-size: var(--size-lg); line-height: 1.35; }
 .fact-answer .fact-v i { font-style: normal; font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); margin-left: var(--space-1); }
 .fact-answer .fact-v.none { color: var(--ink-disabled); }
 .fact-answer .fact-v small { font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); margin-left: var(--space-1); }

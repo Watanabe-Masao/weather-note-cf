@@ -9,7 +9,7 @@ import json, re, sys, datetime, random, threading, http.server, functools, os, t
 import math as _math
 from playwright.sync_api import sync_playwright
 from typhoon_fixture import TYPHOON_NOW, TYPHOON_TRACKS
-from tile_steps import tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
+from tile_steps import tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions; from breaks import Breaks, plain_text  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -532,7 +532,7 @@ with sync_playwright() as p:
     ctx.add_init_script(CLOCK := """{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""".replace("2026-11-10", TODAY.isoformat()))
-    ctx.add_init_script(path=os.path.join(HERE, "calm.js")); ctx.add_init_script(BOARD)
+    plain_text(ctx); BREAKS = Breaks(); ctx.add_init_script(path=os.path.join(HERE, "calm.js")); ctx.add_init_script(BOARD)
     # 初めて開くと 1日モード（11/29）。この e2e は「比較」で始まる手順なので、比較を選んだことのある人として始める
     # （覚えている値が無いときだけ置く。手順の中で選び直した値は、読み直しても残る）。初めて開いたときは FO で確かめる。
     ctx.add_init_script("try { if (!localStorage.getItem('weather-note:view')) localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
@@ -654,7 +654,7 @@ with sync_playwright() as p:
                 raise RuntimeError(f"calm が終わらない：{why}")
             pg.wait_for_timeout(20)
         if os.environ.get("WN_CALM"): print("CALM", t, sys._getframe(1).f_lineno)
-        return t
+        BREAKS.take(pg, _trace["step"]); return t
     # 1日のまとめの文字のまとめ（今までの概要）は、ひと目のいちばん上を押すとシートで開く（12/1）。
     def text_open():
         if pg.locator(".day-text-sheet").count() == 0 and pg.locator(".dg-lead-btn").count():
@@ -830,14 +830,14 @@ with sync_playwright() as p:
     # 押さずに今日の答え（段3 の 0 回）。表の画面は、見かたを覚えていない端末では 1日モード（11/29 渡辺さん）。
     def fo():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
+        plain_text(c2); c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
         c2.route("**/api/**", handle)
         LATEST["on"] = True
         p2 = c2.new_page()
         p2.goto(f"http://127.0.0.1:{PORT}/")
         p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000)
         first = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
-        p2.wait_for_function("[...document.querySelectorAll('.today-page .today-board .fact-v')].some((e) => (e.textContent || '').startsWith('明日から'))", timeout=15000)
+        p2.wait_for_function("[...document.querySelectorAll('.today-page .today-board .fact-v')].some((e) => (e.textContent || '').startsWith('明日から'))", timeout=15000); BREAKS.sweep(p2, "FO", W)
         ta = p2.evaluate("(() => { const b = document.querySelector('.today-page .today-board'); const says = [...b.querySelectorAll('.ta-say')]; const inView = (e) => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }; return [inView(b.querySelector('.fact')) && says.every((x) => inView(x.closest('.fact'))), b.querySelector('.fact .fact-head').textContent, says.map((x) => x.textContent), ([...b.querySelectorAll('.fact-v')].find((e) => e.textContent.startsWith('明日から')) || {}).textContent, [...b.querySelectorAll('.fact-head')].map((h) => h.textContent.trim()), document.querySelectorAll('.item-bar').length, document.querySelectorAll('.today-page .cs-heads .cs-head').length]; })()")
         check("TA0 開くと「今日」のページ：押さずに今日の答え（前年の同じ日と比べた最高・最低・降水）が画面の中に（段3 の 0 回）", first == "今日" and ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], (first, ta))
         check("TA2 前後 3 日のカードに、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ta[3] or "") is not None and "見込み" in ta[3], ta[3])
@@ -875,7 +875,7 @@ with sync_playwright() as p:
     # 気圧は別の画面で時間ごとの値を読んだかに左右されていた）。帯は「雨・風」（時間ごとの値を表のために読まない項目）から。
     def cs_fresh():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
+        plain_text(c2); c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false, metric: 'rain' })) } catch {}")
         c2.route("**/api/**", handle)
         p2 = c2.new_page()
@@ -907,7 +907,7 @@ with sync_playwright() as p:
     # 失敗してもアプリ全体はエラーにせず、その場所に「読み込めませんでした」と「もう一度」。開けるか閉じるまで、通知の時刻つきの URL を残す。
     def rf():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo", service_workers="block")
-        c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
+        plain_text(c2); c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(BOARD)
         c2.add_init_script("try { localStorage.setItem('weather-note:view', JSON.stringify({ single: false })) } catch {}")
         c2.route("**/api/**", handle)
         mode = {"v": "fail"}
@@ -3292,7 +3292,7 @@ with sync_playwright() as p:
     errors = [e for e in errors if not (FAILED_ON_PURPOSE and "status of 500" in e)]
     # So are the tiles RN answers 404 (取れなかったこま).
     errors = [e for e in errors if not (TILES_404 and "status of 404" in e)]
-    check("Z コンソールのエラーなし", not errors, "; ".join(errors[:5]))
+    BREAKS.report(check); check("Z コンソールのエラーなし", not errors, "; ".join(errors[:5]))
     _diag["closing"] = True  # これから閉じる：閉じた・切れたの知らせは書かない
     b.close()
 srv.shutdown()

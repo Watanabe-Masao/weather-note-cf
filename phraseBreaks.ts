@@ -1,10 +1,12 @@
 // 本文を文節の切れ目でだけ折る（12/22 渡辺さん「B. BudouX を組み立てのときだけ使う」）。
 // 候と節気の話は決まった文なので、組み立てのときに BudouX（Google、Apache-2.0）で文節を区切り、切れ目に U+200B（幅の無い空白）を入れる。
 // 画面の側は word-break: keep-all で、この切れ目と句読点のあとでだけ折る（src/koyomi/koyomi.css）。アプリの重さは増えない。
-// 比べた案（12/22）：画面で動かす（最初に読む JS が約 14kB 増える）／CSS の word-break: auto-phrase（iPhone の Safari が未対応）／
+// 画面のほかの文は、描く直前に同じ辞書で印を入れる（src/ui/phrase、12/25）。ここは振り仮名やかぎかっこまで見る、長い本文のための物。
+// 比べた案（12/22）：CSS の word-break: auto-phrase（iPhone の Safari が未対応）／
 // ブラウザの Intl.Segmenter（「鶡|鳥|不|鳴」のように漢字の名前を 1 字ずつ割る）。
 // 試験（vitest）はこの変換を通らない（vitest.config.ts は vite.config.ts の plugins を読まない）。変換そのものは test/koyomi-phrase-breaks.test.ts。
 import { loadDefaultJapaneseParser } from "budoux";
+import { JOIN } from "./src/ui/phrase/join";
 
 const parser = loadDefaultJapaneseParser();
 export const BREAK = "\u200B";
@@ -15,8 +17,6 @@ export const BREAK = "\u200B";
 const LITERAL = /(\balt:\s*)?("(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`)/g;
 /** 印の行（「［歌］」）は区切らない。 */
 const MARK = /^［[^］]*］$/;
-/** BudouX が語の途中に切れ目を入れる語。二つの辞書（IPADIC・UniDic）で「語の途中」と出た所から手で選んだ。話を足したら見直す。 */
-export const JOIN = ["日の入り", "日の出", "はためく", "ほろ苦い", "明るい", "もう一度", "たなび", "さなぎ", "ぽつぽつ", "にわか雨", "言い替え", "刈り取", "遠のき", "ところどころ", "盛り上が", "みみず", "刈り入れ", "やって来", "かまきり", "かたまり", "ぶら下が", "とどまっ", "うつぼぐさ", "立ちのぼ", "へこみ", "かたど", "たくわえ", "もぐり", "もう少し", "言い当て", "間もなく", "木の葉", "菜の花", "めでたい", "におい", "もうすぐ", "か月", "はね返さ", "にくく", "移り変わ", "湿り気", "ぱらぱら", "はみ出し", "張り出し", "生み出し", "飛び立ち", "持ち上が", "泥のはね", "かごの", "きのう", "手ぬぐい", "つっかい棒"];
 /** これより長い文節には、助詞のあとの漢字・カタカナの前に控えの切れ目を足す（長い文節がまるごと次の行へ送られて、行が大きく空くのを減らす）。 */
 const LONG = 7;
 

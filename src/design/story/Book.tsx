@@ -1,3 +1,4 @@
+/** @jsxImportSource react */ // 絵本の字幕は折る所を手で決めてある（"/"、wbr）ので、文節の印（src/ui/phrase）を入れない
 // 満月の物語の「本」（2026-11-20 渡辺さんの見本：紺の革の表紙、金の飾り枠、生成りの紙、しおりのリボン）。
 // 表紙を開くと紙のページ、そのページの絵の中へ入っていく（動きは src/ui/MoonStory.tsx）。色はここと palette.ts だけ。
 import type { CSSProperties, ReactElement } from "react";

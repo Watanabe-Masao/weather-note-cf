@@ -34,6 +34,11 @@ body {
   color: var(--ink-primary);
   font-size: var(--size-base);
   line-height: 1.45;
+  /* 日本語は文節の切れ目（src/ui/phrase が入れる幅の無い印）でだけ折る。1 語が欄より長いときだけ、語の中で折る。
+     anywhere にしない：札の中の並びが 1 字の幅まで縮み、「ふ／つう」と割れる（12/25）。 */
+  word-break: keep-all;
+  overflow-wrap: break-word;
+  line-break: strict;
   overscroll-behavior-y: none;
   /* A faint light from the top: depth without decoration. */
   background:
@@ -496,7 +501,7 @@ img.event-pic { object-fit: contain; }
 .event-stage:not(.light) .event-count { box-shadow: 0 0 0 var(--stroke-select) var(--ev-glow) inset; }
 /* 満月の物語（11/20 渡辺さん「GSAP + ScrollTrigger Apple風の複雑なスクロール演出」）：全画面・テーマによらず夜の色
    （onSkyVars）。動きは src/ui/MoonStory.tsx（GSAP）。動きを減らす設定では、全部を最初から見せる。 */
-.moon-story { position: fixed; inset: 0; z-index: var(--layer-story); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); background-attachment: local; color: var(--ink-primary); outline: none; }
+.moon-story { word-break: normal; line-break: auto; overflow-wrap: normal; position: fixed; inset: 0; z-index: var(--layer-story); overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; background: linear-gradient(var(--sky-0, var(--bk-night-0)), var(--sky-1, var(--bk-night-1))); background-attachment: local; color: var(--ink-primary); outline: none; }
 /* 空の色が進む（11/21）：--sky-0 / --sky-1 を物語のスクロールで夕方 → 夜 → 深夜へ（MoonStory）。動きを減らす設定では夜のまま。 */
 .ms-close { position: fixed; top: calc(env(safe-area-inset-top, 0px) + var(--space-4)); right: var(--space-4); z-index: 3; }
 .ms-topband { position: fixed; inset: 0 0 auto; z-index: 2; height: calc(env(safe-area-inset-top, 0px) + var(--space-4) * 2 + var(--tap-min) + var(--space-4)); background: linear-gradient(var(--bk-night-1), transparent); opacity: 0.85; pointer-events: none; }
@@ -2142,6 +2147,7 @@ button.label-feel:active { transform: scale(0.97); }
   font-family: var(--font-family);
   font-size: var(--size-sm);
   color: var(--ink-secondary);
+  overflow-wrap: anywhere; /* 欄が言葉より狭い所（幅 320）は、値の列にはみ出さず中で折る */
   white-space: normal; /* 2 日の表の見出し：「今日ここまでの最低」は 360 幅で値の列にはみ出すので折り返す（12/17 rd-26。1 日の横 1 列は下の .ro-strip で nowrap） */
 }
 
@@ -5327,7 +5333,7 @@ select.chip.sm {
 .ds-note { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .cal-pair-side .cal-pair-holiday { color: var(--day-holiday); }
 .ds-head .badge { margin-left: auto; }
-.ds-comment { display: grid; gap: var(--space-1); margin: 0; font-size: var(--size-base); line-height: 1.5; color: var(--ink-primary); word-break: auto-phrase; }
+.ds-comment { display: grid; gap: var(--space-1); margin: 0; font-size: var(--size-base); line-height: 1.5; color: var(--ink-primary); }
 .ds-storm-title { display: inline-flex; align-items: center; gap: var(--space-2); color: var(--status-warning); }
 .ds-storm-title .storm-mark { position: static; }
 .ds-wind { display: grid; gap: var(--space-5); }

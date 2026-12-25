@@ -3,6 +3,7 @@
 # for it, then send the app to the background and see that it reloads onto the new worker, keeping the day.
 import functools, http.server, shutil, tempfile, threading, os, sys
 from playwright.sync_api import sync_playwright
+from breaks import plain_text
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SRC = os.environ.get("WN_DIST") or os.path.join(HERE, "..", "dist", "client")
@@ -38,7 +39,7 @@ with sync_playwright() as p:
     pg = b.new_page()
     # 時計を昼に固定する（12/22：本物の時計のままだと、日本時間 23:54〜24:00 に走ったとき、下の「6 分あと」が日をまたぎ、
     # 再読み込みで前の日に戻るので「見ていた日」が変わって落ちた）。
-    pg.add_init_script("""{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
+    plain_text(pg); pg.add_init_script("""{const T=Date.parse('2026-11-10T03:00:00Z');const RD=Date;const off=T-RD.now();
       class D extends RD{constructor(...a){super(...(a.length?a:[RD.now()+off]))} static now(){return RD.now()+off}}
       globalThis.Date=D;}""")
     pg.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")  # 表の画面から（入り口の「今日」は e2e.py の FO）
@@ -92,7 +93,7 @@ with sync_playwright() as p:
         return pg, pg.evaluate(ART)
     def visitor(read):
         ctx = b.new_context(viewport={"width": 390, "height": 844}, locale="ja-JP", timezone_id="Asia/Tokyo")
-        ctx.add_init_script(MOON); ctx.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")
+        plain_text(ctx); ctx.add_init_script(MOON); ctx.add_init_script("try { sessionStorage.setItem('weather-note:page', 'board') } catch {}")
         pg = ctx.new_page(); pg.goto("http://127.0.0.1:8811/"); pg.wait_for_function("navigator.serviceWorker.controller !== null", timeout=20000); pg.close()
         if read:
             pg, _ = story(ctx); pg.close()

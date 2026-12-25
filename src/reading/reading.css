@@ -8,8 +8,8 @@
   line-height: 1.85;
 }
 .rd p { margin: 0 0 var(--space-6); }
-/* 見出しと問いは文節で折り返す（読める端末だけ。語の途中で切らない）。本文は右端がそろう、ふだんの折り返しのまま。 */
-.rd-title, .rd h3, .rd h4, .rd summary { word-break: auto-phrase; }
+/* 見出し・問い・中央にそろえる短い文は、アプリのほかの文と同じく文節で折る（styles.css の body）。本文だけは、右端がそろう、ふだんの折り返しのまま。 */
+.rd p { word-break: normal; line-break: auto; }
 
 /* 季節の差し色（tokens の --season-*）：1 本だけ。使うのは題の下の線・節の印・模式図の帯の 3 か所（と、扉の低い日の金）。
    data-tone="strong" は見本の 2 案め（差し色を少し強く：扉の地に膜、節の印を太く）。 */
@@ -79,7 +79,6 @@
   font-weight: var(--weight-regular);
   line-height: 1.5;
   white-space: normal;
-  word-break: auto-phrase;
   color: var(--ink-primary);
   text-align: left;
   cursor: pointer;
@@ -122,7 +121,7 @@
 
 .rd-note { font-size: var(--size-sm); color: var(--ink-tertiary); line-height: 1.7; }
 /* 節の締めの一文（ひと息）：余白の中に、中央に。上に小さな低い日の弧。 */
-.rd p.rd-lead { position: relative; margin: calc(var(--space-9) * 2) 0 !important; padding: var(--space-9) var(--space-6) 0; text-align: center; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.9; text-wrap: balance; word-break: auto-phrase; }
+.rd p.rd-lead { word-break: inherit; line-break: inherit; position: relative; margin: calc(var(--space-9) * 2) 0 !important; padding: var(--space-9) var(--space-6) 0; text-align: center; font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.9; text-wrap: balance; }
 .rd p.rd-lead::before { content: ""; position: absolute; left: 50%; top: 0; width: var(--space-9); height: var(--space-4); transform: translateX(-50%); border: var(--stroke-select) solid var(--season-light); border-bottom: none; border-radius: var(--radius-pill) var(--radius-pill) 0 0; }
 
 /* 帯の模式図（差し色 3 か所め）：前は淡く、後は季節の差し色。中心に縦の線。 */
@@ -223,7 +222,7 @@
 .rd-tz b { font-size: var(--size-xl); font-weight: var(--weight-bold); color: var(--season-light); }
 .rd-tz .rd-ic { margin-top: auto; width: var(--space-9); height: var(--space-9); box-shadow: none; }
 .rd-tz .rd-ic .rd-ic-svg { width: var(--space-8); height: var(--space-8); }
-.rd-tz-title { display: grid; gap: var(--space-2); align-self: center; line-height: 1.5; word-break: auto-phrase; }
+.rd-tz-title { display: grid; gap: var(--space-2); align-self: center; line-height: 1.5; }
 .rd-tz-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 /* 後ろの言葉：季節の金で、下に線。画面に入ると少し浮かび、線が左から引かれる（data-shown）。 */
 .rd-tz-comma { margin-right: -0.5em; }
@@ -243,7 +242,7 @@
 .rd-dr-pill-sub { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .rd-dr-pill-cold { fill: var(--season-winter) !important; stroke: none !important; }
 .rd-door-mini svg { display: block; width: 100%; max-width: 360px; height: auto; margin: 0 auto; overflow: visible; }
-.rd-door-mini figcaption { margin-top: var(--space-2); text-align: center; text-wrap: balance; word-break: auto-phrase; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
+.rd-door-mini figcaption { margin-top: var(--space-2); text-align: center; text-wrap: balance; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
 .rd-door-mini line, .rd-door-mini path, .rd-door-mini circle { fill: none; stroke-linecap: round; }
 .rd-dr-base { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .rd-dr-tick { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
