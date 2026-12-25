@@ -49,13 +49,12 @@ import {
   checkSubscription,
   NOTIFY_SCHEMA,
   removeSubscription,
-  rememberOrigin,
   saveSettings,
   saveSubscription,
   settingsOf,
-  vapidKeys,
 } from "./notify";
 import { sendToUser } from "./deliver";
+import { rememberOrigin, vapidKeys } from "./pushKeys";
 import { clockOf } from "../../shared/facts";
 import { testNotice } from "./notices/person";
 import { importShiromatzMonth, importSummary } from "./forecastImport";
