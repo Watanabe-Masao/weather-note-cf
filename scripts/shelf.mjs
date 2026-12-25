@@ -13,20 +13,23 @@ import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { pathToFileURL } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { filesOfTar, githubSource, safeOut } from "./archive.mjs";
 
-/** アプリの部品（TypeScript）を1つに束ねて読む。 */
-let parts;
-export const load = () =>
-  (parts ??= (async () => {
+/** アプリの部品（TypeScript）を1つに束ねて読む。入口は、倉庫の棚の物か、渡したファイル。 */
+const parts = new Map();
+export const load = (entry = new URL("shelf-parts.mjs", import.meta.url)) => {
+  const path = fileURLToPath(entry);
+  if (!parts.has(path)) parts.set(path, (async () => {
     const { rolldown } = await import("rolldown");
-    const b = await rolldown({ input: new URL("shelf-parts.mjs", import.meta.url).pathname, platform: "node", logLevel: "silent" });
+    const b = await rolldown({ input: path, platform: "node", logLevel: "silent" });
     const { output } = await b.generate({ format: "esm" });
     await b.close();
     return import(`data:text/javascript;base64,${Buffer.from(output[0].code).toString("base64")}`);
   })());
+  return parts.get(path);
+};
 
 const STATION = "47893";
 const pad = (n) => String(n).padStart(2, "0");

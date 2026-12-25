@@ -1,0 +1,181 @@
+// 振り返りの材料を 1 回で作る道具（scripts/lookback-material.mjs、docs/lookback.md 2-2章）：
+// 後の日を混ぜないこと、「降っていない」と「0.5mm 未満の雨」を分けること、取れない物を欠けと書くこと、アプリの URL を残さないこと。
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { beforeAll, describe, expect, it } from "vitest";
+import { type Fact, factsOf } from "../scripts/lookback-facts";
+// @ts-expect-error 型の無い .mjs
+import { checkArticle } from "../scripts/lookback-check-lib.mjs";
+// @ts-expect-error 型の無い .mjs
+import { chartOf, forecastOf, main, materialOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
+import type { WeatherRow } from "../shared/types";
+
+const DATE = "2026-12-06";
+const NOW = Date.parse("2026-12-20T00:00:00Z");
+const APP = "https://himitsu.example.test";
+const cell = (tag: string, xs: (string | number)[]) => xs.map((x) => `<${tag}>${x}</${tag}>`).join("");
+const table = (head: string[], rows: (string | number)[][]) => `<table id="tablefix1"><tr>${cell("th", head)}</tr>${rows.map((r) => `<tr>${cell("td", r)}</tr>`).join("")}</table>`;
+const HOUR = ["時", "気圧(hPa)海面", "降水量(mm)", "気温(℃)", "露点温度(℃)", "蒸気圧(hPa)", "湿度(％)", "風向・風速(m/s) 風速", "風向・風速(m/s) 風向", "日照時間(h)", "全天日射量(MJ/㎡)", "天気"];
+/** 1〜3 時は降っていない、4 時は 0.0、5〜7 時は 2.0mm、あとは降っていない。 */
+const rainAt = (h: number) => (h === 4 ? "0.0" : h >= 5 && h <= 7 ? "2.0" : "--");
+const hourPage = (y: number, m: number, d: number, temp = (h: number) => String(10 + h / 10)) =>
+  `${y}年${m}月${d}日` + table(HOUR, Array.from({ length: 24 }, (_, i) => i + 1).map((h) => [h, "1010.5", rainAt(h), temp(h), "5.0", "8.7", 70, "2.5", "北西", h > 7 && h < 18 ? "0.5" : "", h > 7 && h < 18 ? "0.36" : "", '<img alt="曇">']));
+const DAY = ["日", "気圧 海面(hPa)", "降水量 合計(mm)", "気温 平均(℃)", "気温 最高(℃)", "気温 最低(℃)", "風向・風速(m/s) 最大風速 風速", "風向・風速(m/s) 最大風速 風向", "風向・風速(m/s) 最大瞬間風速 風速", "風向・風速(m/s) 最大瞬間風速 風向", "日照時間(h)", "天気概況 昼", "天気概況 夜"];
+/** 月の全部の日（後の日の最高は 99.9：混ざれば分かる）。 */
+const dayPage = (y: number, m: number) =>
+  `${y}年${m}月` + table(DAY, Array.from({ length: 30 }, (_, i) => i + 1).map((d) => [d, "1010.0", d === 6 ? "6.0" : "--", "12.0", y === 2026 && m === 12 && d > 6 ? "99.9" : (15 + d / 10).toFixed(1), "5.0", "6.0", "東", "10.9", "西", "5.0", "雨時々曇", "曇"]));
+const IDS = ["shiromatz:x", "20261205073228_0_VPFD51_390000"];
+const entry = (issue_id: string, element: string, hour: number, value: string, period = "PT3H", place = "390010") => ({ issue_id, element, place, period, value, valid_from: `${DATE}T${String(hour).padStart(2, "0")}:00:00+09:00` });
+const eight = [0, 3, 6, 9, 12, 15, 18, 21];
+const HISTORY = {
+  issues: [...IDS.map((issue_id) => ({ issue_id, kind: "VPFD51", issued_at: "2026-12-05T17:00:00+09:00" })), { issue_id: "asa", kind: "VPFD51", issued_at: "2026-12-06T05:00:00+09:00" }],
+  entries: [
+    ...["asa", ...IDS].flatMap((id, i) => [
+      entry(id, "weather_text", 0, ["朝の発表", "写し", "くもり　時々　雨"][i], "P1D"),
+      entry(id, "wind_text", 0, "南西の風", "P1D"),
+      entry(id, "temp_max", 9, "20", "PT9H", "74182"),
+      entry(id, "temp_min", 0, "15", "PT9H", "74182"),
+      ...[0, 6, 12, 18].map((h) => entry(id, "pop", h, String(h + 10), "PT6H")),
+      ...eight.flatMap((h) => [entry(id, "weather_3h", h, "雨"), entry(id, "wind_dir_3h", h, "南西"), entry(id, "wind_speed_3h", h, "3"), entry(id, "temp", h, "17", "", "74182")]),
+    ]),
+    { ...entry(IDS[1], "weather_text", 0, "次の日", "P1D"), valid_from: "2026-12-07T00:00:00+09:00" },
+  ],
+};
+const MODEL_JSON = (url: URL) => {
+  const time = [DATE, "2026-12-07"].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
+  return { hourly: { time, ...Object.fromEntries(url.searchParams.get("hourly")!.split(",").map((k) => [k, time.map((_, i) => (url.searchParams.get("models") === "jma_gsm" && k.startsWith("shortwave") ? null : i))])) } };
+};
+/** 出どころの代わり。asked は聞いた相手。 */
+function web(change: (u: URL) => Response | null = () => null) {
+  const asked: URL[] = [];
+  const get = async (s: string) => {
+    const u = new URL(s);
+    asked.push(u);
+    const other = change(u);
+    if (other) return other;
+    if (u.host.endsWith("jma.go.jp")) {
+      const [y, m, d] = ["year", "month", "day"].map((k) => +u.searchParams.get(k)!);
+      return new Response(d ? hourPage(y, m, d) : dayPage(y, m));
+    }
+    if (u.pathname === "/api/forecast-history") return new Response(JSON.stringify(HISTORY));
+    if (u.pathname === "/api/normals") return new Response(JSON.stringify({ v: 1, station: "47893", supported: true, days: [] }));
+    return new Response(JSON.stringify(MODEL_JSON(u)));
+  };
+  return { asked, get };
+}
+const go = (w = web(), o: object = {}) => materialOf(DATE, { appUrl: APP, now: NOW, get: w.get, wait: async () => {}, ...o });
+
+let m: any;
+let text = "";
+beforeAll(async () => {
+  m = await go();
+  text = textOf(m);
+}, 60_000);
+const fact = (type: string): Fact => m.facts.find((f: Fact) => f.type === type);
+
+describe("観測", () => {
+  it("その日より後の値は、JSON にも .txt にも型の事実にも入らない", () => {
+    expect(m.days.at(-1).date).toBe(DATE);
+    expect(m.days.length).toBe(30 + 6);
+    expect(JSON.stringify(m)).not.toContain("99.9");
+    expect(text).not.toContain("99.9");
+    const row = { date: "2026-12-07", n: 7, type: "actual", provider: "JMA", raw: {}, quality: {} } as WeatherRow;
+    expect(() => factsOf({ station: "47893", date: DATE, days: [row], hours: [], fetchedAt: NOW, normals: null })).toThrow("後の日");
+  });
+  it("「--」（降っていない）と「0.0」（0.5mm 未満の雨）と、分からないを分ける", () => {
+    expect(m.hours.rain.slice(2, 5)).toEqual([0, 0, 2]);
+    expect(m.hours.rainMark.slice(2, 5)).toEqual(["none", "trace", "wet"]);
+    expect(rainMark("×", null)).toBe("unknown");
+    expect(text).toContain("\n3 曇 10.3 -- ");
+    expect(text).toContain("\n4 曇 10.4 0.0 ");
+  });
+  it("風向・蒸気圧・前の日の同じ時刻の値が入り、日射は W/㎡、夜の空欄は 0 にしない", () => {
+    expect(m.day).toMatchObject({ windMax: 6, windMaxDir: "東", gust: 10.9, gustDir: "西", dayWeather: "雨時々曇", nightWeather: "曇" });
+    expect(m.hours.vapor[0]).toBe(8.7);
+    expect(m.hours.radiation[11]).toBe(100);
+    expect(m.hours.radiation[0]).toBeNull();
+    expect(m.prevHours.temp.length).toBe(24);
+    expect(text).toContain("\n- 気温：10.1 10.2 10.3 ");
+    expect(m.sameSpan).toEqual({ max9to18: 11.8, min0to9: 10.1 });
+  });
+  it("数でないマスは、欠けに元の字を書く。まだ終わっていない日・別の日の頁では作らない", async () => {
+    const bad = await go(web((u) => (u.searchParams.get("day") === "6" && u.host.endsWith("jma.go.jp") ? new Response(hourPage(2026, 12, 6, (h) => (h === 9 ? "×" : "10.0"))) : null)));
+    expect(bad.missing).toContainEqual({ what: "1時間ごとの観測の印", why: "9時のtemp「×」" });
+    expect(bad.sameSpan.max9to18, "欠けた時間があれば、極値を言わない").toBeNull();
+    await expect(go(web((u) => (u.searchParams.get("day") === "6" ? new Response(hourPage(2026, 12, 5)) : null)))).rejects.toThrow("頁ではない");
+    await expect(materialOf("2026-12-20", { now: NOW })).rejects.toThrow("まだ終わっていない");
+    await expect(materialOf("2026-02-30", { now: NOW })).rejects.toThrow("YYYY-MM-DD");
+  });
+});
+
+describe("型の事実", () => {
+  it("雨の降り方・前の日との差・雨のない日の続き・順位を、アプリの型から", () => {
+    expect(fact("rainShapeOf")).toMatchObject({ ok: true, claim: { state: "short", total: 6, runs: [{ s: 4, e: 7 }] }, said: [expect.stringContaining("4時から7時まで")] });
+    expect(fact("delta.max")).toMatchObject({ ok: true, claim: { d: 0.1, dir: "up" } });
+    expect(fact("run.maxUp")).toMatchObject({ ok: true, claim: { n: 5 } });
+    expect(fact("streak.dryDays")).toMatchObject({ ok: true, claim: { n: 0 } });
+    expect(fact("standing.rank@3")).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 6, high: 1 } });
+    expect(fact("flowStateOf")).toMatchObject({ ok: true, claim: { state: { state: "flat" } } });
+  });
+  it("分からない物は、わけを付けてそのまま出す", () => {
+    expect(fact("seasonTempClaimOf")).toEqual({ type: "seasonTempClaimOf", of: "最高気温の、季節の中の位置", ok: false, why: "normalGap" });
+    expect(text).toContain("（seasonTempClaimOf）：分からない（normalGap）");
+  });
+});
+
+describe("予報とモデル", () => {
+  it("前の日 17 時の気象庁の電文から、その日の分だけ。17 時の発表が無ければ、ほかの時刻で代えない", () => {
+    expect(m.forecast).toMatchObject({ issuedAt: "2026-12-05T17:00+09:00", weather: "くもり　時々　雨", max: 20, min: 15, pop: [{ hour: 0, v: 10 }, { hour: 6, v: 16 }, { hour: 12, v: 22 }, { hour: 18, v: 28 }] });
+    expect(m.forecast.threeHourly.temp.length).toBe(8);
+    const place = { area: "390010", point: "74182" };
+    expect(forecastOf({ ...HISTORY, issues: HISTORY.issues.filter((i) => i.issue_id === "asa") }, DATE, place)).toBeNull();
+  });
+  it("モデルは 1〜24 時（24 時は次の日の 0 時）。値の無い欄は欠け", () => {
+    expect(m.models.icon_global.temp).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(m.models.jma_gsm.radiation).toBeNull();
+    expect(m.missing).toEqual([{ what: "モデルの計算 jma_gsm の radiation", why: "値が無い" }]);
+    expect(modelOf({ hourly: { time: [] } }, DATE).temp).toBeNull();
+  });
+  it("モデルの取れる回数の上限に当たったら、続けて聞かず、欠けにして材料は作る", async () => {
+    const w = web((u) => (u.host.includes("open-meteo") ? new Response("", { status: 429 }) : null));
+    const x = await go(w);
+    expect(w.asked.filter((u) => u.host.includes("open-meteo")).length).toBe(1);
+    expect(x.models.icon_global).toBeNull();
+    expect(x.missing.filter((y: { why: string }) => y.why.includes("429")).length).toBe(4);
+    expect(textOf(x)).toContain("気温℃ icon_global 1〜24時: 取れていない");
+  });
+  it("アプリの場所を渡さなければ、予報は欠け（材料は作る）", async () => {
+    const x = await go(web(), { appUrl: "" });
+    expect(x.forecast).toBeNull();
+    expect(textOf(x)).toContain("予報(前日17時,気象庁)：取れていない");
+  });
+});
+
+describe("書き出す", () => {
+  const files = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).flatMap((f) => (f.isFile() ? [readFileSync(join(f.parentPath, f.name), "utf8")] : []));
+  it("アプリの URL は、材料にも、残した物にも、ログにも出ない。もうある材料は上書きせず、作り直しでも天気図の行を残す", async () => {
+    const out = mkdtempSync(join(tmpdir(), "material-"));
+    const cache = mkdtempSync(join(tmpdir(), "material-cache-"));
+    const logs: string[] = [];
+    const w = web((u) => (u.pathname === "/api/normals" ? new Response("", { status: 404 }) : null));
+    const args = [DATE, "--out", out, "--cache", cache];
+    const o = { env: { WN_APP_URL: APP }, log: (s: string) => logs.push(s), now: NOW, get: w.get, wait: async () => {} };
+    await main(args, o);
+    expect(logs.join()).toContain("日ごとの平年値：取れない（HTTP 404）");
+    for (const s of [...files(out), ...files(cache), ...logs]) expect(s).not.toContain("himitsu");
+    await expect(main(args, o)).rejects.toThrow("もうある");
+    const txt = join(out, "2026/12", `${DATE}.txt`);
+    writeFileSync(txt, `${readFileSync(txt, "utf8")}天気図（09時）：前線が南岸にのびる。\n`);
+    const before = w.asked.length;
+    await main([...args, "--again"], o);
+    expect(w.asked.slice(before).map((u) => u.pathname), "残した物は取り直さない").toEqual(["/api/normals"]);
+    expect(chartOf(readFileSync(txt, "utf8"))).toBe("天気図（09時）：前線が南岸にのびる。");
+  });
+  it("記事の検査が、毎時の列と予報の言葉を読める", () => {
+    const a = { date: DATE, view: "時間：x", title: ["a", "b"], hero: ["", "", "", ""], lead: "湿度と気圧と露点と風の雨", s: [], yo: { lead: "予報は「くもり時々雨」" }, end: "", calc: [], rows: ["hum", "pres", "dew", "wind"] };
+    const fails = checkArticle(a, text).fail.map((f: { rule: string }) => f.rule);
+    expect(fails).not.toContain("図");
+    expect(fails).not.toContain("引用");
+  });
+});
