@@ -92,7 +92,7 @@ describe("節気の昼の光の一瞬：文が言っていることの計算", (
     expect(Math.abs(s.大寒.rise - s.冬至.rise)).toBeLessThan(6);
     // 大寒「そちらが明るくなるのは、もう少しあと」＝立春には日の出が早くなっている
     expect(s.立春.rise).toBeLessThan(s.大寒.rise - 4);
-    // 立春「冬至には、奥の壁にあった日」＝同じ窓から入る日の届く長さが、四分の一ほど縮む
+    // 立春「冬至のころ、奥の壁にあった日」＝同じ窓から入る日の届く長さが、四分の一ほど縮む
     expect(1 - s.立春.shadow / s.冬至.shadow).toBeGreaterThan(0.2);
     expect(1 - s.立春.shadow / s.冬至.shadow).toBeLessThan(0.3);
     // 春分・秋分「道の、ちょうど先」＝どちらも真西（270 度）から 1.5 度の内。西を向いて、冬は左（南）、夏は右（北）

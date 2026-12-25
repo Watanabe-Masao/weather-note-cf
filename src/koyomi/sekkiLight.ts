@@ -68,7 +68,7 @@ export const SEKKI_LIGHT: Readonly<Record<string, SekkiLight>> = {
       "畳の途中に、窓の形の日が落ちています。",
       "塀の影の中では、土がまだ黒く濡れています。",
     ],
-    find: ["冬至には、奥の壁にあった日です。"],
+    find: ["冬至のころ、奥の壁にあった日です。"],
     turn: "寒い部屋の中で、日だけが、先に動いていました。",
     art: { file: "sekki-risshun", alt: "古い和室の畳の途中に、窓の形の日が落ちて、奥の壁には届いていない。窓の外の低い土塀の影では、土が黒く湿っている", credit: "ChatGPT（AI 生成）" },
     sources: [],
