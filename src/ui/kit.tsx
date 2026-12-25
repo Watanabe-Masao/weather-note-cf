@@ -359,6 +359,22 @@ export function MarkIcon({ shape, color }: { shape: BandMark; color: string }) {
   );
 }
 
+const TAG_H = 15;
+/** 軸に置く値の札の並び（ty は札の真ん中の高さ）。目盛りが札にゆずるかを、呼ぶ側も同じ置き場で決める。 */
+export function guideTags(points: readonly { y: number; color: string; label?: string }[], top: number, bottom: number) {
+  // Lay the tags out top to bottom with at least one tag height between them.
+  const tags = points
+    .map((p, i) => ({ ...p, i, ty: p.y }))
+    .filter((p) => p.label)
+    .sort((a, b) => a.y - b.y);
+  // いちばん上の札は、軸の上の単位（top の 6 上）に触れない所まで下げる。
+  if (tags.length) tags[0].ty = Math.max(tags[0].ty, top + TAG_H / 2 - 4);
+  for (let k = 1; k < tags.length; k++) tags[k].ty = Math.max(tags[k].ty, tags[k - 1].ty + TAG_H + 1);
+  const overflow = tags.length ? tags[tags.length - 1].ty - (bottom - TAG_H / 2) : 0;
+  if (overflow > 0) for (const t of tags) t.ty -= overflow;
+  return tags;
+}
+
 /**
  * The guide that follows the finger on a graph (rule: 触っている所に補助線): a vertical line at the
  * touched position and, for the target day's points, dashed lines across to the value axis, where
@@ -377,17 +393,7 @@ export function GuideLines({
   left: number;
   points: { y: number; color: string; label?: string }[];
 }) {
-  const TAG_H = 15;
-  // Lay the tags out top to bottom with at least one tag height between them.
-  const tags = points
-    .map((p, i) => ({ ...p, i, ty: p.y }))
-    .filter((p) => p.label)
-    .sort((a, b) => a.y - b.y);
-  // いちばん上の札は、軸の上の単位（top の 6 上）に触れない所まで下げる。
-  if (tags.length) tags[0].ty = Math.max(tags[0].ty, top + TAG_H / 2 - 4);
-  for (let k = 1; k < tags.length; k++) tags[k].ty = Math.max(tags[k].ty, tags[k - 1].ty + TAG_H + 1);
-  const overflow = tags.length ? tags[tags.length - 1].ty - (bottom - TAG_H / 2) : 0;
-  if (overflow > 0) for (const t of tags) t.ty -= overflow;
+  const tags = guideTags(points, top, bottom);
   return (
     <g className="guide" pointerEvents="none">
       <line x1={x} x2={x} y1={top} y2={bottom} className="guide-v" />
