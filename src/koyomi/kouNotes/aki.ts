@@ -113,7 +113,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       },
       {
         stage: "発見",
-        text: "名前の「柎」は、花のがくのこと。\n名前にあるのは、白い綿ではなく、それを包んでいた、がくです。",
+        text: "名前の「柎」は、花のがくのこと。\n暦が見ていたのは、白い綿ではなく、それを包んでいたがくのほうです。",
         sources: [KURASHI],
       },
       {
@@ -325,7 +325,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "穂を垂れた稲の足もとで、水が引いて土が見え、浅い水がわずかに残る",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "刈り取りの前に、水を落とす",
+    head: "浅い水に残る、空",
     turn: "穂を垂れた稲の足もとから、水が引いていきます。",
     parts: [
       {
@@ -453,7 +453,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "日が差すまでの、白",
-    turn: "朝の草を白く見せるものが、露の候から、霜の候へ移ります。",
+    turn: "朝の草を白く見せるものが、露から霜へ変わります。",
     parts: [
       {
         stage: "情景",
@@ -496,7 +496,7 @@ export const KOU_NOTES_AKI: Readonly<Record<string, KouNote>> = {
       alt: "赤や黄に色づいた楓と、幹をはう蔦",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "黄色は、もとからあった色",
+    head: "楓の葉に、残る緑",
     turn: "菊が咲くころ、木の葉は色づきはじめます。",
     parts: [
       {

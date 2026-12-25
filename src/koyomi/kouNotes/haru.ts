@@ -219,7 +219,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "つぼみの多い枝に、ひとつ咲いた桃の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "花が咲くことを、笑うと書く",
+    head: "つぼみの枝の、はじめの一輪",
     turn: "雪間のふきのとうのあと、桃の花がほころびます。",
     parts: [
       {
@@ -309,7 +309,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "つぼみの間に、咲き始めた桜の花",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "桜の名前を持つ、ただ一つの候",
+    head: "咲きはじめの、梢",
     turn: "桃に続いて、桜が咲きはじめます。",
     parts: [
       {
@@ -413,7 +413,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "雨上がりの田と山の上にかかる、淡い虹",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "春の虹は、淡い",
+    head: "雨上がりの空に、春の虹",
     turn: "雷の鳴る季節になって、雨上がりに虹が見えはじめます。",
     parts: [
       {
@@ -468,7 +468,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       alt: "土の畦に囲まれた小さな苗代に、短い稲の苗がぎっしりと育つ",
       credit: "ChatGPT（AI 生成）",
     },
-    head: "霜が終わり、苗が育つ",
+    head: "朝の苗代、葉先の光",
     turn: "雪の下の麦から、春の苗代へ。田畑の主役が、稲の苗に替わります。",
     parts: [
       {
@@ -493,7 +493,7 @@ export const KOU_NOTES_HARU: Readonly<Record<string, KouNote>> = {
       credit: "ChatGPT（AI 生成）",
     },
     head: "春の候の、最後の花",
-    turn: "桜のあと、春の候は大きな牡丹の花で終わります。",
+    turn: "桃、桜と咲き継いで、春の花は牡丹へ。",
     parts: [
       {
         stage: "情景",
