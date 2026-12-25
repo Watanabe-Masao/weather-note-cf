@@ -9,6 +9,7 @@
 
 import type { Observed } from "./data/observed";
 import type { JmaSource, JmaSources } from "./data/official";
+import { splitOf } from "../shared/daySplit";
 import { formatNumber } from "../shared/numbers";
 import type { WeatherRow } from "../shared/types";
 import { seriesInsufficient, withInsufficientMark } from "./compareBoardRead";
@@ -108,6 +109,8 @@ export function valueSource(row: WeatherRow | null | undefined, field: keyof Jma
   if (row?.type !== "forecast") return null;
   const s = sourcesOf(row);
   const fields = JMA_FIELDS[field] ?? (field === "dayWeather" || field === "confidence" ? [field as keyof JmaSources] : null);
+  const split = field === "rain" || field === "sun" ? splitOf(row, field) : null;
+  if (split) return `気象庁 アメダスの観測（今日 ${split.upTo}時まで）と、そのあとの Open-Meteo の1時間ごとの予報の合計`;
   const obs = observedOf(row);
   if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) {
     const parts = fields.map((f) => (f === "max" || f === "min") && obs[f] ? observedText(obs[f]!, obs.upTo) : issueText(s![f]!));

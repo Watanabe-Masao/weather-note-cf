@@ -137,12 +137,20 @@ function nextMorningWords(s: Of<"nextMorning">): FoundText {
     : { text: `${who}の最低気温は${v}${mayBe(s.outlook)}。`, rows: [{ k: `${who}の最低気温`, v, own: true, fc: s.outlook }] };
 }
 
+/** 今日の雨：降った分と、このあとの分。このあとの予報が 0.0mm なら、降った分だけを言う。 */
+function rainSoFarText(size: Of<"rain">["size"], sunBreak: boolean, { upTo, seen, rest }: NonNullable<Of<"rain">["soFar"]>): string {
+  const past = `${upTo}時までに${size === "heavy" ? "" : "雨"} ${f1(seen)}mm`;
+  const text = rest === null ? past : `${past}、このあと ${f1(rest)}mm の見込み`;
+  return size === "heavy" ? `まとまった雨。${text}。` : `${text}${sunBreak ? "、晴れ間もあり" : ""}。`;
+}
+
 /** 気づき 1 つの文・見出し・短い形。 */
 export function foundText(s: DayFound): FoundText {
   switch (s.is) {
     case "typhoon":
       return { text: s.text };
     case "rain":
+      if (s.soFar) return { text: rainSoFarText(s.size, s.sunBreak, s.soFar) };
       return { text: s.size === "heavy" ? `まとまった雨（${f1(s.amount)}mm）${mayBe(s.outlook)}。` : `雨が${f1(s.amount)}mm${mayBe(s.outlook)}${s.sunBreak ? "、晴れ間もあり" : ""}。` };
     case "sunshine":
       return { text: s.size === "much" ? `日差しがたっぷり${mayBe(s.outlook)}（日照${f1(s.hours)}時間）。` : s.outlook ? "日差しはほとんど無い見込み。" : "日差しはほとんどなし。" };
