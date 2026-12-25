@@ -15,7 +15,7 @@
 - 仕組み・データの扱い・計算・API：`README.md`
 - 見た目と操作：`docs/design-system.md`／一日の中の区切り：`docs/time-bands.md`
 - データの地図と表の置き場所：`docs/data-map.md`／知らせと障害の手引き：`docs/runbook.md`
-- 原本の控え（倉庫、`weather-note-archive`）：何がいつからあるか・取り出し方・してはいけないこと・戻す手順 `docs/archive.md`
+- 原本の控えと、何度も読む過去のデータの棚（倉庫、`weather-note-archive`）：何がいつからあるか・取り出し方・してはいけないこと・戻す手順 `docs/archive.md`
 - WPE（解析エンジン）の基本理念：`docs/wpe-principles.md`
 - 試験の質（大事な決まりの台帳・壊して確かめる手順・チェックリスト）：`docs/test-quality.md`
 - 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`（進め方と雛形：`docs/wpe-research-guide.md`）

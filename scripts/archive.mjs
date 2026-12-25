@@ -115,12 +115,18 @@ export function githubSource(call = gh, repo = REPO()) {
       if (rows.length < 100) return out;
     }
   };
+  const tars = (list) => list.filter((a) => a.name.endsWith(".tar") && a.state === "uploaded").map((a) => ({ id: a.id, name: a.name, size: a.size, downloads: a.download_count ?? 0 })).sort((a, b) => (a.name < b.name ? -1 : 1));
   return {
     /** 置いてある tar の一覧（月ごとのリリースから）。 */
     async assets() {
       const months = (await pages(`repos/${repo}/releases`)).filter((r) => /^archive-\d{4}-\d\d$/.test(r.tag_name));
       const lists = await Promise.all(months.map((r) => pages(`repos/${repo}/releases/${r.id}/assets`)));
-      return lists.flat().filter((a) => a.name.endsWith(".tar") && a.state === "uploaded").map((a) => ({ id: a.id, name: a.name, size: a.size })).sort((a, b) => (a.name < b.name ? -1 : 1));
+      return tars(lists.flat());
+    },
+    /** 1つのリリースの tar（棚の道具 scripts/shelf.mjs が使う）。リリースが無ければ null。 */
+    async assetsOf(tag) {
+      const r = (await pages(`repos/${repo}/releases`)).find((x) => x.tag_name === tag);
+      return r ? tars(await pages(`repos/${repo}/releases/${r.id}/assets`)) : null;
     },
     head: (a, n) => call([...octet, "-H", `Range: bytes=0-${n - 1}`, at(a.id)]),
     whole: (a) => call([...octet, at(a.id)]),
