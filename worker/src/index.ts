@@ -34,6 +34,7 @@ import { recordArrival } from "./amedasArrival";
 import { AIR_FIRST_DAY, saveAirQuality } from "./airQuality";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import { AIR_DAYS_MAX, AIR_FORECAST_DAYS, readAir, readAirDays, saveAirForecast } from "./airForecast";
+import { saveModelForecasts } from "./modelForecasts";
 import { recordForecastReceipt, saveSkyForecast, skyAsOfDay, dayBeforeCutoff } from "./skyHistory";
 import type { RainAsOfResponse } from "../../shared/rainAsOf";
 import { readMeasured, saveSoramame } from "./soramame";
@@ -462,6 +463,8 @@ export default {
         // 空の答え合わせのための予報の履歴（skyHistory.ts、#532）：画面と同じ予報の取得を、アプリが開かれていない時間にも1時間に1回まで
         // （AOD は上の空気質の予測の取得で残す）。今日と明日の天気コード・降水量・全雲量・層ごとの雲量・視程を、受け取った回ごとに全部追記（14時の締め切りの直前にも必ず取る）。
         .then(stage("sky history", (d) => saveSkyForecast(d, stations)))
+        // モデルごとの気温の予報（modelForecasts.ts、12/25）：日本時間の18時から、4 つのモデルを1日1回まとめて。画面には出さない。
+        .then(stage("model forecasts", (d) => saveModelForecasts(d, stations)))
         .then(stage("soramame", (d) => saveSoramame(d)))
         // 平年値（normals.ts、11/30）：日ごとの平年値を、まだ無い月・半年たった月だけ、1回に3か月分まで。
         .then(stage("normals", (d) => collectNormals(d, env.ARCHIVE ?? null, stations)))

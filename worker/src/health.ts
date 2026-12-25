@@ -17,6 +17,7 @@ import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
 import type { Db, Stmt } from "./accounts";
 import { importPosition } from "./forecastImport";
+import { modelForecastsAt } from "./modelForecasts";
 import { monthUsage, scheduledRuns, type UsageEnv } from "./usage";
 import { readCompleteness } from "./completeness";
 import { doneOnce } from "./once";
@@ -496,6 +497,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM amedas_fetch_log"))?.n ? { amedasLastOk: await lastOk("amedas_fetch_log") } : {}),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_quality_fetch_log"))?.n ? { airLastOk: await lastOk("air_quality_fetch_log") } : {}),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_forecast_fetch_log"))?.n ? { airForecastLastOk: await lastOk("air_forecast_fetch_log") } : {}),
+      ...(await modelForecastsAt(db)),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM soramame_fetch_log"))?.n ? { soramameLastOk: await lastOk("soramame_fetch_log") } : {}),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
       ...(await weeklyAt(db)),

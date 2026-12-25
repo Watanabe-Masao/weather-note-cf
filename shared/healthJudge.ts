@@ -55,6 +55,8 @@ export interface HealthView {
     amedasLastOk?: string | null;
     airLastOk?: string | null;
     airForecastLastOk?: string | null;
+    /** モデルごとの気温の予報（worker/src/modelForecasts.ts）：4 つのうち、いちばん古い「最後に取れた時刻」。1つでも一度も取れていなければ null。 */
+    modelForecastsLastOk?: string | null;
     soramameLastOk?: string | null;
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
@@ -165,6 +167,12 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     if (s.airForecastLastOk !== undefined) {
       if (ago(s.airForecastLastOk) > 24) problem("airForecastStale", `空気質の予測（CAMS）を最後に取れたのは ${hours(ago(s.airForecastLastOk))}（1時間ごとのはず、画面の今日と先の日が古いまま）。`);
       else if (ago(s.airForecastLastOk) > 3) note("airForecastStale", `空気質の予測（CAMS）を最後に取れたのは ${hours(ago(s.airForecastLastOk))}（1時間ごとのはず）。`);
+    }
+    // モデルごとの気温の予報：1日1回（18時から）。取れなかった日の分はその日の判定に使えず、後からも取り直さない。30時間で注意、2日で異常。
+    if (s.modelForecastsLastOk !== undefined) {
+      const said = `モデルごとの気温の予報（4つ全部）を最後に取れたのは ${hours(ago(s.modelForecastsLastOk))}（1日1回のはず、取れなかった日の分は取り直せない）。`;
+      if (ago(s.modelForecastsLastOk) > 54) problem("modelForecastsStale", said);
+      else if (ago(s.modelForecastsLastOk) > 30) note("modelForecastsStale", said);
     }
     // 大気汚染の実測は1年さかのぼって取れる：2日で注意、2週間で異常（取り直せる残りが減っていく）。
     if (s.soramameLastOk !== undefined) {
