@@ -3,6 +3,7 @@
 // 1〜24 時の値が全部そろい、観測が 1 時から途切れずに続くときだけ分ける。1 時間でも欠けたら分けない（欠けを 0 と数えない）。
 import { isInsufficient } from "./availability";
 import { roundJma } from "./numbers";
+import { digitsOf } from "./shownDigits";
 import type { WeatherRow } from "./types";
 
 export type SplitItem = "rain" | "sun";
@@ -13,7 +14,7 @@ export interface DaySplit {
   rest: number;
 }
 
-const DIGITS = 1;
+const DIGITS: Record<SplitItem, number> = { rain: digitsOf("mm"), sun: digitsOf("h") };
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
 /** 時間の行から分ける。分けられなければ null。 */
@@ -29,9 +30,9 @@ export function splitHours(hours: readonly WeatherRow[], item: SplitItem): DaySp
     else if (n !== upTo + 1) return null;
     else [upTo, seen] = [n, seen + v];
   }
-  return upTo ? { upTo, seen: roundJma(seen, DIGITS), rest: roundJma(rest, DIGITS) } : null;
+  return upTo ? { upTo, seen: roundJma(seen, DIGITS[item]), rest: roundJma(rest, DIGITS[item]) } : null;
 }
 /** 1 日の量：見せている 2 つの数の和（38.5 ＝ 22.0 ＋ 16.5 が、画面の上でも合う）。 */
-export const splitTotal = (s: DaySplit): number => roundJma(s.seen + s.rest, DIGITS);
+export const splitTotal = (s: DaySplit, item: SplitItem): number => roundJma(s.seen + s.rest, DIGITS[item]);
 /** 今日の行が持つ分け方。無い日（過ぎた日・先の日・時間がそろわない今日）は null。 */
 export const splitOf = (row: WeatherRow | null | undefined, item: SplitItem): DaySplit | null => (row?.split as Partial<Record<SplitItem, DaySplit>> | undefined)?.[item] ?? null;

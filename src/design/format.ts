@@ -1,6 +1,7 @@
 // How numbers, units, differences and dates are written — everywhere the same.
 // Rules: docs/design-system.md, "数値と日付".
 import { formatNumber } from "../../shared/numbers";
+import { digitsOf } from "../../shared/shownDigits";
 
 /** Units as they are written (always after the number, small). */
 export const UNIT = {
@@ -14,18 +15,8 @@ export const UNIT = {
   hours: "h",
 } as const;
 
-/**
- * Decimals per unit. One exception, on purpose: hourly radiation has two decimals because an hour's
- * value is small (0.5 MJ/㎡); the day's total keeps one.
- */
-// 桁は量の定義から（気象庁の日の値・時の値の桁。12/12 渡辺さん：表とまとめで同じ差が違って出たので、比べの表・まとめ・文はこの 1 つの表だけを使う）。
-// 湿度は 1%、気圧は 0.1 hPa、PM2.5・黄砂は µg/m³ の整数、視程は 0.1 km。
-const DIGITS: Record<string, number> = { "℃": 1, 肌感: 1, mm: 1, cm: 1, "%": 0, "m/s": 1, hPa: 1, "MJ/㎡": 1, "W/㎡": 0, h: 1, 時間: 0, "µg/m³": 0, km: 1 };
-
-/** 単位の表の単位（文の登録の見張りが、数と単位を文に埋める所を探すのに使う。test/quality/sentences.test.ts）。 */
-export const DIGIT_UNITS: readonly string[] = Object.keys(DIGITS);
-
-export const digitsOf = (unit: string, hourly = false) => (hourly && unit === "MJ/㎡" ? 2 : (DIGITS[unit] ?? 1));
+// 単位ごとの桁は shared/shownDigits.ts（状態の層と同じ表）。
+export { DIGIT_UNITS, digitsOf } from "../../shared/shownDigits";
 
 /**
  * 気象の値でない量の表示の桁（量と用途ごと。12/7 渡辺さん・レビュー：単位だけでは決めきれないので名前で持つ。今の画面の桁をそのまま移した）。

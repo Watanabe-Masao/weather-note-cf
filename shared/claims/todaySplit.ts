@@ -3,6 +3,7 @@
 // 前は日の値にそろえていた：2026-11-24 渡辺さん「揃えてください」、withDay）。日の値は表の欄だけ。
 import { nextMorningFalls } from "../nextMorning";
 import { roundJma } from "../numbers";
+import { digitsOf } from "../shownDigits";
 import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
 
@@ -120,7 +121,7 @@ export function restTempState(s: Halves, nextMin: number | null, nowTemp: number
   const known = tempHours?.length ?? expected;
   return {
     high: s.obs.max,
-    rest: max && min ? { from, to, lo: min.v, hi: roundJma(max.v, 1) === roundJma(min.v, 1) ? null : max.v, known: known < expected ? known : null } : null,
+    rest: max && min ? { from, to, lo: min.v, hi: roundJma(max.v, digitsOf("℃")) === roundJma(min.v, digitsOf("℃")) ? null : max.v, known: known < expected ? known : null } : null,
     next: nextMin != null ? { v: nextMin, falls: nextMorningFalls(nowTemp, { v: nextMin }) } : null,
   };
 }

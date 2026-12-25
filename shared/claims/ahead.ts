@@ -5,6 +5,7 @@
 import { isInsufficient } from "../availability";
 import type { ChosenCompare, Day, DayPair } from "../facts";
 import { roundJma } from "../numbers";
+import { digitsOf } from "../shownDigits";
 import { type OnDay, type Stated, stated } from "../stated";
 import type { WeatherRow } from "../types";
 import { closingPending } from "./day";
@@ -30,8 +31,8 @@ export interface AheadState {
   result: AheadResult;
 }
 
-/** 表に出す気温の桁（src/design/format.ts の ℃ と同じ。test/ahead-answer.test.ts が照らす）。 */
-const SHOWN_DIGITS = 1;
+/** 表に出す気温の桁。 */
+const SHOWN_DIGITS = digitsOf("℃");
 const DAY_MS = 86_400_000;
 
 /** 比べに使える最高（表に出す桁）。値が無い・資料不足・締めの前の下限なら null。 */

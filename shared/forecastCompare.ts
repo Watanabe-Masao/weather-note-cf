@@ -21,6 +21,7 @@
 import type { Kind, Slot, SlotState, V } from "./forecastHistoryModel";
 import { roundJma } from "./numbers";
 import { popDayMax } from "./popDay";
+import { digitsOf } from "./shownDigits";
 import { CLOCK_6H, CLOCK_DAY, hoursOf, JMA_MAX, JMA_MIN } from "./timeBands";
 import type { WeatherRow } from "./types";
 
@@ -66,7 +67,7 @@ const DAY: Span = [CLOCK_DAY.bands("", null)[0].from, CLOCK_DAY.bands("", null)[
 const span = (b: { from: number; to: number }): Span => [b.from, b.to];
 const TEMP_SPAN = { max: span(JMA_MAX.bands("", null)[0]), min: span(JMA_MIN.bands("", null)[0]) } as const;
 const POP_SPANS: readonly Span[] = CLOCK_6H.bands("", null).map(span);
-const DIGITS: Record<Unit, number> = { degC: 1, percent: 0 };
+const DIGITS: Record<Unit, number> = { degC: digitsOf("℃"), percent: digitsOf("%") };
 
 /** 並びのいちばん大きい・小さい数（空でない並びだけに使う）。 */
 const highest = (ns: readonly number[]) => ns.reduce((m, n) => (n > m ? n : m));

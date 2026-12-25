@@ -7,6 +7,7 @@ import { isInsufficient } from "../availability";
 import { jstHour } from "../dates";
 import type { ChosenCompare, Clock, Day, FetchedDay } from "../facts";
 import { roundJma } from "../numbers";
+import { digitsOf } from "../shownDigits";
 import { type PlotPoint, type Plotted, plotted } from "../plotted";
 import { type RestTemp, restOutlook, restTempOf } from "../restTemp";
 import { type OnDay, type Stated, stated } from "../stated";
@@ -64,10 +65,10 @@ export interface TodayPairAnswer {
   rain: Plotted | null;
 }
 
-/** 札に出す桁（src/design/format.ts の ℃・mm と同じ。test/today-answer.test.ts が照らす）。 */
-const SHOWN_DIGITS = 1;
+/** 札に出す桁。 */
+const SHOWN_DIGITS: Record<PairItem, number> = { max: digitsOf("℃"), min: digitsOf("℃"), rain: digitsOf("mm") };
 const ITEMS: readonly PairItem[] = ["max", "min", "rain"];
-const shown = (row: WeatherRow, item: PairItem): number | null => (typeof row[item] === "number" && Number.isFinite(row[item]) ? roundJma(row[item], SHOWN_DIGITS) : null);
+const shown = (row: WeatherRow, item: PairItem): number | null => (typeof row[item] === "number" && Number.isFinite(row[item]) ? roundJma(row[item], SHOWN_DIGITS[item]) : null);
 
 function resultOf(a: WeatherRow, b: WeatherRow, item: PairItem, later: PairLater): PairResult | null {
   if (closingPending(a, item) || closingPending(b, item)) return { kind: "closing" };
@@ -75,12 +76,12 @@ function resultOf(a: WeatherRow, b: WeatherRow, item: PairItem, later: PairLater
   if (x == null && y == null) return null;
   if (x == null || y == null) return { kind: "missing", side: y == null ? "partner" : "today" };
   if (isInsufficient(a, item) || isInsufficient(b, item)) return { kind: "insufficient" };
-  const d = roundJma(x - y, SHOWN_DIGITS);
+  const d = roundJma(x - y, SHOWN_DIGITS[item]);
   return d === 0 ? { kind: "same", today: x, later } : { kind: "differs", way: d > 0 ? "more" : "less", by: Math.abs(d), today: x, later };
 }
 function pairOf(a: WeatherRow, b: WeatherRow, item: PairItem, rest: RestTemp | null): PairOf | null {
   const scope = dayTargetOf(a, item);
-  const later = scope === "soFar" && item !== "rain" ? restOutlook(item, shown(a, item), rest, SHOWN_DIGITS) : null;
+  const later = scope === "soFar" && item !== "rain" ? restOutlook(item, shown(a, item), rest, SHOWN_DIGITS[item]) : null;
   const result = resultOf(a, b, item, later);
   return result && { item, scope, partner: shown(b, item), result };
 }
