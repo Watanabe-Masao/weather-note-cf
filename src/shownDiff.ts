@@ -6,7 +6,7 @@ import type { Said } from "../shared/said";
 import { type DiffSaid, diffSaid, minutesDiffSaid } from "../shared/words/shownDiff";
 import { digitsOf } from "./design/format";
 
-export { comfortPlaceSaid, pairedDiffSaid, shareDiffSaid, spanDiffSaid } from "../shared/words/shownDiff";
+export { cappedText, comfortPlaceSaid, pairedDiffSaid, shareDiffSaid, spanDiffSaid } from "../shared/words/shownDiff";
 export type { DiffSaid };
 
 /** a − b の書き方。差を書かないとき（値が無い・資料不足）は null。unit は、向きだけを言うときの言葉（長い・大きい）を選ぶ。 */

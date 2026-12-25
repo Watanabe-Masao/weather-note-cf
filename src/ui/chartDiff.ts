@@ -2,7 +2,7 @@
 
 import { censorOf } from "../../shared/wpe/vars";
 import { comparable } from "../../shared/availability";
-import { type DiffSaid, shownDiffOf } from "../shownDiff";
+import { cappedText, type DiffSaid, shownDiffOf } from "../shownDiff";
 import { formatNumber } from "../../shared/numbers";
 
 /**
@@ -25,7 +25,7 @@ export function tableCells(
   cap?: number,
   opts: { unit?: string; apart?: boolean; insufficient?: { a?: boolean; b?: boolean } } = {},
 ): { a: string; b: string; diff: DiffSaid | null } {
-  const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? `${cap}以上` : formatNumber(v, digits));
+  const text = (v: number | null) => (v == null ? "—" : cap != null && v >= cap ? cappedText(cap) : formatNumber(v, digits));
   // 資料不足（「]」）：値は札つき、差は出さない（DS-10、12/12 渡辺さん。グラフの読み取りの表も比べの表・まとめと同じ）。
   const ins = opts.insufficient ?? {};
   if (ins.a || ins.b) {

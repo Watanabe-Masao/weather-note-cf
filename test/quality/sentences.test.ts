@@ -20,6 +20,8 @@ import { dayStormOf, tempHeadOf } from "../../shared/claims/dayTile";
 import { inMonthSpanSaid, monthSpanSaid, stormSaid, tempHeadSaid } from "../../shared/words/dayTile";
 import { summaryLines } from "../support/daySummaryText";
 import { dayValueClaim } from "../../shared/claims/day";
+import type { Claim } from "../../shared/claims/types";
+import { claimValueText, dayMaxHead } from "../../src/claimWords";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
@@ -230,6 +232,15 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         // （差だけの文では値が出ず、K4 が空振りする。段2 完了審査 A：1 日のまとめの K4 は空振りだった）。
         insufficient: { texts: [d(false, true, 23.44, 23.41)], value: "23.4", control: [d(false, false, 23.44, 23.41)] },
       };
+    },
+  },
+  {
+    // 値 1 つの書き方と見出し。予報の印は部品の側（札の「予報」）、差は無い。資料不足は値を残して「]」を添える（test/data/claims-vs-record.test.ts）。
+    name: "1 つの値の「少なくとも」「以下」と、今日ここまでの見出し（shared/words/claimValue.ts、入口 src/claimWords.ts）",
+    files: ["shared/words/claimValue.ts"],
+    scenes: () => {
+      const at = (kind: "fixed" | "lower" | "upper", v: number, marks: object = {}) => ({ value: { kind, v }, marks, conds: {} }) as unknown as Claim;
+      return { plain: [...(["fixed", "lower", "upper"] as const).flatMap((k) => [claimValueText(at(k, 12.06), 1, "℃"), claimValueText(at(k, 12.06, { insufficient: true }), 1)]), dayMaxHead("高知", at("lower", 12.06, { soFar: true })), dayMaxHead("高知", at("fixed", 12.06))] };
     },
   },
   {

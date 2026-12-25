@@ -4,6 +4,7 @@
 // 組が欠けたら「（N日で）」、相手の無い日を足していれば「（N日と」＋LEAP_DAY_TEXT＋「で）」、「雨なし」は実績の「--」だけ（DS-10）。
 import { formatLower, formatNumber, formatUpper, NO_VALUE } from "../shared/numbers";
 import type { Claim } from "../shared/claims/types";
+import { dayMaxName, soFarName, valueText } from "../shared/words/claimValue";
 // 照合の口（src/claimTap.ts）：主張の言葉を作る所から一緒に読めるように（ひと目は行の上限ちょうどなので、読む行を増やさない）。
 export { tap } from "./claimTap";
 
@@ -36,9 +37,9 @@ export function claimValueParts(c: Claim, digits: number): { lower: boolean; upp
 }
 
 /** 今日ここまでの観測の最高・最低の見出し（判断 4）：「最高」→「今日ここまでの最高」。観測に替えていなければそのまま。 */
-export const soFarLabel = (c: Claim | null, name: string): string => (c?.marks.soFar ? `今日ここまでの${name}` : name);
+export const soFarLabel = (c: Claim | null, name: string): string => (c?.marks.soFar ? soFarName(name) : name);
 /** 1 日の画面の最高気温の見出し：「高知の最高気温」か「今日ここまでの最高気温」（「今日の今日ここまでの…」と重ねない。12/15 K2-06）。 */
-export const dayMaxHead = (here: string, c: Claim): string => (c.marks.soFar ? soFarLabel(c, "最高気温") : `${here}の最高気温`);
+export const dayMaxHead = (here: string, c: Claim): string => dayMaxName(here, !!c.marks.soFar);
 
 /**
  * 単独の値の文字：不明・下限 0 は NO_VALUE（「—」）、下限は「少なくとも 」＋切り捨て、ほかは見せる桁。
@@ -47,10 +48,8 @@ export const dayMaxHead = (here: string, c: Claim): string => (c.marks.soFar ? s
  */
 export function claimValueText(c: Claim, digits: number, unit = ""): string {
   const p = claimValueParts(c, digits);
-  if (p == null) return NO_VALUE;
   // 上限は「8.1℃以下」：単位のあとに「以下」。単位を別の要素で描く所は、上限のときだけ unit を渡して単位ごとここで書く（claimUnitInText）。
-  const base = `${p.lower ? `少なくとも ${p.num}` : p.num}${c.marks.insufficient ? "]" : ""}`;
-  return p.upper ? base + unit + "以下" : base + unit;
+  return p == null ? NO_VALUE : valueText({ ...p, insufficient: !!c.marks.insufficient, unit });
 }
 
 /** 値の文字の中に単位を書くか（上限の「8.1℃以下」）。書くなら、部品は単位を別に描かない。 */
