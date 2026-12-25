@@ -4,7 +4,7 @@
 // 保存を始める前の発表には無い（無いと書く）。実況の天気図（3時間ごと）は気象庁が 2024-10 から置いているので
 // 画面が直接読む（shared/wxchart.ts）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import type { Bucket } from "./r2Archive";
 
 const FILE = /^\/api\/wxchart-file\/(wxchart\/(?:forecast|quick)\/\d{4}-\d{2}\/[\w.-]+\.png)$/;

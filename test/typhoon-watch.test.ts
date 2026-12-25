@@ -2,7 +2,7 @@
 // stops and once when it is over (worker/src/typhoonWatch.ts), on a D1 stand-in.
 
 import { describe, expect, it } from "vitest";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { collectTyphoons } from "../worker/src/typhoonArchive";
 import {
   logTyphoonJson,

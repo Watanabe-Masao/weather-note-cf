@@ -9,7 +9,7 @@ import { type Clock, clockOf, type Day, dayOf, type SeenDay, type StationId } fr
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { ensureDailyRecentSchema } from "./dailyRecent";
 import { forecastOfficial } from "./forecastHistory";
 

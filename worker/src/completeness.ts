@@ -14,7 +14,7 @@
 // 見る範囲：保存を始めた時刻から、最大 AUDIT_DAYS 日前まで（それより前の lost は data_gaps に残っている）。
 // 今から猶予（予報 60分＝forecastWatch と同じ、雨雲 60分）以内の回は、まだ途中かもしれないので数えない。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { FORECAST_GRACE_MS, FORECAST_SCHEDULE, FORECAST_WATCH_OFFICE } from "./forecastWatch";
 import { doneOnce } from "./once";
 import { migrate } from "./migrate";

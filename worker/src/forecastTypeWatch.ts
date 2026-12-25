@@ -25,7 +25,7 @@ import {
   type TypeSummary,
 } from "../../shared/forecastTypes";
 import type { Station, WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { stations } from "./config";
 import { fetchDailyMonth } from "./jma-tables";
 

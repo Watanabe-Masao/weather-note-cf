@@ -10,7 +10,7 @@
 import { OBS_GAP, OBS_GAP_FIELDS, OBS_GAPS, type ObsGap, type ObsGapField, observedGap } from "../../shared/availability";
 import { addDays, daysOfMonth, jstToday, lastDayOfMonth } from "../../shared/dates";
 import type { Station, WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { defaultFetch, ensureDailyHistorySchema, type Fetcher, HISTORY_STATIONS, historyMonths, openMonth, type UnreadableDays, unreadableDays } from "./dailyHistory";
 import { savePageDays } from "./dailyRecent";
 import { parseTable, TABLE_CHANGED, tableUrl } from "./jma-tables";

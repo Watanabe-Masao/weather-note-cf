@@ -9,7 +9,7 @@ import type { SeenDay } from "../shared/facts";
 import type { WeatherRow } from "../shared/types";
 import { fillFrom } from "../src/data/authority";
 import { todayCards } from "../src/data/todayCards";
-import type { Db } from "../worker/src/accounts";
+import type { Db } from "../worker/src/accounts/types";
 import { aggregateRecentDay, type PointData } from "../worker/src/amedas";
 import { maxRowOf, RECENT_DAYS } from "../worker/src/cardFacts";
 import { ensureDailyRecentSchema } from "../worker/src/dailyRecent";

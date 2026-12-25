@@ -28,7 +28,7 @@ import { addDays } from "../../shared/dates";
 import type { ForecastModel } from "../../shared/forecastModels";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Station, WeatherRow } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { coords, fetchForecast, type ForecastFetchOptions } from "./open-meteo";
 import { doneOnce } from "./once";
 

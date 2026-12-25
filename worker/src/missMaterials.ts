@@ -12,7 +12,7 @@
 import { addDays, jstToday } from "../../shared/dates";
 import { FORECAST_MODELS } from "../../shared/forecastModels";
 import type { Station } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import { coords } from "./open-meteo";
 import type { Bucket } from "./r2Archive";

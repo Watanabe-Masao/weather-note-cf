@@ -11,7 +11,7 @@
 import { addDays, jstToday } from "../../shared/dates";
 import { FORECAST_MODELS, type ForecastModel } from "../../shared/forecastModels";
 import type { Station } from "../../shared/types";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { coords, OM_UNITS } from "./open-meteo";
 import { retryingFetch } from "./retry";
 import { ensureSkyHistorySchema, recordSkyFailure, recordSkyHistory, type SkyValue, validAtOf } from "./skyHistory";

@@ -15,7 +15,7 @@
 // 置いたファイルは消さない・置き換えない（同じ名前がもうあれば、別の名前で置く）。
 // 肌感の記録などのユーザーのデータは入れない（入れるかは別に決める）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import type { Bucket } from "./r2Archive";
 import { R2_TABLES } from "./r2Tables";
 import { doneOnce } from "./once";

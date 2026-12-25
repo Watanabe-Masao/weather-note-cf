@@ -1,5 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { COOKIE, LOCK_MS, MAX_FAILED, newPassword, PULL_PAGE, RESEARCH_CONSENT_VERSION, SKY_CONSENT_VERSION, WEATHER_CONSENT_VERSION, FROST_CONSENT_VERSION } from "../worker/src/accounts";
+import { COOKIE, LOCK_MS, MAX_FAILED } from "../worker/src/accounts/session";
+import { newPassword } from "../worker/src/accounts/secrets";
+import { PULL_PAGE } from "../worker/src/accounts/reports";
+import { RESEARCH_CONSENT_VERSION, SKY_CONSENT_VERSION, WEATHER_CONSENT_VERSION, FROST_CONSENT_VERSION } from "../worker/src/accounts/people";
 import worker from "../worker/src/index";
 import { d1 } from "./d1";
 

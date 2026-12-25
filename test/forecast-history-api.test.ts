@@ -5,7 +5,7 @@
 // test/forecast-history*.test.ts・test/forecast-official.test.ts・test/forecast-parse.test.ts・test/sky-history.test.ts が持つ。
 // ここは入口の振る舞いと、入口から渡す値（締め切りの丸め・今の時刻・日付の範囲）だけを見る。
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type { Db } from "../worker/src/accounts";
+import type { Db } from "../worker/src/accounts/types";
 import { isAccountPath } from "../worker/src/accounts";
 import { NO_CACHE } from "../worker/src/cache";
 import { CACHE_VERSION, stations } from "../worker/src/config";

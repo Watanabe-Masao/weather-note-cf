@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { XmlCircle, XmlTelegram, XmlTime } from "../shared/typhoonXml";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
 import { migrate } from "../worker/src/migrate";
 import { checkTyphoonSettings, inHours, runTyphoonNotify, saveTyphoonSettings, TYPHOON_NOTIFY_MIGRATIONS, TYPHOON_NOTIFY_SCHEMA } from "../worker/src/typhoonNotify";

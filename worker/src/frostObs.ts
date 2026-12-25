@@ -3,7 +3,7 @@
 // 使い道：凍りそうな日のバッジ（理論の計算、調査 #683）の答え合わせ。今は貯めるだけで、突き合わせは作らない。
 
 import { FROST_DAYS_BACK, isFrostSeen, isFrostShelter, isFrostState } from "../../shared/frost";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 
 export const FROST_OBS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS frost_obs (

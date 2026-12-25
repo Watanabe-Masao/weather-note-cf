@@ -29,6 +29,7 @@ const FOLDERS: readonly [RegExp, Place][] = [
   [/^(worker\/src\/cardDoor|shared\/cardWire)\.ts$/, "door"],
   [/^worker\/src\/notices\//, "notice"],
   [/^worker\/src\/records\//, "record"],
+  [/^worker\/src\/accounts\//, "server"],
 ];
 /** shared の直下の、事実のファイル。 */
 const FACT = new Set([

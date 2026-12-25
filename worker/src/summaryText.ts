@@ -14,7 +14,7 @@ import { pairInsights, pick } from "../../shared/insights";
 import { half, verifyAll, type VerifyReason } from "../../shared/insights/verify";
 import { readReviewWire, REVIEW_SYSTEM, reviewChosen, reviewFacts, type ReviewReason, ReviewWireError, verifyReview } from "../../shared/reviewText";
 import { fromWire, WireError } from "../../shared/insights/wire";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { sha256 } from "./r2Files";
 
 /**

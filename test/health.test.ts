@@ -3,7 +3,7 @@
 
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { ensureForecastSchema } from "../worker/src/forecastArchive";
 import { ensureForecastImportSchema } from "../worker/src/forecastImport";
 import { health, keepError, timed } from "../worker/src/health";

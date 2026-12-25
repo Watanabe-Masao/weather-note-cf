@@ -10,7 +10,7 @@ import { lastWeeklyAudit, weeklyAuditLines } from "./weeklyAudit";
 import { type ArchiveEnv, offsiteLine, offsiteSummary } from "./offsite";
 import { type Finding, gapText } from "../../shared/healthJudge";
 import { runbookTag } from "../../shared/runbook";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { readCompleteness } from "./completeness";
 import { cronGaps } from "./health";
 import type { AdminNotice, AdminTitle } from "./notify";

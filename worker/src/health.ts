@@ -15,7 +15,7 @@ import { dailyGapWatch } from "./dailyGaps";
 import { lastWeeklyAudit, weeklyAuditLastAt } from "./weeklyAudit";
 import { type ArchiveEnv, offsiteConfigured, pendingDays } from "./offsite";
 import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
-import type { Db, Stmt } from "./accounts";
+import type { Db, Stmt } from "./accounts/types";
 import { importPosition } from "./forecastImport";
 import { missMaterialsAt } from "./missMaterials";
 import { R2_TABLES } from "./r2Tables";

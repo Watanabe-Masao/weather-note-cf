@@ -5,7 +5,7 @@ import { readdirSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { d1 } from "./d1";
 
-const files = readdirSync("worker/src").filter((f) => f.endsWith(".ts"));
+const files = (readdirSync("worker/src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
 const mods = await Promise.all(files.map(async (f) => [f, (await import(`../worker/src/${f}`)) as Record<string, unknown>] as const));
 
 describe("表の作成は何度流しても同じ", () => {

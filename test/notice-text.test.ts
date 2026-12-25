@@ -9,7 +9,7 @@ import { stated } from "../shared/stated";
 import stations from "../shared/stations.json";
 import { SUN_BANDS } from "../shared/timeBands";
 import { reportWords } from "../shared/words/notices";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { sendToUser, tellAdmins } from "../worker/src/deliver";
 import { reportNotice, testNotice, typhoonDue, typhoonNotice } from "../worker/src/notices/person";
 import type { PersonNotice } from "../worker/src/notify";

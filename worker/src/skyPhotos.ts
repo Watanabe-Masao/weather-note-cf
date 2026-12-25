@@ -15,7 +15,7 @@
 import { toTrueNorth } from "../../shared/declination";
 import { intensitiesOf, isIntensityOf, isSky } from "../../shared/nowWeather";
 import { solarAltitude, solarAzimuth } from "../../shared/sunTimes";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 
 export interface ResearchBucket {
   put(key: string, value: ArrayBuffer | Uint8Array, options?: { httpMetadata?: { contentType?: string } }): Promise<unknown>;

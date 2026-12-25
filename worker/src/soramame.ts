@@ -15,7 +15,7 @@
 // 出典：環境省 大気汚染物質広域監視システム（そらまめくん）。データの著作権は環境省・高知市など。
 
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { migrate } from "./migrate";
 import { soramameEnd } from "./airAudit";
 import { ensureCompletenessSchema } from "./completeness";

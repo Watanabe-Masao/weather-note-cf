@@ -1,6 +1,6 @@
 // 空の写真の保存と削除（段階 1a）。同意・写真の情報の残り・再送・上限・削除・アカウントの削除・天気の記録との結び。
 import { beforeEach, describe, expect, it } from "vitest";
-import { COOKIE } from "../worker/src/accounts";
+import { COOKIE } from "../worker/src/accounts/session";
 import worker from "../worker/src/index";
 import { cleanJpeg, RESEARCH_CAP_BYTES } from "../worker/src/skyPhotos";
 import { d1 } from "./d1";

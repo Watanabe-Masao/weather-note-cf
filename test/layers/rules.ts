@@ -291,7 +291,7 @@ function sends(w: World, v: Visit, f: string): string | null {
   const given = call.type === "CallExpression" && call.callee === v.node ? as((call.arguments as Node[])[2]) : as(null);
   const made = given.type === "Identifier" ? keptNotice(w, f, String(given.name)) : given;
   const maker = made.type === "CallExpression" && as(made.callee).type === "Identifier" ? nameOf(made.callee) : "";
-  const known = w.visits(f).some((x) => x.node.type === "ImportDeclaration" && /^\.\/notices\//.test(String(as(x.node.source).value)) && (x.node.specifiers as Node[]).some((s) => nameOf(s.local) === maker && nameOf(s.imported) === maker));
+  const known = w.visits(f).some((x) => x.node.type === "ImportDeclaration" && /^\.{1,2}\/notices\//.test(String(as(x.node.source).value)) && (x.node.specifiers as Node[]).some((s) => nameOf(s.local) === maker && nameOf(s.imported) === maker));
   return known ? null : `知らせの置き場の答えでない物を送る：${code(w, f, call)}`;
 }
 function exitKeys(w: World): Found[] {

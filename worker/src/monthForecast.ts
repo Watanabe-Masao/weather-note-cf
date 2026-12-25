@@ -3,7 +3,7 @@
 // まだ無い・読めないときは supported: false（画面は何も出さない：無い物を「平年並」と言わない）。
 import { isOneMonth, type MonthForecastResponse, parseMonthForecast } from "../../shared/monthForecast";
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { ensureLongRangeSchema } from "./longRangeArchive";
 import type { Bucket } from "./r2Archive";
 import { gunzip } from "./r2Files";

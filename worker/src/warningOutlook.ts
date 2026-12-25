@@ -10,7 +10,7 @@
 // D1 には索引（id・種類・発表時刻・取得時刻・ハッシュ・大きさ・R2 の場所）だけを置く（XML を D1 に入れると年 約1.4GB で上限の案を超える）。
 // 1回に取るのは数通だけ（定時処理の外への取得の数が限られる）。残りは次の回に。出典：気象庁（防災情報XML）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { type Bucket, telegramKey } from "./r2Archive";

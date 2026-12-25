@@ -6,7 +6,7 @@
 
 import { BAND_ALARMS } from "../../shared/dayParts";
 import type { Said } from "../../shared/said";
-import type { Db, User } from "./accounts";
+import type { Db, User } from "./accounts/types";
 import { sendToUser } from "./deliver";
 import { clockOf, stationIdOf } from "../../shared/facts";
 import { reportNotice } from "./notices/person";

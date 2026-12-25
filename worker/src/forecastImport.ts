@@ -16,7 +16,7 @@
 
 import { FORECAST_XML_PARSER, type ForecastIssue } from "../../shared/forecastXml";
 import { compareWithTelegram, parseShiromatzCsv, SHIROMATZ_PARSER, SHIROMATZ_REPO, SHIROMATZ_SOURCE, shiromatzIssueId } from "../../shared/forecastShiromatz";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { officesInUse } from "./forecastArchive";
 import { choosePreferred, ensureForecastParseSchema } from "./forecastParse";
 import { doneOnce } from "./once";

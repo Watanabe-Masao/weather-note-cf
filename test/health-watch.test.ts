@@ -5,7 +5,7 @@
 
 import { describe, expect, it } from "vitest";
 import { judgeHealth } from "../shared/healthJudge";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { ensureForecastSchema } from "../worker/src/forecastArchive";
 import { ensureForecastWatchSchema } from "../worker/src/forecastWatch";
 import { health } from "../worker/src/health";

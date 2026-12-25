@@ -4,7 +4,7 @@
 // 文言は 1 行目の 200 字まで。URL の問い合わせ（? から後）とメールアドレスの形は落とす。
 // だれでも送れるので、10 分に 60 件を超えたら受けても書かない。7 日で消す。数は /api/health の clientErrors（判定はしない）。
 // CSP の違反は、強制モードへ移る判断（工程表 wpe-12、外部レビュー 12/2：正当な通信の違反が 7 日間 0）のため、7 日分を日・指示・止めた先ごとにも出す（cspLast7Days）。
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 
 export const CLIENT_ERROR_SCHEMA = [

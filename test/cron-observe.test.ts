@@ -2,7 +2,7 @@
 // Cloudflare 自身の記録（workersInvocationsScheduled）と D1 の記録を照らし合わせる。
 
 import { describe, expect, it, vi } from "vitest";
-import { ensureSchema } from "../worker/src/accounts";
+import { ensureSchema } from "../worker/src/accounts/schema";
 import { digestMessage, digestExtra } from "../worker/src/dailyDigest";
 import { ensureHealthSchema, health, markStart, metered, timed } from "../worker/src/health";
 import { scheduledRuns } from "../worker/src/usage";

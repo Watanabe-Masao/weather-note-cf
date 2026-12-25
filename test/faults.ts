@@ -3,7 +3,7 @@
 //   cutAfterWrites：書き込みが `n` 回うまくいった後は、読み書きのすべてを失敗させる（実行が途中で切られた）。
 // 読み込みは失敗させない（cutAfterWrites のあとを除く）。
 
-import type { Db, Stmt } from "../worker/src/accounts";
+import type { Db, Stmt } from "../worker/src/accounts/types";
 
 const isWrite = (q: string) => /^\s*(INSERT|UPDATE|DELETE|REPLACE)/i.test(q);
 

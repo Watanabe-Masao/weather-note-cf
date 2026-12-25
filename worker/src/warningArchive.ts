@@ -15,7 +15,7 @@
 // forecasts): only failures to fetch are logged, and told in /api/health. A telegram that falls out of
 // the long feed (7 days) is taken to be lost (whether JMA still serves it is to be checked). 出典：気象庁（防災情報XML）。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";

@@ -11,7 +11,7 @@
 // 出典：気象庁（防災情報XML）。
 
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { type Bucket, telegramKey } from "./r2Archive";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";

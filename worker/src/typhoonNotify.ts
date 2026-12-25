@@ -11,7 +11,7 @@ import { clockOf, stationIdOf } from "../../shared/facts";
 import { keptText } from "../../shared/stated";
 import type { Announcement } from "../../shared/typhoonMap";
 import type { XmlTelegram } from "../../shared/typhoonXml";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { sendToUser } from "./deliver";
 import { jst } from "./notify";
 import { typhoonDue, typhoonNotice, typhoonSeen } from "./notices/person";

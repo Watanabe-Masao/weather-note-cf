@@ -1,7 +1,7 @@
 // D1, played by Node's SQLite, for tests: prepare / bind / first / all / run, and batch as one
 // transaction (as D1 does).
 import { DatabaseSync } from "node:sqlite";
-import type { Db, Stmt } from "../worker/src/accounts";
+import type { Db, Stmt } from "../worker/src/accounts/types";
 
 export function d1(): Db & { raw: DatabaseSync } {
   const raw = new DatabaseSync(":memory:");

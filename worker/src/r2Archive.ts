@@ -13,7 +13,7 @@
 // Run by the scheduled job a few at a time. 出典：気象庁（防災情報XML・気象庁ホームページ）。
 
 import { CHART_HOURS, forecastCharts, quickChartUrl } from "../../shared/wxchart";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
 import { isPng, putTelegram, sha256 } from "./r2Files";

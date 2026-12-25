@@ -11,7 +11,7 @@ import {
   type RecentTracks,
 } from "../../shared/typhoonRecent";
 import type { XmlTelegram } from "../../shared/typhoonXml";
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { COLLECTOR_STOP_MS, ensureWatchSchema } from "./typhoonWatch";
 
 const DAY = 86_400_000;

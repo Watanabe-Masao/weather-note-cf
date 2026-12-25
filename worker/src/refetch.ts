@@ -4,7 +4,7 @@
 // （docs/runbook.md の S1）。定時処理と同じ関数をそのまま1回呼ぶだけで、取り方は変えない（重ならない作りは同じ）。
 // 上限：段ごとに1時間に3回まで（気象庁への問い合わせを増やしすぎない）。押した記録（いつ・だれ・どの段・結果）を残す。
 
-import type { Db } from "./accounts";
+import type { Db } from "./accounts/types";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { saveRadar } from "./radarArchive";

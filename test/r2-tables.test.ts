@@ -41,7 +41,7 @@ describe("R2 に置く物の一覧", () => {
     const copies = readdirSync(DIR, { recursive: true, encoding: "utf8" })
       .filter((f) => f.endsWith(".ts") && /subtle\.digest\("SHA-256"|=== 0x89|!== 0x89/.test(readFileSync(new URL(f, DIR), "utf8")))
       .sort();
-    expect(copies).toEqual(["accounts.ts", "r2Files.ts"]);
+    expect(copies).toEqual(["accounts/secrets.ts", "r2Files.ts"]);
   });
 
   it("一覧の表は、みな控え・R2 の量・週の点検に入る", async () => {
