@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { copyOffsite, GitHubStore, filesOfDay, offsiteLine, offsiteSummary, pendingDays, tar } from "../worker/src/offsite";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
+import { ensureWarningOutlookSchema } from "../worker/src/warningOutlook";
 import { type Bucket, ensureR2Schema } from "../worker/src/r2Archive";
 import { judgeHealth } from "../shared/healthJudge";
 import { d1 } from "./d1";
@@ -128,6 +129,25 @@ describe("原本の控え", () => {
     expect((await offsiteSummary(db, day, KEYS)).days).toBe(2);
   });
 
+  it("後から対象に足した警報の見通しは、足したあとの最初の「まだの日」に、それまでの分をまとめて入れる", async () => {
+    const { db, files } = await seeded();
+    const d = fakeStore();
+    await copyOffsite(db, bucket(files), KEYS, NOW, d); // 11/17 は済み
+    db.raw.prepare("DELETE FROM offsite_state WHERE key LIKE 'late:%'").run(); // ここまでは、足す前の形
+    await ensureWarningOutlookSchema(db);
+    const add = db.raw.prepare("INSERT INTO warning_outlook_telegrams (id, kind, office, url, issued_at, fetched_at, hash, xml_bytes, gz_bytes, r2_key) VALUES (?, 'VPWP50', '390000', 'u', 'i', ?, 'h', 1, 1, ?)");
+    for (const [id, at] of [["w17", "2026-11-17T01:00:00.000Z"], ["w18", "2026-11-18T01:00:00.000Z"], ["w19", "2026-11-19T01:00:00.000Z"]]) {
+      add.run(id, at, `telegrams/warning-outlook/2026-11/${id}.xml.gz`);
+      files.set(`telegrams/warning-outlook/2026-11/${id}.xml.gz`, new Uint8Array(20));
+    }
+    const names = (id: string) => (JSON.parse(new TextDecoder().decode(d.stored.get(id)!.slice(512)).split("\0")[0]) as { files: { key: string }[] }).files.map((f) => f.key).filter((k) => k.includes("outlook")).map((k) => k.slice(-10, -7));
+    // 1つの tar に3つずつ：11/18 は2つに分かれ、2つ目の部分で「まとめて入れる日」は動かない
+    for (let i = 0; i < 2; i++) expect(await copyOffsite(db, bucket(files), KEYS, NOW, d, 3)).toMatchObject({ day: "2026-11-18" });
+    expect(await copyOffsite(db, bucket(files), KEYS, NOW, d, 3)).toMatchObject({ day: "2026-11-19", pending: 0 });
+    expect([...names("id2"), ...names("id3")]).toEqual(["w17", "w18"]);
+    expect(names("id4")).toEqual(["w19"]);
+  });
+
   it("読み戻した中身がちがえば済みにせず、失敗を残す（次の回に置き直す）", async () => {
     const { db, files } = await seeded();
     const d = fakeStore();
@@ -209,5 +229,15 @@ describe("tar", () => {
   it("512バイトの区切りで、最後に空の2つ", () => {
     const t = tar([{ name: "a.txt", data: new Uint8Array(513) }], 0);
     expect(t.length).toBe(512 + 1024 + 1024);
+  });
+
+  it("最後の / の後ろが100バイトを超える名前（予想天気図）も、切れずに取り出せる", () => {
+    const chart = "wxchart/forecast/2026-11/20261116185331_0_Z__C_010000_20261116120000_MET_CHT_JCIfsas24_Rjp_JCP600x581_JRcolor_Tjmahp_image.png";
+    const edge = "a/" + "b".repeat(100);
+    const names = [chart, edge, "x".repeat(300), "前/" + "あ".repeat(40), "after.txt"];
+    const dir = mkdtempSync(join(tmpdir(), "offsite-"));
+    writeFileSync(join(dir, "a.tar"), tar(names.map((name, i) => ({ name, data: new Uint8Array(i + 1).fill(65 + i) })), 0));
+    expect(execFileSync("tar", ["--quoting-style=literal", "-tf", join(dir, "a.tar")], { encoding: "utf8" }).trim().split("\n")).toEqual(names);
+    names.forEach((n, i) => expect(execFileSync("tar", ["-xOf", join(dir, "a.tar"), n], { encoding: "utf8" })).toBe(String.fromCharCode(65 + i).repeat(i + 1)));
   });
 });

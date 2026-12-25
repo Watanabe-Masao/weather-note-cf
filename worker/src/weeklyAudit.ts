@@ -10,9 +10,9 @@
 // 毎回20件ほど選んで、実物があるか・大きさが記録どおりかを確かめる。
 // 結果は weekly_audit に残し、保守の画面と毎朝の点検に出す。8日より古いと見張りの注意になる（healthJudge.ts）。
 
-import { ensureMissSchema } from "./missMaterials";
 import type { Db } from "./accounts";
 import type { Bucket } from "./r2Archive";
+import { R2_TABLES } from "./r2Tables";
 import { auditDailyGaps, type DailyGaps } from "./dailyGaps";
 import { doneOnce } from "./once";
 import { CHART_HOURS } from "../../shared/wxchart";
@@ -243,22 +243,17 @@ async function auditSeries(db: Db, d: Def, now: number): Promise<AuditSeries[]> 
 
 /** R2 に置いたはずのファイルを選んで、実物があるか・大きさが記録どおりか（大きさは置いたものの大きさを記録している表だけ）。 */
 async function checkR2(db: Db, bucket: Bucket, n: number): Promise<NonNullable<WeeklyAuditResult["r2"]>> {
-  await ensureMissSchema(db); // 後から足した表：まだ無い間に、ほかの表の確かめまで止めない
-  const picked = (
-    await db
-      .prepare(
-        `SELECT key, bytes FROM (
-           SELECT key, bytes FROM amedas_saved UNION ALL
-           SELECT key, bytes FROM radar_saved UNION ALL
-           SELECT key, bytes FROM wxchart_saved UNION ALL
-           SELECT key, bytes FROM miss_saved UNION ALL
-           SELECT key, NULL AS bytes FROM archive_copies UNION ALL
-           SELECT r2_key AS key, NULL AS bytes FROM longrange_telegrams
-         ) ORDER BY RANDOM() LIMIT ?`,
-      )
-      .bind(n)
-      .all<{ key: string; bytes: number | null }>()
-  ).results;
+  // 表ごとに選んでから合わせる（D1 は UNION を5つまでしか受けない。6つ目を足した 2026-12-25 に、確かめ全体が失敗する形になっていた）。
+  const rows: { key: string; bytes: number | null; r: number }[] = [];
+  for (const t of R2_TABLES) {
+    try {
+      const got = await db.prepare(`SELECT ${t.key} AS key, ${t.exact ? t.bytes : "NULL"} AS bytes, ABS(RANDOM() % 1000000000) AS r FROM ${t.table} ORDER BY r LIMIT ?`).bind(n).all<{ key: string; bytes: number | null; r: number }>();
+      rows.push(...got.results);
+    } catch (e) {
+      if (!/no such table/i.test(String(e))) throw e; // まだ無い表は、ほかの表の確かめまで止めない
+    }
+  }
+  const picked = rows.sort((a, b) => a.r - b.r).slice(0, n);
   const missing: string[] = [];
   const wrongSize: string[] = [];
   for (const p of picked) {
