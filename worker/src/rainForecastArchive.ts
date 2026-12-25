@@ -14,6 +14,7 @@ import type { Db } from "./accounts";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { isPng, sha256 } from "./r2Files";
 
 export const RAIN_FC_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS rain_forecast_saved (
@@ -58,7 +59,6 @@ export function ensureRainForecastSchema(db: Db): Promise<void> {
   });
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
 const msOf = (utc: string) => Date.parse(jstOfRadarTime(utc));
 
 export const rainForecastKey = (base: string, member: string, valid: string, z: number, x: number, y: number) =>
@@ -119,11 +119,11 @@ export async function saveRainForecast(db: Db, bucket: Bucket, now = Date.now(),
       const r = await get(url);
       if (!r.ok) throw new Error(`${name}: HTTP ${r.status}`);
       const body = new Uint8Array(await r.arrayBuffer());
-      if (body.length < 50 || body[0] !== 0x89 || body[1] !== 0x50) throw new Error(`${name}: not a PNG`);
+      if (!isPng(body)) throw new Error(`${name}: not a PNG`);
       await bucket.put(w.key, body, { httpMetadata: { contentType: "image/png" }, customMetadata: { source: url, base: jstOfRadarTime(w.base), valid: jstOfRadarTime(w.valid) } });
       await db
         .prepare("INSERT OR REPLACE INTO rain_forecast_saved (key, base_at, valid_at, lead_h, member, z, x, y, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(w.key, jstOfRadarTime(w.base), jstOfRadarTime(w.valid), w.lead, w.member, t.z, t.x, t.y, body.length, hex(await crypto.subtle.digest("SHA-256", body)), at)
+        .bind(w.key, jstOfRadarTime(w.base), jstOfRadarTime(w.valid), w.lead, w.member, t.z, t.x, t.y, body.length, await sha256(body), at)
         .run();
       saved++;
     } catch (e) {

@@ -10,8 +10,9 @@ import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { Station } from "../../shared/types";
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
-import { type Bucket, gzip } from "./r2Archive";
+import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { gzip } from "./r2Files";
 
 export const NORMALS_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS normals_daily (

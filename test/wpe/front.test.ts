@@ -3,6 +3,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 import { ratchet } from "./calcSites";
 import { allFrontSites, cspViolations, FRONT_ROOTS, frontCounts, type FrontListed, frontSitesIn, sameOrigin, toOf } from "./frontOutbound";
 import { type ApiRoute, apiRoutes, routeOf } from "./routes";
@@ -40,7 +41,7 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
   if (process.env.WPE_WRITE)
     it("一覧を書き直す（行き先が (dynamic) の物は、人が why を書く）", () => {
       const old = existsSync(LIST) ? listed() : {};
-      const out = Object.fromEntries(Object.entries(frontCounts(allFrontSites())).map(([k, n]) => [k, { ...(old[k] ?? {}), n }]));
+      const out = rewriteList<FrontListed>(old, frontCounts(allFrontSites()), (_, n) => ({ n }));
       writeFileSync(LIST, `${JSON.stringify(out, null, 2)}\n`);
     });
 
@@ -48,6 +49,10 @@ describe("画面側から取りに行く場所（段階4：画面側の取得経
     const msg =
       "画面から取りに行く場所が変わった。気象の値は Worker を通して取る（画面から外へ直接取りに行かない）。WPE_WRITE=1 で test/wpe/outbound-front.json を書き直し、行き先が (dynamic) なら why を書く";
     expect(verdict(countsOnce()), msg).toEqual(OK);
+  });
+
+  it("増えた場所には新しいわけを書く（前のわけのまま通さない）", () => {
+    expect(unexplainedGrowth(listed())).toEqual([]);
   });
 
   it("一覧の行き先は、どれも同じ場所か (dynamic)（外の行き先を一覧で許さない）", () => {

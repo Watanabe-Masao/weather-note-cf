@@ -30,7 +30,6 @@ export const RECENT_WITHOUT_2_29: ReferenceDef = { ...REF_RECENT5, selection: { 
 export const RECENT_REF = referenceName(REF_RECENT5);
 
 export type RecentKey = "temp" | "rain" | "sun";
-export const RECENT_KEYS: readonly RecentKey[] = ["temp", "rain", "sun"];
 /** 項目ごとの表示の桁（差・幅の言葉・AI の事実の文で同じ）。 */
 export const RECENT_DIGITS: Record<RecentKey, number> = { temp: REF_RECENT5.items.temp.digits, rain: REF_RECENT5.items.rain.digits, sun: REF_RECENT5.items.sun.digits };
 const sel = (def: ReferenceDef) => def.selection!;

@@ -442,7 +442,7 @@ select.chip {
 }
 @keyframes brand-breath { 0%, 100% { opacity: 0; } 45% { opacity: 0.55; } }
 @keyframes brand-twinkle { 0%, 100% { opacity: 0.55; transform: scale(0.7) rotate(0deg); } 50% { opacity: 1; transform: scale(1) rotate(45deg); } }
-/* イベントの見出しの確かめ（11/20、管理者だけ、docs/event-banner.md 5章）。帯は見出しと同じ大きさ（.brand のまま）。 */
+/* イベントの見出しの確かめ（11/20、管理者だけ、docs/event-banner.md 5章）。帯は見出しと同じ大きさ（.brand のまま）。.ev-brand の幅は帯の基準の幅で決める：iPhone（WebKit）は中の絵の元の大きさで幅を取り、右の名前を画面の外へ押し出していた（12/25 の録画）。 */
 .ev-h { margin: var(--space-6) 0 var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
 .ev-day { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
 .ev-day input { min-height: var(--tap-min); padding: 0 var(--space-3); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); background: var(--surface-raised); color: var(--ink-primary); font: inherit; }
@@ -451,7 +451,7 @@ select.chip {
 .ev-date { font-variant-numeric: tabular-nums; min-width: 6.5em; text-align: left; }
 .ev-name { flex: 1; text-align: left; }
 .ev-kinds li { display: flex; align-items: center; gap: var(--space-4); min-height: var(--tap-min); }
-.ev-brand { flex: none; }
+.ev-brand { flex: none; } .ev-brand:has(.brand-art) { width: calc((32px + var(--space-2)) * 4); }
 .ev-meta { display: grid; min-width: 0; font-size: var(--size-sm); }
 .ev-meta small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 /* イベントの説明（11/20 渡辺さん「特別感」）：帯の絵を大きく → 瞬間とあと何時間 → 物語 → その日の見え方と天気 → 札。 */
@@ -734,9 +734,6 @@ body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
 .ms-chapter > * { position: relative; max-width: 30em; }
 .ms-chapter h3 { margin: 0; font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.04em; }
 .ms-chapter > small { font-size: var(--size-sm); letter-spacing: 0.16em; color: var(--ink-secondary); }
-.ms-big { margin: 0; font-size: var(--size-display); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; line-height: 1.2; color: var(--ev-glow); text-shadow: 0 0 var(--space-6) var(--ev-glow); }
-.ms-big i { font-style: normal; font-size: var(--size-xl); margin-right: var(--space-2); }
-.ms-lead { margin: 0; font-size: var(--size-lg); line-height: 1.8; color: var(--ink-secondary); }
 .ms-text { text-align: left; justify-items: stretch; }
 .ms-text > * { margin-left: auto; margin-right: auto; width: 100%; }
 .ms-text p { margin: 0; font-size: var(--size-lg); line-height: 1.9; color: var(--ink-primary); }
@@ -744,7 +741,6 @@ body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
 /* 象徴の言葉：押せる札に見えないよう、枠を付けず「・」でつなぐ文に（11/20 17:58 渡辺さん）。 */
 .ms-symbols em { font-style: normal; font-size: var(--size-sm); letter-spacing: 0.12em; color: var(--ink-secondary); }
 .ms-symbols em + em::before { content: "・"; margin-right: var(--space-1); color: var(--ink-tertiary); }
-.ms-fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(9.5em, 1fr)); gap: var(--space-4); width: 100%; }
 .ms-fact { display: grid; justify-items: center; gap: var(--space-1); padding: var(--space-6) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
 .ms-fact small { font-size: var(--size-xs); letter-spacing: 0.12em; color: var(--ink-tertiary); }
 .ms-fact b { font-size: var(--size-title); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; color: var(--ev-glow); }
@@ -800,12 +796,6 @@ body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
 .ms-flybook b { font-family: var(--font-engrave); font-size: var(--size-title); font-weight: var(--weight-bold); letter-spacing: 0.06em; }
 .ms-flybook[hidden] { display: none; }
 .ms-flybook span { font-family: var(--font-latin); font-size: var(--size-sm); letter-spacing: 0.08em; }
-/* 次の満月の物語へ（一年を巡る13の物語）。 */
-.ms-next { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: var(--space-1) var(--space-4); width: 100%; min-height: var(--tap-min); padding: var(--space-5); border: 0; border-radius: var(--radius-lg); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--ev-glow) inset; color: var(--ink-primary); text-align: left; cursor: pointer; }
-.ms-next small { grid-column: 1; font-size: var(--size-xs); letter-spacing: 0.12em; color: var(--ink-tertiary); }
-.ms-next b { grid-column: 1; font-size: var(--size-lg); font-weight: var(--weight-bold); }
-.ms-next svg { grid-column: 2; grid-row: 1 / span 2; }
-.ms-path { width: 100%; }
 .ms-end { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 .ms-note { max-width: 30em; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
 @media (prefers-reduced-motion: reduce) {
@@ -860,7 +850,6 @@ body:has(> .moon-story.ready) > :not(.moon-story) { visibility: hidden; }
 .event-path { display: block; width: 100%; height: auto; margin-top: var(--space-2); overflow: visible; }
 .event-path-ground { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
 .event-path-mark { fill: var(--ink-secondary); }
-.event-path-tick { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
 .event-path-label { fill: var(--ink-tertiary); }
 .event-path-label.strong { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 .event-path-line { fill: none; stroke-linecap: round; stroke-linejoin: round; }
@@ -1309,7 +1298,6 @@ button.label-feel:active { transform: scale(0.97); }
   font-variant-numeric: tabular-nums;
 }
 .strip-col .cell-value:has(> .grid-none),
-.strip-col .cell-value:has(> .cell-failed),
 .strip-col .cell-value:has(> .no-value),
 .strip-col .cell-value:has(> .skeleton) { text-align: center; padding-right: 0; }
 
@@ -1860,7 +1848,6 @@ button.label-feel:active { transform: scale(0.97); }
   background: var(--ink-primary);
 }
 
-
 /* Forecast: the hatch the graphs draw behind forecast days and hours. */
 .ls-forecast {
   width: 14px;
@@ -1880,7 +1867,6 @@ button.label-feel:active { transform: scale(0.97); }
   font-size: var(--size-xs);
   opacity: 0.9;
 }
-
 
 .level-legend i,
 .feel-legend i {
@@ -2062,12 +2048,6 @@ button.label-feel:active { transform: scale(0.97); }
 .day-cursor-bar {
   fill: var(--ink-primary);
   opacity: 0.08;
-}
-
-.day-status {
-  font-size: var(--size-sm);
-  color: var(--ink-tertiary);
-  margin: var(--space-2);
 }
 
 /* The values at the touched (or selected) position: one card above every graph.
@@ -2713,10 +2693,6 @@ svg.scrub {
 
 /* ---- feel map & trend ---------------------------------------------------------------------- */
 
-.feel-legend.sheet-legend {
-  margin: 0 var(--space-1) var(--space-5);
-}
-
 .band-face {
   display: flex;
   flex-direction: column;
@@ -2766,7 +2742,6 @@ svg.scrub {
   margin-left: var(--space-3);
   font-size: var(--size-md);
 }
-
 
 .band-diff {
   display: flex;
@@ -3005,15 +2980,6 @@ svg.scrub {
   opacity: 0.85;
 }
 
-.band-map-key {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-2) var(--space-5);
-  font-size: var(--size-xs);
-  color: var(--ink-tertiary);
-}
-
 .line-legend .bm-key-a,
 .line-legend .bm-key-b {
   width: 14px;
@@ -3092,12 +3058,6 @@ svg.scrub {
 
 .band-trend .chip.on {
   color: var(--chip-tone);
-}
-
-.trend-note {
-  font-size: var(--size-xs);
-  color: var(--ink-tertiary);
-  margin-top: var(--space-1);
 }
 
 /* ---- 条件から選ぶ ------------------------------------------------------------------------------- */
@@ -4044,7 +4004,6 @@ select.chip.sm {
 @keyframes btn-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .btn-spin { animation: none; } }
 
-
 /* ---- settings ---------------------------------------------------------------------------------- */
 
 .field {
@@ -4068,13 +4027,6 @@ select.chip.sm {
   color: var(--ink-primary);
 }
 
-.threshold-row {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--space-3);
-  align-items: end;
-}
-
 .threshold {
   display: flex;
   flex-direction: column;
@@ -4083,7 +4035,6 @@ select.chip.sm {
   color: var(--ink-tertiary);
   position: relative;
 }
-
 
 /* Groups: 地点・肌感の基準・表示・保存データ. One raised surface each; rows inside are plain. */
 .set-group {
@@ -4186,8 +4137,8 @@ select.chip.sm {
   border-radius: var(--radius-md);
   background: var(--surface-inset);
 }
-.level-stepper small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.3; }
-.level-stepper small i { width: 8px; height: 8px; border-radius: var(--radius-tick); flex: none; }
+.level-stepper small { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.3; }
+.level-stepper small span { display: inline-flex; align-items: center; gap: var(--space-2); } .level-stepper small i { width: 8px; height: 8px; border-radius: var(--radius-tick); flex: none; }
 .level-stepper div { display: grid; grid-template-columns: 36px 1fr 36px; align-items: center; }
 .level-stepper button {
   display: flex;
@@ -4555,7 +4506,6 @@ select.chip.sm {
   overflow-wrap: anywhere;
 }
 
-
 .failure-note {
   font-size: var(--size-xs);
   color: var(--ink-tertiary);
@@ -4647,11 +4597,6 @@ select.chip.sm {
 .no-value-head { margin: var(--space-3) 0 var(--space-2); font-size: var(--size-sm); color: var(--ink-secondary); }
 .no-value-legend dt { display: flex; align-items: center; gap: var(--space-1); color: var(--ink-primary); white-space: nowrap; }
 .no-value-legend dd { margin: 0; color: var(--ink-secondary); }
-
-/* A table cell that failed: a quiet dash; the status bar holds the one 再試行. */
-.cell-failed {
-  color: var(--ink-disabled);
-}
 
 .cell-kind.failed {
   color: var(--status-error);
@@ -4786,7 +4731,7 @@ select.chip.sm {
   color: var(--ink-primary);
   font-weight: var(--weight-bold);
 }
-.actions.tight { margin-top: 0; }
+.actions.tight { margin-top: 0; } .actions.tight:has(> :nth-child(4)) { display: grid; grid-template-columns: 1fr 1fr; } /* 4 つは 2 つずつ：1 列だと幅 360 で横へはみ出し、390 台でも字が端に付く */
 .beta-alpha { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: var(--space-5); align-items: baseline; font-size: var(--size-sm); color: var(--ink-secondary); line-height: 1.55; }
 .beta-alpha b { font-family: var(--font-numeric); font-size: var(--size-lg); color: var(--ink-primary); font-variant-numeric: tabular-nums; }
 .beta-alpha b small { display: block; font-family: var(--font-family); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); white-space: nowrap; }
@@ -5044,7 +4989,6 @@ select.chip.sm {
 .lt-legend i { display: inline-block; width: 18px; }
 .lt-clear { height: 6px; border-radius: var(--radius-pill); background: color-mix(in srgb, var(--data-sun) 28%, transparent); }
 
-
 /* テスト板 (#96): 日なたの計算の比較. */
 .sun-test-body { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-9); }
 .sun-test-nav { display: flex; align-items: center; gap: var(--space-4); }
@@ -5212,8 +5156,6 @@ select.chip.sm {
 /* その日の月の高さ（つまみの時刻と組み合わせて読む） */
 .moon-day { width: 100%; height: auto; display: block; margin-top: var(--space-3); touch-action: pan-y; cursor: ew-resize; }
 .moon-day-up { fill: none; stroke-width: 2.5; stroke-linecap: round; }
-.moon-look { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-secondary); }
-.moon-look b { color: var(--ink-primary); font-weight: var(--weight-bold); }
 .moon-today { display: block; }
 /* 観測の予測（11/19）：大きな月の舞台（大きさが替わっても枠は動かない）と、その時刻の読み。 */
 .moon-obs { display: flex; align-items: flex-start; gap: var(--space-4); margin-top: var(--space-3); }
@@ -5780,7 +5722,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dd-part small { color: var(--ink-secondary); font-size: var(--size-xs); text-align: center; line-height: 1.25; }
 .dd-part b { font-size: var(--size-base); }
 .dd-part[aria-expanded="true"] { border-color: var(--accent-base); background: color-mix(in srgb, var(--accent-base) 14%, var(--surface-inset)); }
-.dd-prob { font-size: var(--size-xs); }
 .dd-hours { margin-top: var(--space-3); background: var(--surface-inset); border-radius: var(--radius-md); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); }
 .dd-hours-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--size-base); }
 .dd-hours table { width: 100%; border-collapse: collapse; font-size: var(--size-base); font-variant-numeric: tabular-nums; }
@@ -5812,7 +5753,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .wx-hours { display: flex; gap: var(--space-1); flex-wrap: wrap; }
 .wx-pic { display: block; border-radius: var(--radius-md); overflow: hidden; background: var(--surface-inset); }
 .wx-lead { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
-.wx-pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); }
 .wx-pic img { display: block; width: 100%; height: auto; }
 /* 押して開く天気図のシート：絵は幅いっぱい（指で広げて拡大できる）。 */
 .wx-viewer-img { display: block; width: 100%; height: auto; border-radius: var(--radius-md); touch-action: pinch-zoom; }
@@ -5858,9 +5798,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .wr-calm, .wr-n { font-size: var(--size-xs); text-anchor: middle; dominant-baseline: middle; fill: var(--ink-secondary); transform: scale(0.5); transform-box: fill-box; transform-origin: center; }
 .wr-day figcaption { display: grid; justify-items: center; font-size: var(--size-xs); color: var(--ink-secondary); text-align: center; }
 .wr-day figcaption strong { color: var(--ink-primary); }
-
-/* 風速の札の主な風向（16方位の最頻値）。 */
-.dd-dir { margin-left: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); }
 
 /* 今日：ここまでの観測と、このあとの予報（2026-11-22、案A）。2つの区切りと1行（線は24時間のグラフ1本、2026-11-24）。 */
 .ts { margin: var(--space-4) 0 var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-lg); background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-inset); border: var(--stroke-hair) solid var(--line-soft); }
@@ -6114,7 +6051,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .ahm-axis .ahm-ticks { grid-column: 2; }
 .ahm-ticks { position: relative; height: var(--space-4); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .ahm-ticks b { position: absolute; transform: translateX(-50%); font-weight: var(--weight-regular); }
-.ahm-ticks .ahm-nowt { top: var(--space-4); color: var(--ink-secondary); }
 .ahm-read { padding: var(--space-3); border-radius: var(--radius-lg); background: var(--surface-inset); }
 .ahm-read p { margin: 0 0 var(--space-2); font-size: var(--size-sm); font-weight: var(--weight-bold); }
 .ahm-read ul { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-3); }
@@ -6198,8 +6134,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .sp-note textarea { font: inherit; width: 100%; box-sizing: border-box; }
 .report dd small { display: block; color: var(--ink-secondary); }
 .report dd input[type="datetime-local"] { font: inherit; max-width: 100%; }
-.sp-after { margin-top: var(--space-4); padding: var(--space-5) var(--space-6); border-radius: var(--radius-md); background: var(--surface-inset); }
-.sp-after ul { margin: var(--space-4) 0 0; padding-left: 1.2em; }
 .sp-list { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); }
 .sp-item { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-4); align-items: start; }
 .sp-mini { display: block; width: 56px; height: 56px; object-fit: cover; border-radius: var(--radius-md); background: var(--surface-inset); }
@@ -6326,8 +6260,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .insight-section dd { display: grid; gap: var(--space-1); color: var(--ink-primary); font-size: var(--size-base); line-height: 1.6; }
 /* 1日のまとめ：文が増えるので、天気の絵は上にそろえる（真ん中だと、強風の印が文の頭に寄る）。 */
 .dd-hero:has(.insight) { align-items: start; }
-/* 比較日のまとめ：比較日の表のすぐ下。下の空きは、シートの頭に隠れないで最後の行まで送れるように。 */
-.compare-insight { padding: var(--space-3) var(--space-4) var(--space-4); border-top: var(--stroke-hair) solid var(--line-soft); margin-bottom: calc(var(--sheet-min, 0px) + var(--itembar-h, 0px)); }
 
 /* 前日14時の予報と実績（雨、2026-11-29 #569、src/ui/RainAsOfCard.tsx）：出どころが先、一文、3つの数、押すと6時間ごと。 */
 .asof { padding: var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
@@ -6521,7 +6453,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 .dg-bar { stroke-width: var(--stroke-select); }
 .dg-bar-v { fill: var(--ink-primary); font-size: var(--size-xs); font-family: var(--font-numeric); }
 .dg-bar-v.me { font-weight: var(--weight-bold); }
-.dg-trend { stroke: var(--ink-secondary); stroke-dasharray: 4 3; stroke-width: var(--stroke-hair); }
 .dg-bars { margin: 0; padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-1); }
 /* 気温の立ち位置（#646）：範囲の日の棒、平均・中央値の線、ふつうの幅の帯、触った日の欄、統計値の欄。 */
 .dg-stand { padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); display: grid; gap: var(--space-2); min-width: 0; }
@@ -6536,16 +6467,6 @@ button.month-cal-day { border: none; font: inherit; color: inherit; cursor: poin
 /* 平年の線（inbox-1・Q17）：平均・中央値の点線と分けて、実線の細い線 */
 /* 平年より高めに出やすいわけの図とグラフ（ui-10）：ⓘ の中。考え方の図と、高知の年ごとの平年との差 */
 .nw { display: grid; gap: var(--space-2); margin-top: var(--space-1); }
-.nw-fig { width: 100%; height: auto; display: block; }
-.nw-band { fill: var(--surface-raised); }
-.nw-strong { fill: var(--ink-primary); font-weight: var(--weight-bold); }
-.nw-normal { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-dasharray: 5 3; }
-.nw-now { fill: none; stroke: var(--c); stroke-width: var(--stroke-select); stroke-linejoin: round; stroke-linecap: round; }
-.nw-dot, .nw-bar { fill: var(--c); }
-.nw-key { fill: var(--c); }
-.nw-gap, .nw-axis { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
-.nw-gap { stroke: var(--ink-secondary); }
-.nw-lead { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; }
 /* 季節の歩み（「気温の立ち位置」の［この季節］、SeasonWalk.tsx）：上が今年、下が比べる年（横のスワイプで替える）。同じ目盛り・同じ帯。帯は dg-stand-band を 2 枚重ね（内側の「ふつうの幅」が濃く見える）、薄い線は dg-stand-pt.dim と同じ透かし */
 .sw, .sw-fig, .sw-cmp { display: grid; gap: var(--space-1); min-width: 0; margin: 0; } .sw { gap: var(--space-2); } .sw-cmp { touch-action: pan-y; user-select: none; } .sw-fig svg { width: 100%; height: auto; display: block; } .sw-fig figcaption, .sw-cmp-head { font-size: var(--size-sm); } .sw-fig figcaption small, .sw-foot { color: var(--ink-secondary); font-size: var(--size-xs); } .sw-foot { margin: 0; } .sw-cmp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2); }
 .sw-grid { stroke: var(--line-soft); stroke-width: var(--stroke-hair); } .sw-ax { fill: var(--ink-tertiary); font-size: var(--size-xs); font-family: var(--font-numeric); } .sw-today { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 2 2; } .sw-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; }

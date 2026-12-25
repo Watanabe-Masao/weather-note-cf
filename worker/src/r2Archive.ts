@@ -16,6 +16,7 @@ import { CHART_HOURS, forecastCharts, quickChartUrl } from "../../shared/wxchart
 import type { Db } from "./accounts";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { isPng, putTelegram, sha256 } from "./r2Files";
 
 /** The part of R2's bucket used here (the binding ARCHIVE; a Map stands in for it in the tests). */
 export interface Bucket {
@@ -81,13 +82,6 @@ export function ensureR2Schema(db: Db): Promise<void> {
   });
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array<ArrayBuffer>) => hex(await crypto.subtle.digest("SHA-256", b));
-const through = async (data: Uint8Array<ArrayBuffer>, t: CompressionStream | DecompressionStream) =>
-  new Uint8Array(await new Response(new Blob([data]).stream().pipeThrough(t)).arrayBuffer());
-export const gzip = (data: Uint8Array<ArrayBuffer>) => through(data, new CompressionStream("gzip"));
-export const gunzip = (data: Uint8Array<ArrayBuffer>) => through(data, new DecompressionStream("gzip"));
-
 /** Where a telegram's copy goes: by source and the month it was issued (JST), under its own id. */
 export const telegramKey = (source: string, id: string, issuedAt: string | null) =>
   `telegrams/${source}/${issuedAt ? issuedAt.slice(0, 7) : "unknown"}/${id}.xml.gz`;
@@ -124,13 +118,10 @@ export async function copyTelegrams(db: Db, bucket: Bucket, now = Date.now(), li
         // The telegram's hash is of its XML as kept; a row whose XML does not give it again is not copied.
         if ((await sha256(raw)) !== r.hash) throw new Error("hash");
         const key = telegramKey(source, r.id, r.issued_at);
-        const zipped = await gzip(raw);
-        await bucket.put(key, zipped, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { sha256: r.hash, source, id: r.id } });
-        const back = await bucket.get(key);
-        if (!back || (await sha256(await gunzip(new Uint8Array(await back.arrayBuffer())))) !== r.hash) throw new Error("read back");
+        const bytes = await putTelegram(bucket, key, raw, r.hash, r.id, { source, id: r.id });
         await db
           .prepare("INSERT OR REPLACE INTO archive_copies (source, id, key, bytes, sha256, copied_at) VALUES (?, ?, ?, ?, ?, ?)")
-          .bind(source, r.id, key, zipped.length, r.hash, new Date(now).toISOString())
+          .bind(source, r.id, key, bytes, r.hash, new Date(now).toISOString())
           .run();
         copied++;
       } catch (e) {
@@ -202,7 +193,7 @@ export async function saveCharts(db: Db, bucket: Bucket, now = Date.now(), get: 
       }
       if (!r.ok) throw new Error(`${w.url.split("/").pop()}: HTTP ${r.status}`);
       const body = new Uint8Array(await r.arrayBuffer());
-      if (body.length < 100 || body[0] !== 0x89 || body[1] !== 0x50) throw new Error(`${w.url.split("/").pop()}: not a PNG`);
+      if (!isPng(body, 100)) throw new Error(`${w.url.split("/").pop()}: not a PNG`);
       await bucket.put(w.key, body, { httpMetadata: { contentType: "image/png" }, customMetadata: { source: w.url, valid: w.valid } });
       await db
         .prepare("INSERT OR REPLACE INTO wxchart_saved (key, kind, valid_at, base_at, url, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")

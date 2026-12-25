@@ -6,6 +6,7 @@
 //   （404＝気象庁に無い、502＝読みに行けなかった）。画面はどちらも「取れなかった」と出し、雨なしとは見せない。
 
 import { buildFrames, isAllowedTile, type JmaListItem, type ListState, RAIN_LISTS, type RainNowResponse, rainPlace, type RainProduct, rainTileUrl } from "../../shared/rainNow";
+import { isPng } from "./r2Files";
 
 type Fetcher = (url: string) => Promise<Response>;
 const defaultFetch: Fetcher = (url) => fetch(url, { signal: AbortSignal.timeout(10_000) });
@@ -92,7 +93,7 @@ export async function rainTile(
   if (r.status === 404) return plain(404, "気象庁にこのタイルはありません。");
   if (!r.ok) return plain(502, `気象庁から HTTP ${r.status}`);
   const body = new Uint8Array(await r.arrayBuffer());
-  if (body.length < 50 || body[0] !== 0x89 || body[1] !== 0x50) return plain(502, "画像ではありませんでした。");
+  if (!isPng(body)) return plain(502, "画像ではありませんでした。");
   if (cache) waitUntil(cache.put(key, new Response(body, { headers: { "content-type": "image/png", "cache-control": `public, max-age=${TILE_TTL}` } })));
   return new Response(body, { headers: { "content-type": "image/png", "cache-control": `private, max-age=${TILE_TTL}` } });
 }

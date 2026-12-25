@@ -10,7 +10,7 @@ import type { Db, User } from "./accounts";
 import { sendToUser } from "./deliver";
 import { clockOf, stationIdOf } from "../../shared/facts";
 import { reportNotice } from "./notices/person";
-import { newVapidKeys, sendPush, type Subscription, type VapidKeys } from "./webpush";
+import { sendPush, type Subscription } from "./webpush";
 
 export const NOTIFY_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS server_keys (k TEXT PRIMARY KEY, v TEXT NOT NULL)`,
@@ -82,22 +82,6 @@ export async function saveSettings(db: Db, userId: string, s: NotifySettings, no
     .bind(userId, s.enabled ? 1 : 0, JSON.stringify(s.times), JSON.stringify(s.days), now)
     .run();
 }
-
-/** The server's VAPID keys: made on first use and kept, so there is nothing to set up by hand. */
-export async function vapidKeys(db: Db): Promise<VapidKeys> {
-  const row = await db.prepare("SELECT v FROM server_keys WHERE k = 'vapid'").first<{ v: string }>();
-  if (row) return JSON.parse(row.v) as VapidKeys;
-  const keys = await newVapidKeys();
-  await db.prepare("INSERT OR IGNORE INTO server_keys (k, v) VALUES ('vapid', ?)").bind(JSON.stringify(keys)).run();
-  // Two first uses at once: whichever was kept wins for both.
-  return JSON.parse((await db.prepare("SELECT v FROM server_keys WHERE k = 'vapid'").first<{ v: string }>())!.v) as VapidKeys;
-}
-
-/** The site's address, kept when someone subscribes; the VAPID subject (who sends). */
-export async function rememberOrigin(db: Db, origin: string) {
-  await db.prepare("INSERT INTO server_keys (k, v) VALUES ('origin', ?) ON CONFLICT (k) DO UPDATE SET v = excluded.v").bind(origin).run();
-}
-export const subjectOf = async (db: Db) => (await db.prepare("SELECT v FROM server_keys WHERE k = 'origin'").first<{ v: string }>())?.v ?? "mailto:weather-note@invalid";
 
 export function checkSubscription(raw: Record<string, unknown>): Subscription {
   const keys = (raw.keys ?? {}) as Record<string, unknown>;

@@ -43,12 +43,6 @@ const deg = (v: number) => `${formatValue(v, "℃", true)}℃`;
 /** 数と単位のあいだは改行しない空白（「1.5」と「mm」が分かれない）。 */
 const mm = (v: number) => `${formatValue(v, "mm", true)}\u00a0mm`;
 
-/** 重なった時間の、1時間ごとの降水量（根拠の観測値そのまま。足し合わせない）。 */
-export function rainsIn(pair: RainCoolPair, evidence: readonly Evidence[]): Evidence[] {
-  const c = pair.common ?? { start: pair.rain.start, end: pair.rain.end };
-  return evidence.filter((e) => e.key === "rain" && e.t > c.start && e.t <= c.end);
-}
-
 /** 判定できないわけ 1 つ：WPE の構造（RainCoolPair の missing）に、気温か雨かを添えたもの（M1b B：理由の文字は読まない）。 */
 export interface Reason extends Missing {
   what: "temp" | "rain";

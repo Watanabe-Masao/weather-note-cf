@@ -23,14 +23,6 @@
   "kind": "unclassified",
   "n": 1
  },
- "shared/brightness.ts#luxShort:Math.round": {
-  "kind": "unclassified",
-  "n": 3
- },
- "shared/brightness.ts#luxShort:Math.floor": {
-  "kind": "unclassified",
-  "n": 1
- },
  "shared/brightness.ts#brightnessRatio:Math.round": {
   "kind": "unclassified",
   "n": 1
@@ -882,11 +874,6 @@
  "src/design/story/BeaverWorld.tsx#BeaverWorld:toFixed": {
   "kind": "geom",
   "n": 2,
-  "why": "SVG の座標"
- },
- "src/design/story/Book.tsx#Medallion:toFixed": {
-  "kind": "geom",
-  "n": 4,
   "why": "SVG の座標"
  },
  "src/design/story/ColdWorld.tsx#(top):Math.round": {

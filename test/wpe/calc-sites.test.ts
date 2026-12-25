@@ -9,7 +9,7 @@ import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { allSites, guessClass, keyCounts, type Listed, ratchet, siteKey, sitesIn, sourceFiles } from "./calcSites";
-import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 
 const LIST = join(__dirname, "calc-sites.json");
 
@@ -69,12 +69,7 @@ describe("ラチェット（ER-01）", () => {
       const old = read();
       const first = !Object.values(old).some((x) => typeof x === "object" && "n" in x);
       const sites = allSites();
-      const out: Record<string, Listed> = {};
-      for (const [k, n] of Object.entries(now)) {
-        const s = sites.find((x) => siteKey(x) === k)!;
-        const why = whyAfterWrite(old[k] as { n: number; why?: string } | undefined, n);
-        out[k] = first ? { n, cls: guessClass(s) } : old[k] ? { ...old[k], n, ...(why ? { why } : {}) } : { n, cls: "new" };
-      }
+      const out = rewriteList<Listed>(first ? {} : old, now, (k, n) => ({ n, cls: first ? guessClass(sites.find((x) => siteKey(x) === k)!) : "new" }));
       writeFileSync(LIST, JSON.stringify(out, null, 2) + "\n");
     });
 

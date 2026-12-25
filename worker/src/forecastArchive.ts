@@ -15,6 +15,8 @@ import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
 import { noteListed } from "./listed";
 import { retryingFetch } from "./retry";
+import { sha256 } from "./r2Files";
+import { issuedOf, kindOf, officeOfUrl } from "./telegramName";
 
 /** 一覧に載っていた印を残す予報区：見張る高知（forecastWatch.ts の FORECAST_WATCH_OFFICE と同じ。読み込みが輪にならないよう、ここにも）。 */
 export const LISTED_OFFICE = "390000";
@@ -101,14 +103,6 @@ export async function officesInUse(db: Db, now: number): Promise<Set<string>> {
   return new Set([...stations].map(officeOf).filter((o): o is string => o != null));
 }
 
-const kindOf = (url: string) => /_(VP[A-Z]{2}\d\d)_/.exec(url)?.[1] ?? "";
-const officeOfUrl = (url: string) => /_(\d{6})\.xml$/.exec(url)?.[1] ?? "";
-const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.exec(xml)?.[1] ?? null;
-
-async function sha256(s: string): Promise<string> {
-  const d = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s));
-  return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
-}
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 // 一時的な失敗（5xx・429・接続の切れ）は、待ちを延ばしながら3回まで（retry.ts）。

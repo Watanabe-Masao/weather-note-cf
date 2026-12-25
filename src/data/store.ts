@@ -19,7 +19,7 @@ import { addDays, daysBetween, FIRST_DAY, jstToday, lastDayOfMonth, monthOf } fr
 import { type Correction, CORRECTIONS, correctionRev } from "../../shared/corrections";
 import { inRevalidation, isFixedDay, isFixedHourlyDay } from "../../shared/fixed";
 import type { DailyMonthResponse, HourlyResponse, WeatherRow } from "../../shared/types";
-import { decideDay, decideHours, fillFrom } from "./authority";
+import { decideDay, decideHours } from "./authority";
 import type { ForecastOfficialResponse } from "../../shared/forecastHistory";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { overlayObserved } from "./observed";
@@ -1196,11 +1196,6 @@ export class WeatherStore {
 /** The bookkeeping the 正本管理 rules read changed (not the values): the correction version or the request time. */
 function bookkeepingChanged(old: Pick<DayRecord, "rev" | "fetchedAt" | "fetchedAtByOrigin">, kept: Pick<DayRecord, "rev" | "fetchedAt" | "fetchedAtByOrigin">): boolean {
   return (old.rev ?? 0) !== (kept.rev ?? 0) || (old.fetchedAt ?? 0) !== (kept.fetchedAt ?? 0) || JSON.stringify(old.fetchedAtByOrigin ?? {}) !== JSON.stringify(kept.fetchedAtByOrigin ?? {});
-}
-
-/** Fill columns the JMA table has not published yet with AMeDAS values (正本管理: kept for callers). */
-export function mergeRecent(base: WeatherRow | null, recent: WeatherRow): WeatherRow {
-  return base ? fillFrom(base, "jma", recent, "amedas") : recent;
 }
 
 /** Observed hours replace forecast hours with the same hour; the forecast lends solar radiation. */

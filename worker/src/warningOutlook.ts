@@ -13,8 +13,10 @@
 import type { Db } from "./accounts";
 import { feedEntries, telegramId, type FeedEntry } from "./typhoonArchive";
 import { doneOnce } from "./once";
-import { type Bucket, gunzip, gzip, telegramKey } from "./r2Archive";
+import { type Bucket, telegramKey } from "./r2Archive";
 import { retryingFetch } from "./retry";
+import { putTelegram, sha256 } from "./r2Files";
+import { issuedOf, kindOf, officeOfUrl } from "./telegramName";
 
 export const WARNING_OUTLOOK_SCHEMA = [
   `CREATE TABLE IF NOT EXISTS warning_outlook_telegrams (
@@ -57,11 +59,6 @@ export const OUTLOOK_OFFICE = "390000";
 /** R2 の場所の頭（telegrams/<source>/<yyyy-mm>/<id>.xml.gz）。 */
 export const OUTLOOK_SOURCE = "warning-outlook";
 
-const kindOf = (url: string) => /_(VP[A-Z]{2}\d\d)_/.exec(url)?.[1] ?? "";
-const officeOfUrl = (url: string) => /_(\d{6})\.xml$/.exec(url)?.[1] ?? "";
-const issuedOf = (xml: string) => /<ReportDateTime>([^<]+)<\/ReportDateTime>/.exec(xml)?.[1] ?? null;
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array<ArrayBuffer>) => hex(await crypto.subtle.digest("SHA-256", b));
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 // 一時的な失敗（5xx・429・接続の切れ）は、待ちを延ばしながら3回まで（retry.ts）。
@@ -121,18 +118,13 @@ export async function collectWarningOutlook(db: Db, bucket: Bucket | undefined, 
       if (!xml.includes("<Report")) throw new Error(`${id}: not a telegram`);
       const raw = new TextEncoder().encode(xml) as Uint8Array<ArrayBuffer>;
       const hash = await sha256(raw);
-      const zipped = await gzip(raw);
       const issued = issuedOf(xml);
       const key = telegramKey(OUTLOOK_SOURCE, id, issued);
-      await bucket.put(key, zipped, { httpMetadata: { contentType: "application/gzip" }, customMetadata: { sha256: hash, kind: kindOf(e.url), fetchedAt: at } });
-      // 読み戻して、ほどいて、ハッシュが同じときだけ残したことにする（r2Archive.ts と同じ確かめ方）。
-      const back = await bucket.get(key);
-      if (!back) throw new Error(`${id}: R2 に置いた物が読めない`);
-      const again = await gunzip(new Uint8Array(await back.arrayBuffer()) as Uint8Array<ArrayBuffer>);
-      if ((await sha256(again)) !== hash) throw new Error(`${id}: R2 から読み戻した物のハッシュが違う`);
+      // 読み戻して、ほどいて、ハッシュが同じときだけ残したことにする。
+      const gz = await putTelegram(bucket, key, raw, hash, id, { kind: kindOf(e.url), fetchedAt: at });
       await db
         .prepare("INSERT OR IGNORE INTO warning_outlook_telegrams (id, kind, office, url, issued_at, fetched_at, hash, xml_bytes, gz_bytes, r2_key) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-        .bind(id, kindOf(e.url), officeOfUrl(e.url), e.url, issued, at, hash, raw.byteLength, zipped.byteLength, key)
+        .bind(id, kindOf(e.url), officeOfUrl(e.url), e.url, issued, at, hash, raw.byteLength, gz, key)
         .run();
       added++;
     } catch (err) {

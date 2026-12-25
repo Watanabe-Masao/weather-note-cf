@@ -17,8 +17,10 @@
 
 import type { Db } from "./accounts";
 import type { Bucket } from "./r2Archive";
+import { R2_TABLES } from "./r2Tables";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
+import { sha256 } from "./r2Files";
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -69,17 +71,6 @@ export function ensureOffsiteSchema(db: Db): Promise<void> {
   });
 }
 
-/** R2 に置いたものの記録（表・鍵・その日を決める保存の時刻・大きさ・sha256）。表がまだ無いものは飛ばす。 */
-const SOURCES: { table: string; key: string; at: string; extra: string }[] = [
-  { table: "archive_copies", key: "key", at: "copied_at", extra: "sha256" },
-  { table: "longrange_telegrams", key: "r2_key", at: "fetched_at", extra: "hash" },
-  { table: "amedas_saved", key: "key", at: "fetched_at", extra: "sha256" },
-  { table: "wxchart_saved", key: "key", at: "fetched_at", extra: "sha256" },
-  { table: "radar_saved", key: "key", at: "fetched_at", extra: "sha256" },
-  { table: "rain_forecast_saved", key: "key", at: "fetched_at", extra: "sha256" },
-  { table: "miss_saved", key: "key", at: "fetched_at", extra: "sha256" },
-];
-
 async function soft<T>(f: () => Promise<T>, empty: T): Promise<T> {
   try {
     return await f();
@@ -98,7 +89,7 @@ export async function pendingDays(db: Db, now: number): Promise<string[]> {
   // 保存の始まりの日は一度見つけたら offsite_state に残す（毎回すべての表を読まない）。
   let first = (await db.prepare("SELECT value FROM offsite_state WHERE key = 'first'").first<{ value: string }>())?.value ?? null;
   if (!first) {
-    for (const s of SOURCES) {
+    for (const s of R2_TABLES) {
       const r = await soft(() => db.prepare(`SELECT MIN(date(${s.at}, '+9 hours')) AS d FROM ${s.table}`).first<{ d: string | null }>(), null);
       if (r?.d && (!first || r.d < first)) first = r.d;
     }
@@ -115,19 +106,33 @@ export async function pendingDays(db: Db, now: number): Promise<string[]> {
 
 export type DayFile = { key: string; table: string; bytes: number; sha256: string };
 
-/** その日に R2 に保存したもの（鍵の重なりは1つに）。 */
-export async function filesOfDay(db: Db, day: string): Promise<DayFile[]> {
+/**
+ * 控えを始めたあとで一覧に足した表の、足す前の日の分を載せる日（表の名前 → 日）。済んだ日は開き直さず（置いたファイルは
+ * 置き換えない）、足したあとの最初の「まだの日」に、それまでの分をまとめて入れる。日は一度決めたら変えない。
+ */
+const LATE_TABLES = ["warning_outlook_telegrams"] as const;
+async function lateDays(db: Db, day: string): Promise<Map<string, string>> {
+  const out = new Map<string, string>();
+  for (const t of LATE_TABLES) {
+    await db.prepare("INSERT OR IGNORE INTO offsite_state (key, value) VALUES (?, ?)").bind(`late:${t}`, day).run();
+    out.set(t, (await db.prepare("SELECT value FROM offsite_state WHERE key = ?").bind(`late:${t}`).first<{ value: string }>())!.value);
+  }
+  return out;
+}
+
+/** その日に R2 に保存したもの（鍵の重なりは1つに）。late の表は、その日までの分をまとめて。 */
+export async function filesOfDay(db: Db, day: string, late: ReadonlyMap<string, string> = new Map()): Promise<DayFile[]> {
   // 保存の時刻は UTC の ISO（…Z）。日本時間のその日の 0時〜翌0時。
   const from = new Date(Date.parse(`${day}T00:00:00+09:00`)).toISOString();
   const to = new Date(Date.parse(`${day}T00:00:00+09:00`) + DAY).toISOString();
   const seen = new Map<string, { key: string; table: string; sha: string }>();
-  for (const s of SOURCES) {
+  for (const s of R2_TABLES) {
     const rows = await soft(
       async () =>
         (
           await db
-            .prepare(`SELECT ${s.key} AS key, ${s.extra} AS sha FROM ${s.table} WHERE ${s.at} >= ? AND ${s.at} < ? ORDER BY ${s.key}`)
-            .bind(from, to)
+            .prepare(`SELECT ${s.key} AS key, ${s.sha} AS sha FROM ${s.table} WHERE ${s.at} >= ? AND ${s.at} < ? ORDER BY ${s.key}`)
+            .bind(late.get(s.table) === day ? "" : from, to)
             .all<{ key: string; sha: string }>()
         ).results,
       [],
@@ -139,7 +144,7 @@ export async function filesOfDay(db: Db, day: string): Promise<DayFile[]> {
 
 // ---- tar（ustar）：ヘッダー512バイト＋中身を512バイトの倍数に。最後に空の512バイトを2つ。----
 const enc = new TextEncoder();
-function header(name: string, size: number, mtime: number): Uint8Array {
+function header(name: string, size: number, mtime: number, type = "0"): Uint8Array {
   const h = new Uint8Array(512);
   let prefix = "";
   let base = name;
@@ -157,7 +162,7 @@ function header(name: string, size: number, mtime: number): Uint8Array {
   put(oct(size, 12), 124, 12);
   put(oct(Math.floor(mtime / 1000), 12), 136, 12);
   put("        ", 148, 8);
-  put("0", 156, 1);
+  put(type, 156, 1);
   put("ustar\u000000", 257, 8);
   put(prefix, 345, 155);
   let sum = 0;
@@ -165,13 +170,28 @@ function header(name: string, size: number, mtime: number): Uint8Array {
   put(`${sum.toString(8).padStart(6, "0")}\u0000 `, 148, 8);
   return h;
 }
-export function tar(entries: { name: string; data: Uint8Array }[], mtime: number): Uint8Array {
+const bytesLen = (s: string) => enc.encode(s).length;
+/** 名前がヘッダーの欄（後ろの100バイト＋前の155バイト）に収まるか。 */
+function fits(name: string): boolean {
+  if (bytesLen(name) <= 100) return true;
+  const i = name.lastIndexOf("/", 154);
+  return i > 0 && bytesLen(name.slice(0, i)) <= 155 && bytesLen(name.slice(i + 1)) <= 100;
+}
+/** 欄に収まらない名前は、その前に置く pax の拡張ヘッダー（"長さ path=名前"）に書く。予想天気図の名前（最後の / の後ろが101字）が1字切れていた（2026-12-25）。 */
+function paxPath(name: string): Uint8Array {
+  const rest = ` path=${name}\n`;
+  let n = bytesLen(rest);
+  while (bytesLen(`${n}${rest}`) !== n) n = bytesLen(`${n}${rest}`);
+  return enc.encode(`${n}${rest}`);
+}
+export function tar(files: { name: string; data: Uint8Array }[], mtime: number): Uint8Array {
+  const entries = files.flatMap((f): { name: string; data: Uint8Array; type?: string }[] => (fits(f.name) ? [f] : [{ name: "PaxHeader", data: paxPath(f.name), type: "x" }, f]));
   let size = 1024;
   for (const e of entries) size += 512 + Math.ceil(e.data.length / 512) * 512;
   const out = new Uint8Array(size);
   let at = 0;
   for (const e of entries) {
-    out.set(header(e.name, e.data.length, mtime), at);
+    out.set(header(e.name, e.data.length, mtime, e.type), at);
     at += 512;
     out.set(e.data, at);
     at += Math.ceil(e.data.length / 512) * 512;
@@ -179,12 +199,10 @@ export function tar(entries: { name: string; data: Uint8Array }[], mtime: number
   return out;
 }
 
-const hex = (b: ArrayBuffer) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
-const sha256 = async (b: Uint8Array) => hex(await crypto.subtle.digest("SHA-256", b as Uint8Array<ArrayBuffer>));
 
 /** その日の part 番目（1から）の tar を作る（R2 から読む）。無いファイルは manifest に missing として残す。 */
 export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number, done: Set<number> = new Set(), partFiles = PART_FILES) {
-  const all = await filesOfDay(db, day);
+  const all = await filesOfDay(db, day, await lateDays(db, day));
   const parts = Math.max(1, Math.ceil(all.length / partFiles));
   let part = 1;
   while (done.has(part)) part++;
@@ -210,7 +228,7 @@ export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number
     part,
     parts,
     madeAt: new Date(now).toISOString(),
-    note: "Weather Note の R2 の原本の控え（日本時間でこの日に保存したもの）。sha256 は電文・長い先の予報は元の XML の、ほかはファイルそのものの値。出典：気象庁。",
+    note: "Weather Note の R2 の原本の控え（日本時間でこの日に保存したもの。控えの対象に後から足した種類は、足す前の日の分も最初の1日にまとめて入る）。sha256 は、電文とアメダスは gzip をほどいた中身の、ほかはファイルそのものの値。出典：気象庁。",
     files: files.filter((f) => !missing.includes(f.key)),
     missing,
   };

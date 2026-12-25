@@ -7,7 +7,7 @@ import { amedasKey } from "../worker/src/amedasArchive";
 import { recordArrival } from "../worker/src/amedasArrival";
 import { checkOpenMonth } from "../worker/src/dailyGaps";
 import { ensureDailyRecentSchema, saveRecentDays } from "../worker/src/dailyRecent";
-import { gzip } from "../worker/src/r2Archive";
+import { gzip } from "../worker/src/r2Files";
 import { d1 } from "./d1";
 import { fixture } from "./fixture";
 

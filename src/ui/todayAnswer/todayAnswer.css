@@ -128,16 +128,3 @@
 .st-scope { color: var(--ink-secondary); }
 .st-lead[data-side="warm"] b { color: var(--data-hot); }
 .st-lead[data-side="cold"] b { color: var(--data-cold); }
-
-/* 空の読みもの「冬至」への入口（冬至の札の根拠の下、src/reading）。字は札の根拠と同じ段。 */
-.nw-read.btn {
-  display: flex; align-items: center; gap: var(--space-5); width: 100%; justify-content: flex-start;
-  margin-top: var(--space-4); padding: var(--space-5) 0 0; border-top: var(--stroke-hair) solid var(--line-soft); border-radius: 0;
-  text-align: left; white-space: normal;
-}
-.nw-read-thumb { flex: none; width: 64px; height: 64px; border-radius: var(--radius-md); object-fit: cover; background: var(--surface-inset); }
-.nw-read-text { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; flex: 1; }
-.nw-read-kicker { font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
-.nw-read-title { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.5; }
-.nw-read-meta { font-size: var(--size-xs); color: var(--ink-tertiary); }
-.nw-read-go { flex: none; font-size: var(--size-lg); color: var(--ink-tertiary); }

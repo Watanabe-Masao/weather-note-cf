@@ -16,7 +16,7 @@ import { describe, expect, it } from "vitest";
 import { ratchet } from "../wpe/calcSites";
 import { allDashSites, dashSitesIn } from "./noValueLiteral";
 import { mayWrite } from "../support/golden";
-import { unexplainedGrowth, whyAfterWrite } from "../support/ratchetWhy";
+import { rewriteList, unexplainedGrowth } from "../support/ratchetWhy";
 
 type Listed = { n: number; why?: string };
 const LIST = join(__dirname, "no-value-literal.json");
@@ -42,7 +42,8 @@ describe("値の無い所の「—」（R-01）", { timeout: 30_000 }, () => {
   const now = allDashSites();
   if (mayWrite(LIST, "NOVALUE_WRITE")) {
     const prev: Record<string, Listed> = existsSync(LIST) ? JSON.parse(readFileSync(LIST, "utf8")) : {};
-    const next = Object.fromEntries(Object.keys(now).sort().map((k) => { const why = whyAfterWrite(prev[k], now[k]); return [k, { n: now[k], ...(why ? { why } : {}) }]; }));
+    const sorted = Object.fromEntries(Object.keys(now).sort().map((k) => [k, now[k]]));
+    const next = rewriteList<Listed>(prev, sorted, (_, n) => ({ n }));
     writeFileSync(LIST, JSON.stringify(next, null, 2) + "\n");
   }
   const listed: Record<string, Listed> = JSON.parse(readFileSync(LIST, "utf8"));

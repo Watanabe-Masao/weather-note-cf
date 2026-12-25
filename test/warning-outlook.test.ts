@@ -3,7 +3,8 @@
 // 一覧・電文が読めなかった回は記録して次の回に。R2 から読み戻してハッシュが違えば残したことにしない。
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
-import { type Bucket, gunzip } from "../worker/src/r2Archive";
+import type { Bucket } from "../worker/src/r2Archive";
+import { gunzip } from "../worker/src/r2Files";
 import { collectWarningOutlook, OUTLOOK_FEED_LONG, OUTLOOK_FEED_SHORT, OUTLOOK_PER_RUN, outlookWanted, warningOutlookHealth } from "../worker/src/warningOutlook";
 import { feedEntries } from "../worker/src/typhoonArchive";
 import { d1 } from "./d1";

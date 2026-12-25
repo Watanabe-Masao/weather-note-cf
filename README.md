@@ -123,7 +123,7 @@ flowchart LR
 
 **出どころの順位**：気象庁の確定値 ＞ 気象庁の暫定値 ＞ アメダス速報 ＞ 気象庁の予報を重ねた値（jma-forecast）＞ Open-Meteo の予報
 
-どの値を・どの時刻の値として選ぶかの決まり全体は [docs/data-selection.md](docs/data-selection.md)（DS-01〜DS-10）が正本です。
+どの値を・どの時刻の値として選ぶかの決まり全体は [docs/data-selection.md](docs/data-selection.md)（DS-01 から）が正本です。
 
 | 決まり | 内容 |
 | --- | --- |

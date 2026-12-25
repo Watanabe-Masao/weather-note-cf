@@ -23,7 +23,7 @@ import { StepChart } from "./StepChart";
 import { Sources } from "./Sources";
 import { IssueWeekSheet } from "./IssueWeek";
 import { pickIssue, usePickedIssue } from "../../data/forecastPick";
-import { historyCache, useForecastHistory } from "../../data/historyCache";
+import { useForecastHistory } from "../../data/historyCache";
 import { comparablePairs, dayChanges, shownChanges } from "../../../shared/forecastChanges";
 import { ChangeList } from "./ChangeList";
 import { IssueTable } from "./IssueTable";
@@ -41,9 +41,6 @@ const MoveUsual = lazy(() => import("./MoveUsual").then((m) => ({ default: m.Mov
 
 /** 今の日本時間（発表の時刻と同じ書き方、"2026-11-17T23:40:00+09:00"）。 */
 const jstNow = () => `${new Date(Date.now() + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-
-/** 1日分の発表（/api/forecast-history）。時間帯のグラフの「気象庁の予報」も同じ取り置きを読む（src/data/historyCache.ts）。 */
-export const loadForecastHistory = (station: string, date: string) => historyCache.load(station, date);
 
 /** 時点が対象日の中なら、その時刻（切り上げ。17:30 なら 18）。前の日までなら 0：雨の量（参考）は、時点より後の時間だけ比べる。 */
 export const fromHourOf = (day: string, iso: string) => (iso.slice(0, 10) === day ? Math.min(24, Math.ceil(Number(iso.slice(11, 13)) + Number(iso.slice(14, 16)) / 60)) : 0);

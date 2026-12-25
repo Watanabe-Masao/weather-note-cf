@@ -5,7 +5,8 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { collectLongRange, longRangeKey, peekLongRange } from "../worker/src/longRangeArchive";
-import { type Bucket, gunzip } from "../worker/src/r2Archive";
+import type { Bucket } from "../worker/src/r2Archive";
+import { gunzip } from "../worker/src/r2Files";
 import { d1 } from "./d1";
 
 const BASE = "https://www.data.jma.go.jp/developer/xml/data";

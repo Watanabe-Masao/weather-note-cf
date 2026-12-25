@@ -277,13 +277,3 @@ export async function watchForecastArchive(
   return { opened, closed };
 }
 
-/** For the administrator: the alerts, open first. */
-export async function forecastAlertSummary(db: Db) {
-  await ensureForecastWatchSchema(db);
-  const alerts = await db
-    .prepare(
-      "SELECT key, kind, opened_at, closed_at, detail, sent FROM forecast_alerts ORDER BY (closed_at IS NULL) DESC, opened_at DESC LIMIT 30",
-    )
-    .all();
-  return { alerts: alerts.results };
-}
