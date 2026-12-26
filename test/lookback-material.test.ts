@@ -8,7 +8,10 @@ import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
+import { laterOf } from "../scripts/lookback-check-values.mjs";
+// @ts-expect-error 型の無い .mjs
 import { chartOf, forecastOf, main, materialOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
+import { dateIn, seasonGrid } from "../shared/seasonCalendar";
 import type { WeatherRow } from "../shared/types";
 
 const DATE = "2026-12-06";
@@ -52,6 +55,14 @@ const MODEL_JSON = (url: URL) => {
   const time = [DATE, "2026-12-07"].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
   return { hourly: { time, ...Object.fromEntries(url.searchParams.get("hourly")!.split(",").map((k) => [k, time.map((_, i) => (url.searchParams.get("models") === "jma_gsm" && k.startsWith("shortwave") ? null : i))])) } };
 };
+/** 1978 年からの表：最高は 10℃・最低は 4℃。2010/12/13 だけ最高 16℃、2011/12/13 の最高は資料不足、後の日（2026/12/7）は 99.9。 */
+const SEASON = (start: 12 | 3 | 6 | 9) => ({
+  v: 1, station: "47893", start, supported: true,
+  years: Array.from({ length: 49 }, (_, i) => 1978 + i).map((year) => ({
+    year,
+    days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => { const d = dateIn(year, start, md); return [md, d === "2010-12-13" ? 16 : d === "2026-12-07" ? 99.9 : 10, 4, 7, d === "2011-12-13" ? 1 : 0]; }),
+  })),
+});
 /** 出どころの代わり。asked は聞いた相手。 */
 function web(change: (u: URL) => Response | null = () => null) {
   const asked: URL[] = [];
@@ -66,6 +77,7 @@ function web(change: (u: URL) => Response | null = () => null) {
       return new Response(d ? hourPage(y, m, d) : dayPage(y, m));
     }
     if (u.pathname === "/api/forecast-history") return new Response(JSON.stringify(HISTORY));
+    if (u.pathname === "/api/season-history") return new Response(JSON.stringify(SEASON(+u.searchParams.get("start")! as 12)));
     if (u.pathname === "/api/normals") return new Response(JSON.stringify({ v: 1, station: "47893", supported: true, days: [] }));
     return new Response(JSON.stringify(MODEL_JSON(u)));
   };
@@ -145,6 +157,25 @@ describe("型の事実", () => {
     expect(fact("streak.dryDays")).toMatchObject({ ok: true, claim: { n: 0 } });
     expect(fact("standing.rank@3")).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 6, high: 1 } });
     expect(fact("flowStateOf")).toMatchObject({ ok: true, claim: { state: { state: "flat" } } });
+  });
+  it("1978年からの同じ時季の順位：季節の境目では前の季節の表も使い、10番目までの側だけを、年の数と一緒に", async () => {
+    // 12/6 の最高 15.6。上は 今年の 11/29（17.9）・11/30（18.0）と 2010/12/13（16）
+    const [max, min] = m.facts.filter((f: Fact) => f.type === "sameSeasonOf");
+    expect(max).toMatchObject({ ok: true, claim: { n: 727, missing: 1, years: 48, high: { rank: 4, years: 1 }, 順位: ["高い方から4番目。もっと高い日があった年は、これまでの48年のうち1年（値の無い日が1日あり、順位はその分下がるかもしれない）"] } });
+    expect(min).toMatchObject({ claim: { same: 7, 順位: ["高い方から1番目に並ぶ（同じ値の日がほかに7日）。もっと高い日があった年は、これまでの48年に無い"] } });
+    expect(text).toContain('の中の順位（sameSeasonOf）：{"順位":["高い方から4番目');
+    const none = await go(web((u) => (u.pathname === "/api/season-history" ? new Response("", { status: 404 }) : null)));
+    expect(none.missing).toContainEqual({ what: "1978年からの同じ時季の値", why: expect.stringContaining("HTTP 404") });
+    expect(textOf(none)).toContain("の中の順位（sameSeasonOf）：分からない（1978年からの表が取れていない）");
+  });
+  it("記事の検査：1978年からの同じ時季の順位を材料の値で確かめ、いつからかを略した文は落とす", () => {
+    const state = (s: string) => laterOf(s, m).state;
+    expect(state("最高は、1978年からの同じ時季で高い方から4番目でした")).toBe("ok");
+    expect(state("最高は、1978年からの同じ時季で高い方から3番目でした")).toBe("bad");
+    expect(state("最高は、1978年からの同じ時季で高い方から4番目で、もっと高い日があったのは48年のうち2年です")).toBe("bad");
+    expect(state("最高は、同じ時季で高い方から4番目でした")).toBe("bad");
+    expect(state("最低は、1978年からの同じ時季でいちばん高い値です"), "同じ値の日があるのに、並ぶと書いていない").toBe("bad");
+    expect(state("最低は、1978年からの同じ時季でいちばん高い値に並びました")).toBe("ok");
   });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */

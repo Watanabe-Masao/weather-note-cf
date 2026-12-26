@@ -8,6 +8,7 @@ import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
 import { rainShapeOf } from "../shared/claims/rainShape";
+import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, sameSeasonOf } from "../shared/claims/sameSeason";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
@@ -16,6 +17,8 @@ import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
 import { isFixedDay } from "../shared/fixed";
 import type { NormalsResponse } from "../shared/normals";
+import { dateIn } from "../shared/seasonCalendar";
+import { INS_BIT, type SeasonHistoryResponse } from "../shared/seasonHistory";
 import type { WeatherRow } from "../shared/types";
 import { seasonWeightOf } from "../shared/weight/seasonTemp";
 import { usualWeightOf } from "../shared/weight/usualTemp";
@@ -44,6 +47,8 @@ export interface FactsInput {
   fetchedAt: number;
   /** 日ごとの平年値（無ければ null。季節の中の最高気温だけが使う）。 */
   normals: NormalsResponse | null;
+  /** 1978 年からの、その日の前後の季節の日ごとの値（/api/season-history。取れなければ null）。後の日が入っていてもよい（読まない）。 */
+  history?: readonly SeasonHistoryResponse[] | null;
 }
 /** 型の事実 1 つ。type は型の名前、ok でなければ why にわけ。said は言葉の層の文（言える文が無ければ無い）。 */
 export type Fact = { type: string; of: string; from?: string } & ({ ok: true; claim: unknown; lower?: readonly string[]; upper?: readonly string[]; unknown?: unknown; said?: string[] } | { ok: false; why: string });
@@ -78,6 +83,18 @@ function skyLineOf(c: Extract<SkyFlowClaim, { kind: "ok" }>): string[] {
   const missing = c.missing.map((h) => ({ from: h, text: `記録なし${h}時` }));
   return [...parts, ...turns, ...missing].sort((a, b) => a.from - b.from).map((x) => x.text);
 }
+
+/** 1978 年からの同じ時季の順位を、書く役が読む形に。言う線（SAME_SEASON_TOP）に入らない側は出さない。 */
+function sameSeasonLines(c: Extract<SameSeasonClaim, { kind: "ok" }>): string[] {
+  const gap = c.missing ? `（値の無い日が${c.missing}日あり、順位はその分下がるかもしれない）` : "";
+  return ([["high", "高い"], ["low", "低い"]] as const).flatMap(([k, word]) => {
+    const { rank, years } = c[k];
+    if (rank > SAME_SEASON_TOP) return [];
+    const tie = c.same ? `に並ぶ（同じ値の日がほかに${c.same}日）` : "";
+    return [`${word}方から${rank}番目${tie}。もっと${word}日があった年は、これまでの${c.years}年${years ? `のうち${years}年` : "に無い"}${gap}`];
+  });
+}
+const SAME_SEASON_WHY = { station: "1978年からの表が無い地点", noValue: "その日の値が無い", history: "1978年からの表に無い日がある" } as const;
 
 /** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
 function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
@@ -155,6 +172,26 @@ export function factsOf(x: FactsInput): Fact[] {
     };
     const edges = Array.from({ length: FLOW_LOOKBACK }, (_, i) => addDays(date, i + 1 - FLOW_LOOKBACK)).map((to) => flowEdgeOf(flow(addDays(to, -1)), flow(to), addDays(to, -1), to, "observed"));
     out.push({ type: "flowStateOf", of: `${name}の上がり下がりの流れ（前の${FLOW_LOOKBACK}日）`, ok: true, claim: flowStateOf(edges) });
+  }
+
+  // 1978 年からの同じ時季で何番目か（前の月からの日ごとの行を先に、無い日は表から）
+  const past = new Map<string, Record<"max" | "min", number | null>>();
+  for (const h of x.history ?? [])
+    for (const { year, days } of h.years ?? [])
+      for (const [md, max, min, , ins] of days) past.set(dateIn(year, h.start, md)!, { max: ins & INS_BIT.max ? null : max, min: ins & INS_BIT.min ? null : min });
+  for (const r of x.days) {
+    const at = (k: "max" | "min") => (typeof r[k] === "number" && r.quality[k] !== "insufficient" ? (r[k] as number) : null);
+    past.set(r.date, { max: at("max"), min: at("min") });
+  }
+  for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
+    const head = { type: "sameSeasonOf", of: `${name}の、${SAME_SEASON_FROM}年からの同じ時季（同じ月日の前後${SAME_SEASON_HALF}日）の中の順位` };
+    const c: SameSeasonClaim | null = x.history ? sameSeasonOf({ station, date, item: k, v: past.get(date)?.[k] ?? null, past: (d) => past.get(d)?.[k] }) : null;
+    if (!c) out.push({ ...head, ok: false, why: "1978年からの表が取れていない" });
+    else if (c.kind === "none") out.push({ ...head, ok: false, why: SAME_SEASON_WHY[c.why] });
+    else {
+      const lines = sameSeasonLines(c);
+      out.push({ ...head, ok: true, claim: { ...c, 順位: lines.length ? lines : `${SAME_SEASON_TOP}番目までに入らない（何番目とは言わない）` } });
+    }
   }
 
   // この時季としての段・季節の中の位置・寒暖差
