@@ -12,7 +12,7 @@ const step = (v: number) => {
 
 describe("雨の、最近 5 年のこの時季の中の位置", () => {
   it("RR1 雨の日の割合と、雨の日の中の量を分けて返す", () => {
-    expect(of(8)).toEqual({ kind: "ok", station: "47893", date: "2026-12-14", v: 8, from: "2021-11-01", to: "2026-10-31", days: 305, wet: 37, every: 8, amount: { step: "middle", middle: [2, 17], most: 25.4, over: false } });
+    expect(of(8)).toEqual({ kind: "ok", station: "47893", date: "2026-12-14", v: 8, from: "2021-11-01", to: "2026-10-31", days: 305, wet: 37, every: 8, amount: { step: "middle", middle: [2, 17], most: 25.4, over: false }, rank: expect.objectContaining({ n: 38 }) });
     expect(of(112)).toMatchObject({ amount: { step: "most", over: true } });
     expect(of(111.5), "同じ量の日があれば、どの日より多いとは言わない").toMatchObject({ amount: { over: false } });
   });
