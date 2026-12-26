@@ -102,6 +102,7 @@
    "shared/words/usualTemp.ts",
    "shared/wpe/kinds.ts",
    "shared/wpe/map.ts",
+   "shared/wpe/typeIds.ts",
    "shared/wpe/wire.ts",
    "src/design/contrast.ts",
    "src/koyomi/nowNotes.ts",
