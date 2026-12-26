@@ -51,10 +51,13 @@ function markPlaces(im, marks, at) {
 }
 
 // ── 天気図
-/** 気象庁の実況天気図（SPAS_COLOR、600×581）の図法：北極を真上に置いた平射図法。3 枚の絵の経緯線に合わせて求めた値。 */
-const CHART = { w: 600, h: 581, x0: 342.2, y0: -272.8, k: 1054, lon: 140 };
+/** 気象庁の実況天気図（SPAS_COLOR、600×581）の図法：北極を真上に置いた平射図法を、横だけ 0.962 倍に縮めた絵。
+ * 2 日 14 枚の絵の経緯線（10° ごと、621 点）から求めた値で、線からのずれは真ん中の値で 0.1 画素、9 割が 0.3 画素まで。絵の海岸線とも合う。
+ * 横の縮みを見落とすと、日本のあたりで 8 画素（緯度 0.7°）北へずれる（2026-12-26 に直した）。
+ */
+const CHART = { w: 600, h: 581, x0: 342.36, y0: -287.77, k: 1098.1, sx: 0.962, lon: 140 };
 /** 緯度・経度 → 天気図の画素。 */
-export const chartXY = (lat, lon) => { const r = CHART.k * Math.tan(((90 - lat) / 2) * RAD); return [CHART.x0 + r * Math.sin((lon - CHART.lon) * RAD), CHART.y0 + r * Math.cos((lon - CHART.lon) * RAD)]; };
+export const chartXY = (lat, lon) => { const r = CHART.k * Math.tan(((90 - lat) / 2) * RAD); return [CHART.x0 + CHART.sx * r * Math.sin((lon - CHART.lon) * RAD), CHART.y0 + r * Math.cos((lon - CHART.lon) * RAD)]; };
 /** 絵に描いてある 10° ごとの経緯線（緑）と、計算の経緯線が重なる割合。図の形が変われば下がる。 */
 export function chartFit(im) {
   const green = (x, y) => { const i = (y * im.w + x) * 4; const [r, g, b] = [im.px[i], im.px[i + 1], im.px[i + 2]]; return r < 150 && g - r > 50 && g - b > 45; };
@@ -75,7 +78,8 @@ const VIEW = { x: 170, y: 170, w: 260, h: 220 };
 export function markedChart(buf) {
   const im = decodePng(buf);
   const fit = im.w === CHART.w && im.h === CHART.h ? chartFit(im) : 0;
-  if (fit < 0.35) throw new Error(`天気図の形が変わった（経緯線の重なり ${Math.round(fit * 100)}%）。印を重ねない`);
+  // 合っている絵は 0.93 以上、2 画素（緯度 0.2°）ずれると 0.6（12月の 4 日 28 枚で測った）
+  if (fit < 0.8) throw new Error(`天気図の形が変わった（経緯線の重なり ${Math.round(fit * 100)}%）。印を重ねない`);
   const S = 4;
   const out = blank(VIEW.w * S, VIEW.h * S, [255, 255, 255]);
   for (let y = 0; y < out.h; y++) for (let x = 0; x < out.w; x++) im.px.copy(out.px, (y * out.w + x) * 4, ((VIEW.y + Math.floor(y / S)) * im.w + VIEW.x + Math.floor(x / S)) * 4, ((VIEW.y + Math.floor(y / S)) * im.w + VIEW.x + Math.floor(x / S)) * 4 + 4);

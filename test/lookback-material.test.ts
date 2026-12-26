@@ -102,6 +102,8 @@ const CHART_PNG = (() => {
   for (let lon = 100; lon <= 180; lon += 10) for (let lat = 5; lat <= 65; lat += 0.1) put(lat, lon);
   return encodePng(im);
 })();
+/** 気象庁の天気図の、緑の経緯線が交わる所：[緯度, 経度, 横の画素, 縦の画素]。計算の図法を使わず、2 日 14 枚の絵から測った。 */
+const CROSSES = [[20, 130, 213.9, 469.5], [20, 150, 470.8, 469.7], [30, 120, 133.7, 307.9], [30, 130, 236.4, 336.5], [30, 150, 448.2, 336.4], [40, 120, 173.8, 193.4], [40, 130, 256.8, 216.5], [40, 150, 427.9, 216.5], [50, 130, 275.6, 105.9]];
 const TILE_PNG = encodePng(plain(256, 256));
 const TEN_HEAD_ROWS = `<tr>${cell("th", ["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}</tr><tr>${cell("th", ["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}</tr>`;
 /** 倉庫の代わり：概況 2 回と、最後のこまに極値の付いた 10 分ごとの記録（時刻は UTC）。 */
@@ -518,10 +520,21 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(chartFit(decodePng(CHART_PNG))).toBeGreaterThan(0.9);
     expect(() => markedChart(encodePng(plain(600, 581)))).toThrow("天気図の形が変わった");
     expect(() => markedChart(encodePng(plain(500, 500)))).toThrow("天気図の形が変わった");
+    // 2 画素ずれただけでも断る（12/26、8 画素ずれた印が前の線 0.35 を通っていた）
+    const whole = decodePng(CHART_PNG);
+    const moved = plain(600, 581);
+    whole.px.copy(moved.px, 2 * 600 * 4, 0, 579 * 600 * 4);
+    expect(() => markedChart(encodePng(moved))).toThrow("天気図の形が変わった");
     const im = decodePng(markedChart(CHART_PNG));
     const [x, y] = chartXY(33.567, 133.548).map((v: number, i: number) => Math.round((v + 0.5 - [170, 170][i]) * 4));
     const near = Array.from({ length: 5 }, (_, i) => im.px.subarray((y * im.w + x + 9 + i) * 4, (y * im.w + x + 9 + i) * 4 + 3).join());
     expect(near).toContain("230,0,0");
+  });
+  it("天気図の位置：気象庁の絵で経緯線が交わる所の画素と、1 画素まで合う", () => {
+    for (const [lat, lon, x, y] of CROSSES) {
+      const [a, b] = chartXY(lat, lon);
+      expect(Math.hypot(a - x, b - y), `${lat}N ${lon}E`).toBeLessThan(1);
+    }
   });
   it("雨雲の並べ絵：絵の無い時刻は、雨の無い時刻と違う絵になる", () => {
     const tiles = [{ z: 8, x: 222, y: 102 }];
