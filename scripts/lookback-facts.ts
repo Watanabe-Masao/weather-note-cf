@@ -7,7 +7,7 @@ import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
-import { monthDaysOf, type MonthDaysLine, type MonthLineId } from "../shared/claims/monthDays";
+import { monthDaysOf, type MonthDaysLine, type MonthDryRunClaim, monthDryRunOf, type MonthLineId } from "../shared/claims/monthDays";
 import { DRY_DROP, NORTH_DRY_BASE, type NorthDryClaim, northDryOf } from "../shared/claims/northDry";
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
@@ -146,6 +146,16 @@ function northDryLines(c: Extract<NorthDryClaim, { kind: "ok" }>): string[] {
     `晴れが続く中で、昼（11〜13時）の風が${windDirName(c.wind.before)}から${windDirName(c.wind.after)}へ、北寄りに変わった。昼（12〜15時）の露点の平均は${before.toFixed(1)}℃から${after.toFixed(1)}℃で、${moved}`,
     `高知の${from}〜${to}では、晴れが2日以上続く中で昼の風が北寄りに変わった日は、${turned.n}日のうち${turned.dry}日で昼の露点が前の日より${DRY_DROP}℃以上下がった。ほかの晴れの続きの日は、${other.n}日のうち${other.dry}日`,
   ];
+}
+/** 雨の無い日のいちばん長い続きを、書く役が読む形に。 */
+function monthDryRunLine(c: Extract<MonthDryRunClaim, { kind: "ok" }>): string {
+  const m = +c.date.slice(5, 7);
+  const day = (d: string) => +d.slice(8);
+  const span = c.runs.map((r) => (r.from === r.to ? `${day(r.from)}日` : `${day(r.from)}〜${day(r.to)}日`)).join("、");
+  const head = `${m}月1日から${c.of}日までの${c.of}日間で、1mm以上の雨の無い日がいちばん長く続いたのは${c.n}日${c.n ? `（${span}）` : ""}`;
+  if (!c.say) return head;
+  const { same, years, left } = c.rank;
+  return `${head}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${c.of}日間の中で、${c.say === "high" ? "長い" : "短い"}方から${c.rank[c.say]}番目${same ? `に並ぶ（同じ日数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`;
 }
 /** 月の中の順位に、上位の日付と値を添えるのは、この順位まで。 */
 const MONTH_LIST_TOP = 3;
@@ -316,6 +326,9 @@ export function factsOf(x: FactsInput): Fact[] {
       const lines = c.lines.flatMap((l) => monthLineOf(d, c.of, l));
       out.push({ ...head, ok: true, claim: { ...c, 言えること: lines.length ? lines : "当てはまる日は無い" } });
     }
+    const runHead = { type: "monthDryRunOf", of: `${what}の、1mm以上の雨の無い日のいちばん長い続きと、${SAME_SEASON_FROM}年からの同じ期間の中の順位（前の月から続く分は入れない）` };
+    const r = x.history ? monthDryRunOf({ station, date: d, past: (p) => (p > date ? undefined : past.get(p)?.rain) }) : null;
+    out.push(!r ? { ...runHead, ok: false, why: "1978年からの表が取れていない" } : r.kind === "none" ? { ...runHead, ok: false, why: r.why === "noValue" ? "この月に雨の値の無い日がある" : SAME_SEASON_WHY[r.why] } : { ...runHead, ok: true, claim: { ...r, 言えること: monthDryRunLine(r) } });
   }
 
   // この時季としての段・季節の中の位置・寒暖差

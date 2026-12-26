@@ -105,6 +105,7 @@ const OTHERS: readonly TypeId[] = [
   ...each(SAME_SEASON, "rank", MAX_MIN, "since1978d7", ...BOTH),
   ...each(SAME_SEASON, "rank", ["day.rain"], "since1978d7", ["rainDay", "high"]),
   ...each(MONTH_DAYS, "rank", ["day.rain"], "since1978month", ["rainDay", "high"], ["rainDay", "low"]),
+  ...each("shared/claims/monthDays.ts#monthDryRunOf", "streak", ["day.rain"], "monthToDay", ["not.rainDay"]),
   ...each(RAIN_RANGE, "rank", ["day.rain"], "recent5d30", ["rainDay", "high"]),
   ...each(SEASON_SPREAD, "rank", SPREAD, "recent5d15", ...BOTH),
   ...each("shared/claims/share.ts#shareOf", "count", ["day.rain"], "period", ["rain10Day", "share"]),

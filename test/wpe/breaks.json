@@ -1518,6 +1518,28 @@
       "expect": "MD4"
     },
     {
+      "id": "MR-1",
+      "kind": "1mm の雨の日を、雨の無い日の続きに入れる",
+      "file": "shared/claims/monthDays.ts",
+      "from": "const dry = !meets(TH.rainDay, v);",
+      "to": "const dry = v <= 1;",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MR1"
+    },
+    {
+      "id": "MR-2",
+      "kind": "値の無い日があっても、続きを 0 日と言う",
+      "file": "shared/claims/monthDays.ts",
+      "from": "if (!values) return null;",
+      "to": "if (!values) return { n: 0, runs: [] };",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MR3"
+    },
+    {
       "id": "ND-1",
       "kind": "前の日から北寄りでも「変わった」と言う",
       "file": "shared/claims/northDry.ts",
