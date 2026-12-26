@@ -168,6 +168,21 @@ export const PLANNED: readonly Planned[] = [
 ];
 export const PLANNED_MARK = "○";
 
+/**
+ * 基本の型（12/26 渡辺さん「基本系だけ型にしましょう。続き型-対象」）。型は答える問いだけを決め、気温・雨などの対象は型の外に置いて「続き型-対象」とつなぐ（shared/wpe/typeIds.ts）。
+ * 最低限にとどめる（同日 渡辺さん「ガチガチになると型を増やせなくなる」）：型ごとの細かい定義の欄や、ここに合わない物を落とす検査は作らない。
+ * 型を足すときは、ここに 1 行足すだけ。どの型にも入らない計算は、そのままでよい（一覧では「専用の計算」に並ぶ）。
+ */
+export const BASIC_TYPES = {
+  streak: { name: "続き型", asks: "何日続いているか" },
+  rank: { name: "順位型", asks: "何番目か" },
+  count: { name: "数え型", asks: "何日あるか（割合も）" },
+  diff: { name: "差型", asks: "どれだけ違うか" },
+  place: { name: "位置型", asks: "どのあたりか" },
+  value: { name: "値型", asks: "いくつか（平均・合計・いちばんの値など）" },
+} as const satisfies Partial<Record<Kind, { name: string; asks: string }>>;
+export type BasicType = keyof typeof BASIC_TYPES;
+
 /** 型番の頭に付ける、形の短い名前（KINDS と 1 対 1）。 */
 export const KIND_SHORT: Readonly<Record<Kind, string>> = {
   streak: "続き",
@@ -188,7 +203,7 @@ export const KIND_SHORT: Readonly<Record<Kind, string>> = {
  *   - of は指す物：演算の id、WPE の外の正本の at、まだ作っていない型の name のどれか。候補を作ったら of だけを書き換える。
  *   - やめた型・見送った候補の行は消さず、retired にわけを書く。番号は使い回さない（次の番号を足す）。
  *   - 形が 2 つ以上ある型も番号は主な形で 1 つだけ。要素（気温・雨）は番号に入れない。写し（copy）には付けない（寄せる先の番号で言う）。
- * 試験（test/wpe/kinds.test.ts）が、付け忘れ・重なり・番号の抜け（行を消した）を止める。番号どうしの付け替えは試験では分からないので、しない。
+ * 番号はあとから付けてよい（付いていない計算は一覧に「—」で並ぶ。型を足しにくくしない）。試験（test/wpe/kinds.test.ts）は、番号の重なりと、指す物が無い番号だけを止める。
  */
 export interface TypeNo {
   no: string;
