@@ -96,7 +96,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               <>
                 <ForecastAxisFig fc={fc} day={a.day} />
                 <SkyKey day={a.day} />
-                <AxisKey />
+                <AxisKey fc={fc} day={a.day} />
                 <p className="lb-fig-note">{W.axisNote}</p>
               </>
             )}

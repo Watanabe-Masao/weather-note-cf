@@ -11,6 +11,9 @@ const CELL = WIDTH / 24;
 const BAND = 12;
 const f1 = (v: number) => formatNumber(v, 1);
 
+/** 雨の記録はあるが、量（0.5mm）にならなかった時刻。本降りと同じ色にしない。 */
+const faintRain = (day: LookbackArticle["day"], i: number) => day.sky[i] === "rain" && day.trace[i] === true && !((day.rain[i] ?? 0) > 0);
+
 export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: LookbackArticle["day"] }) {
   const ROW2 = 34, TEMP_TOP = 82, TEMP_H = 64;
   const pts = fc.three.filter((t): t is LookbackForecast["three"][number] & { temp: number } => t.temp !== undefined);
@@ -48,7 +51,7 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
         {W.axisObs}
       </text>
       {day.sky.map((s, i) => (
-        <rect key={i} className={`lb-sky ${s ?? "none"}${s === "clear" && (i < 6 || i >= 18) ? " night" : ""}`} x={X(i) + 1} y={ROW2 + 14} width={CELL - 2} height={BAND} />
+        <rect key={i} className={`lb-sky ${s ?? "none"}${s === "clear" && (i < 6 || i >= 18) ? " night" : ""}${faintRain(day, i) ? " faint" : ""}`} x={X(i) + 1} y={ROW2 + 14} width={CELL - 2} height={BAND} />
       ))}
       <text className="lb-axis" x={0} y={TEMP_TOP - 8}>
         {W.figTemp}
@@ -77,9 +80,22 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
 }
 
 /** 同じ軸の図の印の説明。 */
-export function AxisKey() {
+export function AxisKey({ fc, day }: { fc: LookbackForecast; day: LookbackArticle["day"] }) {
+  const night = day.sky.some((s, i) => s === "clear" && (i < 6 || i >= 18)) || fc.three.some((t) => t.as === "clear" && (t.h < 6 || t.h >= 18));
   return (
     <span className="lb-key">
+      {night && (
+        <span>
+          <i className="lb-sky clear night" aria-hidden />
+          {W.nightClear}
+        </span>
+      )}
+      {day.sky.some((_, i) => faintRain(day, i)) && (
+        <span>
+          <i className="lb-sky rain faint" aria-hidden />
+          {W.trace}
+        </span>
+      )}
       <span>
         <i className="lb-fc-mark" aria-hidden />
         {W.axisKeyFc}
@@ -93,7 +109,7 @@ export function AxisKey() {
 }
 
 export function PrevFig({ prev, max, min }: { prev: LookbackPrev; max: number; min: number }) {
-  const PAD = 14, STEP = 5, H = 124;
+  const PAD = 14, STEP = 5, H = 140;
   const vs = [prev.max, max, min, ...(prev.band ?? [])];
   const lo = Math.floor((Math.min(...vs) - 2) / STEP) * STEP;
   const hi = Math.ceil((Math.max(...vs) + 2) / STEP) * STEP;
@@ -105,26 +121,33 @@ export function PrevFig({ prev, max, min }: { prev: LookbackPrev; max: number; m
     <svg className="lb-fig" viewBox={`0 0 ${WIDTH} ${H}`} role="img" aria-label={W.prevLabel(prev.date, prev.max, min, max)}>
       {ticks.map((t) => (
         <g key={t}>
-          <line className="lb-base" x1={X(t)} x2={X(t)} y1={14} y2={94} />
+          <line className="lb-base" x1={X(t)} x2={X(t)} y1={14} y2={110} />
           <text className="lb-axis" x={X(t)} y={9} textAnchor="middle">{`${t}℃`}</text>
         </g>
       ))}
-      {prev.band && <rect className="lb-prev-band" x={X(prev.band[0])} y={14} width={X(prev.band[1]) - X(prev.band[0])} height={80} />}
-      <text className="lb-axis" x={PAD} y={28}>
+      {prev.band && (
+        <>
+          <rect className="lb-prev-band" x={X(prev.band[0])} y={30} width={X(prev.band[1]) - X(prev.band[0])} height={80} />
+          <text className="lb-axis" x={(X(prev.band[0]) + X(prev.band[1])) / 2} y={25} textAnchor="middle">
+            {W.prevBandCap}
+          </text>
+        </>
+      )}
+      <text className="lb-axis" x={PAD} y={44}>
         {W.prevMax(prev.date)}
       </text>
-      <circle className="lb-prev-dot" cx={X(prev.max)} cy={40} r={4.5} />
-      <text className="lb-num prev" x={X(prev.max) - 8} y={44} textAnchor="end">{`${f1(prev.max)}℃`}</text>
-      <text className="lb-axis" x={PAD} y={62}>
+      <circle className="lb-prev-dot" cx={X(prev.max)} cy={56} r={4.5} />
+      <text className="lb-num prev" x={X(prev.max) - 8} y={60} textAnchor="end">{`${f1(prev.max)}℃`}</text>
+      <text className="lb-axis" x={PAD} y={78}>
         {W.prevDay}
       </text>
-      <line className="lb-prev-bar" x1={X(min)} x2={X(max)} y1={74} y2={74} />
-      <circle className="lb-pos-dot cold" cx={X(min)} cy={74} r={4.5} />
-      <circle className="lb-pos-dot hot" cx={X(max)} cy={74} r={4.5} />
-      <text className="lb-num cold" x={X(min)} y={91} textAnchor="middle">{`${f1(min)}℃`}</text>
-      <text className="lb-num hot" x={X(max)} y={91} textAnchor="middle">{`${f1(max)}℃`}</text>
-      <path className="lb-prev-gap" d={`M${formatNumber(X(prev.max), 1)} 98V104H${formatNumber(X(max), 1)}V98`} />
-      <text className="lb-num prev" x={(X(prev.max) + X(max)) / 2} y={119} textAnchor="middle">
+      <line className="lb-prev-bar" x1={X(min)} x2={X(max)} y1={90} y2={90} />
+      <circle className="lb-prev-min" cx={X(min)} cy={90} r={4} />
+      <circle className="lb-pos-dot hot" cx={X(max)} cy={90} r={4.5} />
+      <text className="lb-num cold" x={X(min)} y={107} textAnchor="middle">{W.prevMinNum(min)}</text>
+      <text className="lb-num hot" x={X(max)} y={107} textAnchor="middle">{W.prevMaxNum(max)}</text>
+      <path className="lb-prev-gap" d={`M${formatNumber(X(prev.max), 1)} 114V120H${formatNumber(X(max), 1)}V114`} />
+      <text className="lb-num prev" x={(X(prev.max) + X(max)) / 2} y={135} textAnchor="middle">
         {W.prevDiff(diff)}
       </text>
     </svg>

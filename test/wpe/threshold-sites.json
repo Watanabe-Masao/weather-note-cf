@@ -129,6 +129,16 @@
   "why": "夜の晴れ（6 時より前・18 時から）の印を凡例に出すかどうか。図の帯と同じ分け方で、天気の判定ではない",
   "n": 2
  },
+ "src/ui/lookback/SideFigs.tsx#AxisKey:callback": {
+  "cls": "not-threshold",
+  "why": "夜の晴れ（6 時より前・18 時から）の印を凡例に出すかどうか。図の帯と同じ分け方で、天気の判定ではない",
+  "n": 2
+ },
+ "src/ui/lookback/SideFigs.tsx#faintRain:field": {
+  "cls": "not-threshold",
+  "why": "量のある雨（0 より大きい記録）かどうかで、ますの色を分ける（描画）。0.5mm に届かない雨の印は記事が持つ trace で、ここでは判定しない",
+  "n": 1
+ },
  "src/ui/rainNow/RainBand.tsx#RainBand:callback": {
   "cls": "not-threshold",
   "why": "段の -1 は雨なしの印（棒を描かない）",
