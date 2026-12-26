@@ -9,13 +9,13 @@
 
 | 型 | 気温 | 雨・雪 | 日照・日射 | 風・湿度・気圧ほか | 天気・空 | 暦・天文 | 時別（変数を選ぶ） |
 |---|---|---|---|---|---|---|---|
-| 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◐ `longestRun` | ◐ `longestRun` | — | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4` |
+| 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`（画面なし）<br>◆ `seasonFirstOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◐ `longestRun` | ◐ `longestRun` | — | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4` |
 | 傾向 | ◆ `flowStateOf`（画面なし）<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
-| 出来事 | — | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | — | ◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
-| 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし） | — | — | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`（画面なし）<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◐ `WeekDetail` | ◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
+| 出来事 | ◆ `seasonFirstOf`（画面なし） | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | — | ◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
+| 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`（画面なし）<br>◆ `seasonFirstOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし） | — | — | — | — | ● `series.features@4` |
+| 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`（画面なし）<br>◆ `seasonSpreadOf`（画面なし）<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `rainRangeOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`（画面なし）<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◐ `summaryCells` | — | — | ● `series.features@4` |
-| 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf` | ○ 雨と風のこの時季の幅 | — | ○ 雨と風のこの時季の幅 | — | — | — |
+| 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `rainRangeOf`（画面なし）<br>○ 雨と風のこの時季の幅 | ◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし）<br>○ 雨と風のこの時季の幅 | — | — | — |
 | 類似 | ○ 似た日 | ○ 似た日 | — | — | ○ 似た日 | — | — |
 | 暦・天文 | — | — | — | — | — | ◆ `solsticeClaimOf`<br>◆ `koyomiSeasonOf`<br>◆ `seasonOf`<br>◐ `seasonMonths`（画面なし） | — |
 | 材料の値（平均・合計。ほかの型の土台） | ● `agg.mean@1`<br>○ day.range | ● `agg.sum@1` | ● `radiation.midday@1`<br>● `agg.sum@1` | — | — | — | ● `hour.mean@4`<br>● `hour.median@4` |
@@ -40,6 +40,9 @@
 | ◆ | `shared/claims/rainShape.ts#rainShapeOf` | 雨の降り方（1 時間ごとの雨の並びから、時間の形 9 つのどれか 1 つと、集中・ピークなどの寄り方。12/23、言い方は RAIN_SHAPE_WORDS。表は docs/rain-shape.md） | 出来事・続き・順位・極値 | — |
 | ◆ | `shared/claims/skyFlow.ts#skyFlowOf` | 一日の中の天気の移り変わり（1 時間ごとの天気の記録から、同じ空が 3 時間以上続いた塊と、一日の形 7 つのどれか 1 つ。12/26、毎日の記事の材料のため。雨の時刻と量は rainShapeOf が言う） | 出来事・続き | — |
 | ◆ | `shared/claims/sameSeason.ts#sameSeasonOf` | 1978 年からの同じ時季（同じ月日の前後 7 日）の中の順位と、もっと高い・低い日のあった年の数（12/26、毎日の記事の材料のため。最近 5 年の幅は usualOf） | 順位・極値・数え・割合・最多 | — |
+| ◆ | `shared/claims/rainRange.ts#rainRangeOf` | 最近 5 年のこの時季（同じ月日の前後 30 日）の、雨の日の割合と、雨の日の中での量の位置（12/26、毎日の記事の材料のため） | 位置（最近 5 年の幅・平年の段・季節）・数え・割合・最多 | — |
+| ◆ | `shared/claims/seasonSpread.ts#seasonSpreadOf` | 最近 5 年のこの時季（同じ月日の前後 15 日）の中の、寒暖差・日照・露点の一日の平均の位置と、日照が 0 時間の日の割合（12/26、毎日の記事の材料のため） | 位置（最近 5 年の幅・平年の段・季節）・数え・割合・最多 | — |
+| ◆ | `shared/claims/seasonFirst.ts#seasonFirstOf` | 季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため） | 出来事・続き・順位・極値 | — |
 | ◐ | `shared/seasonHistory.ts#seasonMonths` | 季節の月（seasonOf と同じことをもう一度書いている：K9） | 暦・天文 | shared/seasonCalendar.ts#seasonOf |
 | ◐ | `shared/insights/month.ts#trendOf` | 最近の気温の傾向 | 傾向 | 未定（傾向の型 A24 を調べてから） |
 | ◐ | `shared/insights/month.ts#aheadOf` | この先の気温の傾向 | 傾向 | 未定（傾向の型 A24 を調べてから） |
@@ -88,6 +91,9 @@
 | ◆ | `rainShapeOf` | 画面なし |
 | ◆ | `skyFlowOf` | 画面なし |
 | ◆ | `sameSeasonOf` | 画面なし |
+| ◆ | `rainRangeOf` | 画面なし |
+| ◆ | `seasonSpreadOf` | 画面なし |
+| ◆ | `seasonFirstOf` | 画面なし |
 
 ## まだ作っていない型
 
@@ -97,7 +103,7 @@
 |---|---|---|---|---|---|
 | ○ | 今日の雨 | 今日の雨の出来事（降った時間・量） | 出来事／雨・雪 | 今日の札「今日の目立つこと」の出来事 | 12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る |
 | ○ | このあと | 今日の残りの時間で知っておくこと（雨の降り始め・晴れ間） | 出来事／時別（変数を選ぶ） | 今日の札「このあと」 | 12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る |
-| ○ | 雨と風のこの時季の幅 | 最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方） | 位置（最近 5 年の幅・平年の段・季節）／雨・雪・風・湿度・気圧ほか | 何もない日の一言に雨と風を入れる | 12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから |
+| ○ | 雨と風のこの時季の幅 | 最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方） | 位置（最近 5 年の幅・平年の段・季節）／雨・雪・風・湿度・気圧ほか | 何もない日の一言に雨と風を入れる | 12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから（雨は 12/26 に記事の材料として rainRangeOf を作った。残りは札の言葉と、計器の高さがそろう 2028-03 からの風） |
 | ○ | day.range | 日の寒暖差（最高と最低の日・時間帯・品質・出どころがそろう日だけ） | 材料の値（平均・合計。ほかの型の土台）／気温 | 月のレポートの寒暖差 10℃ 以上の数え（◐ MonthReport を寄せる先） | 12/21 外部レビュー CNT-R を照らして寄せる先に決めた（day.range の定義が先） |
 | ○ | 傾向（A24） | 最近とこの先の気温の傾向 | 傾向／気温 | ◐ trendOf・aheadOf を寄せる先（月の概要の傾向の文） | 12/18 渡辺さん：外部レビュー v2 の足りない 4 つは型の表の最初の材料 |
 | ○ | 似た日 | 似た天気の日を過去から探す | 類似／気温・雨・雪・天気・空 | ウィジェット構想 1「天気の記憶」 | 12/18 渡辺さん：ウィジェットは後で作る。要る型は型の表の材料にする |

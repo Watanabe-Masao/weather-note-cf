@@ -3,11 +3,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { splitHours, splitOf } from "../../shared/daySplit";
+import { leftHours, splitHours, splitOf } from "../../shared/daySplit";
 import { dayInsights } from "../../shared/insightText";
 import { fromWire, toWire } from "../../shared/insights/wire";
 import type { DayInput } from "../../shared/insights/types";
 import type { WeatherRow } from "../../shared/types";
+import { splitToday } from "../../shared/claims/todaySplit";
 import { overlayObserved } from "../../src/data/observed";
 import { valueSource } from "../../src/sourceTag";
 import { SoFarBar } from "../../src/ui/figures/figures";
@@ -44,6 +45,44 @@ describe("ここまでとこのあとに分ける", () => {
   it("過ぎた日の行は触らない", () => {
     const past = row({ date: D, n: 25, type: "actual", provider: "JMA", rain: 30, sun: 1 });
     expect(overlayObserved(past, day24(7))).toBe(past);
+  });
+});
+
+// 正時のあとの 10 分ごとの観測も「ここまで」に入れる（12/26 渡辺さん「最新の値がグラフと連動するような設計に」）。8 時の予報は 2.5mm。
+describe("正時のあとの観測も「ここまで」に入れる", () => {
+  const live = (since: object, over: object = {}) => row({ date: D, n: 7, type: "actual", provider: "JMA-amedas", observedAt: "07:20", rain: 5, since: { from: 7, ...since }, ...over });
+  const of = (l: WeatherRow | null) => splitOf(overlayObserved(day(), day24(7), l)!, "rain");
+  it("7:20 までに 1.0mm 増えたら、ここまで 23.0・このあと 15.5。1 日の量は 38.5 のまま", () => {
+    const r = overlayObserved(day(), day24(7), live({ rain: 1 }))!;
+    expect(splitOf(r, "rain")).toEqual({ at: "7:20", upTo: 7, seen: 23, rest: 15.5 });
+    expect(r.rain).toBe(38.5);
+    expect(valueSource(r, "rain")).toBe("気象庁 アメダスの観測（今日 7:20まで）と、そのあとの Open-Meteo の1時間ごとの予報の合計");
+  });
+  it("今の 1 時間の予報（2.5mm）より多く降ったら、残りは 0 で、1 日の量が増える", () => {
+    expect(of(live({ rain: 4 }))).toEqual({ at: "7:20", upTo: 7, seen: 26, rest: 14 });
+    expect(overlayObserved(day(), day24(7), live({ rain: 4 }))!.rain).toBe(40);
+  });
+  it("10 分が欠けた・正時が合わない・前の日の値なら、正時までのまま", () => {
+    for (const l of [null, live({}), live({ rain: 1, from: 6 }), live({ rain: 1 }, { date: "2026-12-24" })]) expect(of(l)).toEqual({ upTo: 7, seen: 22, rest: 16.5 });
+  });
+  it("日付が変わってすぐは、0 時台の観測だけでも分ける", () => {
+    expect(splitHours(day24(0, (n) => (n === 1 ? 2 : 0)), "rain", live({ from: 0, rain: 0.5 }, { observedAt: "00:20" }))).toEqual({ at: "0:20", upTo: 0, seen: 0.5, rest: 1.5 });
+  });
+  it("「ここまで／このあと」の欄と雨の行のもとも、同じ量になる。風は最新の値も比べに入れる", () => {
+    const s = splitToday(day24(7).map((r) => ({ ...r, wind: 3 })), 7, live({ rain: 1 }, { wind: 6 }))!;
+    expect([s.obs.rain, s.obs.rainUpTo, s.fc.rain, s.obs.wind]).toEqual([23, "7:20", 15.5, { v: 6, n: 7, at: "7:20" }]);
+    expect(leftHours(day24(7), live({ rain: 1 }))[7].rain).toBe(1.5);
+  });
+  it("一言も Worker が作り直す文も「7:20までに」。時刻の形がおかしい・時と合わないものは断る", () => {
+    const x: DayInput = { date: D, today: D, row: overlayObserved(day({ sun: 0 }), day24(7, undefined, () => 0), live({ rain: 1 })), prev: null, next: null, prevWeek: null, nextWeek: null, before: [], after: [], typhoon: null, rest: null };
+    const say = (i: DayInput) => dayInsights(i).find((f) => f.kind === "day.rain")?.text;
+    const wire = () => JSON.parse(JSON.stringify(toWire(x)));
+    for (const i of [x, fromWire(wire()).input as DayInput]) expect(say(i)).toBe("まとまった雨。7:20までに 23.0mm、このあと 15.5mm の見込み。");
+    for (const c of ["9:20", "7:99", "<b>", 720]) {
+      const w = wire();
+      w.days.find((d: { r?: object }) => d.r).r.c = c;
+      expect(() => fromWire(w)).toThrow();
+    }
   });
 });
 

@@ -20,7 +20,7 @@ const hours: WeatherRow[] = pressures.map((p, i) => row({ date: D, n: i + 1, typ
 const glanceText = () => {
   const store = {
     getDay: () => ({ state: "ready", row: day }),
-    getHours: () => ({ state: "ready", rows: hours }),
+    getLatest: () => null, getHours: () => ({ state: "ready", rows: hours }),
     hoursComing: () => false,
     // 前後の日の比べ（X1、12/17）が読む口。この試験では比べの材料は無い。
     rawDay: () => ({ state: "ready", rec: null, liveAt: null }), officialDay: () => null, hoursAskedBy: () => false,

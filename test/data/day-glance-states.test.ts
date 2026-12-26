@@ -20,7 +20,7 @@ const hour = (n: number, pressure: number) =>
 function glance(hours: { state: string; rows?: WeatherRow[] }): string {
   const store = {
     getDay: () => ({ state: "ready", row: day }),
-    getHours: () => hours,
+    getLatest: () => null, getHours: () => hours,
     hoursComing: () => true,
     // 前後の日の比べ（X1、12/17）が読む口。この試験では比べの材料は無い。
     rawDay: () => ({ state: "ready", rec: null, liveAt: null }), officialDay: () => null, hoursAskedBy: () => false,

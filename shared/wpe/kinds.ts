@@ -105,6 +105,9 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/rainShape.ts#rainShapeOf", label: "雨の降り方（1 時間ごとの雨の並びから、時間の形 9 つのどれか 1 つと、集中・ピークなどの寄り方。12/23、言い方は RAIN_SHAPE_WORDS。表は docs/rain-shape.md）", kinds: ["event", "streak", "rank"], els: ["rain"], role: "source" },
   { at: "shared/claims/skyFlow.ts#skyFlowOf", label: "一日の中の天気の移り変わり（1 時間ごとの天気の記録から、同じ空が 3 時間以上続いた塊と、一日の形 7 つのどれか 1 つ。12/26、毎日の記事の材料のため。雨の時刻と量は rainShapeOf が言う）", kinds: ["event", "streak"], els: ["weather"], role: "source" },
   { at: "shared/claims/sameSeason.ts#sameSeasonOf", label: "1978 年からの同じ時季（同じ月日の前後 7 日）の中の順位と、もっと高い・低い日のあった年の数（12/26、毎日の記事の材料のため。最近 5 年の幅は usualOf）", kinds: ["rank", "count"], els: ["temp"], role: "source" },
+  { at: "shared/claims/rainRange.ts#rainRangeOf", label: "最近 5 年のこの時季（同じ月日の前後 30 日）の、雨の日の割合と、雨の日の中での量の位置（12/26、毎日の記事の材料のため）", kinds: ["place", "count"], els: ["rain"], role: "source" },
+  { at: "shared/claims/seasonSpread.ts#seasonSpreadOf", label: "最近 5 年のこの時季（同じ月日の前後 15 日）の中の、寒暖差・日照・露点の一日の平均の位置と、日照が 0 時間の日の割合（12/26、毎日の記事の材料のため）", kinds: ["place", "count"], els: ["temp", "sun", "air"], role: "source" },
+  { at: "shared/claims/seasonFirst.ts#seasonFirstOf", label: "季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため）", kinds: ["event", "streak", "rank"], els: ["temp"], role: "source" },
   { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
   { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
   { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
@@ -151,7 +154,7 @@ export interface Planned {
 export const PLANNED: readonly Planned[] = [
   { name: "今日の雨", label: "今日の雨の出来事（降った時間・量）", kinds: ["event"], els: ["rain"], use: "今日の札「今日の目立つこと」の出来事", decided: "12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る" },
   { name: "このあと", label: "今日の残りの時間で知っておくこと（雨の降り始め・晴れ間）", kinds: ["event"], els: ["hour"], use: "今日の札「このあと」", decided: "12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る" },
-  { name: "雨と風のこの時季の幅", label: "最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方）", kinds: ["place"], els: ["rain", "air"], use: "何もない日の一言に雨と風を入れる", decided: "12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから" },
+  { name: "雨と風のこの時季の幅", label: "最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方）", kinds: ["place"], els: ["rain", "air"], use: "何もない日の一言に雨と風を入れる", decided: "12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから（雨は 12/26 に記事の材料として rainRangeOf を作った。残りは札の言葉と、計器の高さがそろう 2028-03 からの風）" },
   { name: "day.range", label: "日の寒暖差（最高と最低の日・時間帯・品質・出どころがそろう日だけ）", kinds: ["value"], els: ["temp"], use: "月のレポートの寒暖差 10℃ 以上の数え（◐ MonthReport を寄せる先）", decided: "12/21 外部レビュー CNT-R を照らして寄せる先に決めた（day.range の定義が先）" },
   { name: "傾向（A24）", label: "最近とこの先の気温の傾向", kinds: ["trend"], els: ["temp"], use: "◐ trendOf・aheadOf を寄せる先（月の概要の傾向の文）", decided: "12/18 渡辺さん：外部レビュー v2 の足りない 4 つは型の表の最初の材料" },
   { name: "似た日", label: "似た天気の日を過去から探す", kinds: ["alike"], els: ["temp", "rain", "weather"], use: "ウィジェット構想 1「天気の記憶」", decided: "12/18 渡辺さん：ウィジェットは後で作る。要る型は型の表の材料にする" },

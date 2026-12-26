@@ -28,7 +28,7 @@ const observedOf = (row: WeatherRow | null | undefined): Observed =>
   row?.type === "forecast" && row.observed && typeof row.observed === "object" ? (row.observed as Observed) : {};
 
 /** 観測に替えた値の出典。「N時まで」は気温を観測した最後の時刻（upTo）。極値の時刻（n）ではない（12/15 意味の鍵の再審査 K2-04）。upTo の無い前の形は n。 */
-const seenOf = (o: { n: number }, upTo?: number): SourcePart => ({ upTo: upTo ?? o.n });
+const seenOf = (o: { n: number; at?: string }, all: Observed): SourcePart => ({ upTo: all.upTo ?? o.n, ...(o.at && all.upToAt ? { at: all.upToAt } : {}) });
 const issuePart = (s: JmaSource): SourcePart => issueOf(s.kind, s.issuedAt, s.placeName);
 
 /** 気象庁の予報の値が重なった予報の日か。 */
@@ -83,9 +83,9 @@ export function valueSourceOf(row: WeatherRow | null | undefined, field: keyof J
   const s = sourcesOf(row);
   const fields = JMA_FIELDS[field] ?? (field === "dayWeather" || field === "confidence" ? [field as keyof JmaSources] : null);
   const split = field === "rain" || field === "sun" ? splitOf(row, field) : null;
-  if (split) return { kind: "split", upTo: split.upTo };
+  if (split) return { kind: "split", upTo: split.upTo, ...(split.at ? { at: split.at } : {}) };
   const obs = observedOf(row);
-  if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) return { kind: "jma", parts: partsOf(fields.map((f) => ((f === "max" || f === "min") && obs[f] ? seenOf(obs[f]!, obs.upTo) : issuePart(s![f]!)))), made: null };
+  if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) return { kind: "jma", parts: partsOf(fields.map((f) => ((f === "max" || f === "min") && obs[f] ? seenOf(obs[f]!, obs) : issuePart(s![f]!)))), made: null };
   const from = fields?.map((f) => s?.[f]).filter((x): x is JmaSource => !!x) ?? [];
   // 降水確率（1 項目だけ）が 6 時間ごとから来たときは、Weather Note が選んだ値。
   if (from.length && from.length === fields?.length) return { kind: "jma", parts: partsOf(from.map(issuePart)), made: from[0]!.pop6?.length ? "topPop6" : null };
@@ -133,7 +133,7 @@ export function dayHighLow(row: WeatherRow | null | undefined): { max: number | 
 export function rangeSource(row: WeatherRow | null | undefined): string | null {
   const s = sourcesOf(row);
   const obs = observedOf(row);
-  const part = (f: "max" | "min") => (obs[f] ? seenOf(obs[f]!, obs.upTo) : s?.[f] ? issuePart(s[f]!) : null);
+  const part = (f: "max" | "min") => (obs[f] ? seenOf(obs[f]!, obs) : s?.[f] ? issuePart(s[f]!) : null);
   const [max, min] = [part("max"), part("min")];
   return max && min && valueSourceText({ kind: "jma", parts: partsOf([max, min]), made: "range" });
 }

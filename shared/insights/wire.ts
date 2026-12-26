@@ -105,7 +105,7 @@ export function toWireDay(row: WeatherRow | null): WireDay | null {
   }
   if (row.quality?.rain === "none") out.q = { rain: "none" };
   const s = splitOf(row, "rain");
-  if (s) out.r = { h: s.upTo, a: s.seen, b: s.rest };
+  if (s) out.r = { h: s.upTo, a: s.seen, b: s.rest, ...(s.at ? { c: s.at } : {}) };
   return out;
 }
 
@@ -141,10 +141,10 @@ function rowOf(w: unknown): WeatherRow {
     row.quality = { rain: "none" };
   }
   if (o.r != null) {
-    const { h, a, b, ...more } = o.r as Record<string, unknown>;
+    const { h, a, b, c, ...more } = o.r as Record<string, unknown>;
     const mm = (v: unknown) => typeof v === "number" && v >= FIELDS.rain[0] && v <= FIELDS.rain[1];
-    if (typeof o.r !== "object" || Object.keys(more).length || o.t !== "f" || !Number.isInteger(h) || (h as number) < 1 || (h as number) > 24 || !mm(a) || !mm(b)) bad("雨の分け方が正しくありません。");
-    row.split = { rain: { upTo: h as number, seen: roundJma(a as number, digitsOf("mm")), rest: roundJma(b as number, digitsOf("mm")) } };
+    if (typeof o.r !== "object" || Object.keys(more).length || o.t !== "f" || !Number.isInteger(h) || (h as number) < (c == null ? 1 : 0) || (c != null && (typeof c !== "string" || !/^([1-9]|1\d|2[0-3]|0):[0-5]\d$/.test(c) || Number(c.split(":")[0]) !== h)) || (h as number) > 24 || !mm(a) || !mm(b)) bad("雨の分け方が正しくありません。");
+    row.split = { rain: { upTo: h as number, ...(c == null ? {} : { at: c as string }), seen: roundJma(a as number, digitsOf("mm")), rest: roundJma(b as number, digitsOf("mm")) } };
   }
   return row;
 }

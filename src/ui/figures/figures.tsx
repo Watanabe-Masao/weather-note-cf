@@ -20,6 +20,7 @@ import { type ReactNode, useId, useRef } from "react";
 import { FIGURE, type FigureSize, heatFill } from "../../design/figure";
 import { barLook, barPath, lineLook, STROKE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
+import { type NowPoint, withNow } from "../../nowPoint";
 import { linePath } from "./scale";
 import { useDrawnWidth } from "../useDrawnWidth";
 import { bandText } from "../../partText";
@@ -562,7 +563,7 @@ export function FlowFigure({
   scale,
   points,
   compare,
-  now = null,
+  now: latest = null,
   forecastFrom = null,
   smooth = true,
   ticks,
@@ -584,8 +585,8 @@ export function FlowFigure({
   points: V[];
   /** 比べる日（破線）。 */
   compare?: V[];
-  /** 「いま・この日」の番号（0 から）：塗りの点。 */
-  now?: number | null;
+  /** 「いま」（src/nowPoint.ts、最新の観測）：塗りの点。渡すときは points の先頭が 1 時（1 つ 1 時間）。1 時の前は置かない。 */
+  now?: NowPoint | null;
   /** この番号以降は予報：網かけ。 */
   forecastFrom?: number | null;
   start?: string;
@@ -600,7 +601,11 @@ export function FlowFigure({
         const n = Math.max(2, points.length);
         const xOf = (i: number) => r2(g.x0 + (i / (n - 1)) * (g.x1 - g.x0));
         const yOf = (v: number) => r2(3 + (1 - share(v, scale)) * (g.h - 6));
-        const draw = (vals: V[], day: "target" | "compare") => {
+        const now = latest && latest.t >= 1 ? latest : null;
+        const nowX = now && xOf(now.t - 1);
+        const fcX = forecastFrom == null || forecastFrom >= n ? null : (nowX ?? xOf(forecastFrom));
+        const hours = (vals: V[]) => vals.map((v, i) => ({ hour: i + 1, v, forecast: forecastFrom != null && i >= forecastFrom }));
+        const draw = (vals: { hour: number; v: V }[], day: "target" | "compare") => {
           const look = lineLook(day, color, { weight: size === "l" ? "main" : "minor" });
           const out: ReactNode[] = [];
           let run: { i: number; v: number }[] = [];
@@ -613,22 +618,21 @@ export function FlowFigure({
               );
             run = [];
           };
-          vals.forEach((v, i) => (v == null ? flush() : run.push({ i, v })));
+          vals.forEach(({ hour, v }) => (v == null ? flush() : run.push({ i: hour - 1, v })));
           flush();
           return out;
         };
-        const nowV = now != null ? points[now] : null;
         return (
           <>
             <defs>
               <ForecastHatch id={hatch} />
             </defs>
-            {forecastFrom != null && forecastFrom < n && <rect data-hatch="forecast" x={xOf(forecastFrom)} y={0} width={g.x1 - xOf(forecastFrom)} height={g.h} fill={`url(#${hatch})`} />}
+            {fcX != null && <rect data-hatch="forecast" x={fcX} y={0} width={g.x1 - fcX} height={g.h} fill={`url(#${hatch})`} />}
             <YRuler g={g} ticks={ticks} format={format} yOf={yOf} />
-            {compare && draw(compare, "compare")}
-            {draw(points, "target")}
-            {now != null && nowV != null && <circle data-now cx={xOf(now)} cy={yOf(nowV)} r={FIGURE.dot.compare} fill={color} />}
-            <Ruler g={g} start={start} mid={mid} midX={now != null ? xOf(now) : undefined} end={end} />
+            {compare && draw(hours(compare), "compare")}
+            {draw(withNow(hours(points), now).filter((p) => p.hour >= 1), "target")}
+            {nowX != null && now?.v != null && <circle data-now cx={nowX} cy={yOf(now.v)} r={FIGURE.dot.compare} fill={color} />}
+            <Ruler g={g} start={start} mid={mid} midX={nowX ?? undefined} end={end} />
           </>
         );
       }}

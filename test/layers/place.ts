@@ -34,11 +34,11 @@ const FOLDERS: readonly [RegExp, Place][] = [
 /** shared の直下の、事実のファイル。 */
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
-  "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
+  "conditions", "confidence", "corrections", "dataHoldings", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "forecastModels", "frost",
-  "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "lookback", "monthForecast",
+  "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "liveExtremes", "longestRun", "lookback", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
-  "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "shownDigits", "sky", "skyAngle",
+  "rainAsOf", "rainNow", "rainRange", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonSpread", "seasonWalk", "shownDigits", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
   "weatherWords", "windDirection", "windowMoon", "wordNames", "wmoWeather", "wxchart",

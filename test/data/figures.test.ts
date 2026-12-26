@@ -4,6 +4,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FIGURE, heatFill } from "../../src/design/figure";
 import { FactCard } from "../../src/ui/figures/FactCard";
+import { nowAt } from "../support/now";
 import { AmountBars, AmountPair, CellStrip, FlowFigure, HeatGrid, PositionFigure, RangeFigure, RankFigure, ShareRing } from "../../src/ui/figures/figures";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
@@ -65,7 +66,7 @@ describe("時間の棒・折れ線：予報は網かけ、値が無い所はつ�
     expect(count(html(createElement(AmountBars, { color: C, max: 5, values: [1, 2], label: "x" })), "data-hatch")).toBe(0);
   });
   it("折れ線：欠けで線が切れ、1 つだけ残った値は点。比べる日は破線", () => {
-    const s = html(createElement(FlowFigure, { color: C, scale: { lo: 0, hi: 10 }, points: [1, 2, null, 4, null, 6, 7], compare: [2, 3, 4, 5, 6, 7, 8], now: 5, label: "x" }));
+    const s = html(createElement(FlowFigure, { color: C, scale: { lo: 0, hi: 10 }, points: [1, 2, null, 4, null, 6, 7], compare: [2, 3, 4, 5, 6, 7, 8], now: nowAt(6, 6), label: "x" }));
     expect(count(s, 'data-line="target"')).toBe(2);
     expect(count(s, 'data-lone="target"')).toBe(1);
     expect(s).toMatch(/data-line="compare"[^>]*stroke-dasharray/);
@@ -253,11 +254,11 @@ describe("1 日の流れの図（DayCurve：線と色の面）", () => {
     expect(s).not.toContain('data-mark="peak"');
   });
   it("予報の時間は網かけと点線、いまには値を書く。予報が無ければどちらも無い", async () => {
-    const s = await draw({ forecastFrom: 8, now: 7 });
+    const s = await draw({ forecastFrom: 8, now: nowAt(8, 18) });
     expect(s).toContain('data-hatch="forecast"');
     expect(count(s, 'data-line="forecast"')).toBe(1);
     expect(s).toMatch(/いま(<!-- -->)? 18\.0℃/);
-    expect(await draw({ forecastFrom: 9, now: 8 })).toMatch(/いま<\/text>/);
+    expect(await draw({ forecastFrom: 9, now: nowAt(9, 20) })).toMatch(/いま<\/text>/);
     const plain = await draw();
     expect(plain).not.toContain("data-hatch");
     expect(plain).not.toContain("data-now");

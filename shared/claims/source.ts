@@ -22,14 +22,15 @@ export interface IssueOf {
   hour: number;
   place: string;
 }
-/** 今日、予報に届いたので優先した観測。upTo は気温を観測した最後の時刻。 */
+/** 今日、予報に届いたので優先した観測。upTo は気温を観測した最後の正時、at は気象庁のその時点の値を取った観測の時刻（"14:20"）。 */
 export interface SeenOf {
   upTo: number;
+  at?: string;
 }
 export type SourcePart = IssueOf | SeenOf;
 
 /** 1 つの値の出どころ：観測と予報の合計・気象庁の値（made は Weather Note が手を入れた物）・Open-Meteo（jmaDay はほかの項目に気象庁の予報がある日）。 */
-export type ValueSource = { kind: "split"; upTo: number } | { kind: "jma"; parts: readonly SourcePart[]; made: "topPop6" | "range" | null } | { kind: "filled"; jmaDay: boolean };
+export type ValueSource = { kind: "split"; upTo: number; at?: string } | { kind: "jma"; parts: readonly SourcePart[]; made: "topPop6" | "range" | null } | { kind: "filled"; jmaDay: boolean };
 
 export function issueOf(kind: string, issuedAt: string, place: string): IssueOf {
   return { issue: kind === "VPFD51" ? "pref" : "weekly", month: +issuedAt.slice(5, 7), day: +issuedAt.slice(8, 10), hour: +issuedAt.slice(11, 13), place };

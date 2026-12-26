@@ -6,7 +6,8 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { args, filesOfTar, githubSource, KINDS, manifestOf, run, safeOut, timeOfKey } from "../scripts/archive.mjs";
+import { args, filesOfTar, gapsOf, githubSource, KINDS, manifestOf, run, safeOut, timeOfKey } from "../scripts/archive.mjs";
+import { endOf } from "../shared/dataHoldings";
 import { tar } from "../worker/src/offsite";
 import { R2_TABLES } from "../worker/src/r2Tables";
 
@@ -155,5 +156,29 @@ describe("控えの読み方", () => {
   it("控えの形でない tar と、分からない指定は断る", () => {
     expect(() => manifestOf(Buffer.from(tar([{ name: "x", data: enc.encode("a") }], 0)))).toThrow("控えの tar の形ではない");
     for (const bad of [["get", "2026-11-27"], ["get", "--out", "/x"], ["files"], ["list", "--kind", "photo"], ["list", "--from", "11/27"], ["get", "2026-11-27", "2026-11-28", "--out", "/x"], ["restore"]]) expect(() => args(bad), bad.join(" ")).toThrow();
+  });
+});
+
+describe("一覧と控えの照らし（check）", () => {
+  // 一覧の代わり：chart は 11/27 から毎日、typhoon は出たときだけ
+  const list = {
+    HOLDINGS: [
+      { spans: [{ at: "archive", id: "chart", from: "2026-11-27", until: { lag: 1 } }, { at: "app", id: "x", from: "2000-01-01", until: { lag: 1 } }] },
+      { sometimes: true, spans: [{ at: "archive", id: "typhoon", from: "2026-11-27", until: { lag: 1 } }] },
+    ],
+    endOf,
+  };
+  const at = (kind: string, ...days: string[]) => days.map((d) => ({ kind, at: `${d}T09:00` }));
+  const typhoon = at("typhoon", "2026-11-27");
+  it("始まり・途中の抜けがずれれば言う。きのうの分は、まだ無くてもよい", () => {
+    expect(gapsOf([...at("chart", "2026-11-27", "2026-11-28"), ...typhoon], list, "2026-11-30")).toEqual([]);
+    expect(gapsOf([...at("chart", "2026-11-27", "2026-11-29"), ...typhoon], list, "2026-12-01")).toEqual(["chart：控えに無い日 1（2026-11-28）"]);
+    expect(gapsOf([...at("chart", "2026-11-26", "2026-11-27", "2026-11-28"), ...typhoon], list, "2026-11-30")).toEqual(["chart：始まりが一覧は 2026-11-27、控えは 2026-11-26"]);
+    expect(gapsOf(typhoon, list, "2026-11-29")[0]).toContain("控えは 無い");
+  });
+  it("道具から動く（本物の一覧を読む）", async () => {
+    const { result } = await go("check");
+    expect(result).toContainEqual("wind：始まりが一覧は 2026-12-23、控えは 無い");
+    process.exitCode = 0;
   });
 });

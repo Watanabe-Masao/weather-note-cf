@@ -10,7 +10,7 @@ import type { WeatherRow } from "../../shared/types";
 const base = { date: "2026-11-10", provider: "JMA", raw: {}, quality: {}, rain: 0 };
 const rows = [14, 16, 18, 17].map((temp, i) => ({ ...base, type: i < 2 ? "actual" : "forecast", n: i + 1, temp }) as unknown as WeatherRow);
 const text = (s: string) => s.replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
-const render = (r = rows) => text(renderToStaticMarkup(createElement(TodaySplit, { rows: r, station: "47893", group: "temp", nextMin: null, nowTemp: null })));
+const render = (r = rows) => text(renderToStaticMarkup(createElement(TodaySplit, { rows: r, station: "47893", group: "temp", nextMin: null, latest: null })));
 
 describe("今日の分け方の部品は、このあとを残りの時間の予報で言う（RD14、12/16 改め）", () => {
   it("このあとの欄の最高は、時間の最高 18.0（日の最高を入れない）", () => {

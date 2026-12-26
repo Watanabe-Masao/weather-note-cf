@@ -2,6 +2,7 @@
 // 読むだけ：控えにも本番（R2・D1）にも書かない。GitHub へは `gh api` の GET だけを使い、鍵はこの道具では扱わない。
 //
 //   npm run archive -- list [--from 2026-12-01] [--to 2026-12-07]        どの日に何があるか（日本時間の、物の日付で）
+//   npm run archive -- check                                             一覧（docs/data-holdings.md）の期間と、控えの実物を照らす
 //   npm run archive -- files 2026-11-27 [--kind chart,amedas]            その日のファイルの一覧
 //   npm run archive -- get 2026-11-27 --kind chart,amedas --out /tmp/x   取り出す（sha256 を確かめてから書く）
 //   npm run archive -- restore --out /tmp/r2                             全部を R2 の置き場所の形に戻す（手順は docs/archive.md）
@@ -217,10 +218,35 @@ export function args(argv) {
   return o;
 }
 
+const nextDay = (d) => new Date(Date.parse(d) + 864e5).toISOString().slice(0, 10);
+/**
+ * 一覧（shared/dataHoldings.ts）の期間と、控えの実物の目録のずれ。返すのは、ずれの文の並び（無ければ空）。
+ * 始まりの日・途中の抜け・終わり（きのうの分は、控えが今夜置くまで無いことがあるので1日待つ）を見る。出たときだけの物は、始まりの日だけ。
+ */
+export function gapsOf(entries, { HOLDINGS, endOf }, today) {
+  const out = [];
+  const days = new Map(KINDS.map((k) => [k.id, new Set()]));
+  for (const e of entries) if (e.at) days.get(e.kind)?.add(e.at.slice(0, 10));
+  const seen = new Set();
+  for (const h of HOLDINGS)
+    for (const s of h.spans) {
+      if (s.at !== "archive" || seen.has(s.id)) continue;
+      seen.add(s.id);
+      const have = [...days.get(s.id)].sort();
+      if (have[0] !== s.from) out.push(`${s.id}：始まりが一覧は ${s.from}、控えは ${have[0] ?? "無い"}`);
+      if (h.sometimes) continue;
+      const end = endOf(s.until, new Date(Date.parse(today) - 864e5).toISOString().slice(0, 10));
+      const lost = [];
+      for (let d = s.from; d <= end; d = nextDay(d)) if (!days.get(s.id).has(d)) lost.push(d);
+      if (lost.length) out.push(`${s.id}：控えに無い日 ${lost.length}（${lost.slice(0, 5).join("・")}${lost.length > 5 ? " …" : ""}）`);
+    }
+  return out;
+}
+
 const mb = (n) => `${(n / 1_048_576).toFixed(1)}MB`;
-export async function run(argv, { source = githubSource(), cache = join(homedir(), ".cache", "weather-note-archive"), log = console.log } = {}) {
+export async function run(argv, { source = githubSource(), cache = join(homedir(), ".cache", "weather-note-archive"), log = console.log, now = Date.now() } = {}) {
   const o = args(argv);
-  if (!["list", "files", "get", "restore"].includes(o.cmd)) throw new Error("使い方：list / files <日> / get <日> --out <先> / restore --out <先>（docs/archive.md）");
+  if (!["list", "check", "files", "get", "restore"].includes(o.cmd)) throw new Error("使い方：list / check / files <日> / get <日> --out <先> / restore --out <先>（docs/archive.md）");
   const out = o.out && safeOut(o.out);
   if (o.cmd === "restore" && existsSync(out) && readdirSync(out).length) throw new Error("restore の先は空の場所に");
   const all = entriesOf(await catalog(source, cache));
@@ -229,6 +255,14 @@ export async function run(argv, { source = githubSource(), cache = join(homedir(
     writeFileSync(join(out, "restore.json"), JSON.stringify(r.rows.sort((a, b) => (a.key < b.key ? -1 : 1))));
     log(`${r.files}件・${mb(r.bytes)} を戻した。中身はすべて目録の sha256 と一致。一覧は restore.json。`);
     return r;
+  }
+  if (o.cmd === "check") {
+    const { load } = await import("./shelf.mjs");
+    const gaps = gapsOf(all, await load(new URL("../shared/dataHoldings.ts", import.meta.url)), new Date(now + 9 * 36e5).toISOString().slice(0, 10));
+    for (const g of gaps) log(g);
+    if (gaps.length) process.exitCode = 1;
+    else log("一覧（docs/data-holdings.md）の期間と、控えの実物は同じ。");
+    return gaps;
   }
   const picked = all.filter((e) => !o.kind || o.kind.includes(e.kind));
   if (o.cmd === "list") {

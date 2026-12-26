@@ -16,6 +16,7 @@ import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 import { shownDayLength, shownSun } from "../../data/sun";
 import { hourSeries } from "../../dayDetail";
+import { dayLine, nowOf } from "../../nowPoint";
 import { DATA } from "../../design/tokens";
 import { digitsOf, num, UNIT } from "../../design/format";
 import { dayFigure } from "../../sourceTag";
@@ -62,9 +63,9 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   };
   const hA = hoursOf(today);
   const hB = hoursOf(prev);
-  const fcFrom = hA ? hA.findIndex((p) => p.forecast && p.v != null) : -1;
-  const nowAt = hA ? hA.findLastIndex((p) => !p.forecast && p.v != null) : -1;
-  const flow = ruled(axisOf([...(hA ?? []), ...(hB ?? [])].map((p) => p.v), 1), 4, 2);
+  const now = hA && nowOf({ latest, date: today, today, item: "temp", points: hA });
+  const line = hA && dayLine(hA);
+  const flow = ruled(axisOf([...(line?.values ?? []), now?.v ?? null, ...(now?.ends ?? []).map((e) => e.v), ...(hB ?? []).map((p) => p.v)], 1), 4, 2);
 
   // 日照・風・湿度：値と差は比べの表と同じ書き方（summaryCells・dayFigure）。
   const dayCard = (key: "sun" | "wind" | "humidity", unit: string, tone: string, figure: (x: number | null, y: number | null) => ReactNode, note?: ReactNode) => {
@@ -92,7 +93,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
     <div className="today-board" aria-busy={answer ? undefined : true}>
       {/* いま（12/20 渡辺さん「上に『いま』の1行を置く」）：札は 1 日の比べ、いまの値は別の問いなので札の上に 1 行。日ごとの「いま」と同じ元・同じ形。 */}
       {latest && <NowCard latest={latest} group="today" />}
-      <FactCard wide tone={DATA.hot} label={<SaidText said={vs.head} />} tag={tag} answer={<SaidText said={answer?.said.top ?? FLOW_HEAD} />} figure={hA && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={hA.map((p) => p.v)} compare={hB?.map((p) => p.v)} now={nowAt >= 0 ? nowAt : null} forecastFrom={fcFrom >= 0 ? fcFrom : null} start="1時" mid={nowAt >= 0 ? NOW_NAME : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={<SaidText said={flowLinesSaid(hB ? vs.name : null)} />} />
+      <FactCard wide tone={DATA.hot} label={<SaidText said={vs.head} />} tag={tag} answer={<SaidText said={answer?.said.top ?? FLOW_HEAD} />} figure={line && flow ? <FlowFigure size="l" color={DATA.hot} scale={flow.scale} ticks={flow.ticks} points={line.values} compare={hB?.map((p) => p.v)} now={now} forecastFrom={line.forecastFrom} start="1時" mid={now && now.t >= 1 ? NOW_NAME : undefined} end="24時" label="今日の時間ごとの気温" /> : <span className="tb-wait" />} basis={<SaidText said={flowLinesSaid(hB ? vs.name : null)} />} />
       {answer && cards && (
         <>
           <PairCards cards={cards} figures={answer.figures} station={station} today={today} tag={tag} />

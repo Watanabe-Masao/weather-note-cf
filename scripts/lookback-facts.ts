@@ -7,9 +7,12 @@ import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
+import { type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
 import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, sameSeasonOf } from "../shared/claims/sameSeason";
+import { AGO_MIN, FIRST_RUN, type FirstLineClaim, type FirstLineId, ORDER_TOP, seasonFirstOf } from "../shared/claims/seasonFirst";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
+import { dewMeanOf, type SeasonSpreadClaim, type SpreadStep, seasonSpreadOf } from "../shared/claims/seasonSpread";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
@@ -19,6 +22,7 @@ import { isFixedDay } from "../shared/fixed";
 import type { NormalsResponse } from "../shared/normals";
 import { dateIn } from "../shared/seasonCalendar";
 import { INS_BIT, type SeasonHistoryResponse } from "../shared/seasonHistory";
+import type { SpreadItem } from "../shared/seasonSpread";
 import type { WeatherRow } from "../shared/types";
 import { seasonWeightOf } from "../shared/weight/seasonTemp";
 import { usualWeightOf } from "../shared/weight/usualTemp";
@@ -30,7 +34,7 @@ import { SHARE_BY_ID, SHARE_MAIN } from "../shared/words/share";
 import { USUAL_TEMP_BY_ID, USUAL_TEMP_MAIN } from "../shared/words/usualTemp";
 import { opName, run } from "../shared/wpe/op";
 import { seriesFeatures } from "../shared/wpe/ops/features";
-import { standingRank } from "../shared/wpe/ops/standing";
+import { r1, standingRank } from "../shared/wpe/ops/standing";
 import { tempChange } from "../shared/wpe/ops/tempChange";
 import { type AggDay, aggregateOf, dayDeltaOf } from "../shared/wpe/publicPeriod";
 import { seriesOfDayRows, seriesOfHours } from "../shared/wpe/series";
@@ -94,7 +98,51 @@ function sameSeasonLines(c: Extract<SameSeasonClaim, { kind: "ok" }>): string[] 
     return [`${word}方から${rank}番目${tie}。もっと${word}日があった年は、これまでの${c.years}年${years ? `のうち${years}年` : "に無い"}${gap}`];
   });
 }
+/** 季節の始まりの線の呼び名（書く役が読む材料の印。画面の言葉ではない）。 */
+const FIRST_NAME: Record<FirstLineId, string> = { winterDay: "冬日（最低0℃未満）", min5: "最低5℃未満の日", max10: "最高10℃未満の日", summerDay: "夏日（最高25℃以上）", midsummerDay: "真夏日（最高30℃以上）", hotDay: "猛暑日（最高35℃以上）", min25: "最低25℃以上の日" };
+/** 季節の始まりを、書く役が読む形に。この日に言えることが無い線は出さない。 */
+function firstLinesOf(date: string, l: FirstLineClaim): string[] {
+  if (!l.hit) return l.hit === null ? [`${FIRST_NAME[l.id]}かどうかは分からない（この日の値が無い）`] : [];
+  const name = FIRST_NAME[l.id];
+  const season = l.side === "warm" ? "今年" : ["12", "01", "02"].includes(date.slice(5, 7)) ? "今季（この冬）" : "今季";
+  const out: string[] = [];
+  if (l.first) {
+    const o = l.order!;
+    const same = o.same ? `（同じ月日の年がほかに${o.same}年）` : "";
+    const left = o.left ? `（値の無い日があって比べていない年が${o.left}年）` : "";
+    const rank = ([["早い", o.early], ["遅い", o.late]] as const).filter(([, n]) => n <= ORDER_TOP).map(([w, n]) => `。1978年からの${o.years}年の中で、${w}方から${n}番目${same}${left}`);
+    out.push(`${name}は、${season}はじめて（${+l.from.slice(5, 7)}月1日から数えて）${rank.join("")}`);
+  }
+  if (l.firstRun) out.push(`${name}が、${season}はじめて${FIRST_RUN}日続いた`);
+  if (l.ago && l.ago.days >= AGO_MIN) out.push(`${name}は、${l.ago.days}日ぶり（前は${+l.ago.last.slice(5, 7)}月${+l.ago.last.slice(8)}日）`);
+  if (l.first === null) out.push(`${name}が${season}はじめてかどうかは分からない（期間に値の無い日がある）`);
+  return out;
+}
 const SAME_SEASON_WHY = { station: "1978年からの表が無い地点", noValue: "その日の値が無い", history: "1978年からの表に無い日がある" } as const;
+
+/** 雨の日の中の位置の言い方（書く役が読む材料の印。画面の言葉ではない）。 */
+const RAIN_STEP_NAME: Record<RainStep, string> = { less: "少ない方", middle: "真ん中あたり", more: "多い方", most: "とくに多い方" };
+function rainRangeLines(c: Extract<RainRangeClaim, { kind: "ok" }>): string[] {
+  const wet = `最近5年のこの時季の、1mm以上の雨の日は${c.every ? `およそ${c.every}日に1日（${c.days}日のうち${c.wet}日）` : `、${c.days}日のうち${c.wet}日`}`;
+  if (!c.amount) return [wet];
+  const { step, middle, most, over } = c.amount;
+  return [wet, `最近5年のこの時季の雨の日の中では、${RAIN_STEP_NAME[step]}の量${over ? "（どの日よりも多い）" : ""}。雨の日の真ん中の半分は${r1(middle[0])}〜${r1(middle[1])}mm、多い方の1割は${r1(most)}mmより多い日`];
+}
+/** 寒暖差・日照・湿りの位置の言い方（書く役が読む材料の印。画面の言葉ではない）。 */
+const SPREAD_NAME: Record<SpreadItem, { name: string; unit: string; low: string; high: string }> = {
+  range: { name: "寒暖差", unit: "℃", low: "小さい方", high: "大きい方" },
+  sun: { name: "日照", unit: "時間", low: "短い方", high: "長い方" },
+  dew: { name: "空気の湿り（露点の一日の平均）", unit: "℃", low: "乾いた方", high: "湿った方" },
+};
+function spreadLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
+  const { unit, low, high } = SPREAD_NAME[c.item];
+  if (c.zero) return `最近5年のこの時季の、日照が0時間の日は${c.zero.every ? `およそ${c.zero.every}日に1日（${c.days}日のうち${c.zero.n}日）` : `、${c.days}日のうち${c.zero.n}日`}`;
+  const { step, middle, beyond } = c.place!;
+  const word: Record<SpreadStep, string> = { lowest: `とくに${low}`, low, middle: "真ん中あたり", high, highest: `とくに${high}` };
+  const edge = beyond ? `（${c.days}日のどの日よりも${(step === "lowest" ? low : high).slice(0, -1)}）` : "";
+  return `最近5年のこの時季の中では、${word[step]}${edge}。この日 ${c.v.toFixed(1)}${unit}、真ん中の半分は${r1(middle[0]).toFixed(1)}〜${r1(middle[1]).toFixed(1)}${unit}`;
+}
+const RAIN_RANGE_WHY = { station: "この時季の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の中の日（自分や後の日が混ざる）" } as const;
 
 /** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
 function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
@@ -193,6 +241,14 @@ export function factsOf(x: FactsInput): Fact[] {
       out.push({ ...head, ok: true, claim: { ...c, 順位: lines.length ? lines : `${SAME_SEASON_TOP}番目までに入らない（何番目とは言わない）` } });
     }
   }
+  const firstHead = { type: "seasonFirstOf", of: "季節の始まり（はじめて・はじめて3日続いた・14日以上ぶり）" };
+  const f = x.history ? seasonFirstOf({ station, date, past: (d, k) => (d > date ? undefined : past.get(d)?.[k]) }) : null;
+  if (!f) out.push({ ...firstHead, ok: false, why: "1978年からの表が取れていない" });
+  else if (f.kind === "none") out.push({ ...firstHead, ok: false, why: SAME_SEASON_WHY[f.why] });
+  else {
+    const lines = f.lines.flatMap((l) => firstLinesOf(date, l));
+    out.push({ ...firstHead, ok: true, claim: { lines: f.lines, 言えること: lines.length ? lines : "この日に当たる物は無い" } });
+  }
 
   // この時季としての段・季節の中の位置・寒暖差
   const row = byDate.get(date);
@@ -202,6 +258,9 @@ export function factsOf(x: FactsInput): Fact[] {
       const of = `${k === "max" ? "最高" : "最低"}気温の、この時季の中の段`;
       out.push(c.kind === "ok" ? { type: "usualOf", of, ok: true, claim: { side: c.side, ...c.answer }, ...saidOf(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, { ...c, weight: usualWeightOf(c) }, { baseDate: date })) } : { type: "usualOf", of, ok: false, why: c.why });
     }
+    const rr = rainRangeOf({ station, date, v: typeof row.rain === "number" ? row.rain : null });
+    const rrHead = { type: "rainRangeOf", of: "雨の、最近5年のこの時季（同じ月日の前後30日）の中の位置" };
+    out.push(rr.kind === "ok" ? { ...rrHead, ok: true, claim: { ...rr, 位置: rainRangeLines(rr) } } : { ...rrHead, ok: false, why: RAIN_RANGE_WHY[rr.why] });
     const n = x.normals?.days ? seasonNormalsOf(station, x.normals.period ?? null, x.normals.days) : null;
     const s = seasonTempClaimOf(date, dayValueClaim(row, station, "max"), n);
     // 図のための並び（series）は日ごとの平年値なので、材料には入れない
@@ -212,6 +271,12 @@ export function factsOf(x: FactsInput): Fact[] {
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const range = dayRangeOf(num(row.max), num(row.min));
     out.push(range == null ? { type: "dayRangeOf", of: "一日の寒暖差", ok: false, why: "最高か最低が無い" } : { type: "dayRangeOf", of: "一日の寒暖差", ok: true, claim: { d: range } });
+    const dew = dewMeanOf(x.hours.filter((r) => r.date === date).map((r) => num(r.dew)));
+    for (const [item, v] of [["range", range], ["sun", num(row.sun)], ["dew", dew]] as const) {
+      const c = seasonSpreadOf({ station, date, item, v });
+      const head = { type: "seasonSpreadOf", of: `${SPREAD_NAME[item].name}の、最近5年のこの時季（同じ月日の前後15日）の中の位置` };
+      out.push(c.kind === "ok" ? { ...head, ok: true, claim: { ...c, 位置: spreadLine(c) } } : { ...head, ok: false, why: { ...RAIN_RANGE_WHY, noValue: "その日の値が無いか、欠けた時刻がある" }[c.why] });
+    }
   } else out.push({ type: "usualOf", of: "この時季の中の段", ok: false, why: "その日の行が無い" });
 
   // 1 時間ごとの並びから

@@ -17,11 +17,11 @@ import type { JmaSources } from "./official";
 const SUMS: readonly SplitItem[] = ["rain", "sun"];
 
 /** 今日の予報の行に、予報に届いた観測（同じ値も含む）と、雨・日照の「ここまで＋このあと」を重ねる。替えるものが無ければ同じ行。 */
-export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): WeatherRow | null {
+export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[], latest: WeatherRow | null = null): WeatherRow | null {
   if (!row || row.type !== "forecast" || !hours.length) return row;
-  const { seen, take } = observedWins(row, hours);
+  const { seen, take } = observedWins(row, hours, latest);
   const sums = SUMS.flatMap((k) => {
-    const s = splitHours(hours, k);
+    const s = splitHours(hours, k, latest);
     return s ? [[k, s] as const] : [];
   });
   if (!take.max && !take.min && !sums.length) return row;
@@ -46,6 +46,6 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[]): We
   }
   if (sums.length) out.split = Object.fromEntries(sums);
   if (!take.max && !take.min) return out;
-  out.observed = { ...take, ...(seen.upTo != null ? { upTo: seen.upTo } : {}) };
+  out.observed = { ...take, ...(seen.upTo != null ? { upTo: seen.upTo } : {}), ...(seen.upToAt ? { upToAt: seen.upToAt } : {}) };
   return out;
 }

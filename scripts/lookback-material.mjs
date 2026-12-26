@@ -225,11 +225,10 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
   }
   const normals = await maybe("日ごとの平年値", async () => app("平年値", `normals/${STATION}`, `/api/normals?station=${STATION}`));
 
-  // 1978 年からの同じ時季の値：前後の日がかかる季節（季節の境目では 2 つ）。表は月が終わると増えるので、日付も名前に入れる
-  const history = await maybe("1978年からの同じ時季の値", async () => {
-    const starts = [...new Set([-p.SAME_SEASON_HALF, p.SAME_SEASON_HALF].map((n) => p.seasonOf(addDays(date, n)).startMonth))];
+  // 1978 年からの日ごとの値：4 つの季節を全部（同じ時季の順位と、季節の始まりが使う）。表は月が終わると増えるので、日付も名前に入れる
+  const history = await maybe("1978年からの日ごとの値", async () => {
     const got = [];
-    for (const start of starts) got.push(await app(`1978年からの日ごとの記録（${start}月からの季節）`, `season/${STATION}/${start}/${date}`, `/api/season-history?station=${STATION}&start=${start}`));
+    for (const start of [12, 3, 6, 9]) got.push(await app(`1978年からの日ごとの記録（${start}月からの季節）`, `season/${STATION}/${start}/${date}`, `/api/season-history?station=${STATION}&start=${start}`));
     return got.every((h) => h.supported) ? got : null;
   });
 
@@ -290,6 +289,9 @@ const BRIEF = {
   rainShapeOf: pick("state", "total", "wet", "runs"),
   skyFlowOf: pick("形", "並び"),
   sameSeasonOf: pick("順位"),
+  rainRangeOf: pick("位置"),
+  seasonSpreadOf: pick("位置"),
+  seasonFirstOf: pick("言えること"),
   "run.": pick("n", "most"),
   "streak.": pick("n", "most", "edge"),
   "period.": pick("v", "t", "same", "unknownDays"),

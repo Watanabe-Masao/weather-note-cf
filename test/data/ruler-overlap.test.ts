@@ -6,6 +6,7 @@ import { createElement, type ReactElement } from "react";
 import { createRoot } from "react-dom/client";
 import { act } from "react";
 import { describe, expect, it } from "vitest";
+import { nowAt } from "../support/now";
 import { FlowFigure, midFits, PositionFigure, tickWidth, withBandNote } from "../../src/ui/figures/figures";
 import { BoxFigure } from "../../src/ui/figures/statFigures";
 import { FIGURE } from "../../src/design/figure";
@@ -47,10 +48,10 @@ describe("どの位置でも、図の下の字は重ならない", () => {
   const pts = Array.from({ length: 24 }, (_, i) => 10 + Math.sin(i / 4));
   it("気温の流れ：いまが 0〜23 時のどこにあっても", async () => {
     for (let now = 0; now < 24; now++) {
-      const ts = await ticks(createElement(FlowFigure, { size: "l", color: "#f80", scale: { lo: 0, hi: 20 }, points: pts, now, start: "1時", mid: "いま", end: "24時", label: "x" }));
+      const ts = await ticks(createElement(FlowFigure, { size: "l", color: "#f80", scale: { lo: 0, hi: 20 }, points: pts, now: nowAt(now + 1, 10), start: "1時", mid: "いま", end: "24時", label: "x" }));
       expect(apart(ts), `now=${now} ${JSON.stringify(ts)}`).toBe(true);
     }
-    const mid = await ticks(createElement(FlowFigure, { size: "l", color: "#f80", scale: { lo: 0, hi: 20 }, points: pts, now: 12, start: "1時", mid: "いま", end: "24時", label: "x" }));
+    const mid = await ticks(createElement(FlowFigure, { size: "l", color: "#f80", scale: { lo: 0, hi: 20 }, points: pts, now: nowAt(13, 10), start: "1時", mid: "いま", end: "24時", label: "x" }));
     expect(mid.map((t) => t.text)).toContain("いま");
   });
   it("点と帯：帯がどこにあっても（ふつう）", async () => {

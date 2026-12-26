@@ -4,6 +4,7 @@
 import { addDays, jstToday } from "../../shared/dates";
 import { windDirDeg, windDirOfAmedas } from "../../shared/ids/windDir";
 import { amedasWeather } from "../../shared/amedasWeather";
+import type { LiveExtremes, SinceHour } from "../../shared/liveExtremes";
 import type { Station, WeatherRow } from "../../shared/types";
 import { SourceError } from "./errors";
 
@@ -74,10 +75,42 @@ export function parseLivePoint(data: PointData, day: string): { rows: WeatherRow
   const keys = Object.keys(data)
     .filter((k) => k.startsWith(compact(day)))
     .sort();
+  const last = keys.at(-1);
+  const soFar = last ? soFarOf(last, data[last]) : null;
   return {
     rows: keys.filter((k) => k.slice(10) === "0000" && +k.slice(8, 10) >= 1).map((k) => toRow(k, data[k], day)),
-    latest: keys.length ? toRow(keys.at(-1)!, data[keys.at(-1)!], day) : null,
+    latest: last ? { ...toRow(last, data[last], day), ...(soFar ? { soFar } : {}), ...sinceOf(last, data) } : null,
   };
+}
+
+/** 最新の観測が正時でなければ、直前の正時のあとに増えた雨・日照（10 分ごとの量の和）。 */
+function sinceOf(last: string, data: PointData): { since?: SinceHour } {
+  const minute = +last.slice(10, 12);
+  if (!minute) return {};
+  const steps = [10, 20, 30, 40, 50].filter((m) => m <= minute).map((m) => data[`${last.slice(0, 10)}${m}00`]);
+  const sum = (name: string) => steps.reduce<number | null>((t, p) => {
+    const v = p ? value(p[name]) : null;
+    return t == null || v == null ? null : t + v;
+  }, 0);
+  const [rain, sunMin] = [sum("precipitation10m"), sum("sun10m")];
+  return { since: { from: +last.slice(8, 10), ...(rain == null ? {} : { rain }), ...(sunMin == null ? {} : { sun: sunMin / 60 }) } };
+}
+
+/**
+ * 気象庁の、その時点の今日の最高・最低と、起きた時刻（日本時間。気象庁の maxTempTime・minTempTime は世界時）。
+ * 0:00 の記録は前の日の締めなので使わない（aggregateRecentDay と同じ）。値か時刻が欠けた側は出さない。
+ */
+function soFarOf(key: string, source: Point): LiveExtremes | null {
+  if (key.slice(8) === "000000") return null;
+  const one = (name: string) => {
+    const v = value(source[name]);
+    const t = source[`${name}Time`] as { hour?: unknown; minute?: unknown } | undefined;
+    if (v == null || !Number.isInteger(t?.hour) || !Number.isInteger(t?.minute)) return null;
+    const pad = (n: number) => String(n).padStart(2, "0");
+    return { v, at: `${pad(((t!.hour as number) + 9) % 24)}:${pad(t!.minute as number)}` };
+  };
+  const [max, min] = [one("maxTemp"), one("minTemp")];
+  return max || min ? { ...(max ? { max } : {}), ...(min ? { min } : {}) } : null;
 }
 
 /** Provisional daily values for a finished day, built from 10-minute observations. */

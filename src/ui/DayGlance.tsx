@@ -32,6 +32,7 @@ import { Priority } from "../data/plan";
 import type { WeatherStore } from "../data/store";
 import { isNightAt, shownDayLength, shownSun, shownSunHours } from "../data/sun";
 import { dateLabel, digitsOf, formatValue, num } from "../design/format";
+import { type NowPoint, nowOf, withNow } from "../nowPoint";
 import { DATA, type DataColor, STROKE } from "../design/tokens";
 import { camsWord, dayText, hoursMeanText } from "../sourceTag";
 import type { MetricId } from "../metrics";
@@ -122,7 +123,7 @@ export function DayGlance({
     <div className="ds-lead dg">
       <Lead row={row} station={station} date={date} kind={kind} lead={lead ?? null} onOpen={onOpenText} />
       {extra}
-      <DayFlow store={store} station={station} date={date} />
+      <DayFlow store={store} station={station} date={date} today={today} />
       <DayTiles store={store} row={row} station={station} date={date} today={today} item={item} onPick={pick} />
       <Graph store={store} station={station} date={date} today={today} items={items} item={item} setItem={setItem} tk={tk} setTk={setTk} who={who} setWho={setWho} onOpenRadar={onOpenRadar} />
     </div>
@@ -479,7 +480,7 @@ function Graph({
                   <>
                     {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
                     {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} selfState={stateOf(date)} otherState={stateOf(other)} />}
-                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={DATA[TONE[it]]} now={isToday} night={it === "sun" ? night : null} />
+                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={DATA[TONE[it]]} now={nowOf({ latest: store?.getLatest(station), date, today, item: it, points: self.map((r) => ({ hour: r.n, v: num(r[SERIES[it].key]), forecast: r.type === "forecast" })) })} night={it === "sun" ? night : null} />
                   </>
                 )}
               </section>
@@ -584,7 +585,8 @@ function HourChart({
   otherName: string;
   otherForecast: boolean;
   color: string;
-  now: boolean;
+  /** 最新の観測（src/nowPoint.ts）。 */
+  now: NowPoint | null;
   night: { rise: number; set: number } | null;
 }) {
   const s = SERIES[item];
@@ -592,7 +594,7 @@ function HourChart({
   const pts = (rows: WeatherRow[]): Pt[] => rows.map((r) => ({ n: r.n, v: num(r[s.key]), fc: r.type === "forecast" })).filter((p): p is Pt => p.v != null);
   // 空気は CAMS の時間（0〜23 時）。棒は n 時の前の1時間に置くので、h 時 → n = h + 1。
   const airPts = (hs: AirHour[]): Pt[] => hs.filter((x) => typeof x.pm2_5 === "number").map((x) => ({ n: x.h + 1, v: x.pm2_5 as number, fc: false }));
-  const a = item === "air" ? airPts(airSelf) : pts(self);
+  const a = item === "air" ? airPts(airSelf) : withNow(pts(self).map((p) => ({ hour: p.n, v: p.v, forecast: p.fc })), now).flatMap((p) => (p.v == null ? [] : [{ n: p.hour, v: p.v, fc: p.forecast }]));
   const b = item === "air" ? airPts(airOther) : pts(other);
   const all = [...a, ...b].map((p) => p.v);
   if (!a.length) {
@@ -611,7 +613,6 @@ function HourChart({
   const step = (W - L - R) / 24;
   const path = (p: Pt[]) => linePath(p, x, y);
   const { obs, fcLine } = glanceLines(a);
-  const lastObs = obs.length ? obs[obs.length - 1].n : null;
   const mid = (lo + hi) / 2;
   const ticks = [lo, Math.round(mid * 10) / 10, hi];
   const marks = (s.marks ?? []).filter((m) => m <= hi);
@@ -653,10 +654,10 @@ function HourChart({
           {a.map((p) => (p.v > 0 ? <rect key={`s${p.n}`} x={x(p.n - 1) + step * 0.08} y={y(p.v)} width={step * 0.42} height={y(lo) - y(p.v)} fill={color} opacity={p.fc ? 0.45 : 1} /> : null))}
         </>
       )}
-      {now && lastObs != null && (
+      {now && (
         <g>
-          <line x1={x(lastObs)} x2={x(lastObs)} y1={T} y2={H - B} className="dg-now" />
-          <text x={x(lastObs) + 3} y={T + 8} className="chart-tick">
+          <line x1={x(now.t)} x2={x(now.t)} y1={T} y2={H - B} className="dg-now" />
+          <text x={x(now.t) + (now.t > 21 ? -3 : 3)} y={T + 8} className="chart-tick" textAnchor={now.t > 21 ? "end" : "start"}>
             いま
           </text>
         </g>

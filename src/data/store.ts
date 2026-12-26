@@ -155,7 +155,7 @@ export class WeatherStore {
   /** getDay が重ねた行（同じ記録・同じ気象庁の値なら同じ行を返す：画面の再描画を増やさない）。 */
   private overlaid = new Map<string, { row: WeatherRow; day: OfficialDay; out: WeatherRow }>();
   /** getDay が今日に観測を重ねた行（同じ行・同じ時間の記録なら同じ行、src/data/observed.ts）。 */
-  private observedMemo = new Map<string, { row: WeatherRow | null; hours: WeatherRow[]; out: WeatherRow | null }>();
+  private observedMemo = new Map<string, { row: WeatherRow | null; hours: WeatherRow[]; latest: WeatherRow | null; out: WeatherRow | null }>();
   private errors = new Map<string, Failed>(); // "d:" / "h:" + key -> what failed, when, by which request
   private blocked = new Map<string, { until: number; attempt: number }>(); // task key -> retry state
   private timers = new Set<unknown>();
@@ -456,7 +456,7 @@ export class WeatherStore {
     const k = dayKey(station, date);
     const rec = this.days.get(k);
     // 取得時刻も返す（時間の行の getHours と同じ。WPE M6 Phase 7 P5a の前：集計の入口は取得時刻の分からない日を使わない）。
-    if (rec) return { date, state: "ready", row: this.withObserved(k, date, this.withOfficial(k, station, date, rec.row)), kind: rec.kind, ...(rec.fetchedAt === undefined ? {} : { fetchedAt: rec.fetchedAt }) };
+    if (rec) return { date, state: "ready", row: this.withObserved(k, station, date, this.withOfficial(k, station, date, rec.row)), kind: rec.kind, ...(rec.fetchedAt === undefined ? {} : { fetchedAt: rec.fetchedAt }) };
     const error = this.errors.get("d:" + k)?.message;
     return { date, state: error ? "error" : "empty", row: null, kind: null, error };
   }
@@ -474,14 +474,15 @@ export class WeatherStore {
   }
 
   /** 今日だけ：ここまでの観測が予報の最高・最低を超えていたら観測の値に（観測を優先、2026-11-24）。同じものなら前と同じ行。 */
-  private withObserved(k: string, date: string, row: WeatherRow | null): WeatherRow | null {
+  private withObserved(k: string, station: string, date: string, row: WeatherRow | null): WeatherRow | null {
     if (date !== this.today || !row || row.type !== "forecast") return row;
     const hours = this.hours.get(k)?.rows;
     if (!hours?.length) return row;
     const memo = this.observedMemo.get(k);
-    if (memo && memo.row === row && memo.hours === hours) return memo.out;
-    const out = overlayObserved(row, hours);
-    this.observedMemo.set(k, { row, hours, out });
+    const latest = this.getLatest(station);
+    if (memo && memo.row === row && memo.hours === hours && memo.latest === latest) return memo.out;
+    const out = overlayObserved(row, hours, latest);
+    this.observedMemo.set(k, { row, hours, latest, out });
     return out;
   }
 

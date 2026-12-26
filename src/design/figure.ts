@@ -37,7 +37,7 @@ export const FIGURE = {
    * 1 日の流れ（src/ui/day/DayCurve.tsx）：全体の高さ、気温の線を描く上端と下端、日照の帯の高さ、雨の棒の下端と高さ、
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
-  dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5, markHalf: 28 },
+  dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5, markHalf: 28, nowText: 72 },
   /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
   issueTable: { icon: 20 },
   /**
