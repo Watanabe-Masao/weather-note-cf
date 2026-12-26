@@ -54,13 +54,20 @@ export function tenMinutes(html, { numericCell }) {
   });
 }
 
+const DAILY = ["temp", "max", "min", "rain", "rainHour", "humidity", "humidityMin", "wind", "windMax", "gust", "sun", "pressure", "snow", "snowDepth", "dayWeather", "nightWeather"];
 const HOURLY = ["weather", "temp", "dew", "humidity", "rain", "wind", "direction", "sun", "radiation", "pressure", "visibility"];
 export const MODEL_FIELDS = ["temperature_2m", "relative_humidity_2m", "precipitation", "cloud_cover", "shortwave_radiation", "wind_speed_10m", "wind_direction_10m", "pressure_msl", "weather_code"];
 const MODEL_DAYS = [1, 2, 3];
 
-const observed = (kind, read, count, urlOf, columns) => ({
+/** 表の1行。marks は、ただの数でないマス（--・×・) など）の元の字。 */
+const cellsOf = (r, date, columns) => [
+  date,
+  ...columns.map((c) => r[c] ?? ""),
+  Object.entries(r.raw).filter(([k, v]) => columns.includes(k) && v !== "" && !/^-?\d+(\.\d+)?$/.test(v) && !/eather|irection/.test(k)).map(([k, v]) => `${k}=${v}`).join(";"),
+];
+const observed = (kind, first, read, count, urlOf, columns) => ({
   ...JMA,
-  first: "2021-11",
+  first,
   pages: (month, p) =>
     Array.from({ length: daysIn(month) }, (_, i) => {
       const date = `${month}-${pad(i + 1)}`;
@@ -74,25 +81,36 @@ const observed = (kind, read, count, urlOf, columns) => ({
     if (n !== count) throw new Error(`${date} の行が ${n}（${count} のはず）`);
   },
   columns: ["date", "time", ...columns, "marks"],
-  /** 1行ずつ。marks は、ただの数でないマス（--・×・) など）の元の字。 */
   rows: (body, date, p) =>
-    read(body, p).map((r) => [
-      date,
-      r.time ?? String(r.n),
-      ...columns.map((c) => r[c] ?? ""),
-      Object.entries(r.raw).filter(([k, v]) => columns.includes(k) && v !== "" && !/^-?\d+(\.\d+)?$/.test(v) && !/eather|irection/.test(k)).map(([k, v]) => `${k}=${v}`).join(";"),
-    ]),
+    read(body, p).map((r) => {
+      const [day, ...rest] = cellsOf(r, date, columns);
+      return [day, r.time ?? String(r.n), ...rest];
+    }),
 });
 const station = (p) => p.stations.find((s) => s.blockNo === STATION);
 
 export const SHELVES = {
+  "obs-daily": {
+    name: "高知の日ごとの観測（気温・雨・湿度・風・日照・気圧・雪・昼と夜の天気概況）",
+    ...JMA,
+    first: "1977-01",
+    pages: (month, p) => [{ key: `obs-daily/${STATION}/${month}/${month}.html.gz`, date: month, url: p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5)) }],
+    check(body, { date }, p) {
+      const [y, m] = date.split("-").map(Number);
+      if (!body.includes(`${y}年${m}月（日ごとの値）`)) throw new Error(`${date} の頁ではない`);
+      const n = p.parseTable(body).length;
+      if (n !== daysIn(date)) throw new Error(`${date} の行が ${n}（${daysIn(date)} のはず）`);
+    },
+    columns: ["date", ...DAILY, "marks"],
+    rows: (body, month, p) => p.parseTable(body).map((r) => cellsOf(r, `${month}-${pad(r.n)}`, DAILY)),
+  },
   "obs-hourly": {
     name: "高知の1時間ごとの観測（天気・気温・露点・湿度・雨・風・日照・日射・気圧・視程）",
-    ...observed("obs-hourly", (html, p) => p.parseTable(html, true), 24, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d), HOURLY),
+    ...observed("obs-hourly", "2016-01", (html, p) => p.parseTable(html, true), 24, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d), HOURLY),
   },
   "obs-10min": {
     name: "高知の10分ごとの観測（雨・気温・湿度・風・日照・気圧）",
-    ...observed("obs-10min", tenMinutes, 144, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d).replace("/hourly_s1", "/10min_s1"), TEN),
+    ...observed("obs-10min", "2021-11", tenMinutes, 144, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d).replace("/hourly_s1", "/10min_s1"), TEN),
   },
   charts: {
     name: "気象庁「日々の天気図」（毎日9時の天気図とその日の概況、月ごとの PDF）",
@@ -104,6 +122,28 @@ export const SHELVES = {
     /** 途中で切れた PDF を置かない（終わりの印まであるか）。 */
     check(body, { date }) {
       if (body.subarray(0, 5).toString() !== "%PDF-" || !body.subarray(-1024).includes("%%EOF")) throw new Error(`${date} の PDF がそろっていない`);
+    },
+  },
+  "forecast-past": {
+    name: "気象庁の過去の予報（高知県。天気と風の言葉・最高と最低・降水確率・週間予報。公開の記録 shiromatz から）",
+    terms: "CC BY-SA 4.0 https://github.com/shiromatz/Japan-Meteorological-Agency-Weather-Forecast",
+    credit: "出典：気象庁の予報（shiromatz の記録、CC BY-SA 4.0）。加工したら、加工したことも書く",
+    first: "2021-11",
+    pages: (month, p) => [{ key: `forecast-past/390000/${month}/${month}.csv.gz`, date: month, url: `https://raw.githubusercontent.com/${p.SHIROMATZ_REPO}/main/forecast/forecast_${month.replace("-", "")}.zip` }],
+    /** 出どころは全国の zip。高知県の CSV だけを、字を変えずに置く。 */
+    async take(zip, { date }, p) {
+      const [csv] = (await p.unzip(new Uint8Array(zip).buffer, (n) => n.endsWith("_390000.csv"))).values();
+      if (!csv) throw new Error(`${date} の zip に高知県の CSV が無い`);
+      return csv;
+    },
+    check(body, { date }, p) {
+      // 前の月の最後の発表が頭に入っていることがある（出どころの切り方）。その月の発表が1つも無いときだけ断る。
+      if (!p.parseShiromatzCsv(body, "390000").some((i) => i.issuedAt.startsWith(date))) throw new Error(`${date} の発表が1つも無い`);
+    },
+    /** 目録に残す：府県天気予報の記録が1つも無い日（記録が取れていない日で、発表が無かったのではない）。 */
+    empty(body, { date }, p) {
+      const days = new Set(p.parseShiromatzCsv(body, "390000").filter((i) => i.kind === "VPFD51").map((i) => i.issuedAt.slice(0, 10)));
+      return Array.from({ length: daysIn(date) }, (_, i) => `${date}-${pad(i + 1)}`).filter((d) => !days.has(d));
     },
   },
   "model-prev": {
@@ -220,11 +260,12 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
     const files = [];
     for (const page of s.pages(month, p)) {
       if (took++) await wait(GAP_MS);
-      const body = await fetchPage(page.url, { get, wait, binary: s.binary });
+      const got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
+      const body = s.take ? await s.take(got, page, p) : got;
       s.check(body, page, p);
       const raw = Buffer.from(body);
       const data = s.binary ? raw : gzipSync(raw, { level: 9 });
-      const empty = s.empty?.(body);
+      const empty = s.empty?.(body, page, p);
       files.push({ data, row: { key: page.key, url: page.url, takenAt: new Date().toISOString(), bytes: data.length, sha256: createHash("sha256").update(raw).digest("hex"), ...(empty?.length ? { empty } : {}) } });
     }
     const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
@@ -277,10 +318,10 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   let files = 0;
   for (const a of got)
     for (const f of filesOfTar(await reader.whole(a))) {
-      const date = /(\d{4}-\d\d-\d\d)\.html\.gz$/.exec(f.key)?.[1];
-      if (date && (date < o.from || date > o.to)) continue;
+      const date = /(\d{4}-\d\d(?:-\d\d)?)\.html\.gz$/.exec(f.key)?.[1];
+      if (date?.length === 10 && (date < o.from || date > o.to)) continue;
       files++;
-      if (cmd === "csv") lines.push(...s.rows(gunzipSync(f.data).toString("utf8"), date, p).map((r) => r.map(cell).join(",")));
+      if (cmd === "csv") lines.push(...s.rows(gunzipSync(f.data).toString("utf8"), date, p).filter((r) => r[0] >= o.from && r[0] <= o.to).map((r) => r.map(cell).join(",")));
       else {
         mkdirSync(dirname(join(out, f.key)), { recursive: true });
         writeFileSync(join(out, f.key), f.data);
