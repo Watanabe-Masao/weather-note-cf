@@ -1,13 +1,13 @@
 // 引き出しの見出し：何を見せているか（項目の日別・時間帯・移り変わり・まとめ）と、比べ方の欄。
 import type { ReactNode } from "react";
-import type { Metric } from "../metrics";
+import type { MetricHead } from "../metricNames";
 import { ChevronIcon, ItemIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 
 /** 引き出しの面：日別・時間帯・明るさの移り変わり（日照だけ）。 */
 export type SheetFace = "chart" | "hours" | "trend";
 
-export function SheetHead({ summary, face, metric, modeSelect, onFace }: { summary: boolean; face: SheetFace; metric: Metric; modeSelect: ReactNode; onFace: (f: SheetFace) => void }) {
+export function SheetHead({ summary, face, metric, modeSelect, onFace }: { summary: boolean; face: SheetFace; metric: MetricHead; modeSelect: ReactNode; onFace: (f: SheetFace) => void }) {
   return (
     // The item bar stays visible under the sheet, so the sheet only says what it shows.
     <div className="sheet-head">

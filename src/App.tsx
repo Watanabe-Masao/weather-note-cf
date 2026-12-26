@@ -20,7 +20,7 @@ import { addDays } from "../shared/dates";
 import { dayRole, diffDays, matchDate } from "./compare";
 import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
-import { metricById } from "./metrics";
+import { metricHead } from "./metricNames";
 import { useFeelSettings } from "./feelSettings";
 import { BetaContext, useBetaSettings } from "./beta/settings";
 import { useAutoSync } from "./beta/useSync";
@@ -113,7 +113,7 @@ export function App(_: { theme?: string } = {}) {
   const [settings, setSettings] = useState(false);
   const placeName = (stationList as { blockNo: string; name: string }[]).find((x) => x.blockNo === view.station)?.name ?? "";
   const account = useAccount();
-  const metric = metricById(view.metric);
+  const metric = metricHead(view.metric);
   const feel = useFeelSettings(view.station, view.sun);
   const feelSettings = feel.settings;
   const beta = useBetaSettings();
@@ -230,7 +230,7 @@ export function App(_: { theme?: string } = {}) {
               compareDate={compareDate}
               compareGap={gap}
               // まとめ・空気では、表は天気・最高・最低（気温の行）。
-              metric={inSummary ? metricById("temp") : metric}
+              metric={parts.metricById(inSummary ? "temp" : view.metric)}
               single={view.single}
               // 1日のまとめでは、天気・出どころ・最高・最低・降水の表（12/6 渡辺さん。12/1 は日付と天気の絵の帯だけだった）。
               summaryTable={view.single && inSummary}
@@ -321,7 +321,7 @@ export function App(_: { theme?: string } = {}) {
                 <div className="cs-face">
                   <Segmented label="まとめの面" value={summaryFace} onChange={setSummaryFace} options={[{ id: "overview", label: "概要" }, { id: "table", label: "表" }]} />
                 </div>
-                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all face={summaryFace}
+                <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all face={summaryFace} tiles={parts.GlanceTiles}
                   onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
               </>
             ) : shownFace === "trend" ? (
@@ -344,8 +344,8 @@ export function App(_: { theme?: string } = {}) {
                 station={view.station}
                 target={view.target}
                 partner={partner}
-                metric={metric}
-                height={chartHeight(heights[sheetDetent], metric)}
+                metric={parts.metricById(view.metric)}
+                height={chartHeight(heights[sheetDetent], parts.metricById(view.metric))}
                 onPickDay={(d) => openDay(d, partner(d), "target")}
                 onShiftDays={(n) => moveTarget(addDays(view.target, n))}
                 onToggleSun={() => set("sun", !view.sun)}

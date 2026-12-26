@@ -19,6 +19,9 @@ describe("比べる・日ごとの部品は、後から読む", () => {
     expect(parts.length).toBeGreaterThanOrEqual(6);
     const first = firstLoad(g, "src/main.tsx");
     expect(first.has("src/App.tsx")).toBe(true);
+    // 日ごとの概要の札（GlanceTiles）と項目の表（metricById）も parts から使う。WPE の公開の入口は項目の表だけが読む（12/26、合わせて約 100kB）。
+    expect(parts).toEqual(expect.arrayContaining(["src/ui/DayGlance.tsx", "src/metrics.ts"]));
+    expect([...first].filter((f) => f === "shared/wpe/public.ts"), "名前と単位だけなら src/metricNames.ts を使う").toEqual([]);
     expect([BOARD, ...parts].filter((f) => first.has(f)), "App などから直に読まず、useBoardParts（src/ui/lazyScreens.tsx）の parts から使う").toEqual([]);
   });
   it("直に読む線が 1 本でも戻れば見つかる（偽のファイルで）", () => {

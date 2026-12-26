@@ -1,7 +1,8 @@
 // 日の日射量（src/chartMetrics.ts の dailyRadiation。グラフと比較の欄）：実績の日は、24 時間の観測の日射だけで合計する。
 // 予報から借りた日射・予報の時間・欠測・未公表が1時間でも入れば出さない（DS-01、計画 3.7「観測の統計」。12/4 渡辺さんが案1を決定）。
 import { describe, expect, it } from "vitest";
-import { chartMetricById, dailyRadiation, middayRadiation, middayRadiationOf, tableSeries } from "../src/chartMetrics";
+import { dailyRadiation, tableSeries } from "../src/chartMetrics";
+import { metricById, middayRadiation, middayRadiationOf } from "../src/metrics";
 import { fillFrom } from "../src/data/authority";
 import { radiationNightHour, radiationObsWindow, stationLatLon } from "../shared/sunTimes";
 import type { WeatherRow } from "../shared/types";
@@ -173,7 +174,7 @@ describe("平均日射（10〜14時）の表の値（radiation.midday@1 を通�
     // 予報の欠けは 0 で埋めない（審査 ⑤）
     expect(middayRadiation(fcDay, day((n) => omHour(n, n === 12 ? null : 300)))).toBeNull();
     // 予報の表は点線の印のまま（観測ではない）
-    const s = tableSeries(chartMetricById("radiation")).find((x) => x.key === "radiationMidday")!;
+    const s = tableSeries(metricById("radiation")).find((x) => x.key === "radiationMidday")!;
     expect(s.observedValue?.(fcDay, day((n) => omHour(n, 300)))).toBe(false);
   });
 
@@ -193,7 +194,7 @@ describe("平均日射（10〜14時）の表の値（radiation.midday@1 を通�
     const today = { ...actualDay, type: "forecast", jmaSources: { max: { kind: "VPFD51" } } } as unknown as WeatherRow;
     const hours = day((n) => (n > 15 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 0 } as WeatherRow) : jmaHour(n)));
     expect(middayRadiation(today, hours)).toBeCloseTo(1e6 / 3600, 9);
-    const s = tableSeries(chartMetricById("radiation")).find((x) => x.key === "radiationMidday")!;
+    const s = tableSeries(metricById("radiation")).find((x) => x.key === "radiationMidday")!;
     expect(s.observedValue?.(today, hours)).toBe(true);
     // 13時がまだ（予報の行）なら出さない
     expect(middayRadiation(today, day((n) => (n >= 13 ? ({ date: D, n, type: "forecast", provider: "OM", raw: {}, quality: {}, solar: 300 } as WeatherRow) : jmaHour(n))))).toBeNull();

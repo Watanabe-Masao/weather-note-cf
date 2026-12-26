@@ -752,11 +752,6 @@
   "kind": "unclassified",
   "n": 2
  },
- "src/chartMetrics.ts#format:Math.round": {
-  "kind": "ratio",
-  "n": 1,
-  "why": "降水確率（%）"
- },
  "src/compare.ts#diffDays:Math.round": {
   "kind": "time",
   "n": 1,
@@ -970,6 +965,11 @@
   "kind": "time",
   "n": 1,
   "why": "秋分の問いの、春分と秋分の日の入りの差（分の小数）を分にそろえて言う（日の出入りの計算の時間）"
+ },
+ "src/metrics.ts#format:Math.round": {
+  "kind": "ratio",
+  "n": 1,
+  "why": "降水確率（%）"
  },
  "src/monthWeek.ts#weekGroupText:toFixed": {
   "kind": "ratio",

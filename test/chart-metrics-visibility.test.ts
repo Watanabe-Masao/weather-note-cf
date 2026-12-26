@@ -1,6 +1,7 @@
 // 視程の日の値（src/chartMetrics.ts）：最小・最大と中央値（平均ではない、2026-11-22）。
 import { describe, expect, it } from "vitest";
-import { CHART_METRICS, hourlyMedian } from "../src/chartMetrics";
+import { hourlyMedian } from "../src/chartMetrics";
+import { METRICS } from "../src/metrics";
 
 const day = (vs: number[]) => vs.map((v, i) => ({ date: "2026-11-15", n: i + 1, type: "actual" as const, provider: "JMA", raw: {}, quality: {}, visibility: v }));
 
@@ -22,7 +23,7 @@ describe("視程の中央値", () => {
 describe("視程の系列（最小・最大・中央値）は、それぞれの計算を呼ぶ", () => {
   it("最小 4・最大 18・中央値 18", () => {
     const h = day([4, ...Array(23).fill(18)]);
-    const m = CHART_METRICS.find((x) => x.id === "visibility")!;
+    const m = METRICS.find((x) => x.id === "visibility")!;
     // 並びは系列の順（最小・最大・中央値）。短い 1 行にして、落ちたとき受け取った側が切られないようにする。
     expect(m.series.map((s) => s.key).join(",")).toBe("visibilityMin,visibilityMax,visibilityMedian");
     expect(m.series.map((s) => s.value(null, h, undefined as never, null)).join("/")).toBe("4/18/18");

@@ -5,5 +5,7 @@ export { AirCompareDays } from "./AirCompare";
 export { Chart } from "./Chart";
 export { CompareBoard } from "./CompareBoard";
 export { DayDetail } from "./DayDetail";
+export { GlanceTiles } from "./DayGlance";
 export { HourFace } from "./HourFace";
 export { LightTrend } from "./LightTrend";
+export { metricById } from "../metrics";
