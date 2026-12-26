@@ -37,6 +37,9 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
   const obsHi = obs.length ? Math.max(...obs) : null;
   const iHi = obsHi == null ? -1 : day.temp.indexOf(obsHi);
   const H = TEMP_TOP + TEMP_H + 28;
+  // 縦の目盛り：5℃ごとの線（図の座標）。
+  const marks: number[] = [];
+  for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) marks.push(t);
   const edge = (t: number) => (t < 4 ? "start" : t > 20 ? "end" : "middle");
   return (
     <svg className="lb-fig" viewBox={`0 0 ${WIDTH} ${H}`} role="img" aria-label={W.axisLabel(top.h, top.temp, iHi + 1, obsHi)}>
@@ -56,6 +59,12 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
       <text className="lb-axis" x={0} y={TEMP_TOP - 8}>
         {W.figTemp}
       </text>
+      {marks.map((t) => (
+        <g key={t}>
+          <line className="lb-base" x1={0} x2={WIDTH} y1={y(t)} y2={y(t)} />
+          <text className="lb-axis" x={WIDTH} y={y(t) - 3} textAnchor="end">{`${t}℃`}</text>
+        </g>
+      ))}
       {lines.map((p, i) => (
         <polyline key={i} className="lb-temp" points={p} />
       ))}

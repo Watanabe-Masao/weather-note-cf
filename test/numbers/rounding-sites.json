@@ -1818,6 +1818,11 @@
   "n": 1,
   "why": "位置の図の物差しの端（図の座標）。値の表示は formatNumber"
  },
+ "src/ui/lookback/SideFigs.tsx#ForecastAxisFig:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "気温の縦の目盛りの線を置く所（5℃刻み、図の座標）。値の表示は formatNumber"
+ },
  "src/ui/lookback/SideFigs.tsx#PrevFig:Math.floor": {
   "kind": "geom",
   "n": 1,

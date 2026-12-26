@@ -82,7 +82,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
         </div>
       </FactCard>
       {a.prev && a.nums.max != null && a.nums.min != null && (
-        <FactCard wide label={W.prevTitle} answer={null} figure={<PrevFig prev={a.prev} max={a.nums.max} min={a.nums.min} />} note={`${a.prev.band ? W.prevBand(a.prev.band[0], a.prev.band[1]) : ""}${W.prevNote(a.prev.minAt, a.prev.maxAt)}`} />
+        <FactCard wide label={W.prevTitle} answer={null} figure={<PrevFig prev={a.prev} max={a.nums.max} min={a.nums.min} />} basis={`${a.prev.band ? W.prevBand(a.prev.band[0], a.prev.band[1]) : ""}${W.prevNote(a.prev.minAt, a.prev.maxAt)}`} />
       )}
       {fc && (
         <FactCard wide label={W.forecast} answer={null}>
