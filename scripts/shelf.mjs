@@ -7,7 +7,7 @@
 //   npm run shelf -- fill obs-hourly --from 2021-11 --to 2026-11                   取って置く（倉庫の Actions の中でだけ動く）
 //
 // 置く側の守り：書く先は `shelf-` で始まるリリースだけ。もうある月は取りに行かない。間をあけて1つずつ取り、だめなら止まる。
-// 置いた物は消さない・上書きしない（取り直すときは --again で `_r2` を足す。読むときは新しい方）。
+// 置いた物は消さない・上書きしない。送る途中で切れて中身の無い物だけは、名前を空けて置き直す（取り直すときは --again で `_r2` を足す。読むときは新しい方）。
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -208,6 +208,8 @@ export function shelfWriter(repo, call = gh) {
         rmSync(dir, { recursive: true, force: true });
       }
     },
+    /** 送る途中で切れた物の名前を空ける（同じ名前で置き直せるように）。読める物は reader.halves に入らないので、消えない。 */
+    discard: (half) => call(["api", "-X", "DELETE", `repos/${repo}/releases/assets/${half.id}`]),
   };
 }
 
@@ -229,6 +231,19 @@ export async function fetchPage(url, { get = fetch, wait = sleep, binary = false
   }
 }
 
+const LIMIT_WAIT_MS = 10 * 60_000;
+/** GitHub の1時間の回数の上限に当たったら、10分ずつ、1時間すこし待って続ける（12/26 に、ここで取得が止まった）。ほかの失敗はそのまま投げる。 */
+export async function patient(call, wait = sleep, log = console.log) {
+  for (let n = 0; ; n++)
+    try {
+      return await call();
+    } catch (e) {
+      if (n >= 7 || !/rate limit/i.test(e.message)) throw e;
+      log("GitHub の回数の上限に当たった。10分待って続ける。");
+      await wait(LIMIT_WAIT_MS);
+    }
+}
+
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 終わって7日たった月まで（気象庁の値は、あとから数日で書き直されることがある）。 */
 export const lastMonth = (now) => new Date(now + 9 * 3_600_000 - 7 * 86_400_000).toISOString().slice(0, 7);
@@ -247,14 +262,23 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   if (from < s.first) throw new Error(`この棚は ${s.first} から`);
   if (to >= lastMonth(now)) throw new Error(`${to} はまだ早い（月が終わって7日たってから）`);
   const p = await load();
-  let there = await reader.assets(tagOf(shelf));
+  const calm = (call) => patient(call, wait, log);
+  let there = await calm(() => reader.assets(tagOf(shelf)));
   if (there === null) {
-    await writer.create(shelf);
+    await calm(() => writer.create(shelf));
     there = [];
   }
+  const clean = async () => {
+    for (const h of await reader.halves(tagOf(shelf))) {
+      await writer.discard(h);
+      log(`${h.name}：前に送る途中で切れていたので、置き直す`);
+    }
+  };
+  await calm(clean);
   const have = new Map(newest(there).map((a) => [a.month, a.rev]));
   let took = 0;
   let put = 0;
+  let count = there.length;
   for (const month of monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
@@ -271,9 +295,16 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
     const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
     const tar = Buffer.from(p.tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest, null, 1)) }, ...files.map((f) => ({ name: f.row.key, data: f.data }))], now));
     const name = have.has(month) ? `${month}_r${have.get(month) + 1}.tar` : `${month}.tar`;
-    await writer.upload(shelf, name, tar);
-    const kept = (await reader.assets(tagOf(shelf))).find((a) => a.name === name);
-    if (!kept || !tar.equals(await reader.whole(kept))) throw new Error(`${name}：置いた物が読み戻せない`);
+    let retry = false;
+    await calm(async () => {
+      if (retry) await clean();
+      retry = true;
+      await writer.upload(shelf, name, tar);
+    });
+    count++;
+    // 置くたびに一覧を頭から読むと、月の数だけ頁が増えて回数の上限に当たる。最後の頁だけを読む。
+    const kept = await calm(() => reader.added(tagOf(shelf), name, count));
+    if (!kept || !tar.equals(await calm(() => reader.whole(kept)))) throw new Error(`${name}：置いた物が読み戻せない`);
     put++;
     log(`${name} を置いた（${files.length}件・${Math.round(tar.length / 1024)}KB）`);
   }
@@ -338,7 +369,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
 
 /** 読む側（GET だけ）。リリースがまだ無ければ null。 */
 export function shelfReader(source = githubSource()) {
-  return { assets: (tag) => source.assetsOf(tag), whole: (a) => source.whole(a) };
+  return { assets: (tag) => source.assetsOf(tag), added: (tag, name, count) => source.added(tag, name, count), halves: (tag) => source.halves(tag), whole: (a) => source.whole(a) };
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)

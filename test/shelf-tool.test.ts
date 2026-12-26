@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { githubSource, manifestOf } from "../scripts/archive.mjs";
 // @ts-expect-error 型の無い .mjs
-import { fetchPage, fill, GAP_MS, load, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
+import { fetchPage, fill, GAP_MS, load, patient, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
 
 const NOW = Date.parse("2026-12-25T00:00:00Z");
 const HOUR_HEAD = "<tr><th>時</th><th>降水量(mm)</th><th>気温(℃)</th></tr>";
@@ -23,11 +23,20 @@ const pageOf = (url: string, rows = 24) => {
 function store() {
   const shelves = new Map<string, { id: number; name: string; size: number; data: Buffer }[]>();
   const calls: string[] = [];
+  /** 送る途中で切れた物。同じ名前では置けない。 */
+  const halves: { id: number; name: string }[] = [];
   return {
+    halves,
     shelves,
     calls,
     reader: {
       assets: async (tag: string) => shelves.get(tag)?.map(({ data: _, ...a }) => a) ?? null,
+      halves: async (tag: string) => (tag === tagOf("obs-hourly") ? [...halves] : []),
+      added: async (tag: string, name: string, count: number) => {
+        const list = shelves.get(tag)!;
+        expect(count, "置いた数").toBe(list.length);
+        return list.find((a) => a.name === name) ?? null;
+      },
       whole: async (a: { id: number }) => [...shelves.values()].flat().find((x) => x.id === a.id)!.data,
     },
     writer: {
@@ -35,9 +44,11 @@ function store() {
       upload: async (s: string, name: string, data: Buffer) => {
         calls.push(`upload ${s} ${name}`);
         const list = shelves.get(tagOf(s))!;
+        if (halves.some((h) => h.name === name)) throw new Error("同じ名前がある");
         expect(list.some((a) => a.name === name), "上書きしない").toBe(false);
         list.push({ id: calls.length, name, size: data.length, data });
       },
+      discard: async (h: { id: number }) => void halves.splice(halves.findIndex((x) => x.id === h.id), 1),
     },
   };
 }
@@ -98,6 +109,51 @@ describe("棚を埋める", () => {
   it("終わったばかりの月・棚の始まりより前は断る", async () => {
     await expect(go(store(), good(), { to: "2026-12" })).rejects.toThrow("まだ早い");
     await expect(go(store(), good(), { from: "2015-12" })).rejects.toThrow("2016-01 から");
+  });
+
+  it("GitHub の回数の上限に当たったら、待って続きから置く。ほかの失敗では待たない", async () => {
+    const s = store();
+    const w = good();
+    const upload = s.writer.upload;
+    let refused = 0;
+    s.writer.upload = async (...a) => {
+      if (refused++ < 2) s.halves.push({ id: refused, name: a[1] }); // 途中で切れた物が残る（12/26 の 2026-03）
+      if (refused <= 2) throw new Error("倉庫に置けない：HTTP 403: API rate limit exceeded for installation");
+      return upload(...a);
+    };
+    await go(s, w, {});
+    expect(s.shelves.get("shelf-obs-hourly")!.map((a) => a.name)).toEqual(["2026-02.tar", "2026-03.tar"]);
+    expect(w.waits.filter((x) => x === 600_000).length).toBe(2);
+    const waits: number[] = [];
+    const wait = async (ms: number) => void waits.push(ms);
+    await expect(patient(async () => { throw new Error("HTTP 404"); }, wait)).rejects.toThrow("404");
+    expect(waits).toEqual([]);
+    await expect(patient(async () => { throw new Error("rate limit"); }, wait, () => {})).rejects.toThrow("rate limit");
+    expect(waits.length).toBe(7);
+  });
+
+  it("前の回で送る途中に切れた月は、名前を空けて置き直す。そろっている物は途中で切れた物に数えない", async () => {
+    const s = store();
+    s.halves.push({ id: 9, name: "2026-02.tar" });
+    await go(s, good(), {});
+    expect(s.halves).toEqual([]);
+    expect(s.shelves.get("shelf-obs-hourly")!.map((a) => a.name)).toEqual(["2026-02.tar", "2026-03.tar"]);
+    const src = githubSource(async (a: string[]) => JSON.stringify(a.at(-1)!.includes("/releases?") ? [{ id: 2, tag_name: "shelf-obs-hourly" }] : [{ id: 1, name: "2026-01.tar", state: "uploaded" }, { id: 9, name: "2026-02.tar", state: "starter" }]), "o/r");
+    expect(await src.halves("shelf-obs-hourly")).toEqual([{ id: 9, name: "2026-02.tar" }]);
+    const calls: string[][] = [];
+    await shelfWriter("o/r", async (a: string[]) => void calls.push(a)).discard({ id: 9 });
+    expect(calls).toEqual([["api", "-X", "DELETE", "repos/o/r/releases/assets/9"]]);
+  });
+
+  it("置いたかは、一覧の最後の頁だけで見る", async () => {
+    const asked: string[] = [];
+    const src = githubSource(async (a: string[]) => {
+      asked.push(a.at(-1)!);
+      return a.at(-1)!.includes("/tags/") ? JSON.stringify({ id: 7 }) : JSON.stringify([{ id: 1, name: "2026-02.tar", size: 1, state: "uploaded" }]);
+    }, "o/r");
+    expect((await src.added("shelf-obs-daily", "2026-02.tar", 201)).id).toBe(1);
+    expect(await src.added("shelf-obs-daily", "2026-03.tar", 200)).toBeNull();
+    expect(asked.filter((u) => u.includes("/assets"))).toEqual(["repos/o/r/releases/7/assets?per_page=100&page=3", "repos/o/r/releases/7/assets?per_page=100&page=2", "repos/o/r/releases/7/assets?per_page=100&page=3"]);
   });
 
   it("置いた物が読み戻せなければ止まる", async () => {
