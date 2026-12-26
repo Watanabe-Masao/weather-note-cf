@@ -1320,6 +1320,50 @@
       "expect": "SF7"
     },
     {
+      "id": "SS-1",
+      "kind": "その日より後の値を数える",
+      "file": "shared/claims/sameSeason.ts",
+      "from": "if (d >= x.date) break;",
+      "to": "if (d === x.date) continue;",
+      "tests": [
+        "test/data/same-season.test.ts"
+      ],
+      "expect": "SS2"
+    },
+    {
+      "id": "SS-2",
+      "kind": "表に無い日を、値の無い日として数えて順位を言う",
+      "file": "shared/claims/sameSeason.ts",
+      "from": "if (p === undefined) return { kind: \"none\", why: \"history\" };",
+      "to": "if (p === undefined) continue;",
+      "tests": [
+        "test/data/same-season.test.ts"
+      ],
+      "expect": "SS4"
+    },
+    {
+      "id": "SS-3",
+      "kind": "窓が表の始まりより前にかかる年も数える",
+      "file": "shared/claims/sameSeason.ts",
+      "from": "if (addDays(mid, -SAME_SEASON_HALF) < `${SAME_SEASON_FROM}-01-01`) continue;",
+      "to": "",
+      "tests": [
+        "test/data/same-season.test.ts"
+      ],
+      "expect": "SS5"
+    },
+    {
+      "id": "SS-4",
+      "kind": "今年の前の日を「もっと高い日のあった年」に数える",
+      "file": "shared/claims/sameSeason.ts",
+      "from": "if (y === thisYear) continue;\n    years++;",
+      "to": "if (y !== thisYear) years++;",
+      "tests": [
+        "test/data/same-season.test.ts"
+      ],
+      "expect": "SS3"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",
