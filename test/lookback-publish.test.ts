@@ -68,6 +68,8 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     const withAhead = wireOf({ ...source(), ahead }, material());
     expect(withAhead.wire.ahead).toEqual(ahead);
     expect(readLookbackArticle(withAhead.wire).ok).toBe(true);
+    const nextForecast = { issued: "12月8日5時", text: "晴れ。日中の最高20℃" };
+    expect(wireOf({ ...source(), ahead }, { ...material(), nextForecast }).wire.ahead.fc).toEqual(nextForecast);
     expect(r.wire.memo).toEqual(source().memo);
     // 書く役が書かない物：4 つの数、一日の空の図、前の日の予報（発表の文の空きは半角 1 つに）
     expect(r.wire.nums).toEqual({ max: 23.5, min: 9.9, sun: 6.5, rain: 5, dry: false });

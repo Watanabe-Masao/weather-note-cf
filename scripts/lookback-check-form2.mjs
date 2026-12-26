@@ -158,7 +158,10 @@ export function checkArticle2(a, material, ledger = [], data = null) {
     else {
       if (!/\d+月\d+日/.test(h.wrote)) F("日付", "ahead.wrote", "いつ書いたかは日付で（「12月25日の朝」）");
       if (h.fc != null && !(isText(h.fc.issued) && /\d+月\d+日\d+時/.test(h.fc.issued) && isText(h.fc.text))) F("形", "ahead.fc", "予報の引用は、発表の日時（「12月25日5時」）と発表の言葉");
-      if (h.fc != null) W("引用", "ahead.fc", "気象庁の予報の引用は、発表の言葉と日時をレビュー役が照らす");
+      // 予報の引用：材料に次の朝の発表（nextForecast）があれば、日時と言葉が同じかを比べる。前の材料（無い）なら印のまま。
+      const nf = data?.nextForecast;
+      if (h.fc != null && nf && typeof nf === "object") { if (h.fc.issued !== nf.issued || h.fc.text !== nf.text) F("引用", "ahead.fc", `材料の発表（${nf.issued}「${nf.text}」）と違う`); }
+      else if (h.fc != null) W("引用", "ahead.fc", "気象庁の予報の引用は、発表の言葉と日時をレビュー役が照らす");
       for (const [where, t] of [["ahead.note", h.note], ...h.facts.map((f, i) => [`ahead.facts[${i}]`, `${f.w}${f.p}`])]) {
         const m = AHEAD_FORECAST.exec(t);
         if (m) F("予報", where, `「${m[0]}」：先の天気を自分の言葉で言わない（予報は気象庁の発表を引くだけ）`);

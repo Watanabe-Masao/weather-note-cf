@@ -91,7 +91,8 @@ export function wireOf(article, material, notes = "", run = null) {
     flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
     ...(forecast ? { forecast } : {}),
     ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
-    ...(article.ahead && typeof article.ahead === "object" ? { ahead: article.ahead } : {}),
+    // 予報の引用は、材料に次の朝の発表（nextForecast）があれば、そこから入れる（書く役は書き写さない）。
+    ...(article.ahead && typeof article.ahead === "object" ? { ahead: { ...article.ahead, ...(text(material.nextForecast?.issued) && text(material.nextForecast?.text) ? { fc: { issued: material.nextForecast.issued, text: material.nextForecast.text } } : {}) } } : {}),
     ...(text(article.end) ? { after: article.end } : {}),
     memo: article.memo,
     ...(data ? { data: data.data } : {}),

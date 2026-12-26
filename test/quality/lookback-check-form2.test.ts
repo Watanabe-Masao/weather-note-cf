@@ -147,6 +147,11 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(fc.fail).toEqual([]);
     expect(warns(fc)).toEqual(["引用:ahead.fc"]);
     expect(rules(check({ ahead: { ...ahead, fc: { issued: "けさ", text: "晴れ" } } }))).toEqual(["形:ahead.fc"]);
+    const quote = { issued: "12月14日5時", text: "晴れ 時々 くもり。日中の最高22℃" };
+    const same = check({ ahead: { ...ahead, fc: quote } }, { nextForecast: quote });
+    // 材料の JSON がこの欄だけなので、ほかの検査の落ちは見ない（引用の所だけ）。
+    expect([...rules(same), ...warns(same)]).not.toContain("引用:ahead.fc");
+    expect(rules(check({ ahead: { ...ahead, fc: { ...quote, text: "晴れ。日中の最高22℃" } } }, { nextForecast: quote }))).toContain("引用:ahead.fc");
     expect(bodyOf({ ...base(), ahead }).join("")).toContain("気になっています");
   });
 });
