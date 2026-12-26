@@ -107,8 +107,8 @@ export const standingRank = defineOp({
   label: "範囲の中の順位",
   unit: "位",
   grain: "1d",
-  needs: ["day.max", "day.min", "day.temp"],
-  time: ["max", "min", "mean"],
+  needs: ["day.max", "day.min", "day.temp", "day.sun"],
+  time: ["max", "min", "mean", "sum"],
   params: {},
   // 最後の日（系列の最後の点）が、使える点の中に無ければ足りない（前の日へ下がらない）
   enough: (pts, _p, s) => {
