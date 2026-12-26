@@ -1099,6 +1099,39 @@
       "expect": "どの材料にも要素がある"
     },
     {
+      "id": "K-T5",
+      "kind": "型番の行を消す",
+      "file": "shared/wpe/kinds.ts",
+      "from": "  { no: \"順位-03\", of: \"shared/claims/sameSeason.ts#sameSeasonOf\" },\n",
+      "to": "",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "どの型にもちょうど 1 つ番号があり"
+    },
+    {
+      "id": "K-T6",
+      "kind": "型番を重ねる",
+      "file": "shared/wpe/kinds.ts",
+      "from": "no: \"順位-02\"",
+      "to": "no: \"順位-01\"",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "抜けも重なりも無く並ぶ"
+    },
+    {
+      "id": "K-T7",
+      "kind": "足す先の無い番号",
+      "file": "shared/wpe/kinds.ts",
+      "from": "addTo: \"位置-06\"",
+      "to": "addTo: \"位置-99\"",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "使っている番号を指す"
+    },
+    {
       "id": "RUN-1",
       "kind": "差 0 の日で続きを切らない",
       "file": "shared/wpe/ops/dayRun.ts",
