@@ -165,7 +165,7 @@ describe("型の事実", () => {
     expect(min).toMatchObject({ claim: { same: 7, 順位: ["高い方から1番目に並ぶ（同じ値の日がほかに7日）。もっと高い日があった年は、これまでの48年に無い"] } });
     expect(text).toContain('の中の順位（sameSeasonOf）：{"順位":["高い方から4番目');
     const none = await go(web((u) => (u.pathname === "/api/season-history" ? new Response("", { status: 404 }) : null)));
-    expect(none.missing).toContainEqual({ what: "1978年からの同じ時季の値", why: expect.stringContaining("HTTP 404") });
+    expect(none.missing).toContainEqual({ what: "1978年からの日ごとの値", why: expect.stringContaining("HTTP 404") });
     expect(textOf(none)).toContain("の中の順位（sameSeasonOf）：分からない（1978年からの表が取れていない）");
   });
   it("記事の検査：1978年からの同じ時季の順位を材料の値で確かめ、いつからかを略した文は落とす", () => {
@@ -216,6 +216,47 @@ describe("型の事実", () => {
     expect(state("最近5年のこの時季の、日照が0時間の日は、およそ10日に1日です")).toBe("bad");
     expect(state("日照は、最近5年のこの時季の中では、短い方です"), "0 時間の日は割合で言う").toBe("bad");
     expect(state("寒暖差も日照も、最近5年のこの時季の中では小さい方です"), "1 文に 2 つは読めないので印").toBe("unread");
+  });
+  it("季節の始まり：この日に言えることだけを材料に出し、無い日は無いと書く", async () => {
+    expect(fact("seasonFirstOf")).toMatchObject({ ok: true, claim: { 言えること: "この日に当たる物は無い" } });
+    const none = await go(web((u) => (u.pathname === "/api/season-history" ? new Response("", { status: 404 }) : null)));
+    expect(textOf(none)).toContain("（seasonFirstOf）：分からない（1978年からの表が取れていない）");
+  });
+  it("季節の始まり：材料の文（今年はじめて・今季（この冬）はじめて・はじめて3日続いた・何日ぶり）", () => {
+    // 1978 年から、ふだんの日は最高 20・最低 10。書いた日だけ別の値
+    const said = (date: string, over: Record<string, { max?: number; min?: number }>) => {
+      const day = (year: number, start: 12 | 3 | 6 | 9, md: string) => { const o = over[dateIn(year, start, md)!]; return [md, o?.max ?? 20, o?.min ?? 10, 15, 0]; };
+      const history = ([12, 3, 6, 9] as const).map((start) => ({ start, years: Array.from({ length: 50 }, (_, i) => 1977 + i).map((year) => ({ year, days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => day(year, start, md)) })) }));
+      const f = factsOf({ station: "47893", date, days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).find((x) => x.type === "seasonFirstOf")!;
+      return (f as unknown as { claim: { 言えること: unknown } }).claim.言えること;
+    };
+    expect(said("2026-04-11", { "2026-04-11": { max: 27 } })).toEqual(["夏日（最高25℃以上）は、今年はじめて（1月1日から数えて）。1978年からの49年の中で、早い方から1番目"]);
+    expect(said("2026-12-12", { "2026-12-10": { min: 4 }, "2026-12-11": { min: 4 }, "2026-12-12": { min: -1 } })).toEqual([
+      "冬日（最低0℃未満）は、今季（この冬）はじめて（8月1日から数えて）。1978年からの49年の中で、早い方から1番目",
+      "最低5℃未満の日が、今季（この冬）はじめて3日続いた",
+    ]);
+    expect(said("2026-12-08", { "2026-10-27": { max: 25 }, "2026-12-08": { max: 26.7 } })).toEqual(["夏日（最高25℃以上）は、42日ぶり（前は10月27日）"]);
+    expect(said("2026-12-08", { "2026-11-25": { max: 25 }, "2026-12-08": { max: 26.7 } }), "13日ぶりは言わない").toBe("この日に当たる物は無い");
+  });
+  it("記事の検査：季節の始まりを材料の値で確かめる", () => {
+    const line = (id: string, side: string, o: object) => ({ id, side, from: side === "cold" ? "2026-08-01" : "2026-01-01", hit: true, first: false, firstRun: false, ago: null, order: null, ...o });
+    const at = (date: string, ...lines: object[]) => (s: string) => laterOf(s, { ...m, date, facts: [{ type: "seasonFirstOf", ok: true, claim: { lines } }] }).state;
+    const winter = at("2026-12-20", line("winterDay", "cold", { first: true, order: { early: 7, late: 41, years: 49, same: 2, left: 0 } }), line("min5", "cold", { firstRun: true, ago: { days: 1, last: "2026-12-19" } }), line("summerDay", "warm", { hit: false, first: null, firstRun: null }));
+    expect(winter("この冬はじめての冬日になりました")).toBe("ok");
+    expect(winter("今年はじめての冬日になりました"), "寒い側は今季").toBe("bad");
+    expect(winter("この冬はじめての冬日で、1978年からの49年の中で早い方から7番目です")).toBe("ok");
+    expect(winter("この冬はじめての冬日で、1978年からの49年の中で早い方から3番目です")).toBe("bad");
+    expect(winter("この冬はじめての冬日で、早い方から7番目です"), "いつからかを略した").toBe("bad");
+    expect(winter("最低気温5℃未満の日が、今季はじめて3日続きました")).toBe("ok");
+    expect(winter("最低気温が5℃を下回ったのは、今季はじめてです")).toBe("bad");
+    expect(winter("今年はじめての夏日です"), "当てはまらない日").toBe("bad");
+    const autumn = at("2026-11-21", line("min5", "cold", { first: true, order: { early: 22, late: 25, years: 49, same: 3, left: 0 } }), line("winterDay", "cold", { first: null }));
+    expect(autumn("最低気温が5℃を下回ったのは、今季はじめてです")).toBe("ok");
+    expect(autumn("最低気温が5℃を下回ったのは、この冬はじめてです"), "11 月").toBe("bad");
+    expect(autumn("今季はじめての冬日です"), "期間に値の無い日がある").toBe("gap");
+    const warm = at("2026-12-08", line("summerDay", "warm", { ago: { days: 42, last: "2026-10-27" } }));
+    expect(warm("42日ぶりの夏日です")).toBe("ok");
+    expect(warm("30日ぶりの夏日です")).toBe("bad");
   });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */

@@ -54,6 +54,8 @@ export function laterOf(s, data) {
   if (RAIN_RANGE.test(s)) return rainRangeOf(s, data);
   if (SPREAD.test(s)) return seasonSpreadOf(s, data);
   if (HISTORY.test(s)) return historyOf(s, data);
+  const start = seasonFirstOf(s, data);
+  if (start) return start;
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
   const part = s.split("、").filter((x) => LATER.test(x));
   const alone = part.length === 1 && part[0] !== s ? claimOf(part[0], data) : null;
@@ -140,6 +142,47 @@ export function historyOf(s, data) {
   if (!got) return { state: "bad", msg: `${data.records.month}月としての10位までに、この日の${NAME[item]}は確かめられていない` };
   if (got.rank !== +n) return { state: "bad", msg: `${got.name}から ${got.rank}位（この日 ${got.v}）` };
   return got.same.length && !/並|同じ|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がある（${got.same.join("・")}）。「並ぶ」と書く` } : { state: "ok", msg: "" };
+}
+/** 季節の始まりの線を、文の中の呼び名から。2 つ以上あれば読まない。 */
+const FIRST_NAMES = [
+  ["winterDay", /冬日/],
+  ["min5", /最低[^。]*?(?<!\d)5℃(?:未満|を下回)/],
+  ["max10", /最高[^。]*?(?<!\d)10℃(?:未満|を下回|に届か)/],
+  ["summerDay", /(?<!真)夏日|最高[^。]*?25℃(?:以上|に達)/],
+  ["midsummerDay", /真夏日|最高[^。]*?30℃(?:以上|に達)/],
+  ["hotDay", /猛暑日|最高[^。]*?35℃(?:以上|に達)/],
+  ["min25", /最低[^。]*?25℃(?:以上|を下回らな)/],
+];
+/** 「この冬はじめての冬日」「今季はじめて3日続いた」「42日ぶりの夏日」を、材料の事実（seasonFirstOf）で確かめる。読めない文は null（ほかの読み方へ）。 */
+export function seasonFirstOf(s, data) {
+  const ids = FIRST_NAMES.filter(([, re]) => re.test(s)).map(([id]) => id);
+  const lines = data.facts?.find((f) => f.type === "seasonFirstOf" && f.ok)?.claim.lines;
+  const l = ids.length === 1 ? lines?.find((x) => x.id === ids[0]) : null;
+  if (!l) return null;
+  const bad = (msg) => ({ state: "bad", msg });
+  const again = s.match(/(\d+)日ぶり/)?.[1];
+  const first = /はじめて|初めて/.test(s);
+  const wide = /今季|今シーズン|この冬|今年/.test(s);
+  if (!again && !(first && wide)) return null;
+  if (!l.hit) return bad("この日は、その線に当てはまらない");
+  if (again) {
+    if (l.ago) return l.ago.days === +again ? { state: "ok", msg: "" } : bad(`前に当てはまったのは ${md(l.ago.last)}（${l.ago.days}日前）`);
+    return l.first ? bad(`${md(l.from)}からでは、はじめて（何日ぶりとは言わない）`) : { state: "gap", msg: "前に当てはまった日とのあいだに、値の無い日がある" };
+  }
+  if (l.side === "cold" ? /今年/.test(s) : /今季|今シーズン|この冬/.test(s)) return bad(l.side === "cold" ? "寒い側は「今季はじめて」（8月1日から数える）" : "暖かい側は「今年はじめて」（1月1日から数える）");
+  if (/この冬/.test(s) && !["12", "01", "02"].includes(data.date.slice(5, 7))) return bad("「この冬はじめて」と言うのは12月から2月。ほかの月は「今季はじめて」");
+  const run = s.match(/(\d+)日(?:間)?(?:続|連続)/)?.[1];
+  if (run && +run !== 3) return { state: "unread", msg: "" };
+  const v = run ? l.firstRun : l.first;
+  if (v === null) return { state: "gap", msg: `${md(l.from)}からの期間に、値の無い日がある` };
+  if (!v) return bad(run ? "はじめて3日続いた日ではない" : `前にも当てはまった日がある${l.ago ? `（${md(l.ago.last)}）` : ""}`);
+  const nth = s.match(/(早い|遅い)方から(\d+)番目/);
+  if (nth && !run) {
+    if (!/1978年(?:から|以来)/.test(s)) return bad("早い・遅いの順位は「1978年からの」と書く");
+    const got = nth[1] === "早い" ? l.order.early : l.order.late;
+    if (got !== +nth[2]) return bad(`1978年からの${l.order.years}年の中で、${nth[1]}方から ${got}番目`);
+  }
+  return { state: "ok", msg: "" };
 }
 function claimOf(s, data) {
   const { date, days } = data;
