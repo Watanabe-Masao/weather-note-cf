@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 57,
+ "max": 58,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -281,6 +281,11 @@
    "area": "文でない",
    "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
    "why": "発見の図の帯に添える数（記事が持つ量と時間、その割合）と、図の読み上げ"
+  },
+  "src/ui/lookback/SideFigs.tsx": {
+   "area": "文でない",
+   "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
+   "why": "支える図の目盛りと、点に添える数（記事が持つ値そのもの）"
   },
   "src/ui/lookback/words.ts": {
    "area": "画面の文",

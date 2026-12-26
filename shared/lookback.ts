@@ -52,8 +52,26 @@ export interface LookbackForecast {
   /** 同じ時間帯の、1 時間ごとの記録の端。 */
   sameMax: number | null;
   sameMin: number | null;
-  /** 3 時間ごとの予報（h＝始まりの時刻、天気と風向は発表の言葉）。 */
-  three: { h: number; sky: string; wind: string }[];
+  /** 3 時間ごとの予報（h＝始まりの時刻、天気と風向は発表の言葉。temp＝その時刻の気温の予報、高知）。 */
+  /** as＝予報の天気の言葉を、帯の 5 つの色にまとめた物（送る道具が決める。読めない言葉には付かない）。 */
+  three: { h: number; sky: string; wind: string; temp?: number; as?: LookbackSky }[];
+  /** 支える図「予報と記録を同じ軸に」を出す（図の役が選んだ日だけ。数は three と day から描く）。 */
+  axis?: true;
+}
+
+/**
+ * 支える図「前の日との比べ」（図の役が選んだ日だけ。12/26 渡辺さんの札「足す（Sonnet 5.6）」）。
+ * 前の日の最高と、この日の最低から最高までの幅を、同じ物差しに置く。数は送る道具が材料から移す（役は数を書かない）。
+ */
+export interface LookbackPrev {
+  /** 前の日の日付（「12月12日」）。 */
+  date: string;
+  max: number;
+  /** この日の最低・最高が出た時刻（「4時07分」）。線が時間の流れでないことを、注で言うため。 */
+  minAt: string;
+  maxAt: string;
+  /** 最高気温の、この時季の真ん中の半分（最近 5 年の前後 15 日。型 usualOf の幅）。前の日との差と、季節の中の位置を 1 枚でつなぐ。 */
+  band?: [number, number];
 }
 
 /** この記事で見たデータ：物の id（shared/dataHoldings.ts）を、状態ごとに。前の材料で書いた記事には無い。 */
@@ -92,6 +110,8 @@ export interface LookbackArticle {
   find: { h: string; p: string[]; fig: LookbackFig; note?: string };
   /** 一日の流れ（2〜3 節）。 */
   flow: { h: string; p: string }[];
+  /** 一日の流れの下に出す、前の日との比べの図。 */
+  prev?: LookbackPrev;
   forecast?: LookbackForecast;
   /** 考えられること（仮説。言える日だけ）。 */
   thinking?: { q: string; idea: string; against: string; unknown: string };
@@ -230,9 +250,20 @@ function readForecast(v: unknown): LookbackForecast | null {
   const three: LookbackForecast["three"] = [];
   for (const t of v.three) {
     if (!isObj(t) || !isNum(t.h) || !Number.isInteger(t.h) || t.h < 0 || t.h > 21 || typeof t.sky !== "string" || t.sky.length > 12 || typeof t.wind !== "string" || t.wind.length > 8) return null;
-    three.push({ h: t.h, sky: t.sky, wind: t.wind });
+    if (t.temp !== undefined && !isNum(t.temp)) return null;
+    if (t.as !== undefined && !(LOOKBACK_SKIES as readonly unknown[]).includes(t.as)) return null;
+    three.push({ h: t.h, sky: t.sky, wind: t.wind, ...(t.temp !== undefined ? { temp: t.temp as number } : {}), ...(t.as !== undefined ? { as: t.as as LookbackSky } : {}) });
   }
-  return { issued: v.issued, text: v.text, p: v.p, max: v.max as number | null, min: v.min as number | null, sameMax: v.sameMax as number | null, sameMin: v.sameMin as number | null, three };
+  // 同じ軸の図は、3 時間ごとの予報が 8 つそろい、気温の予報があるときだけ。
+  if (v.axis !== undefined && !(v.axis === true && three.length === 8 && three.every((t) => t.temp !== undefined))) return null;
+  return { issued: v.issued, text: v.text, p: v.p, max: v.max as number | null, min: v.min as number | null, sameMax: v.sameMax as number | null, sameMin: v.sameMin as number | null, three, ...(v.axis === true ? { axis: true as const } : {}) };
+}
+
+function readPrev(v: unknown): LookbackPrev | null {
+  if (!isObj(v) || !isText(v.date, 20) || !isNum(v.max) || !isText(v.minAt, 20) || !isText(v.maxAt, 20)) return null;
+  const b = v.band;
+  if (b !== undefined && !(Array.isArray(b) && b.length === 2 && isNum(b[0]) && isNum(b[1]) && b[0] < b[1])) return null;
+  return { date: v.date, max: v.max, minAt: v.minAt, maxAt: v.maxAt, ...(b !== undefined ? { band: [b[0] as number, b[1] as number] as [number, number] } : {}) };
 }
 
 function readAhead(v: unknown): LookbackAhead | null {
@@ -275,6 +306,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!Array.isArray(a.flow) || a.flow.length < 1 || a.flow.length > L.flows || !a.flow.every((s) => isObj(s) && isText(s.h, L.flowH) && isText(s.p, L.flowP))) return no("flow");
   const forecast = a.forecast === undefined ? undefined : readForecast(a.forecast);
   if (forecast === null) return no("forecast");
+  const prev = a.prev === undefined ? undefined : readPrev(a.prev);
+  if (prev === null || (prev && (!isNum(n.max) || !isNum(n.min)))) return no("prev");
   const t = a.thinking;
   if (t !== undefined && !(isObj(t) && isText(t.q, L.thinkingQ) && [t.idea, t.against, t.unknown].every((x) => isText(x, L.thinking)))) return no("thinking");
   const ahead = a.ahead === undefined ? undefined : readAhead(a.ahead);
@@ -300,6 +333,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       day: { sky: d.sky as Hours<LookbackSky>, temp: d.temp as Hours<number>, rain: d.rain as Hours<number>, trace: d.trace as boolean[], rad: d.rad as Hours<number> },
       find: { h: f.h, p: f.p, fig, ...(f.note !== undefined ? { note: f.note as string } : {}) },
       flow: (a.flow as { h: string; p: string }[]).map((s) => ({ h: s.h, p: s.p })),
+      ...(prev ? { prev } : {}),
       ...(forecast ? { forecast } : {}),
       ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown } } : {}),
       ...(ahead ? { ahead } : {}),

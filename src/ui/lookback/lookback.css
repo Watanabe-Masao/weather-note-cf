@@ -155,3 +155,14 @@
 .lb-data p { margin: 0; }
 .lb-data ul { margin: 0; padding-left: 1.2em; }
 .lb-data .btn { margin-top: var(--space-4); }
+
+/* 支える図：予報と記録を同じ軸に／前の日との比べ（SideFigs.tsx）。 */
+.lb-fc-line { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
+.lb-fc-dot { fill: var(--surface-raised); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.lb-num.fc, .lb-num.prev { fill: var(--ink-primary); }
+.lb-key i.lb-fc-mark { display: inline-block; width: var(--space-2); height: var(--space-2); border-radius: 50%; box-shadow: inset 0 0 0 var(--stroke-select) var(--ink-primary); }
+.lb-key i.lb-obs-mark { display: inline-block; width: var(--space-3); height: var(--stroke-focus); background: var(--data-hot); }
+.lb-prev-dot { fill: var(--ink-secondary); }
+.lb-prev-bar { stroke: var(--line-strong); stroke-width: var(--space-1); stroke-linecap: round; }
+.lb-prev-gap { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
+.lb-prev-band { fill: var(--line-strong); rx: var(--radius-xs); }

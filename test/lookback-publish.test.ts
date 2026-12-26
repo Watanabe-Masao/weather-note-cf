@@ -54,6 +54,34 @@ const post = (body: unknown, key: string | null = KEY, method = "POST") =>
   });
 
 describe("置き場の形を、画面の形へ変える（lookback-wire-lib）", () => {
+  it("支える図：図の役が選んだ型（figs）だけ、材料から図の元を移す。材料が足りなければ移さない", () => {
+    const eight = (f: (i: number) => unknown) => Array.from({ length: 8 }, (_, i) => ({ hour: i * 3, v: f(i) }));
+    const full = () => ({
+      ...material(),
+      days: [{ date: "2026-12-05", max: 15 }, { date: "2026-12-06", max: 19.7 }, { date: "2026-12-07", max: 23.5 }],
+      times: { max: { v: 23.5, at: "13:29" }, min: { v: 9.9, at: "04:07" } },
+      facts: [{ type: "usualOf", ok: true, claim: { scale: { key: "min", usual: [2.5, 6] } } }, { type: "usualOf", ok: true, claim: { scale: { key: "max", usual: [13.2, 17] } } }],
+      forecast: { ...material().forecast, threeHourly: { weather: eight(() => "晴れ"), windDir: eight(() => "北"), temp: eight((i) => 10 + i) } },
+    });
+    const figs = [{ kind: "prev", why: "前の日より高いと書いた" }, { kind: "axis", why: "予報との比べ" }];
+    // 選んでいなければ、材料があっても出さない。
+    const none = wireOf(source(), full()).wire;
+    expect("prev" in none).toBe(false);
+    expect("axis" in none.forecast).toBe(false);
+    expect(none.forecast.three[3]).toEqual({ h: 9, sky: "晴れ", wind: "北", temp: 13, as: "clear" });
+    const r = wireOf({ ...source(), figs }, full());
+    expect(r.wire.prev).toEqual({ date: "12月6日", max: 19.7, minAt: "4時07分", maxAt: "13時29分", band: [13.2, 17] });
+    // この時季の幅は、型が出したときだけ付ける。
+    expect(wireOf({ ...source(), figs }, { ...full(), facts: [] }).wire.prev).toEqual({ date: "12月6日", max: 19.7, minAt: "4時07分", maxAt: "13時29分" });
+    expect(r.wire.forecast.axis).toBe(true);
+    expect(readLookbackArticle(r.wire).ok).toBe(true);
+    // 前の日の行が無い（日ごとの値が欠けている）・気温の予報が無い材料では、図の元を作らない。
+    const gap = wireOf({ ...source(), figs }, { ...full(), days: [{ date: "2026-12-05", max: 15 }, { date: "2026-12-07", max: 23.5 }] }).wire;
+    expect("prev" in gap).toBe(false);
+    const thin = wireOf({ ...source(), figs }, material()).wire;
+    expect("prev" in thin).toBe(false);
+    expect("axis" in thin.forecast).toBe(false);
+  });
   it("文は変えずに移し、数と図の元は材料から移して、画面の形の確かめを通る", () => {
     const r = wireOf(source(), material());
     expect(r.ok).toBe(true);
@@ -78,7 +106,7 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(r.wire.day.temp[3]).toBeNull();
     expect(r.wire.day.trace.slice(12, 15)).toEqual([false, true, false]);
     expect(r.wire.day.rad.slice(5, 8)).toEqual([0, null, 300]);
-    expect(r.wire.forecast).toEqual({ issued: "12月6日17時", text: "晴れ 夕方 から くもり", p: "予報は晴れで、空は合いました。", max: 20, min: 9, sameMax: 23.1, sameMin: 10.1, three: [{ h: 0, sky: "晴れ", wind: "北" }, { h: 3, sky: "くもり", wind: "" }] });
+    expect(r.wire.forecast).toEqual({ issued: "12月6日17時", text: "晴れ 夕方 から くもり", p: "予報は晴れで、空は合いました。", max: 20, min: 9, sameMax: 23.1, sameMin: 10.1, three: [{ h: 0, sky: "晴れ", wind: "北", as: "clear" }, { h: 3, sky: "くもり", wind: "", as: "cloud" }] });
     // 空の欄（pos: ""）は作らない。見た記録・作った AI は、元が無ければ作らない。
     expect("pos" in r.wire || "data" in r.wire || "by" in r.wire).toBe(false);
     expect(readLookbackArticle(r.wire)).toEqual({ ok: true, article: r.wire });

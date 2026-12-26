@@ -461,6 +461,31 @@
     "cls": "draw",
     "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
   },
+  "src/ui/lookback/SideFigs.tsx#ForecastAxisFig:Math.max": {
+    "n": 2,
+    "cls": "draw",
+    "why": "予報と記録を同じ軸に並べる図の、縦の目盛りの端と、いちばん高い所に数を置く位置（描画）。値は記事が持つ予報と毎時の値そのもの"
+  },
+  "src/ui/lookback/SideFigs.tsx#ForecastAxisFig:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "予報と記録を同じ軸に並べる図の、縦の目盛りの端と、いちばん高い所に数を置く位置（描画）。値は記事が持つ予報と毎時の値そのもの"
+  },
+  "src/ui/lookback/SideFigs.tsx#ForecastAxisFig:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "予報と記録を同じ軸に並べる図の、縦の目盛りの端と、いちばん高い所に数を置く位置（描画）。値は記事が持つ予報と毎時の値そのもの"
+  },
+  "src/ui/lookback/SideFigs.tsx#PrevFig:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "前の日との比べの図の物差しの端（描画）。値は記事が持つ数そのもの"
+  },
+  "src/ui/lookback/SideFigs.tsx#PrevFig:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "前の日との比べの図の物差しの端（描画）。値は記事が持つ数そのもの"
+  },
   "src/ui/month/FeelMonth.tsx#FeelMonth.bar:reduce": {
     "n": 1,
     "cls": "weather"
