@@ -67,7 +67,7 @@ export type LookbackData = Record<(typeof LOOKBACK_DATA_STATES)[number], string[
  * fc＝気象庁の予報を 1 つ引くだけ（発表の日時つき。Weather Note は独自の予報を出さない）。
  */
 export interface LookbackAhead {
-  /** いつ書いたか（「12月25日の朝」。日付で出す）。 */
+  /** いつの時点の記録で書いたか（「12月25日の朝」。日付で出す。画面は「〜の時点で」と出す）。 */
   wrote: string;
   facts: { k: string; w: string; p: string }[];
   note: string;
