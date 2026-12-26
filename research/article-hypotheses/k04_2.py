@@ -1,5 +1,5 @@
 """K-04 の調べ直し（決め方：k04-2.md）。使い方：python3 k04_2.py <1時間ごとの CSV> <始まりの日> <終わりの日>
-数え方は count.py の「②参考（3日目からも）」をそのまま写した。CSV は `npm run shelf -- csv obs-hourly 2016-01-01 2021-10-31` で取り出す。"""
+数え方は count.py の「②参考（3日目からも）」をそのまま写した。CSV は `npm run shelf -- csv obs-hourly --from 2016-01-01 --to 2021-10-31 --out <CSV>` で取り出す。"""
 import csv,sys,math
 from collections import Counter
 from datetime import date,timedelta
