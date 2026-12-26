@@ -91,5 +91,12 @@ describe("季節の各年の値（/api/season-history の中身）", () => {
       ["12-01", 18.1, null, null, 0],
       ["01-15", 10.2, null, null, 1],
     ]);
+    // 降水量は、頼まれたときだけ最後に付く（資料不足の印は 8）
+    await db.prepare("UPDATE daily_history SET rain = 32.5, row = ? WHERE date = '2024-12-01'").bind(JSON.stringify({ quality: { rain: "insufficient" } })).run();
+    expect((await seasonHistoryOf(db, "47893", 12)).years?.[0].days[0]).toEqual(["12-01", 18.1, null, null, 0]);
+    expect((await seasonHistoryOf(db, "47893", 12, true)).years?.[0].days).toEqual([
+      ["12-01", 18.1, null, null, 8, 32.5],
+      ["01-15", 10.2, null, null, 1, null],
+    ]);
   });
 });

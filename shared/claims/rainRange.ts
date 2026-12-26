@@ -11,7 +11,11 @@
 import { RAIN_RANGE, type RainBand } from "../rainRange";
 import { meets, TH } from "../weatherThresholds";
 import { r1 } from "../wpe/ops/standing";
+import { type RecentRank, recentRankOf } from "./recentRank";
 import { shareStateOf } from "./share";
+
+/** 同じ月日の前後の日数（shared/rainRange.ts の作り方と同じ）。 */
+export const RAIN_RANGE_HALF = 30;
 
 /** 雨の日の中の位置：少ない方の 4 分の 1・真ん中の半分・多い方の 4 分の 1・そのうち多い方の 1 割。 */
 export type RainStep = "less" | "middle" | "more" | "most";
@@ -31,6 +35,8 @@ export type RainRangeClaim =
       every: number | null;
       /** 雨の日の中の量の位置。1mm に届かない日は null。over は、表のどの日より多いか。 */
       amount: { step: RainStep; middle: readonly [number, number]; most: number; over: boolean } | null;
+      /** 雨の日の中で何番目か（多い方だけを言う。少ない方は 1mm ちょうどの日が多く、順位に意味が無い）。1mm に届かない日は null。 */
+      rank: RecentRank | null;
     }
   | { kind: "none"; why: "station" | "noValue" | "inTable" };
 
@@ -59,5 +65,6 @@ export function rainRangeOf(x: { station: string; date: string; v: number | null
     wet,
     every: share.rate === "rare" ? share.every!.k : null,
     amount: meets(TH.rainDay, v) ? { step: stepOf(v, band), middle: [q25, q75], most: q90, over: v > max } : null,
+    rank: meets(TH.rainDay, v) ? recentRankOf({ station: x.station, date: x.date, item: "rain", v, half: RAIN_RANGE_HALF, keep: (r) => meets(TH.rainDay, r) }) : null,
   };
 }

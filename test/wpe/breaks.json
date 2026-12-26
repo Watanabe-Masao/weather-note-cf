@@ -1496,6 +1496,50 @@
       "expect": "SA5"
     },
     {
+      "id": "RK-1",
+      "kind": "窓を片側 1 日ずらして、幅の表と違う日を相手にする",
+      "file": "shared/claims/recentRank.ts",
+      "from": "<= x.half &&",
+      "to": "< x.half &&",
+      "tests": [
+        "test/data/recent-rank.test.ts"
+      ],
+      "expect": "RK1"
+    },
+    {
+      "id": "RK-2",
+      "kind": "雨でない日も、最近 5 年の雨の順位の相手に入れる",
+      "file": "shared/claims/recentRank.ts",
+      "from": "(x.keep?.(v) ?? true)",
+      "to": "true",
+      "tests": [
+        "test/data/recent-rank.test.ts"
+      ],
+      "expect": "RK1"
+    },
+    {
+      "id": "RK-3",
+      "kind": "この日を、上位の並びに入れない",
+      "file": "shared/claims/recentRank.ts",
+      "from": "topOf([...days, [x.date, x.v]])",
+      "to": "topOf(days)",
+      "tests": [
+        "test/data/recent-rank.test.ts"
+      ],
+      "expect": "RK2"
+    },
+    {
+      "id": "SS-5",
+      "kind": "1978 年からの雨の順位に、降らない日も数える",
+      "file": "shared/claims/sameSeason.ts",
+      "from": "else if (counts(r1(p))) got",
+      "to": "else got",
+      "tests": [
+        "test/data/same-season.test.ts"
+      ],
+      "expect": "SS8"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",

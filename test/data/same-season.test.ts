@@ -46,4 +46,25 @@ describe("1978 年からの同じ時季の順位", () => {
   it("SS7 同じ値は同じ順位で、日数を返す。0.1℃ に丸めてから比べる", () => {
     expect(ok(15, { "2001-12-14": 15, "2002-12-14": 15.04, "2003-12-14": 15.1 })).toMatchObject({ same: 2, high: { rank: 2, years: 1 } });
   });
+  it("SS8 雨：雨の日（1mm 以上）だけを数え、降らない日の数は年の数にも順位にも入らない。1mm に届かない日は言わない", () => {
+    const rain = (v: number | null, over: Past) => sameSeasonOf({ station: "47893", date: DATE, item: "rain", v, past: (d) => (d in over ? over[d] : 0) });
+    expect(rain(32.5, { "2000-12-10": 40, "2000-12-11": 50, "2010-12-14": 0.5, "2015-12-14": 1, "2016-12-14": 32.5, "2017-12-14": null })).toMatchObject({
+      kind: "ok",
+      n: 5,
+      missing: 1,
+      years: 48,
+      high: { rank: 3, years: 1 },
+      same: 1,
+      top: { high: [["2000-12-11", 50], ["2000-12-10", 40], ["2016-12-14", 32.5], [DATE, 32.5], ["2015-12-14", 1]] },
+    });
+    expect(rain(0.5, {})).toEqual({ kind: "none", why: "dry" });
+  });
+  it("SS9 図の元：これまでの年ごとの、いちばん高い値と低い値（今年は入らない。雨の日の無い年は null）", () => {
+    const c = ok(15, { "2000-12-10": 16, "2000-12-11": 4, "2026-12-13": 30 });
+    expect(c.byYear).toHaveLength(48);
+    expect(c.byYear.find(([y]) => y === 2000)).toEqual([2000, 16, 4]);
+    expect(c.byYear.at(-1)).toEqual([2025, 10, 10]);
+    const r = sameSeasonOf({ station: "47893", date: DATE, item: "rain", v: 5, past: (d) => (d === "2001-12-14" ? 8 : 0) });
+    expect(r.kind === "ok" && r.byYear.slice(22, 24)).toEqual([[2000, null, null], [2001, 8, 8]]);
+  });
 });

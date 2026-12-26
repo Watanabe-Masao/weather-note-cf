@@ -12,7 +12,7 @@ const step = (v: number) => {
 
 describe("寒暖差・日照・湿りの、最近 5 年のこの時季の中の位置", () => {
   it("SP1 位置と、真ん中の半分と、どの日より小さい（大きい）かを返す", () => {
-    expect(of("range", 3.2)).toEqual({ kind: "ok", station: "47893", date: "2026-12-03", item: "range", v: 3.2, from: "2021-11-01", to: "2026-10-31", days: 155, place: { step: "lowest", middle: [9.2, 12.3], beyond: true }, zero: null });
+    expect(of("range", 3.2)).toEqual({ kind: "ok", station: "47893", date: "2026-12-03", item: "range", v: 3.2, from: "2021-11-01", to: "2026-10-31", days: 155, place: { step: "lowest", middle: [9.2, 12.3], beyond: true }, zero: null, rank: expect.objectContaining({ n: 156, low: 1, same: 0 }) });
     expect(of("range", 3.4), "同じ値の日があれば、どの日より小さいとは言わない").toMatchObject({ place: { step: "lowest", beyond: false } });
     expect(of("dew", 17.6, "2026-12-08")).toMatchObject({ days: 154, place: { step: "highest", beyond: true } });
   });
