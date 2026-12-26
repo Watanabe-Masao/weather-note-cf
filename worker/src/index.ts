@@ -27,6 +27,7 @@ import { collectWarningOutlook } from "./warningOutlook";
 import { parseForecasts } from "./forecastParse";
 import { forecastHistory, forecastIssue, forecastOfficial } from "./forecastHistory";
 import { readLookback } from "./lookback";
+import { handleLookbackPublish } from "./lookbackPublish";
 import { runForecastTypes } from "./forecastTypeWatch";
 import { runForecastMoves } from "./records/forecastMove";
 import { watchForecastArchive } from "./forecastWatch";
@@ -413,6 +414,8 @@ export default {
     // 端末のエラーと CSP の違反の報告（clientErrors.ts）
     const p = new URL(req.url).pathname;
     if (p === "/api/client-error" || p === "/api/csp-report") return handleClientReport(req, env.DB);
+    // きのうの振り返りの記事を、記事の置き場から入れる道（lookbackPublish.ts。鍵が無ければ閉じている）
+    if (p === "/api/lookback-publish") return handleLookbackPublish(req, env);
     if (req.method !== "GET") return jsonResponse({ error: "GET only" }, 405);
     try {
       return await handle(req, ctx, env.DB, env);

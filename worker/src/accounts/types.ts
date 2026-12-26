@@ -28,6 +28,8 @@ export interface AccountsEnv {
   /** 原本の控えを置く GitHub のリポジトリと、そこだけに書けるトークン（秘密の値、offsite.ts）。トークンが無ければ控えは置かない。 */
   GITHUB_ARCHIVE_TOKEN?: string;
   ARCHIVE_REPO?: string;
+  /** きのうの振り返りの記事を、記事の置き場から入れるための鍵（秘密の値、lookbackPublish.ts）。無ければ、その道は閉じている。 */
+  LOOKBACK_PUBLISH_KEY?: string;
   /** Workers AI（wrangler.jsonc の ai）：まとめの文の言い回し（β、summaryText.ts）。無ければ言い回しは作らない。 */
   AI?: Ai;
 }

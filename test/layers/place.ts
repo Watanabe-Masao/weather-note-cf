@@ -49,7 +49,7 @@ const SERVER = new Set([
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
   "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Files", "r2Tables", "radarArchive", "rainForecastArchive", "rainNow",
-  "refetch", "retry", "lookback", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "refetch", "retry", "lookback", "lookbackPublish", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));
 
