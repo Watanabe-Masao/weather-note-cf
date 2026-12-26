@@ -40,12 +40,12 @@ describe("一日の形と塊の時刻", () => {
     expect(show(flow(x("晴", 10) + x("雨", 3) + x("晴", 11)))).toBe("back 晴1-10 雨11-13 晴14-24");
     const c = flow(x("晴", 10) + x("雨", 2) + x("晴", 12));
     expect(show(c)).toBe("same 晴1-24");
-    expect(c.parts[0]!.shorts).toEqual([{ kind: "rain", from: 11, to: 12 }]);
+    expect(c.parts[0]!.shorts).toEqual([{ kind: "rain", from: 11, to: 12, thunder: [], weak: true }]);
     expect(SKY_FLOW.minH).toBe(RAIN_SHAPE.gapH);
   });
   it("SF4 違う塊のあいだと一日の端の短い所は、どの塊にも入れず、変わり目に残す", () => {
-    expect(flow("曇曇" + x("雨", 19) + "曇曇曇").turns).toEqual([{ kind: "cloud", from: 1, to: 2 }]);
-    expect(flow(x("晴", 8) + "曇雨" + x("雨", 14)).turns).toEqual([{ kind: "cloud", from: 9, to: 9 }]);
+    expect(flow("曇曇" + x("雨", 19) + "曇曇曇").turns).toEqual([{ kind: "cloud", from: 1, to: 2, thunder: [] }]);
+    expect(flow(x("晴", 8) + "曇雨" + x("雨", 14)).turns).toEqual([{ kind: "cloud", from: 9, to: 9, thunder: [] }]);
   });
   it("SF5 雪は雨と分ける。雷は雨の塊に入れて、雷の時刻を残す", () => {
     expect(show(flow(x("雨", 12) + x("雪", 12)))).toBe("once 雨1-12 雪13-24");
@@ -74,6 +74,10 @@ describe("壊れ方", () => {
     expect(weak({ 12: null })).toBeNull();
     expect(weak({ 12: null, 13: 1 })).toBe(false);
     expect(flow(pat).parts[0]).not.toHaveProperty("weak");
+    // 塊の中の短い雨・変わり目の雨にも同じ印（夕立と、0.0mm の「雨」を取り違えない）
+    const short = flow(`${x("曇", 10)}雨雨${x("曇", 10)}雷雨`, { 11: 16.5, 12: 0, 23: 0.4, 24: 0 });
+    expect(short.parts[0]!.shorts).toMatchObject([{ from: 11, to: 12, weak: false }]);
+    expect(short.turns).toMatchObject([{ from: 23, to: 24, weak: true, thunder: [23] }]);
   });
   it("SF8 一日の端に接する塊に印。端に接しない塊には付けない", () => {
     expect(flow("曇曇" + x("雨", 19) + "曇曇曇").parts.map((p) => p.edges)).toEqual([[], ["end"]]);

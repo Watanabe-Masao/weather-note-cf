@@ -132,6 +132,28 @@ describe("型の事実", () => {
     expect(fact("standing.rank@3")).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 6, high: 1 } });
     expect(fact("flowStateOf")).toMatchObject({ ok: true, claim: { state: { state: "flat" } } });
   });
+  describe("一日の中の天気の移り変わり", () => {
+    /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */
+    const skyFor = (pat: string) => {
+      const row = (date: string, n: number, c: string) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, weather: { 晴: "晴れ", 曇: "曇", 雨: "雨", 大: "雨", 雷: "雷電" }[c], rain: c === "大" || c === "雷" ? 8 : 0 }) as unknown as WeatherRow;
+      const hours = [...Array.from({ length: 24 }, (_, i) => row("2026-12-05", i + 1, "雨")), ...[...pat].map((c, i) => row(DATE, i + 1, c))];
+      return factsOf({ station: "47893", date: DATE, days: [], hours, fetchedAt: NOW, normals: null }).find((f) => f.type === "skyFlowOf")!;
+    };
+    it("その日の 24 時間だけを、時刻の順に並べる。塊の中の短い雨・雷・弱い雨の印・変わり目を落とさない", () => {
+      expect(skyFor(`${"晴".repeat(10)}曇${"曇".repeat(3)}雷大${"曇".repeat(4)}晴${"雨".repeat(3)}`)).toMatchObject({
+        ok: true,
+        claim: { form: "order", 形: "順に変わる", 並び: ["晴れ1〜10時", "くもり11〜20時（間に雨15〜16時、雷の記録15時）", "変わり目の晴れ21時", "雨22〜24時（0.5mm以上の1時間は無い）"] },
+      });
+    });
+    it("記録の無い時刻があれば、形は分からないと書き、その時刻を並びに出す", () => {
+      expect(skyFor(`${"晴".repeat(10)}？${"晴".repeat(13)}`)).toMatchObject({ claim: { 形: "分からない（記録の無い時刻がある）", 並び: ["晴れ1〜10時", "記録なし11時", "晴れ12〜24時"] } });
+      expect(skyFor("？".repeat(24))).toMatchObject({ ok: false, why: "天気の記録が無い" });
+    });
+    it(".txt には形と並びだけを出す", () => {
+      const line = text.split("\n").find((l) => l.includes("（skyFlowOf）"))!;
+      expect(line).toContain('{"形":"一日同じ","並び":["くもり1〜24時"]}');
+    });
+  });
   describe("この月のここまでの割合と、いちばん多かった天気", () => {
     /** 12/1 からの並び。1 字が 1 日：晴＝晴れ・雨＝雨 10.0mm・小＝雨 9.9mm・無＝行が無い・概＝概況がまだ。11/30 は大雨（前の月は数えない）。 */
     const factsFor = (pat: string) => {

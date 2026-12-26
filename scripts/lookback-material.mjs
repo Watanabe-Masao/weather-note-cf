@@ -270,6 +270,7 @@ const pick = (...keys) => (c) => Object.fromEntries(keys.filter((k) => c[k] !== 
 /** .txt に出す事実の欄（全部は JSON にある）。途中の計算の数まで出すと、検査の「数の照らし」が何でも通すようになる。 */
 const BRIEF = {
   rainShapeOf: pick("state", "total", "wet", "runs"),
+  skyFlowOf: pick("形", "並び"),
   "run.": pick("n", "most"),
   "streak.": pick("n", "most", "edge"),
   "period.": pick("v", "t", "same", "unknownDays"),

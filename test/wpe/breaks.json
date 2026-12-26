@@ -1309,6 +1309,17 @@
       "expect": "SF8"
     },
     {
+      "id": "SF-7",
+      "kind": "塊の中の短い雨に、弱い雨の印を付けない（0.0mm の「雨」と夕立の区別が消える）",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "({ ...r, ...marksOf(r.kind, r) })",
+      "to": "({ ...r, thunder: [] })",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF7"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",

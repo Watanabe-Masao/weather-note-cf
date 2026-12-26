@@ -9,7 +9,7 @@
 //   - 記録の無い・読めない時刻があれば、一日の形は「分からない」。塊も、その時刻をまたがない。
 //   - 空は日の天気の種類と同じ読み方（shared/dayKinds.ts）。雷雨は雨に入れ、雷の時刻を別に残す。
 //   - 「雨」の記録は感雨器なので、0.5mm に届かない雨も入る。雨の降った時刻と量は、雨の降り方の型（rainShape.ts）だけが言う。
-//     ここは、0.5mm 以上の 1 時間が 1 つも無い雨の塊に weak の印を付けるだけ。
+//     ここは、0.5mm 以上の 1 時間が 1 つも無い雨（塊・短い変化・変わり目のどれでも）に weak の印を付けるだけ。
 //   - 一日の端の塊は、前の日から・次の日へ続くかが分からない（edges）。
 //   - 「一時・時々・のち」は、気象庁が長さの割合で決めている言葉なので、この型の結果に使わない。
 //   - 晴れとくもりの決め方は地点で違う（自動の判別と目視）。確かめた地点だけを受ける。
@@ -32,14 +32,18 @@ export interface SkySpan {
   from: number;
   to: number;
 }
-export interface SkyPart extends SkySpan {
-  kind: DayKind | "mixed";
-  /** 塊の中の短い変化（入れ替わりでは空）。 */
-  shorts: (SkySpan & { kind: DayKind })[];
+interface SkyMarks {
   /** 雷の記録がある時刻。 */
   thunder: number[];
-  /** 雨の塊だけ：0.5mm 以上の 1 時間が 1 つも無いか（塊の中に量の分からない時間があり、ほかも 0.5mm 未満なら null）。 */
+  /** 雨だけ：0.5mm 以上の 1 時間が 1 つも無いか（量の分からない時間があり、ほかも 0.5mm 未満なら null）。 */
   weak?: boolean | null;
+}
+/** 塊にならない短い空（塊の中の短い変化・変わり目）。 */
+export type SkyShort = SkySpan & SkyMarks & { kind: DayKind };
+export interface SkyPart extends SkySpan, SkyMarks {
+  kind: DayKind | "mixed";
+  /** 塊の中の短い変化（入れ替わりでは空）。 */
+  shorts: SkyShort[];
   /** 一日の端に接しているか（その先へ続くかは分からない）。 */
   edges: ("start" | "end")[];
 }
@@ -50,7 +54,7 @@ export type SkyFlowClaim =
       date: string;
       form: SkyForm;
       parts: SkyPart[];
-      turns: (SkySpan & { kind: DayKind })[];
+      turns: SkyShort[];
       /** 記録の無い・読めない時刻。 */
       missing: number[];
       provisional: boolean;
@@ -111,27 +115,28 @@ export function skyFlowOf(x: { station: string; date: string; rows: readonly Wea
     const w = weatherOf(at.get(h)?.weather);
     return !!w && skiesOf(w).some((s) => familyOf(s) === "thunder");
   };
-  const partOf = (kind: SkyPart["kind"], span: SkySpan): SkyPart => {
+  const marksOf = (kind: SkyPart["kind"], span: SkySpan): SkyMarks => {
     const hours = Array.from({ length: span.to - span.from + 1 }, (_, i) => span.from + i);
     const mm = hours.map((h) => at.get(h)?.rain);
     const wet = mm.some((v) => typeof v === "number" && meets(TH.hourRainLikely, v));
-    return {
-      kind,
-      ...span,
-      shorts: kind === "mixed" ? [] : within(span).filter((r) => r.kind !== kind),
-      thunder: hours.filter(thunderAt),
-      ...(kind === "rain" ? { weak: wet ? false : mm.some((v) => typeof v !== "number") ? null : true } : {}),
-      edges: [...(span.from === 1 ? (["start"] as const) : []), ...(span.to === HOURS ? (["end"] as const) : [])],
-    };
+    return { thunder: hours.filter(thunderAt), ...(kind === "rain" ? { weak: wet ? false : mm.some((v) => typeof v !== "number") ? null : true } : {}) };
   };
+  const shortsIn = (span: SkySpan): SkyShort[] => within(span).map((r) => ({ ...r, ...marksOf(r.kind, r) }));
+  const partOf = (kind: SkyPart["kind"], span: SkySpan): SkyPart => ({
+    kind,
+    ...span,
+    ...marksOf(kind, span),
+    shorts: kind === "mixed" ? [] : shortsIn(span).filter((r) => r.kind !== kind),
+    edges: [...(span.from === 1 ? (["start"] as const) : []), ...(span.to === HOURS ? (["end"] as const) : [])],
+  });
 
   const parts: SkyPart[] = [];
-  const turns: (SkySpan & { kind: DayKind })[] = [];
+  const turns: SkyShort[] = [];
   let next = 1;
   const fill = (gap: SkySpan) => {
     if (gap.to < gap.from) return;
     if (long(gap) && known(gap)) parts.push(partOf("mixed", gap));
-    else turns.push(...within(gap));
+    else turns.push(...shortsIn(gap));
   };
   for (const { kind, ...span } of blocks) {
     fill({ from: next, to: span.from - 1 });

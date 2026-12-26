@@ -10,6 +10,7 @@ import { mostKindStateOf } from "../shared/claims/mostKind";
 import { rainShapeOf } from "../shared/claims/rainShape";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
+import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
@@ -59,6 +60,25 @@ function factOf(type: string, of: string, o: Outcome, from?: string): Fact {
   return { ...head, ok: true, claim: f.claim, ...(f.lower?.length ? { lower: f.lower } : {}), ...(f.upper?.length ? { upper: f.upper } : {}), ...(f.unknown && Object.keys(f.unknown).length ? { unknown: f.unknown } : {}) };
 }
 
+/** 一日の形の呼び名（書く役が読む材料の印。画面の言葉ではない）。 */
+const SKY_FORM_NAME: Record<SkyForm, string> = { same: "一日同じ", once: "一度変わる", back: "いったん変わって戻る", order: "順に変わる", many: "何度も変わる", unsettled: "定まらない", unknown: "分からない（記録の無い時刻がある）" };
+const SKY_WHY = { station: "天気の記録の決まり方を確かめていない地点", forecast: "予報の行が混ざっている", noValue: "天気の記録が無い" } as const;
+/**
+ * 天気の移り変わりを、時刻の順の並びに。塊の中の短い変化は必ず添える
+ * （夏の夕立は塊を切らずにここへ入る。高知の 5 年で 1mm 以上が 15 回、最大は 2025-09-10 の 2 時間 16.5mm）。
+ */
+function skyLineOf(c: Extract<SkyFlowClaim, { kind: "ok" }>): string[] {
+  const hours = (p: { from: number; to: number }) => (p.from === p.to ? `${p.from}時` : `${p.from}〜${p.to}時`);
+  const name = (k: (typeof c.parts)[number]["kind"]) => (k === "mixed" ? "入れ替わり" : DAY_KIND_NAME[k]);
+  const weak = (p: { weak?: boolean | null }) => (p.weak ? ["0.5mm以上の1時間は無い"] : p.weak === null ? ["雨の量が分からない時間がある"] : []);
+  const thunder = (p: { thunder: number[] }) => (p.thunder.length ? [`雷の記録${p.thunder.map((h) => `${h}時`).join("・")}`] : []);
+  const noted = (head: string, notes: string[]) => (notes.length ? `${head}（${notes.join("、")}）` : head);
+  const parts = c.parts.map((p) => ({ from: p.from, text: noted(`${name(p.kind)}${hours(p)}`, [...p.shorts.map((r) => `間に${name(r.kind)}${hours(r)}${weak(r).map((w) => `・${w}`).join("")}`), ...thunder(p), ...weak(p)]) }));
+  const turns = c.turns.map((t) => ({ from: t.from, text: noted(`変わり目の${name(t.kind)}${hours(t)}`, [...thunder(t), ...weak(t)]) }));
+  const missing = c.missing.map((h) => ({ from: h, text: `記録なし${h}時` }));
+  return [...parts, ...turns, ...missing].sort((a, b) => a.from - b.from).map((x) => x.text);
+}
+
 /** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
 function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
   const from = days[0]!.date;
@@ -101,6 +121,11 @@ export function factsOf(x: FactsInput): Fact[] {
       ? { type: "rainShapeOf", of: "雨の降り方", ok: true, claim: rain, ...saidOf(sayOneOf([...RAIN_SHAPE_BY_ID.keys()], RAIN_SHAPE_BY_ID, rain, { baseDate: date }), sayOneOf(RAIN_LEAN_ORDER, RAIN_LEAN_BY_ID, rain, { baseDate: date })) }
       : { type: "rainShapeOf", of: "雨の降り方", ok: false, why: rain.why },
   );
+
+  // 一日の中の天気の移り変わり（前の日の行は渡さない）
+  const sky = skyFlowOf({ station, date, rows: x.hours.filter((r) => r.date === date) });
+  const skyHead = { type: "skyFlowOf", of: "一日の中の天気の移り変わり（同じ空が3時間以上続いた所。時刻は1時間ごとの天気の記録の時刻で、一日の初めと終わりの空が前の日から・次の日へ続くかは見ていない。雨の降った時刻と量は、上の雨の降り方で書く）" };
+  out.push(sky.kind === "ok" ? { ...skyHead, ok: true, claim: { ...sky, 形: SKY_FORM_NAME[sky.form], 並び: skyLineOf(sky) } } : { ...skyHead, ok: false, why: SKY_WHY[sky.why] });
 
   // 台帳の意味（shared/wpe/ledger.ts）で数える物
   const agg = (meaning: string, of: string, from: string) => {
