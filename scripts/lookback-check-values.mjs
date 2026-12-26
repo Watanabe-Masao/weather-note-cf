@@ -8,6 +8,8 @@ const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|�
 const SAME_SEASON = /同じ時季/;
 /** 最近 5 年のこの時季の、雨の日の割合と量の位置（材料の facts の rainRangeOf）。 */
 const RAIN_RANGE = /この時季[^。]*雨の日|雨の日の中で/;
+/** 最近 5 年のこの時季の、寒暖差・日照・湿りの位置と、日照が 0 時間の日の割合（材料の facts の seasonSpreadOf）。 */
+const SPREAD = /この時季の中で|この時季[^。]*(?:0時間の日|日が差さなかった日)/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
 const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -50,6 +52,7 @@ function lineOf(s) {
 export function laterOf(s, data) {
   if (SAME_SEASON.test(s)) return sameSeasonOf(s, data);
   if (RAIN_RANGE.test(s)) return rainRangeOf(s, data);
+  if (SPREAD.test(s)) return seasonSpreadOf(s, data);
   if (HISTORY.test(s)) return historyOf(s, data);
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
   const part = s.split("、").filter((x) => LATER.test(x));
@@ -90,6 +93,37 @@ export function rainRangeOf(s, data) {
   if (over && !c.amount.over) return { state: "bad", msg: "最近5年のこの時季に、もっと多いか同じ量の日がある" };
   // 「とくに多い方」の日を「多い方」と言うのは、間違いではない
   return !said || said === c.amount.step || (said === "more" && c.amount.step === "most") ? { state: "ok", msg: "" } : { state: "bad", msg: `雨の日の中では${names[c.amount.step]}（この日 ${c.v}mm、真ん中の半分は ${c.amount.middle.join("〜")}mm）` };
+}
+const SPREAD_ITEMS = [
+  { item: "range", re: /寒暖差|最高と最低の差/, low: /小さ/, high: /大き/ },
+  { item: "dew", re: /湿|乾|露点/, low: /乾|低/, high: /湿|高/ },
+  { item: "sun", re: /日照|日差し|日が差/, low: /短|少な/, high: /長|多/ },
+];
+/** 「寒暖差は、最近5年のこの時季の中では、とくに小さい方」「日照が0時間の日は、およそ○日に1日」を、材料の事実で確かめる。 */
+export function seasonSpreadOf(s, data) {
+  if (!/最近(?:の)?5年/.test(s)) return { state: "bad", msg: "「最近5年のこの時季」と、いつの物かを書く" };
+  if (/ふつう|普通/.test(s)) return { state: "bad", msg: "寒暖差・日照・湿りを「ふつう」と呼ばない（「真ん中あたり」と書く）" };
+  const hit = SPREAD_ITEMS.filter((x) => x.re.test(s));
+  if (hit.length !== 1) return { state: "unread", msg: "" }; // 1 文に 2 つの要素：どちらの位置かが読めない
+  const [{ item, low, high }] = hit;
+  const c = data.facts?.find((f) => f.type === "seasonSpreadOf" && f.ok && f.claim.item === item)?.claim;
+  if (!c) return { state: "unread", msg: "材料に最近5年のこの時季の中の位置が無い" };
+  const every = s.match(/(\d+)日に1日/)?.[1];
+  if (every || /0時間の日|日が差さなかった日/.test(s)) {
+    if (!c.zero) return { state: "bad", msg: `この日の日照は ${c.v}時間で、0時間ではない` };
+    const n = s.match(/(\d+)日のうち(\d+)日/);
+    const ok = (!every || +every === c.zero.every) && (!n || (+n[1] === c.days && +n[2] === c.zero.n));
+    return every || n ? (ok ? { state: "ok", msg: "" } : { state: "bad", msg: `日照が0時間の日は、${c.days}日のうち${c.zero.n}日` }) : { state: "unread", msg: "" };
+  }
+  if (!c.place) return { state: "bad", msg: "日照が0時間の日は、位置でなく、0時間の日がどれくらいあるかで書く" };
+  const { step, beyond, middle } = c.place;
+  const why = `最近5年のこの時季の中では ${{ lowest: "下の1割", low: "下の4分の1", middle: "真ん中の半分", high: "上の4分の1", highest: "上の1割" }[step]}（この日 ${c.v}、真ん中の半分は ${middle.join("〜")}）`;
+  if (/真ん中/.test(s)) return step === "middle" ? { state: "ok", msg: "" } : { state: "bad", msg: why };
+  const side = low.test(s) === high.test(s) ? null : low.test(s) ? "low" : "high";
+  if (!side) return { state: "unread", msg: "" };
+  if (/どの日より|いちばん|最も/.test(s)) return beyond && step.startsWith(side) ? { state: "ok", msg: "" } : { state: "bad", msg: why };
+  // 「とくに小さい方」の日を「小さい方」と言うのは、間違いではない
+  return step === `${side}est` || (step === side && !/とくに|特に/.test(s)) ? { state: "ok", msg: "" } : { state: "bad", msg: why };
 }
 /** 「12月として観測史上1位」「2位に並ぶ」を、材料の records（その日までの順位）で確かめる。 */
 export function historyOf(s, data) {
@@ -203,7 +237,7 @@ export function checkValues(a, data, texts) {
   };
   for (const t of texts)
     for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
-      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s) || RAIN_RANGE.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s) || RAIN_RANGE.test(s) || SPREAD.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
       if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
     }
 
