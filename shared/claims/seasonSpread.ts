@@ -10,7 +10,11 @@
 //   - 季節としては 5 回分しか無い。まれさ・異常の判定ではなく、わけ（雲・雨）も言わない。
 import { SEASON_SPREAD, type SpreadItem } from "../seasonSpread";
 import { r1 } from "../wpe/ops/standing";
+import { type RecentRank, recentRankOf } from "./recentRank";
 import { shareStateOf } from "./share";
+
+/** 同じ月日の前後の日数（shared/seasonSpread.ts の作り方と同じ）。 */
+export const SPREAD_HALF = 15;
 
 /** 位置：下の 1 割・下の 4 分の 1・真ん中の半分・上の 4 分の 1・上の 1 割。 */
 export type SpreadStep = "lowest" | "low" | "middle" | "high" | "highest";
@@ -29,6 +33,8 @@ export type SeasonSpreadClaim =
       place: { step: SpreadStep; middle: readonly [number, number]; /** 表のどの日より小さい（大きい）か。 */ beyond: boolean } | null;
       /** 日照が 0 時間の日だけ：この時季の 0 時間の日数と、「およそ k 日に 1 日」の k（言えなければ null）。 */
       zero: { n: number; every: number | null } | null;
+      /** 何番目か。日照が 0 時間の日は null（同じ 0 の日が並ぶので、順位では言わない）。 */
+      rank: RecentRank | null;
     }
   | { kind: "none"; why: "station" | "noValue" | "inTable" };
 
@@ -51,8 +57,8 @@ export function seasonSpreadOf(x: { station: string; date: string; item: SpreadI
   const head = { kind: "ok" as const, station: x.station, date: x.date, item: x.item, v, from: t.from, to: t.to, days };
   if (x.item === "sun" && v === 0) {
     const share = shareStateOf({ meaning: "sun.zero", where: x.station, from: t.from, to: t.to, count: { n: zeros, unknownDays: 0, expected: days, used: days }, provisional: [] }).now;
-    return { ...head, place: null, zero: { n: zeros, every: share.rate === "rare" ? share.every!.k : null } };
+    return { ...head, place: null, zero: { n: zeros, every: share.rate === "rare" ? share.every!.k : null }, rank: null };
   }
   const step: SpreadStep = v < q10 ? "lowest" : v < q25 ? "low" : v > q90 ? "highest" : v > q75 ? "high" : "middle";
-  return { ...head, place: { step, middle: [q25, q75], beyond: v < min || v > max }, zero: null };
+  return { ...head, place: { step, middle: [q25, q75], beyond: v < min || v > max }, zero: null, rank: recentRankOf({ station: x.station, date: x.date, item: x.item, v, half: SPREAD_HALF }) };
 }

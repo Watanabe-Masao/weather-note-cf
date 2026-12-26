@@ -9,7 +9,7 @@ const SAME_SEASON = /同じ時季/;
 /** 最近 5 年のこの時季の、雨の日の割合と量の位置（材料の facts の rainRangeOf）。 */
 const RAIN_RANGE = /この時季[^。]*雨の日|雨の日の中で/;
 /** 最近 5 年のこの時季の、寒暖差・日照・湿りの位置と、日照が 0 時間の日の割合（材料の facts の seasonSpreadOf）。 */
-const SPREAD = /この時季の中で|この時季[^。]*(?:0時間の日|日が差さなかった日)/;
+const SPREAD = /この時季の(?:中で|\d+日のうち)|この時季[^。]*(?:0時間の日|日が差さなかった日)/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
 const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -67,15 +67,30 @@ export function sameSeasonOf(s, data) {
   const item = itemOf(s);
   const dir = dirOf(s);
   const n = s.match(/(\d+)番目/)?.[1] ?? (/いちばん|最も/.test(s) ? 1 : null);
-  if ((item !== "max" && item !== "min") || !dir || !n) return { state: "unread", msg: "" };
+  if (!item || item === "sun" || !dir || !n) return { state: "unread", msg: "" };
   const c = data.facts?.find((f) => f.type === "sameSeasonOf" && f.ok && f.claim.item === item)?.claim;
   if (!c) return { state: "unread", msg: "材料に1978年からの同じ時季の順位が無い" };
   const side = c[dir];
-  const word = dir === "high" ? "高い" : "低い";
+  if (item === "rain" && dir === "low") return { state: "bad", msg: "雨の順位は、多い方だけを言う" };
+  const word = item === "rain" ? "多い" : dir === "high" ? "高い" : "低い";
+  const all = s.match(/(\d+)日のうち/)?.[1];
+  if (all && +all !== c.n) return { state: "bad", msg: `数えたのは ${c.n}日（この日を含む${item === "rain" ? "、1mm以上の雨の日" : ""}）` };
   if (side.rank !== +n) return { state: "bad", msg: `1978年からの同じ時季の${NAME[item]}は、${word}方から ${side.rank}番目（この日 ${c.v}）` };
   const years = s.match(/年のうち(\d+)年/)?.[1];
   if (years && +years !== side.years) return { state: "bad", msg: `もっと${word}日があった年は ${side.years}年` };
   return c.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${c.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
+}
+/** 「最近5年のこの時季の雨の日39日のうち、多い方から3番目」を、材料の順位（claim.rank）で確かめる。順位の文でなければ null。 */
+function recentRankOf(s, rank, dir) {
+  const n = s.match(/(\d+)番目/)?.[1];
+  if (!n) return null;
+  if (!rank) return { state: "bad", msg: "この日には、最近5年のこの時季の順位が無い" };
+  if (!dir) return { state: "unread", msg: "" };
+  const all = s.match(/(\d+)日のうち/)?.[1];
+  if (all && +all !== rank.n) return { state: "bad", msg: `数えたのは ${rank.n}日（この日を含む）` };
+  if (rank[dir] !== +n) return { state: "bad", msg: `最近5年のこの時季の${rank.n}日の中では ${rank[dir]}番目` };
+  if (+n > 10) return { state: "bad", msg: "何番目と言うのは10番目まで" };
+  return rank.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${rank.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
 }
 /** 「最近5年のこの時季の雨の日の中では多い方の量」「この時季の雨の日はおよそ8日に1日」を、材料の事実で確かめる。 */
 export function rainRangeOf(s, data) {
@@ -83,6 +98,9 @@ export function rainRangeOf(s, data) {
   if (/ふつう|普通/.test(s)) return { state: "bad", msg: "雨の量や日数を「ふつう」と呼ばない（「真ん中あたり」と書く）" };
   const c = data.facts?.find((f) => f.type === "rainRangeOf" && f.ok)?.claim;
   if (!c) return { state: "unread", msg: "材料に最近5年のこの時季の雨の位置が無い" };
+  if (/少ない方から/.test(s)) return { state: "bad", msg: "雨の順位は、多い方だけを言う" };
+  const nth = recentRankOf(s, c.rank, /多/.test(s) ? "high" : null);
+  if (nth) return nth;
   const every = s.match(/(\d+)日に1日/)?.[1];
   if (every && +every !== c.every) return { state: "bad", msg: c.every ? `雨の日は、およそ${c.every}日に1日（${c.days}日のうち${c.wet}日）` : `「○日に1日」と言わない時季（${c.days}日のうち${c.wet}日）` };
   const of = s.match(/(\d+)日のうち(\d+)日/);
@@ -118,6 +136,8 @@ export function seasonSpreadOf(s, data) {
     return every || n ? (ok ? { state: "ok", msg: "" } : { state: "bad", msg: `日照が0時間の日は、${c.days}日のうち${c.zero.n}日` }) : { state: "unread", msg: "" };
   }
   if (!c.place) return { state: "bad", msg: "日照が0時間の日は、位置でなく、0時間の日がどれくらいあるかで書く" };
+  const nth = recentRankOf(s, c.rank, low.test(s) === high.test(s) ? null : low.test(s) ? "low" : "high");
+  if (nth) return nth;
   const { step, beyond, middle } = c.place;
   const why = `最近5年のこの時季の中では ${{ lowest: "下の1割", low: "下の4分の1", middle: "真ん中の半分", high: "上の4分の1", highest: "上の1割" }[step]}（この日 ${c.v}、真ん中の半分は ${middle.join("〜")}）`;
   if (/真ん中/.test(s)) return step === "middle" ? { state: "ok", msg: "" } : { state: "bad", msg: why };

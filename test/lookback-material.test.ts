@@ -63,12 +63,12 @@ const MODEL_JSON = (url: URL) => {
   const time = [DATE, "2026-12-07"].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
   return { hourly: { time, ...Object.fromEntries(url.searchParams.get("hourly")!.split(",").map((k) => [k, time.map((_, i) => (url.searchParams.get("models") === "jma_gsm" && k.startsWith("shortwave") ? null : i))])) } };
 };
-/** 1978 年からの表：最高は 10℃・最低は 4℃。2010/12/13 だけ最高 16℃、2011/12/13 の最高は資料不足、後の日（2026/12/7）は 99.9。 */
+/** 1978 年からの表：最高は 10℃・最低は 4℃。2010/12/13 だけ最高 16℃、2011/12/13 の最高は資料不足、後の日（2026/12/7）は 99.9。雨は 2001/12/4 の 8mm・2001/12/5 の 7mm・2015/12/6 の 6mm・2016/12/6 の 2mm だけ。 */
 const SEASON = (start: 12 | 3 | 6 | 9) => ({
   v: 1, station: "47893", start, supported: true,
   years: Array.from({ length: 49 }, (_, i) => 1978 + i).map((year) => ({
     year,
-    days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => { const d = dateIn(year, start, md); return [md, d === "2010-12-13" ? 16 : d === "2026-12-07" ? 99.9 : 10, 4, 7, d === "2011-12-13" ? 1 : 0]; }),
+    days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => { const d = dateIn(year, start, md); return [md, d === "2010-12-13" ? 16 : d === "2026-12-07" ? 99.9 : 10, 4, 7, d === "2011-12-13" ? 1 : 0, ({ "2001-12-04": 8, "2001-12-05": 7, "2015-12-06": 6, "2016-12-06": 2 } as Record<string, number>)[d!] ?? 0]; }),
   })),
 });
 /** 高知の外と上空・10分ごと（値はどれも、ほかの頁と違う数にして、混ざれば分かるように）。 */
@@ -215,6 +215,38 @@ describe("型の事実", () => {
     const none = await go(web((u) => (u.pathname === "/api/season-history" ? new Response("", { status: 404 }) : null)));
     expect(none.missing).toContainEqual({ what: "1978年からの日ごとの値", why: expect.stringContaining("HTTP 404") });
     expect(textOf(none)).toContain("の中の順位（sameSeasonOf）：分からない（1978年からの表が取れていない）");
+  });
+  it("雨の量の順位：1978年からの同じ時季と、最近5年のこの時季。どちらも1mm以上の雨の日の中で、多い方だけ。上位の日付と値を添える", () => {
+    const rain = m.facts.filter((f: Fact) => f.type === "sameSeasonOf")[2];
+    expect(rain).toMatchObject({ ok: true, claim: { item: "rain", v: 6, high: { rank: 3, years: 1 }, same: 1, 順位: [expect.stringMatching(/^1mm以上の雨の日\d+日のうち、多い方から3番目に並ぶ（同じ値の日がほかに1日）。もっと多い日があった年は、これまでの48年のうち1年$/)], 上位: [expect.stringContaining("2001/12/04 8.0mm、2001/12/05 7.0mm、2015/12/06 6.0mm、2026/12/06 6.0mm（この日）")] } });
+    const recent = m.facts.find((f: Fact) => f.type === "rainRangeOf");
+    expect(recent.claim).toMatchObject({ rank: { n: 43, high: 24 }, 順位: "10番目までに入らない（何番目とは言わない）" });
+    expect(recent.claim.上位, "言わない側の並びは .txt に出さない（JSON の rank.top にはある）").toBeUndefined();
+    expect(recent.claim.rank.top.high[0]).toEqual(["2021-11-30", 111.5]);
+  });
+  it("記事の検査：雨と、寒暖差・日照・湿りの順位を材料の値で確かめる", () => {
+    const rank = (o: object) => ({ n: 39, high: 4, low: 36, same: 0, ...o });
+    const data = {
+      ...m,
+      facts: [
+        { type: "sameSeasonOf", ok: true, claim: { item: "rain", v: 32.5, n: 120, same: 0, high: { rank: 6, years: 4 }, low: { rank: 115, years: 40 } } },
+        { type: "rainRangeOf", ok: true, claim: { v: 32.5, days: 305, wet: 38, every: 8, amount: { step: "most", middle: [2, 14.75], most: 25.3, over: false }, rank: rank({}) } },
+        { type: "seasonSpreadOf", ok: true, claim: { item: "range", v: 4.6, days: 155, place: { step: "lowest", middle: [9.3, 12.3], beyond: false }, zero: null, rank: rank({ n: 156, high: 150, low: 4, same: 2 }) } },
+      ],
+    };
+    const state = (s: string) => laterOf(s, data).state;
+    expect(state("雨の量は、最近5年のこの時季の雨の日39日のうち、多い方から4番目です")).toBe("ok");
+    expect(state("雨の量は、最近5年のこの時季の雨の日39日のうち、多い方から3番目です")).toBe("bad");
+    expect(state("雨の量は、最近5年のこの時季の雨の日38日のうち、多い方から4番目です"), "この日を入れて数える").toBe("bad");
+    expect(state("雨の量は、この時季の雨の日の中で多い方から4番目です"), "いつの物かを略した").toBe("bad");
+    expect(state("雨の量は、最近5年のこの時季の雨の日の中で、少ない方から36番目です")).toBe("bad");
+    expect(state("雨の量は、1978年からの同じ時季で多い方から6番目です")).toBe("ok");
+    expect(state("雨の量は、1978年からの同じ時季の雨の日100日のうち、多い方から6番目です")).toBe("bad");
+    expect(state("雨の量は、1978年からの同じ時季で少ない方から115番目です")).toBe("bad");
+    expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目に並びました")).toBe("ok");
+    expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目です"), "同じ値の日がある").toBe("bad");
+    expect(state("寒暖差は、最近5年のこの時季の中で、小さい方から5番目に並びました")).toBe("bad");
+    expect(state("寒暖差は、最近5年のこの時季の中で、大きい方から150番目に並びました"), "10番目より下は言わない").toBe("bad");
   });
   it("記事の検査：1978年からの同じ時季の順位を材料の値で確かめ、いつからかを略した文は落とす", () => {
     const state = (s: string) => laterOf(s, m).state;
