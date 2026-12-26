@@ -1,54 +1,75 @@
-// きのうの振り返り（毎日の読み物）の、画面に出す形（2026-12-26）。決まりの正本は docs/lookback.md。
-// 記事は別の置き場（weather-note-articles）で書き、渡辺さんが OK を出した日の分だけを、ここで決めた形でアプリの保存先に入れる。
+// きのうの振り返り（毎日の読み物）の、画面に出す形（form 2、2026-12-26 渡辺さん「この構成で」）。決まりの正本は docs/lookback.md 3 章。
+// 記事は別の置き場（weather-note-articles）で書き、送ってよいと決まった日の分だけを、ここで決めた形でアプリの保存先に入れる。
 // 画面はこの形だけを読む（記事の置き場の形は知らない）。文は記事のまま出し、アプリの側では作らない・直さない。
+// 数と図の元（4 つの数・1 時間ごとの記録・前の日の予報）は、送る道具が材料から移す。書く役は書かない。
 
 /** 1 時間ごとの天気（気象庁の時別値の天気の欄をまとめた 5 つ）。null はその時刻の記録が無い。 */
 export const LOOKBACK_SKIES = ["clear", "cloud", "rain", "snow", "thunder"] as const;
 export type LookbackSky = (typeof LOOKBACK_SKIES)[number];
 
-/** 1 時間ごとの図に足す段（記事ごとに、書く役が選ぶ）。sun＝日照（時間）、dew＝露点（℃）、hum＝湿度（%）、wind＝風（m/s と向き）、pres＝気圧（hPa）。 */
-export const LOOKBACK_ROWS = ["sun", "dew", "hum", "wind", "pres"] as const;
-export type LookbackRowKey = (typeof LOOKBACK_ROWS)[number];
-/** 図の段 1 つ：1 時から 24 時の値。風だけ、向き（16 方位の言葉）を持てる。 */
-export interface LookbackRow {
-  key: LookbackRowKey;
-  v: (number | null)[];
-  dir?: (string | null)[];
+type Hours<T> = (T | null)[];
+
+/** 発見の図（記事ごとに、書く役が 1 つ選ぶ）。 */
+export type LookbackFig =
+  | { kind: "none" }
+  /** 表：1 列目は行の見出し。 */
+  | { kind: "table"; cols: string[]; rows: string[][] }
+  /** 全体を 2〜3 つに分けた量。hours を付けると、時間の長さと量を並べて見せる。 */
+  | { kind: "split"; unit: string; parts: { label: string; v: number; hours?: number }[] }
+  /** 同じ物差しの上の 2 点（それまでの記録と、この日）。 */
+  | { kind: "points"; unit: string; items: { label: string; from: number; to: number; fromLabel: string; toLabel: string }[] };
+
+/** 前の日の夕方の予報と、同じ時間帯の記録。 */
+export interface LookbackForecast {
+  /** 予報を発表した日時（「12月12日17時」。来年読む人にも分かるよう、「前の日」と言わず日付で出す）。 */
+  issued: string;
+  /** 予報の天気の文（気象庁の発表のまま）。 */
+  text: string;
+  /** 書く役の文（いちばん大事な違いか、同じ所）。 */
+  p: string;
+  /** 予報の最高（9〜18 時）・最低（0〜9 時）。 */
+  max: number | null;
+  min: number | null;
+  /** 同じ時間帯の、1 時間ごとの記録の端。 */
+  sameMax: number | null;
+  sameMin: number | null;
+  /** 3 時間ごとの予報（h＝始まりの時刻、天気と風向は発表の言葉）。 */
+  three: { h: number; sky: string; wind: string }[];
 }
-/** 節に付ける表（題・列の見出し・行・注）。 */
-export interface LookbackTable {
-  h: string;
-  cols: string[];
-  rows: string[][];
-  note?: string;
-}
-export interface LookbackSection {
-  h: string;
-  p: string[];
-  table?: LookbackTable;
+
+/** 見た記録・見られなかった記録の 1 行。seen＝見た、none＝保存か観測が無い（わけは why）。 */
+export interface LookbackLooked {
+  state: "seen" | "none";
+  name: string;
+  why?: string;
 }
 
 export interface LookbackArticle {
   /** 形の版。読めない版は、画面に出さない。 */
-  form: 1;
-  /** 最初の画面の題（2 行まで）。 */
-  title: string[];
-  /** 題の下の数（ラベル・値・添え書き）、2 つまで。 */
-  pair: [string, string, string][];
-  /** 題と図のあとの一文。 */
-  line: string;
-  /** 入口の札に出す、予報との関係の一文（無ければ line を出す）。 */
-  entry?: string;
-  /** 一日を時刻で追う節。 */
-  sections: LookbackSection[];
-  /** 予報との関係（下の段）。 */
-  forecast?: { lead: string; sections: LookbackSection[] };
-  /** 「こう考えると、つじつまが合う」（仮説の段）。 */
-  thinking?: string[];
+  form: 2;
+  title: string;
+  /** 書き出し：空がどう移ったか。入口の札にも出す。 */
+  lead: string;
+  /** この日の位置（順位・この時季の中の位置・何日ぶり）。無い日は置かない。 */
+  pos?: string;
+  /** 4 つの数（一日の最高・最低・日照・雨）。dry＝雨が降っていない（0.0 の雨とは別）。 */
+  nums: { max: number | null; min: number | null; sun: number | null; rain: number | null; dry: boolean };
+  /** 一日の空の図：1 時から 24 時。trace＝0.5mm に届かない雨、rad＝日射量（W/㎡）。 */
+  day: { sky: Hours<LookbackSky>; temp: Hours<number>; rain: Hours<number>; trace: boolean[]; rad: Hours<number> };
+  /** この日の発見：見出し・1〜2 文・図か表 1 つ・図の読み方。 */
+  find: { h: string; p: string[]; fig: LookbackFig; note?: string };
+  /** 一日の流れ（2〜3 節）。 */
+  flow: { h: string; p: string }[];
+  forecast?: LookbackForecast;
+  /** 考えられること（仮説。言える日だけ）。 */
+  thinking?: { q: string; idea: string; against: string; unknown: string };
   /** あとから足した一行。 */
   after?: string;
-  /** 一日の空と気温の図：1 時から 24 時。 */
-  day: { sky: (LookbackSky | null)[]; temp: (number | null)[]; rain: (number | null)[]; rows?: LookbackRow[] };
+  /** 根拠の控え（開いて読む欄）。 */
+  memo: string[];
+  looked?: LookbackLooked[];
+  /** この記事を作った AI のモデルの名前（役の返しの記録から移す。手では書かない）。read＝読み手の目で読んだ役。 */
+  by?: { write: string; review: string; read?: string };
 }
 
 export interface LookbackResponse {
@@ -63,96 +84,131 @@ export interface LookbackResponse {
 }
 
 /**
- * 文の長さと個数の上限（文字・個）。記事の機械の検査（scripts/lookback-check-lib.mjs の SCREEN_LIMITS）も同じ数で見て、
- * 書いた段で気づけるようにする（2 つが同じ数であることは、試験が見張る）。
+ * 画面が受け取る文の長さと個数の上限（文字・個）。書くときの上限（docs/lookback.md 3 章）より少し広い：
+ * ここは「画面が崩れない線」、書くときの線は「読みやすい線」。記事の機械の検査（scripts/lookback-check-form2.mjs の
+ * SCREEN_LIMITS）も同じ数で見る（2 つが同じ数であることは、試験が見張る）。
  */
-export const LOOKBACK_LIMITS = { title: 60, pair: 60, line: 400, entry: 240, heading: 200, paragraph: 2000, paragraphs: 8, sections: 12, lead: 600, thinking: 6, after: 400 } as const;
+export const LOOKBACK_LIMITS = {
+  title: 40, lead: 160, pos: 100,
+  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
+  flowH: 30, flowP: 260, flows: 4,
+  forecastText: 200, forecastP: 280,
+  thinkingQ: 50, thinking: 260,
+  after: 200, memo: 200, memos: 16, looked: 16, lookedText: 120, model: 40,
+} as const;
 const L = LOOKBACK_LIMITS;
 
 /** 記事 1 本の大きさの上限（文字）。入れる前に確かめる。 */
 export const LOOKBACK_MAX_CHARS = 20_000;
 
+const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
 const isTexts = (v: unknown, n: number, max: number): v is string[] => Array.isArray(v) && v.length <= n && v.every((x) => isText(x, max));
-const isCells = (v: unknown, n: number, max: number): v is string[] => Array.isArray(v) && v.length === n && v.every((x) => typeof x === "string" && x.length <= max);
-/** 表：列は 2〜6、行は 1〜12、どの行も列と同じ数。見出しの 1 つ目などは空でよい。 */
-function isTable(v: unknown): v is LookbackTable {
-  if (!v || typeof v !== "object") return false;
-  const t = v as Record<string, unknown>;
-  if (!isText(t.h, 80) || !Array.isArray(t.cols) || t.cols.length < 2 || t.cols.length > 6 || !isCells(t.cols, t.cols.length, 40)) return false;
-  const n = t.cols.length;
-  if (!Array.isArray(t.rows) || t.rows.length < 1 || t.rows.length > 12 || !t.rows.every((r) => isCells(r, n, 160))) return false;
-  return t.note === undefined || isText(t.note, 400);
-}
-const isSections = (v: unknown): v is LookbackSection[] =>
-  Array.isArray(v) &&
-  v.length <= L.sections &&
-  v.every((s) => s && typeof s === "object" && isText((s as { h: unknown }).h, L.heading) && isTexts((s as { p: unknown }).p, L.paragraphs, L.paragraph) && ((s as { table?: unknown }).table === undefined || isTable((s as { table: unknown }).table)));
+const isNum = (x: unknown): x is number => typeof x === "number" && Number.isFinite(x);
+const isNumOrNull = (x: unknown): x is number | null => x === null || isNum(x);
 const is24 = (v: unknown, ok: (x: unknown) => boolean): boolean => Array.isArray(v) && v.length === 24 && v.every((x) => x === null || ok(x));
-const isNum = (x: unknown) => typeof x === "number" && Number.isFinite(x);
-/** 図の段：決まった 5 つから、同じ物は 1 回まで。向きは風だけ。 */
-function isRows(v: unknown): v is LookbackRow[] {
-  if (!Array.isArray(v) || v.length > LOOKBACK_ROWS.length) return false;
-  const seen = new Set<unknown>();
-  return v.every((r) => {
-    if (!r || typeof r !== "object") return false;
-    const row = r as Record<string, unknown>;
-    if (!(LOOKBACK_ROWS as readonly unknown[]).includes(row.key) || seen.has(row.key)) return false;
-    seen.add(row.key);
-    if (!is24(row.v, isNum)) return false;
-    return row.dir === undefined || (row.key === "wind" && is24(row.dir, (x) => typeof x === "string" && x.length > 0 && x.length <= 4));
-  });
+
+/** 図の形を確かめ、知らない項目を捨てて返す。合わなければ null。 */
+function readFig(v: unknown): LookbackFig | null {
+  if (!isObj(v)) return null;
+  if (v.kind === "none") return { kind: "none" };
+  if (v.kind === "table") {
+    const cols = v.cols, rows = v.rows;
+    if (!Array.isArray(cols) || cols.length < 2 || cols.length > L.figCols || !cols.every((c) => typeof c === "string" && c.length <= L.cell)) return null;
+    if (!Array.isArray(rows) || rows.length < 1 || rows.length > L.figRows) return null;
+    if (!rows.every((r) => Array.isArray(r) && r.length === cols.length && r.every((c) => typeof c === "string" && c.length <= L.cell))) return null;
+    return { kind: "table", cols: cols as string[], rows: rows as string[][] };
+  }
+  if (v.kind === "split") {
+    const parts = v.parts;
+    if (!isText(v.unit, 8) || !Array.isArray(parts) || parts.length < 2 || parts.length > L.figParts) return null;
+    const out: { label: string; v: number; hours?: number }[] = [];
+    for (const p of parts) {
+      if (!isObj(p) || !isText(p.label, L.cell) || !isNum(p.v) || p.v < 0) return null;
+      if (p.hours !== undefined && !(isNum(p.hours) && p.hours > 0)) return null;
+      out.push({ label: p.label, v: p.v, ...(p.hours !== undefined ? { hours: p.hours as number } : {}) });
+    }
+    // 時間は、全部に付けるか、どれにも付けない。量が全部 0 の帯は描けない。
+    if (out.some((p) => p.hours !== undefined) !== out.every((p) => p.hours !== undefined) || out.every((p) => p.v === 0)) return null;
+    return { kind: "split", unit: v.unit, parts: out };
+  }
+  if (v.kind === "points") {
+    const items = v.items;
+    if (!isText(v.unit, 8) || !Array.isArray(items) || items.length < 1 || items.length > L.figItems) return null;
+    const out: { label: string; from: number; to: number; fromLabel: string; toLabel: string }[] = [];
+    for (const it of items) {
+      if (!isObj(it) || !isText(it.label, L.cell) || !isNum(it.from) || !isNum(it.to) || !isText(it.fromLabel, L.cell) || !isText(it.toLabel, L.cell)) return null;
+      out.push({ label: it.label, from: it.from, to: it.to, fromLabel: it.fromLabel, toLabel: it.toLabel });
+    }
+    return { kind: "points", unit: v.unit, items: out };
+  }
+  return null;
 }
-const cleanSections = (list: LookbackSection[]): LookbackSection[] =>
-  list.map((s) => ({
-    h: s.h,
-    p: s.p,
-    ...(s.table ? { table: { h: s.table.h, cols: s.table.cols, rows: s.table.rows, ...(s.table.note !== undefined ? { note: s.table.note } : {}) } } : {}),
-  }));
+
+function readForecast(v: unknown): LookbackForecast | null {
+  if (!isObj(v) || !isText(v.issued, 20) || !isText(v.text, L.forecastText) || !isText(v.p, L.forecastP)) return null;
+  if (![v.max, v.min, v.sameMax, v.sameMin].every(isNumOrNull)) return null;
+  if (!Array.isArray(v.three) || v.three.length > 8) return null;
+  const three: LookbackForecast["three"] = [];
+  for (const t of v.three) {
+    if (!isObj(t) || !isNum(t.h) || !Number.isInteger(t.h) || t.h < 0 || t.h > 21 || typeof t.sky !== "string" || t.sky.length > 12 || typeof t.wind !== "string" || t.wind.length > 8) return null;
+    three.push({ h: t.h, sky: t.sky, wind: t.wind });
+  }
+  return { issued: v.issued, text: v.text, p: v.p, max: v.max as number | null, min: v.min as number | null, sameMax: v.sameMax as number | null, sameMin: v.sameMin as number | null, three };
+}
 
 /** 形を確かめる。合えばその記事、合わなければ、どこが合わないかの一言。 */
 export function readLookbackArticle(v: unknown): { ok: true; article: LookbackArticle } | { ok: false; why: string } {
   const no = (why: string) => ({ ok: false as const, why });
-  if (!v || typeof v !== "object") return no("形が違います");
-  const a = v as Record<string, unknown>;
-  if (a.form !== 1) return no("form が 1 ではありません");
-  if (!isTexts(a.title, 2, L.title) || a.title.length < 1) return no("title");
-  if (!Array.isArray(a.pair) || a.pair.length > 2 || !a.pair.every((p) => isTexts(p, 3, L.pair) && p.length === 3)) return no("pair");
-  if (!isText(a.line, L.line)) return no("line");
-  if (a.entry !== undefined && !isText(a.entry, L.entry)) return no("entry");
-  if (!isSections(a.sections)) return no("sections");
-  if (a.forecast !== undefined) {
-    const f = a.forecast as Record<string, unknown> | null;
-    if (!f || typeof f !== "object" || !isText(f.lead, L.lead) || !isSections(f.sections)) return no("forecast");
-  }
-  if (a.thinking !== undefined && !isTexts(a.thinking, L.thinking, L.paragraph)) return no("thinking");
-  if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
-  const d = a.day as Record<string, unknown> | null;
-  if (!d || typeof d !== "object") return no("day");
+  if (!isObj(v)) return no("形が違います");
+  const a = v;
+  if (a.form !== 2) return no("form が 2 ではありません");
+  if (!isText(a.title, L.title)) return no("title");
+  if (!isText(a.lead, L.lead)) return no("lead");
+  if (a.pos !== undefined && !isText(a.pos, L.pos)) return no("pos");
+  const n = a.nums;
+  if (!isObj(n) || ![n.max, n.min, n.sun, n.rain].every(isNumOrNull) || typeof n.dry !== "boolean") return no("nums");
+  const d = a.day;
+  if (!isObj(d)) return no("day");
   if (!is24(d.sky, (x) => (LOOKBACK_SKIES as readonly unknown[]).includes(x))) return no("day.sky");
-  if (!is24(d.temp, isNum) || !is24(d.rain, (x) => isNum(x) && (x as number) >= 0)) return no("day.temp・day.rain");
-  if (d.rows !== undefined && !isRows(d.rows)) return no("day.rows");
+  if (!is24(d.temp, isNum) || !is24(d.rain, (x) => isNum(x) && x >= 0) || !is24(d.rad, (x) => isNum(x) && x >= 0)) return no("day.temp・day.rain・day.rad");
+  if (!Array.isArray(d.trace) || d.trace.length !== 24 || !d.trace.every((x) => typeof x === "boolean")) return no("day.trace");
+  const f = a.find;
+  if (!isObj(f) || !isText(f.h, L.findH) || !isTexts(f.p, L.findPs, L.findP) || f.p.length < 1) return no("find");
+  const fig = readFig(f.fig);
+  if (!fig) return no("find.fig");
+  if (f.note !== undefined && !isText(f.note, L.note)) return no("find.note");
+  if (!Array.isArray(a.flow) || a.flow.length < 1 || a.flow.length > L.flows || !a.flow.every((s) => isObj(s) && isText(s.h, L.flowH) && isText(s.p, L.flowP))) return no("flow");
+  const forecast = a.forecast === undefined ? undefined : readForecast(a.forecast);
+  if (forecast === null) return no("forecast");
+  const t = a.thinking;
+  if (t !== undefined && !(isObj(t) && isText(t.q, L.thinkingQ) && [t.idea, t.against, t.unknown].every((x) => isText(x, L.thinking)))) return no("thinking");
+  if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
+  if (!isTexts(a.memo, L.memos, L.memo)) return no("memo");
+  const looked = a.looked;
+  if (looked !== undefined && !(Array.isArray(looked) && looked.length <= L.looked && looked.every((x) => isObj(x) && (x.state === "seen" || x.state === "none") && isText(x.name, L.lookedText) && (x.why === undefined || isText(x.why, L.lookedText))))) return no("looked");
+  const by = a.by;
+  if (by !== undefined && !(isObj(by) && isText(by.write, L.model) && isText(by.review, L.model) && (by.read === undefined || isText(by.read, L.model)))) return no("by");
   if (JSON.stringify(v).length > LOOKBACK_MAX_CHARS) return no("大きすぎます");
-  const f = a.forecast as LookbackArticle["forecast"];
+  const th = t as { q: string; idea: string; against: string; unknown: string } | undefined;
   // 知らない項目は捨てる（保存するのは、ここで決めた形だけ）。
   return {
     ok: true,
     article: {
-      form: 1,
+      form: 2,
       title: a.title,
-      pair: a.pair as [string, string, string][],
-      line: a.line,
-      ...(a.entry !== undefined ? { entry: a.entry as string } : {}),
-      sections: cleanSections(a.sections),
-      ...(f ? { forecast: { lead: f.lead, sections: cleanSections(f.sections) } } : {}),
-      ...(a.thinking !== undefined ? { thinking: a.thinking as string[] } : {}),
+      lead: a.lead,
+      ...(a.pos !== undefined ? { pos: a.pos as string } : {}),
+      nums: { max: n.max as number | null, min: n.min as number | null, sun: n.sun as number | null, rain: n.rain as number | null, dry: n.dry },
+      day: { sky: d.sky as Hours<LookbackSky>, temp: d.temp as Hours<number>, rain: d.rain as Hours<number>, trace: d.trace as boolean[], rad: d.rad as Hours<number> },
+      find: { h: f.h, p: f.p, fig, ...(f.note !== undefined ? { note: f.note as string } : {}) },
+      flow: (a.flow as { h: string; p: string }[]).map((s) => ({ h: s.h, p: s.p })),
+      ...(forecast ? { forecast } : {}),
+      ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown } } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
-      day: {
-        sky: d.sky as (LookbackSky | null)[],
-        temp: d.temp as (number | null)[],
-        rain: d.rain as (number | null)[],
-        ...(d.rows !== undefined ? { rows: (d.rows as LookbackRow[]).map((r) => ({ key: r.key, v: r.v, ...(r.dir ? { dir: r.dir } : {}) })) } : {}),
-      },
+      memo: a.memo,
+      ...(looked !== undefined ? { looked: (looked as LookbackLooked[]).map((x) => ({ state: x.state, name: x.name, ...(x.why !== undefined ? { why: x.why } : {}) })) } : {}),
+      ...(by !== undefined ? { by: { write: (by as { write: string }).write, review: (by as { review: string }).review, ...((by as { read?: string }).read !== undefined ? { read: (by as { read: string }).read } : {}) } } : {}),
     },
   };
 }

@@ -1,0 +1,234 @@
+// きのうの振り返りの記事（form 2、docs/lookback.md 3 章）を機械で確かめる。前の構成（form 1）は lookback-check-lib.mjs。
+// 結果は 2 段：「落ち」（fail：書く役へ戻す）と「要確認」（warn：機械では決められない。レビュー役が見る）。
+// 考え方（2026-12-26 渡辺さん「おすすめで」）：字数の線は本文全体に 1 つ。欄ごとの目安は、超えた所をまとめて 1 行の印にする。
+// 機械で確かめられない数（根拠の控えにあって、材料の 1 枚に無い数）も、1 記事 1 行の印にまとめる。
+import { BANNED, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
+import { checkValues } from "./lookback-check-values.mjs";
+
+/** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
+export const SCREEN_LIMITS = {
+  title: 40, lead: 160, pos: 100,
+  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
+  flowH: 30, flowP: 260, flows: 4,
+  forecastText: 200, forecastP: 280,
+  thinkingQ: 50, thinking: 260,
+  after: 200, memo: 200, memos: 16, looked: 16, lookedText: 120, model: 40,
+};
+
+/** 本文全体の字数の線（題・見出し・根拠の控えは数えない）。仮の数：4 本の見本が 1,080〜1,220 字。 */
+export const BODY_MAX = 1300;
+/** 欄ごとの目安（書くときの線。超えても落とさず、まとめて 1 行の印）。 */
+export const GUIDE = { view: 40, title: 22, lead: 90, pos: 60, findH: 24, findP: 120, note: 90, flowH: 16, flowP: 150, yoP: 160, souQ: 30, sou: 150, memo: 110, end: 110 };
+
+/** 本文（読者がふつうに読む所）。根拠の控え（memo）と view は入れない。 */
+export function bodyOf(a) {
+  const sou = a.sou && typeof a.sou === "object" ? [a.sou.idea, a.sou.against, a.sou.unknown] : [];
+  return [a.lead, a.pos, ...(a.find?.p ?? []), a.find?.note, ...(a.flow ?? []).map((f) => f.p), a.yo?.p, ...sou, a.end].filter((t) => typeof t === "string");
+}
+
+/** 記事の文を、所ごとに取り出す（画面に出ない view は入れない）。 */
+export function textsOf2(a) {
+  const out = [];
+  const push = (where, t) => { if (typeof t === "string" && t) out.push({ where, text: zen(t) }); };
+  push("title", a.title);
+  push("lead", a.lead);
+  push("pos", a.pos);
+  push("find.h", a.find?.h);
+  (a.find?.p ?? []).forEach((t, i) => push(`find.p[${i}]`, t));
+  push("find.note", a.find?.note);
+  const fig = a.find?.fig;
+  if (fig?.kind === "table") push("find.fig", [...(fig.cols ?? []), ...(fig.rows ?? []).flat()].join(" "));
+  // 分けた量の hours（時間の長さ）は数え方なので、数の照らしに入れない（量は、材料の値で別に確かめる）。
+  if (fig?.kind === "split") push("find.fig", (fig.parts ?? []).map((p) => `${p.label} ${p.v}`).join(" "));
+  if (fig?.kind === "points") push("find.fig", (fig.items ?? []).map((p) => `${p.label} ${p.from} ${p.fromLabel} ${p.to} ${p.toLabel}`).join(" "));
+  (a.flow ?? []).forEach((f, i) => { push(`flow[${i}].h`, f.h); push(`flow[${i}].p`, f.p); });
+  push("yo.p", a.yo?.p);
+  if (a.sou && typeof a.sou === "object") for (const k of ["q", "idea", "against", "unknown"]) push(`sou.${k}`, a.sou[k]);
+  (a.memo ?? []).forEach((t, i) => push(`memo[${i}]`, t));
+  push("end", a.end);
+  return out;
+}
+
+/** 画面の形の上限を超える所（超えると、アプリが記事を受け取らない）。 */
+export function screenLimitsOf2(a) {
+  const L = SCREEN_LIMITS, out = [];
+  const long = (where, text, max) => { if (typeof text === "string" && text.length > max) out.push({ where, msg: `${text.length} 字（画面の上限 ${max} 字）` }); };
+  const many = (where, list, max) => { if (Array.isArray(list) && list.length > max) out.push({ where, msg: `${list.length} 個（画面の上限 ${max} 個）` }); };
+  long("title", a.title, L.title); long("lead", a.lead, L.lead); long("pos", a.pos, L.pos);
+  long("find.h", a.find?.h, L.findH); many("find.p", a.find?.p, L.findPs);
+  (a.find?.p ?? []).forEach((t, i) => long(`find.p[${i}]`, t, L.findP));
+  long("find.note", a.find?.note, L.note);
+  const fig = a.find?.fig;
+  if (fig?.kind === "table") { many("find.fig.cols", fig.cols, L.figCols); many("find.fig.rows", fig.rows, L.figRows); [...(fig.cols ?? []), ...(fig.rows ?? []).flat()].forEach((c) => long("find.fig", c, L.cell)); }
+  if (fig?.kind === "split") many("find.fig.parts", fig.parts, L.figParts);
+  if (fig?.kind === "points") many("find.fig.items", fig.items, L.figItems);
+  many("flow", a.flow, L.flows);
+  (a.flow ?? []).forEach((f, i) => { long(`flow[${i}].h`, f.h, L.flowH); long(`flow[${i}].p`, f.p, L.flowP); });
+  long("yo.p", a.yo?.p, L.forecastP);
+  if (a.sou && typeof a.sou === "object") { long("sou.q", a.sou.q, L.thinkingQ); for (const k of ["idea", "against", "unknown"]) long(`sou.${k}`, a.sou[k], L.thinking); }
+  long("end", a.end, L.after);
+  many("memo", a.memo, L.memos);
+  (a.memo ?? []).forEach((t, i) => long(`memo[${i}]`, t, L.memo));
+  return out;
+}
+
+/** 欄ごとの目安を超えた所（「lead 96/90」のような短い言葉の並び）。 */
+export function overGuideOf(a) {
+  const out = [];
+  const over = (where, n, max) => { if (n > max) out.push(`${where} ${n}/${max}`); };
+  const len = (t) => (typeof t === "string" ? t.length : 0);
+  over("view", len(a.view), GUIDE.view); over("title", len(a.title), GUIDE.title); over("lead", len(a.lead), GUIDE.lead); over("pos", len(a.pos), GUIDE.pos);
+  over("find.h", len(a.find?.h), GUIDE.findH); over("find.p", (a.find?.p ?? []).join("").length, GUIDE.findP); over("find.note", len(a.find?.note), GUIDE.note);
+  (a.flow ?? []).forEach((f, i) => { over(`flow[${i}].h`, len(f.h), GUIDE.flowH); over(`flow[${i}].p`, len(f.p), GUIDE.flowP); });
+  over("yo.p", len(a.yo?.p), GUIDE.yoP);
+  if (a.sou && typeof a.sou === "object") { over("sou.q", len(a.sou.q), GUIDE.souQ); for (const k of ["idea", "against", "unknown"]) over(`sou.${k}`, len(a.sou[k]), GUIDE.sou); }
+  (a.memo ?? []).forEach((t, i) => over(`memo[${i}]`, len(t), GUIDE.memo));
+  over("end", len(a.end), GUIDE.end);
+  return out;
+}
+
+const FIG_KINDS = ["none", "table", "split", "points"];
+// 本文で使わない言葉（form 2 で足した物）。「手元に無い・見ていない」は、記事の置き場の検査（持っている記録の一覧と照らす）が見る。
+const BANNED2 = [
+  [/毎正時/, "本文では「毎正時」と言わず「1時間ごとの記録」"],
+  [/外れ(?:た|まし)|当た(?:った|りまし)/, "予報を「外れた」「当たった」と言わない"],
+];
+// 「きのう・きょう・あす・けさ」は、同じ文に日付（◯日）を添える（2026-12-26 渡辺さん「来年これを見る人もいます」）。
+const RELDAY = /きのう|昨日|おととい|きょう|今日|本日|あす|明日|あした|あさって|けさ|今朝|ゆうべ|昨夜|今夜/;
+/** 日付の無い「きのう・きょう…」の文（見つけた言葉を返す。無ければ null）。 */
+export function relDayOf(text) {
+  for (const sentence of String(text).split(/(?<=。)/)) { const m = sentence.match(RELDAY); if (m && !/\d+日/.test(sentence)) return m[0]; }
+  return null;
+}
+const QUESTION = /[？?]$|なぜ|わけは|どうして|いつ降った/;
+/** 日付と数え方を外す（材料の値ではない）。 */
+const plain = (t) => t.replace(/\d+\/\d+/g, "").replace(/\d{4}年/g, "").replace(/\d+月\d+日|\d+月|\d+日(?!間)/g, "");
+
+/**
+ * form 2 の記事 1 本を確かめる。
+ * @param a 記事（JSON）
+ * @param material 材料の 1 枚（文字）
+ * @param ledger 目線の台帳の行 [{date, kind}]
+ * @param data 材料の JSON（あれば、後の日・露点・欠け・発見の図の量を値で確かめる）
+ */
+export function checkArticle2(a, material, ledger = [], data = null) {
+  const fail = [], warn = [];
+  const F = (rule, where, msg) => fail.push({ rule, where, msg });
+  const W = (rule, where, msg) => warn.push({ rule, where, msg });
+
+  // 形
+  for (const k of ["date", "station", "view", "title", "lead", "find", "flow", "yo", "memo"]) if (a[k] == null) F("形", k, "欄が無い");
+  for (const k of ["title", "lead"]) if (a[k] != null && typeof a[k] !== "string") F("形", k, "1 つの文のはず");
+  if (!("sou" in a)) F("形", "sou", "欄が無い（仮説を書かない日は null）");
+  else if (a.sou !== null && !(typeof a.sou === "object" && !Array.isArray(a.sou) && ["q", "idea", "against", "unknown"].every((k) => typeof a.sou[k] === "string" && a.sou[k]))) F("形", "sou", "書く日は、q・idea・against・unknown の 4 つ");
+  if (a.find != null) {
+    if (!a.find.h || !Array.isArray(a.find.p) || a.find.p.length < 1) F("形", "find", "見出し（h）と、1〜2 文（p）が要る");
+    const fig = a.find.fig;
+    if (!fig || !FIG_KINDS.includes(fig.kind)) F("形", "find.fig", "図は none・table・split・points のどれか");
+    else if (fig.kind === "table" && !(Array.isArray(fig.cols) && fig.cols.length >= 2 && Array.isArray(fig.rows) && fig.rows.length >= 1 && fig.rows.every((r) => Array.isArray(r) && r.length === fig.cols.length))) F("形", "find.fig", "表は、列の名前と、列の数がそろった行が要る");
+    else if (fig.kind === "split" && !(Array.isArray(fig.parts) && fig.parts.length >= 2 && fig.parts.every((p) => p.label && typeof p.v === "number"))) F("形", "find.fig", "分けた量は、2 つ以上の部分（label と v）が要る");
+    else if (fig.kind === "points" && !(Array.isArray(fig.items) && fig.items.length >= 1 && fig.items.every((p) => p.label && typeof p.from === "number" && typeof p.to === "number" && p.fromLabel && p.toLabel))) F("形", "find.fig", "2 点の図は、label・from・to・fromLabel・toLabel が要る");
+  }
+  if (Array.isArray(a.flow)) {
+    if (a.flow.length < 2 || a.flow.length > 3) W("形", "flow", `節が ${a.flow.length}（2〜3）`);
+    a.flow.forEach((f, i) => { if (!f?.h || typeof f?.p !== "string" || !f.p) F("形", `flow[${i}]`, "見出し（h）と本文（p、1 つの文のまとまり）が要る"); });
+  } else if (a.flow != null) F("形", "flow", "節の並びのはず");
+  if (a.yo != null && (typeof a.yo.p !== "string" || !a.yo.p)) F("形", "yo.p", "予報との比べの文が無い");
+  if (Array.isArray(a.memo)) { if (a.memo.length < 3 || a.memo.length > 12) W("形", "memo", `根拠の控えが ${a.memo.length} 行（3〜12）`); }
+  else if (a.memo != null) F("形", "memo", "行の並びのはず");
+  if (a.end == null) W("形", "end", "あとから足す一行がまだ無い（次の日の記録が出たら足す）");
+  for (const x of screenLimitsOf2(a)) F("形", x.where, x.msg);
+
+  // 字数：線は本文全体に 1 つ。欄ごとの目安は、まとめて 1 行。
+  const body = bodyOf(a).join("").length;
+  if (body > BODY_MAX) F("字数", "本文", `${body} 字（本文全体の線 ${BODY_MAX} 字。足すなら、同じ字数を削る）`);
+  const over = overGuideOf(a);
+  if (over.length) W("字数", "目安", `欄の目安を超えた所 ${over.length} 件：${over.join("、")}`);
+
+  // 目線の種類：view の頭（「種類：一言」）。
+  const kind = String(a.view ?? "").split(/[：:]/)[0].trim();
+  if (a.view != null && !KINDS.includes(kind)) F("形", "view", "「種類：一言」の形で、種類は 10 種類のどれか");
+
+  const texts = textsOf2(a);
+  const isBody = (w) => !w.startsWith("memo");
+  // 使わない言葉
+  for (const t of texts) {
+    for (const [re, msg] of BANNED) if (re.test(t.text)) F("言葉", t.where, msg);
+    if (isBody(t.where)) for (const [re, msg] of BANNED2) if (re.test(t.text)) F("言葉", t.where, msg);
+    const rel = relDayOf(t.text);
+    if (rel) F("言葉", t.where, `「${rel}」には、同じ文に日付を添える（来年読む人にも分かるように）`);
+    if (t.where.startsWith("sou") && /つじつまが合います/.test(t.text)) W("言葉", t.where, "「つじつまが合います」を決まり文句にしない");
+  }
+  if (typeof a.yo?.p === "string") {
+    if (/[（(]/.test(a.yo.p)) F("言葉", "yo.p", "予報との比べの文に、かっこは使わない");
+    const n = (plain(zen(a.yo.p)).replace(/\d+時(?:\d+分)?/g, "").match(NUM) ?? []).length;
+    if (n > 2) W("数", "yo.p", `数が ${n} つ（2 つまで。時刻は数えない）`);
+  }
+  if (a.sou && QUESTION.test(a.find?.h ?? "") && QUESTION.test(a.sou.q ?? "")) W("言葉", "sou.q", "発見の見出しと仮説の問いが、両方とも問いの形");
+  // 一日の最高・最低の時刻は、10 分ごとの観測を見た日だけ言える（根拠の控えに出どころが要る）。
+  {
+    const AT = /(?:最高|最低)[^。]{0,24}\d+時\d+分|\d+時\d+分[^。]{0,24}(?:最高|最低)/;
+    const memo = (a.memo ?? []).join("\n");
+    for (const t of texts) if (isBody(t.where) && AT.test(t.text) && !/10分/.test(memo)) { F("数", t.where, "最高・最低の出た時刻を言うなら、根拠の控えに 10 分ごとの観測の行が要る"); break; }
+  }
+
+  // 数の照らし：本文の数は、材料の 1 枚か、根拠の控えに無ければ落ち。根拠の控えの数で材料に無い物は、1 行の印。
+  if (material != null) {
+    const haveAll = numbersOf(material);
+    const haveBody = numbersOf(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
+    const memoNums = numbersOf((a.memo ?? []).join("\n"));
+    const [, mo, dd] = String(a.date ?? "").split("-").map(Number);
+    const known = (n, m, text, have) => have.has(n) || n === mo || n === dd || (Number.isInteger(n) && new RegExp(`${m}[^\\d.。、]{0,4}台`).test(text) && [...have].some((h) => Math.floor(h) === n));
+    // 根拠の控えの式（「28.0mm＝32.5−4.5」「8割あまり＝28.0÷32.5」）は計算し直す。合えば、左の数は確かめた数。合わなければ落ち。
+    const near = (x, y) => Math.abs(x - y) < 0.051;
+    const EQ = /(\d+(?:\.\d+)?)([^\d＝=、。]{0,8})[＝=]((?:\s*\d+(?:\.\d+)?\s*[−ー–\-＋+×÷*/])+\s*\d+(?:\.\d+)?)/g;
+    for (const t of texts.filter((x) => !isBody(x.where))) for (const m of t.text.matchAll(EQ)) {
+      const n = Number(m[1]), got = Math.abs(Function(`"use strict";return (${m[3].replace(/[−ー–]/g, "-").replace(/＋/g, "+").replace(/×/g, "*").replace(/÷/g, "/").replace(/\s+/g, "")})`)());
+      if (near(got, n) || near(got * 100, n) || (/割/.test(m[2]) && Math.abs(got * 10 - n) < 1)) haveBody.add(n), haveAll.add(n);
+      else F("式", t.where, `計算し直すと ${Math.round(got * 1000) / 1000}：${m[0]}`);
+    }
+    for (const t of texts.filter((x) => isBody(x.where))) {
+      const have = t.where === "end" ? haveAll : haveBody, text = plain(t.text);
+      for (const m of text.match(NUM) ?? []) { const n = Number(m); if (!known(n, m, text, have) && !memoNums.has(n)) F("数", t.where, `${m} が、材料にも根拠の控えにも無い`); }
+    }
+    const loose = new Set();
+    for (const t of texts.filter((x) => !isBody(x.where))) { const text = plain(t.text); for (const m of text.match(NUM) ?? []) if (!known(Number(m), m, text, haveBody)) loose.add(m); }
+    if (loose.size) W("数", "memo", `根拠の控えにあって、材料の 1 枚で確かめられない数 ${loose.size} 件（出どころをレビュー役が見る）`);
+  } else W("数", "-", "材料の控えが無いので、数を照らしていない");
+
+  // 予報の引用（予報との比べのかぎかっこは、材料のかぎかっこの中と、空きを除いて一致する）
+  if (material != null && typeof a.yo?.p === "string") {
+    const norm = (x) => x.replace(/[\s、，,]+/g, "");
+    const quotes = (zen(material).match(/「[^」]*」/g) ?? []).map((q) => norm(q.slice(1, -1)));
+    for (const q of zen(a.yo.p).match(/「[^」]*」/g) ?? []) { const inner = norm(q.slice(1, -1)); if (!quotes.some((m) => m.includes(inner))) F("引用", "yo.p", `「${inner}」が材料の言葉と一致しない`); }
+  }
+
+  // 発見の図の量を、材料の値で確かめる（雨を分けた図：部分の合計が一日の雨、各部分が 1 時間ごとの値の合計）。
+  const fig = a.find?.fig;
+  if (data && fig?.kind === "split" && fig.unit === "mm" && Array.isArray(fig.parts) && Array.isArray(data.hours?.rain)) {
+    const near = (x, y) => Math.abs(x - y) < 0.051;
+    const sum = fig.parts.reduce((s, p) => s + p.v, 0), hours = fig.parts.reduce((s, p) => s + (p.hours ?? 0), 0);
+    if (typeof data.day?.rain === "number" && !near(sum, data.day.rain)) F("図", "find.fig", `部分の合計 ${Math.round(sum * 10) / 10}mm が、一日の雨 ${data.day.rain}mm と合わない`);
+    if (hours === 24) { let at = 0; fig.parts.forEach((p, i) => { const got = data.hours.rain.slice(at, at + p.hours).reduce((s, v) => s + (v ?? 0), 0); if (!near(got, p.v)) F("図", `find.fig.parts[${i}]`, `1 時間ごとの値を足すと ${Math.round(got * 10) / 10}mm（書いてあるのは ${p.v}mm）`); at += p.hours; }); }
+  }
+
+  if (data) {
+    const v = checkValues(a, data, texts.filter((t) => isBody(t.where)));
+    fail.push(...v.fail);
+    warn.push(...v.warn);
+  }
+
+  // 芯は天気と空：題と書き出しに、空の言葉が無ければ印。
+  {
+    const SKY = /晴|くもり|曇|雨|雪|雷|霧|日が差|日差し|日がかげ|雲|空/;
+    if (typeof a.lead === "string" && !SKY.test(a.lead)) W("天気", "lead", "書き出しに、空と天気の言葉が無い");
+  }
+
+  // 目線の重なり（直近 7 日）
+  if (a.date && KINDS.includes(kind)) {
+    const d0 = Date.parse(a.date);
+    const near = ledger.filter((r) => { const d = Date.parse(r.date); return d < d0 && d0 - d <= 7 * 864e5 && r.kind === kind; });
+    if (near.length) W("目線", "view", `「${kind}」は直近7日に ${near.map((r) => r.date).join("・")} で使った`);
+  }
+  return { date: a.date, fail, warn };
+}

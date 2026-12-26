@@ -1,44 +1,75 @@
 // きのうの振り返り（毎日の読み物）：入れる・読む・下げる（worker/src/lookback.ts）と、形の確かめ（shared/lookback.ts）。
 import { describe, expect, it } from "vitest";
-import { type LookbackArticle, readLookbackArticle } from "../shared/lookback";
+import { LOOKBACK_LIMITS, type LookbackArticle, readLookbackArticle } from "../shared/lookback";
 import { listLookback, putLookback, readLookback, removeLookback } from "../worker/src/lookback";
 import { d1 } from "./d1";
 
+const h24 = <T,>(f: (i: number) => T): T[] => Array.from({ length: 24 }, (_, i) => f(i));
 const article = (): LookbackArticle => ({
-  form: 1,
-  title: ["朝は降り続く雨。", "夕方から晴れて、乾いた夜。"],
-  pair: [
-    ["雨（6時から12時）", "16.0mm", "うち8時から11時に13.0mm"],
-    ["晴れ（16時から23時）", "8回", "日照は15時から17時に0.9時間"],
-  ],
-  line: "雨、くもり、晴れの順に空が入れ替わった一日。",
-  sections: [{ h: "未明：くもり、ときどき弱い雨", p: ["気温は11℃前後のまま。"] }],
-  forecast: { lead: "予報は「雨、昼過ぎからくもり」。", sections: [] },
-  day: { sky: Array.from({ length: 24 }, (_, i) => (i < 12 ? "rain" : "clear")), temp: Array.from({ length: 24 }, () => 11.1), rain: Array.from({ length: 24 }, (_, i) => (i === 3 ? null : 0)) },
+  form: 2,
+  title: "日差しはわずか、雨は夜に片寄った。",
+  lead: "晴れの記録は朝までで、夜遅くに雨が強まりました。",
+  pos: "一日32.5mmの雨は、最近5年のこの時季の雨の日の中では、とくに多い方の量です。",
+  nums: { max: 13.4, min: 8.8, sun: 0.3, rain: 32.5, dry: false },
+  day: { sky: h24((i) => (i < 12 ? "clear" : "rain")), temp: h24(() => 11.1), rain: h24((i) => (i === 3 ? null : 0)), trace: h24((i) => i === 11), rad: h24((i) => (i < 7 ? 0 : 120)) },
+  find: { h: "雨が集まったのは、夜の6時間", p: ["18時で一日を分けると、雨は夜に片寄っていました。"], fig: { kind: "split", unit: "mm", parts: [{ label: "18時まで", v: 4.5, hours: 18 }, { label: "18時から24時", v: 28, hours: 6 }] }, note: "雨量は、各時刻までの1時間の値を足した物です。" },
+  flow: [{ h: "晴れの多くは、まだ夜のうち", p: "8時までの天気の記録は晴れが多いものの、大半は夜のあいだです。" }],
+  forecast: { issued: "12月12日17時", text: "くもり 夕方 から 雨", p: "夕方から雨という予報とおおむね重なります。", max: 18, min: 10, sameMax: 13.2, sameMin: 8.9, three: [{ h: 15, sky: "雨", wind: "北東" }] },
+  thinking: { q: "雨が夜遅くに強まったわけは？", idea: "低気圧が近づいたのかもしれません。", against: "風は西寄りのままでした。", unknown: "真上の気温の観測が無いため、確かめられていません。" },
+  after: "次の日は22.0℃まで上がりました。",
+  memo: ["一日の値：最高13.4℃、最低8.8℃。"],
+  looked: [{ state: "seen", name: "高知の観測（1時間ごと）" }, { state: "none", name: "衛星の雲の絵", why: "保存していません" }],
+  by: { write: "Claude Fable 5.2", review: "Claude Opus 5.6", read: "Claude Opus 5.6" },
 });
 
 describe("記事の形（shared/lookback.ts）", () => {
   it("合う形は通し、知らない項目は捨てる", () => {
-    const r = readLookbackArticle({ ...article(), secret: "x" });
-    expect(r.ok).toBe(true);
-    if (r.ok) expect("secret" in r.article).toBe(false);
+    const r = readLookbackArticle({ ...article(), secret: "x", find: { ...article().find, secret: "x" }, by: { ...article().by, secret: "x" } });
+    expect(r).toEqual({ ok: true, article: article() });
+  });
+  it("無くてよい欄（この日の位置・予報・仮説・あとから足した一行・見た記録・作った AI）が無くても通る", () => {
+    const { pos: _p, forecast: _f, thinking: _t, after: _a, looked: _l, by: _b, ...rest } = article();
+    expect(readLookbackArticle(rest)).toEqual({ ok: true, article: rest });
   });
   it("合わない形は、どこが合わないかを返す", () => {
     const bad = (patch: Record<string, unknown>) => readLookbackArticle({ ...article(), ...patch });
-    expect(bad({ form: 2 })).toMatchObject({ ok: false });
-    expect(bad({ title: [] })).toEqual({ ok: false, why: "title" });
-    expect(bad({ title: ["a", "b", "c"] })).toEqual({ ok: false, why: "title" });
-    expect(bad({ line: "" })).toEqual({ ok: false, why: "line" });
-    expect(bad({ pair: [["a", "b"]] })).toEqual({ ok: false, why: "pair" });
-    expect(bad({ sections: [{ h: "x", p: [1] }] })).toEqual({ ok: false, why: "sections" });
+    expect(bad({ form: 1 })).toEqual({ ok: false, why: "form が 2 ではありません" });
+    expect(bad({ title: ["a", "b"] })).toEqual({ ok: false, why: "title" });
+    expect(bad({ title: "あ".repeat(LOOKBACK_LIMITS.title + 1) })).toEqual({ ok: false, why: "title" });
+    expect(bad({ lead: "" })).toEqual({ ok: false, why: "lead" });
+    expect(bad({ nums: { ...article().nums, max: "13.4" } })).toEqual({ ok: false, why: "nums" });
+    expect(bad({ nums: { max: 1, min: 1, sun: 1, rain: 1 } })).toEqual({ ok: false, why: "nums" });
     expect(bad({ day: { ...article().day, sky: article().day.sky.slice(1) } })).toEqual({ ok: false, why: "day.sky" });
     expect(bad({ day: { ...article().day, sky: article().day.sky.map(() => "fog") } })).toEqual({ ok: false, why: "day.sky" });
     expect(bad({ day: { ...article().day, rain: article().day.rain.map(() => -1) } })).toMatchObject({ ok: false });
+    expect(bad({ day: { ...article().day, trace: [true] } })).toEqual({ ok: false, why: "day.trace" });
+    expect(bad({ find: { ...article().find, p: [] } })).toEqual({ ok: false, why: "find" });
+    expect(bad({ flow: [] })).toEqual({ ok: false, why: "flow" });
+    expect(bad({ flow: [{ h: "x", p: ["y"] }] })).toEqual({ ok: false, why: "flow" });
+    expect(bad({ forecast: { ...article().forecast, three: [{ h: 22, sky: "雨", wind: "北" }] } })).toEqual({ ok: false, why: "forecast" });
+    expect(bad({ thinking: { q: "x", idea: "y", against: "z" } })).toEqual({ ok: false, why: "thinking" });
+    expect(bad({ memo: "x" })).toEqual({ ok: false, why: "memo" });
+    expect(bad({ looked: [{ state: "unseen", name: "天気図" }] })).toEqual({ ok: false, why: "looked" });
+    expect(bad({ by: { write: "Claude Fable 5.2" } })).toEqual({ ok: false, why: "by" });
     expect(readLookbackArticle(null)).toMatchObject({ ok: false });
   });
+  it("発見の図は、決まった 4 つの形だけ", () => {
+    const fig = (f: unknown) => readLookbackArticle({ ...article(), find: { ...article().find, fig: f } });
+    expect(fig({ kind: "none", x: 1 })).toMatchObject({ ok: true, article: { find: { fig: { kind: "none" } } } });
+    expect(fig({ kind: "table", cols: ["時刻", "気温"], rows: [["5時", "9.4"]] }).ok).toBe(true);
+    expect(fig({ kind: "table", cols: ["時刻", "気温"], rows: [["5時"]] })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "table", cols: ["時刻"], rows: [["5時"]] })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "table", cols: ["a", "b"], rows: Array.from({ length: LOOKBACK_LIMITS.figRows + 1 }, () => ["a", "b"]) })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "points", unit: "℃", items: [{ label: "最高", from: 23.5, to: 26.7, fromLabel: "それまで", toLabel: "この日" }] }).ok).toBe(true);
+    expect(fig({ kind: "points", unit: "℃", items: [{ label: "最高", from: 23.5, to: "26.7", fromLabel: "それまで", toLabel: "この日" }] })).toEqual({ ok: false, why: "find.fig" });
+    // 分けた量：時間は、全部に付けるか、どれにも付けない。
+    expect(fig({ kind: "split", unit: "mm", parts: [{ label: "a", v: 1, hours: 18 }, { label: "b", v: 2 }] })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "split", unit: "mm", parts: [{ label: "a", v: 0 }, { label: "b", v: 0 }] })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "split", unit: "mm", parts: [{ label: "a", v: 1 }] })).toEqual({ ok: false, why: "find.fig" });
+    expect(fig({ kind: "bars" })).toEqual({ ok: false, why: "find.fig" });
+  });
   it("大きすぎる記事は通さない", () => {
-    const big = article();
-    big.sections = Array.from({ length: 12 }, () => ({ h: "h", p: Array.from({ length: 8 }, () => "あ".repeat(1200)) }));
+    const big = { ...article(), memo: Array.from({ length: LOOKBACK_LIMITS.memos }, () => "あ".repeat(LOOKBACK_LIMITS.memo)), x: "あ".repeat(20_000) };
     expect(readLookbackArticle(big)).toEqual({ ok: false, why: "大きすぎます" });
   });
 });
@@ -59,11 +90,11 @@ describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
   it("同じ日に入れ直すと入れ替わり、合わない形は入れない（前の記事が残る）", async () => {
     const db = d1();
     await putLookback(db, "47893", "2026-11-24", article(), 1);
-    const next = { ...article(), line: "直した一文。" };
+    const next = { ...article(), lead: "直した書き出し。" };
     await putLookback(db, "47893", "2026-11-24", next, 2);
-    expect((await readLookback(db, "47893", "2026-11-24")).article?.line).toBe("直した一文。");
-    expect(await putLookback(db, "47893", "2026-11-24", { ...article(), line: "" }, 3)).toEqual({ ok: false, why: "line" });
-    expect((await readLookback(db, "47893", "2026-11-24")).article?.line).toBe("直した一文。");
+    expect((await readLookback(db, "47893", "2026-11-24")).article?.lead).toBe("直した書き出し。");
+    expect(await putLookback(db, "47893", "2026-11-24", { ...article(), lead: "" }, 3)).toEqual({ ok: false, why: "lead" });
+    expect((await readLookback(db, "47893", "2026-11-24")).article?.lead).toBe("直した書き出し。");
     expect((await listLookback(db, "47893")).days).toHaveLength(1);
   });
   it("下げると出なくなる。無い日を下げても壊れない", async () => {
@@ -80,39 +111,5 @@ describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
     db.raw.prepare("UPDATE lookback_articles SET body = ?").run(JSON.stringify({ form: 9 }));
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
-  });
-});
-
-describe("表と図の段（shared/lookback.ts）", () => {
-  const table = { h: "雨の移り変わり", cols: ["", "天気の欄", "雨量"], rows: [["1時から4時", "くもり2回", "0.0mmが3つ"]], note: "注" };
-  const v24 = Array.from({ length: 24 }, (_, i) => (i === 0 ? null : i));
-  const withTable = (t: unknown) => ({ ...article(), sections: [{ h: "朝", p: ["雨。"], table: t }] });
-  const withRows = (rows: unknown) => ({ ...article(), day: { ...article().day, rows } });
-  it("表は節に付けられ、知らない項目は捨てる", () => {
-    const r = readLookbackArticle(withTable({ ...table, x: 1 }));
-    expect(r.ok).toBe(true);
-    if (r.ok) expect(r.article.sections[0]?.table).toEqual(table);
-  });
-  it("列と行の数が合わない表・大きすぎる表は通さない", () => {
-    expect(readLookbackArticle(withTable({ ...table, rows: [["a", "b"]] }))).toEqual({ ok: false, why: "sections" });
-    expect(readLookbackArticle(withTable({ ...table, cols: ["a"], rows: [["a"]] }))).toEqual({ ok: false, why: "sections" });
-    expect(readLookbackArticle(withTable({ ...table, rows: [] }))).toEqual({ ok: false, why: "sections" });
-    expect(readLookbackArticle(withTable({ ...table, rows: Array.from({ length: 13 }, () => ["a", "b", "c"]) }))).toEqual({ ok: false, why: "sections" });
-    expect(readLookbackArticle(withTable({ ...table, h: "" }))).toEqual({ ok: false, why: "sections" });
-  });
-  it("図の段は決まった 5 つから。同じ段の重なり・知らない段・24 個でない値は通さない", () => {
-    const ok = readLookbackArticle(withRows([{ key: "sun", v: v24 }, { key: "wind", v: v24, dir: v24.map(() => "西南西"), x: 1 }]));
-    expect(ok.ok).toBe(true);
-    if (ok.ok) expect(ok.article.day.rows).toEqual([{ key: "sun", v: v24 }, { key: "wind", v: v24, dir: v24.map(() => "西南西") }]);
-    expect(readLookbackArticle(withRows([{ key: "dew", v: v24 }, { key: "dew", v: v24 }]))).toEqual({ ok: false, why: "day.rows" });
-    expect(readLookbackArticle(withRows([{ key: "cloud", v: v24 }]))).toEqual({ ok: false, why: "day.rows" });
-    expect(readLookbackArticle(withRows([{ key: "dew", v: [1, 2] }]))).toEqual({ ok: false, why: "day.rows" });
-    expect(readLookbackArticle(withRows([{ key: "dew", v: v24, dir: v24.map(() => "西") }]))).toEqual({ ok: false, why: "day.rows" });
-    expect(readLookbackArticle(withRows([{ key: "wind", v: v24, dir: v24.map(() => "西南西より") }]))).toEqual({ ok: false, why: "day.rows" });
-  });
-  it("段が無い記事（前の形）は、そのまま通る", () => {
-    const r = readLookbackArticle(article());
-    expect(r.ok).toBe(true);
-    if (r.ok) expect("rows" in r.article.day).toBe(false);
   });
 });

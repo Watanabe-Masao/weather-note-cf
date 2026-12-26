@@ -61,7 +61,9 @@ const readJson = (p) => {
 let failed = 0;
 for (const date of days) {
   const [y, m] = date.split("-");
-  const r = wireOf(readJson(join(root, "articles", y, m, `${date}.json`)), readJson(join(root, "materials", y, m, `${date}.json`)));
+  // 役の返し（runs/<年>/<月>/<日付>.json）があれば、作った AI のモデルの名前を移す。
+  const runPath = join(root, "runs", y, m, `${date}.json`);
+  const r = wireOf(readJson(join(root, "articles", y, m, `${date}.json`)), readJson(join(root, "materials", y, m, `${date}.json`)), existsSync(runPath) ? readJson(runPath) : null);
   if (!r.ok) {
     failed++;
     console.log(`${date}  変えられません：${r.why}`);

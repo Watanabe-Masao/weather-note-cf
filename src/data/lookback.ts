@@ -18,5 +18,5 @@ export function useLookback(station: string, date: string): LookbackArticle | nu
   const on = date < jstToday();
   const q = useQuery({ ...lookbackQuery(station, date), enabled: on });
   const a = on ? (q.data?.article ?? null) : null;
-  return a && a.form === 1 ? a : null;
+  return a && a.form === 2 ? a : null;
 }

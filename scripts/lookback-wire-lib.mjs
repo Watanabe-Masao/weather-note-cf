@@ -1,9 +1,9 @@
 // きのうの振り返り：記事の置き場の形（記事の JSON と、材料の .json）を、アプリの画面に出す形（shared/lookback.ts の
-// LookbackArticle）へ変える。文は 1 字も変えない（置き場の文を、決まった場所へ移すだけ）。
-// 対応：題＝k.title、題の下の数＝k.pair、題のあとの一文＝k.line、入口の札の一文＝yo.lead、
-//       一日を追う節＝s（表 tbl も移す）、予報との関係＝yo、仮説の段＝sou、あとから足した一行＝end、
-//       一日の空と気温の図＝材料の毎時（天気の欄・気温・雨量、1 時から 24 時）、
-//       図の段＝日照（いつも）と、記事の rows が選んだ物（露点・湿度・風・気圧）を、材料の毎時から。
+// LookbackArticle、form 2）へ変える。文は 1 字も変えない（置き場の文を、決まった場所へ移すだけ）。
+// 書く役が書いた物：title・lead・pos・find・flow・yo.p・sou・memo・end。
+// 材料から移す物（書く役は書かない）：4 つの数（day）、一日の空の図（hours の天気の欄・気温・雨・日射量）、
+// 前の日の予報（forecast の文・最高最低・3 時間ごと）と同じ時間帯の記録（sameSpan）、見た記録の一覧（data）。
+// 役の返し（runs）から移す物：この記事を作った AI のモデルの名前（write・review・read の model）。
 
 /** 気象庁の時別値の「天気」の欄を、画面の 5 つにまとめる。読めない言葉・記録の無い時刻は null。 */
 export function skyOf(word) {
@@ -17,51 +17,79 @@ export function skyOf(word) {
 }
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
-const table = (t) => ({ h: t.h, cols: t.cols, rows: t.rows, ...(typeof t.note === "string" && t.note ? { note: t.note } : {}) });
-const sections = (list) => (Array.isArray(list) ? list.map((s) => ({ h: s.h, p: s.p, ...(s.tbl && typeof s.tbl === "object" ? { table: table(s.tbl) } : {}) })) : []);
 const is24 = (a) => Array.isArray(a) && a.length === 24;
-/** 記事の rows の名前と、材料の毎時の名前。 */
-const ROW_SOURCE = { dew: "dew", hum: "humidity", wind: "wind", pres: "pressure" };
+const text = (v) => (typeof v === "string" && v ? v : undefined);
+/** 発表の文は全角の空きで区切られている。画面では半角の空き 1 つにする（言葉は変えない）。 */
+const spaced = (s) => String(s).replace(/[\s\u3000]+/g, " ").trim();
 
-/** 図の段：日照をいつも先に、そのあとに記事が選んだ段。材料に無い段は作らない。 */
-export function rowsOf(article, hours) {
-  const out = [];
-  if (is24(hours.sun) && hours.sun.some((v) => num(v) !== null)) out.push({ key: "sun", v: hours.sun.map(num) });
-  for (const key of Array.isArray(article.rows) ? article.rows : []) {
-    const src = ROW_SOURCE[key];
-    if (!src || !is24(hours[src]) || out.some((r) => r.key === key)) continue;
-    const row = { key, v: hours[src].map(num) };
-    if (key === "wind" && is24(hours.direction)) row.dir = hours.direction.map((d) => (typeof d === "string" && d && d.length <= 4 ? d : null));
-    out.push(row);
-  }
-  return out;
+/** 前の日の予報の段。予報の文か、書く役の文が無ければ作らない。 */
+function forecastOf(article, material) {
+  const f = material.forecast, p = text(article.yo?.p);
+  if (!f || typeof f.weather !== "string" || !f.weather || !p) return undefined;
+  // 発表の日時（"2026-12-12T17:00+09:00"）を「12月12日17時」に。読めなければ、予報の段を作らない。
+  const at = /^\d{4}-(\d{2})-(\d{2})T(\d{2}):/.exec(String(f.issuedAt ?? ""));
+  if (!at) return undefined;
+  const th = f.threeHourly ?? {};
+  const wind = new Map((Array.isArray(th.windDir) ? th.windDir : []).map((w) => [w.hour, w.v]));
+  const three = (Array.isArray(th.weather) ? th.weather : [])
+    .filter((w) => Number.isInteger(w.hour) && typeof w.v === "string")
+    .map((w) => ({ h: w.hour, sky: w.v, wind: typeof wind.get(w.hour) === "string" ? wind.get(w.hour) : "" }));
+  const same = material.sameSpan ?? {};
+  return { issued: `${+at[1]}月${+at[2]}日${+at[3]}時`, text: spaced(f.weather), p, max: num(f.max), min: num(f.min), sameMax: num(same.max9to18), sameMin: num(same.min0to9), three };
 }
 
 /**
- * 記事と材料から、画面に出す形を作る。足りない物があれば、わけを返す（作らない）。
+ * 見た記録の一覧。材料の data（shared/dataHoldings.ts の形：used＝材料に入れた、unseen＝手元にあるが見ていない、
+ * fetch＝取りに行ける、none＝取れない）から作る。毎日かならず見る物（when の無い物）が、見ないまま残っている記事は送らない
+ * （docs/lookback.md 6 章「持っている記録は、見てから書く」）。その話を書く日にだけ見る物（when のある物）は、一覧に出さない。
+ */
+function lookedOf(material) {
+  if (!Array.isArray(material.data)) return { looked: undefined };
+  const left = material.data.filter((d) => (d.state === "unseen" || d.state === "fetch") && !d.when).map((d) => d.name);
+  if (left.length) return { why: `持っているのに見ていない記録があります：${left.join("、")}` };
+  return { looked: material.data.filter((d) => d.state === "used" || d.state === "none").map((d) => ({ state: d.state === "used" ? "seen" : "none", name: d.name, ...(d.state === "none" && text(d.why) ? { why: d.why } : {}) })) };
+}
+
+/**
+ * 記事と材料（と、あれば役の返し）から、画面に出す形を作る。足りない物があれば、わけを返す（作らない）。
  * 形そのものの確かめ（字数・個数）は、アプリの側の shared/lookback.ts がもう一度する。
  */
-export function wireOf(article, material) {
+export function wireOf(article, material, run = null) {
   const no = (why) => ({ ok: false, why });
   if (!article || typeof article !== "object") return no("記事が読めません");
   if (!material || typeof material !== "object") return no("材料の .json が読めません");
+  if (article.form !== 2) return no("記事の form が 2 ではありません（前の構成の記事は送れません）");
   if (article.date !== material.date) return no(`記事（${article.date}）と材料（${material.date}）の日付が違います`);
-  const k = article.k;
-  if (!k || !Array.isArray(k.title) || !Array.isArray(k.pair) || typeof k.line !== "string") return no("最初の画面（k の title・pair・line）がありません");
-  const h = material.hours;
-  if (!h || ![h.weather, h.temp, h.rain].every((a) => Array.isArray(a) && a.length === 24)) return no("材料に、毎時の天気の欄・気温・雨量（24 個ずつ）がありません");
-  const yo = article.yo && typeof article.yo.lead === "string" ? article.yo : null;
+  if (typeof article.title !== "string" || typeof article.lead !== "string" || !article.find || !Array.isArray(article.flow) || !Array.isArray(article.memo)) return no("記事に、title・lead・find・flow・memo がありません");
+  const h = material.hours, d = material.day;
+  if (!h || ![h.weather, h.temp, h.rain].every(is24)) return no("材料に、毎時の天気の欄・気温・雨量（24 個ずつ）がありません");
+  if (!d || typeof d !== "object") return no("材料に、一日の値（day）がありません");
+  const { looked, why } = lookedOf(material);
+  if (why) return no(why);
+  const forecast = forecastOf(article, material);
+  const by = text(run?.write?.model) && text(run?.review?.model) ? { write: run.write.model, review: run.review.model, ...(text(run.read?.model) ? { read: run.read.model } : {}) } : null;
+  const sou = article.sou && typeof article.sou === "object" && !Array.isArray(article.sou) ? article.sou : null;
   const wire = {
-    form: 1,
-    title: k.title,
-    pair: k.pair,
-    line: k.line,
-    ...(yo ? { entry: yo.lead } : {}),
-    sections: sections(article.s),
-    ...(yo ? { forecast: { lead: yo.lead, sections: sections(yo.s) } } : {}),
-    ...(Array.isArray(article.sou) && article.sou.length ? { thinking: article.sou } : {}),
-    ...(typeof article.end === "string" && article.end ? { after: article.end } : {}),
-    day: { sky: h.weather.map(skyOf), temp: h.temp.map(num), rain: h.rain.map((v) => (num(v) !== null && v >= 0 ? v : null)), rows: rowsOf(article, h) },
+    form: 2,
+    title: article.title,
+    lead: article.lead,
+    ...(text(article.pos) ? { pos: article.pos } : {}),
+    nums: { max: num(d.max), min: num(d.min), sun: num(d.sun), rain: num(d.rain), dry: d.rainMark === "none" },
+    day: {
+      sky: h.weather.map(skyOf),
+      temp: h.temp.map(num),
+      rain: h.rain.map((v) => (num(v) !== null && v >= 0 ? v : null)),
+      trace: is24(h.rainMark) ? h.rainMark.map((m) => m === "trace") : Array(24).fill(false),
+      rad: is24(h.radiation) ? h.radiation.map((v) => (num(v) !== null && v >= 0 ? v : null)) : Array(24).fill(null),
+    },
+    find: { h: article.find.h, p: article.find.p, fig: article.find.fig, ...(text(article.find.note) ? { note: article.find.note } : {}) },
+    flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
+    ...(forecast ? { forecast } : {}),
+    ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
+    ...(text(article.end) ? { after: article.end } : {}),
+    memo: article.memo,
+    ...(looked ? { looked } : {}),
+    ...(by ? { by } : {}),
   };
   return { ok: true, station: article.station, date: article.date, wire };
 }

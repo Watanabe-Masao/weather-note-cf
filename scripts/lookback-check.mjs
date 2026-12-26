@@ -4,6 +4,7 @@
 //   日付を省くと全部。落ちが 1 つでもあれば終了コード 1。
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { checkArticle2 } from "./lookback-check-form2.mjs";
 import { checkArticle } from "./lookback-check-lib.mjs";
 
 const [root, ...only] = process.argv.slice(2);
@@ -19,7 +20,8 @@ for (const f of files) {
   const mp = f.replace(join(root, "articles"), join(root, "materials")).replace(/\.json$/, ".txt");
   // 材料の JSON（npm run lookback:material）があれば、値でも確かめる
   const jp = mp.replace(/\.txt$/, ".json");
-  const r = checkArticle(a, existsSync(mp) ? readFileSync(mp, "utf8") : null, ledger, existsSync(jp) ? JSON.parse(readFileSync(jp, "utf8")) : null);
+  // 形の版で分ける：form 2＝新しい構成、ほかは前の構成。
+  const r = (a.form === 2 ? checkArticle2 : checkArticle)(a, existsSync(mp) ? readFileSync(mp, "utf8") : null, ledger, existsSync(jp) ? JSON.parse(readFileSync(jp, "utf8")) : null);
   n++; nFail += r.fail.length; nWarn += r.warn.length;
   console.log(`${r.date}  落ち ${r.fail.length}・要確認 ${r.warn.length}`);
   for (const x of r.fail) console.log(`  落ち   [${x.rule}] ${x.where}：${x.msg}`);

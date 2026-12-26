@@ -374,7 +374,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
                     <span className="dd-sum-label">{LOOKBACK_WORDS.label}</span>
                     <Glyph name="next" />
                     <span className="dd-sum-body">
-                      <span className="dd-sum-text">{lookback.title.join("")}</span>
+                      <span className="dd-sum-text">{lookback.title}</span>
                     </span>
                   </Button>
                 </div>

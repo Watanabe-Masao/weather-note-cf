@@ -49,6 +49,11 @@
   "why": "差の符号（上がった・下がった）",
   "n": 2
  },
+ "shared/lookback.ts#readForecast:field": {
+  "cls": "not-threshold",
+  "why": "3 時間ごとの予報の始まりの時刻が 0〜21 時かの形の確かめ。天気の線ではない",
+  "n": 1
+ },
  "shared/monthForecast.ts#leanOf:callback": {
   "cls": "not-threshold",
   "why": "配列の位置",
@@ -114,10 +119,10 @@
   "why": "雨の棒を描くかどうか（0 より大きい値だけ）。天気の線ではない",
   "n": 1
  },
- "src/ui/lookback/HourRows.tsx#heightOf:callback": {
+ "src/ui/lookback/DaySkyFigure.tsx#SkyKey:callback": {
   "cls": "not-threshold",
-  "why": "棒の段を描くかどうか（0 より大きい値が 1 つでもあるか）。天気の線ではない",
-  "n": 1
+  "why": "夜の晴れ（6 時より前・18 時から）の印を凡例に出すかどうか。図の帯と同じ分け方で、天気の判定ではない",
+  "n": 2
  },
  "src/ui/rainNow/RainBand.tsx#RainBand:callback": {
   "cls": "not-threshold",

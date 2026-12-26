@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 import { LOOKBACK_LIMITS, readLookbackArticle } from "../shared/lookback";
 // @ts-expect-error 型の無い .mjs
-import { SCREEN_LIMITS, screenLimitsOf } from "../scripts/lookback-check-lib.mjs";
+import { screenLimitsOf2 } from "../scripts/lookback-check-form2.mjs";
 import { readLookback } from "../worker/src/lookback";
 import { handleLookbackPublish } from "../worker/src/lookbackPublish";
 // @ts-expect-error 型の無い .mjs
@@ -16,27 +16,34 @@ const source = () => ({
   date: "2026-12-07",
   station: "47893",
   form: 2,
-  title: ["上の題", "2行目"],
-  lead: "上の段の書き出し。",
-  s: [{ h: "朝", p: ["朝は晴れ。"], tbl: { h: "朝の表", cols: ["", "a"], rows: [["x", "b"]], note: "注" } }],
-  rows: ["wind", "dew", "hum", "wind"],
-  yo: { hero: ["予報", "20℃", "実際", "23.5℃"], lead: "予報は「晴れ」。", s: [{ h: "気温", p: ["3.5℃高い。"] }] },
-  sou: ["こう考えると、つじつまが合います。"],
+  view: "対照：晴れて、予報より高い",
+  title: "晴れて、23.5℃。",
+  lead: "朝から晴れて、昼すぎに雷の記録がありました。",
+  pos: "",
+  find: { h: "朝と昼の差", p: ["朝は晴れ。"], fig: { kind: "table", cols: ["", "a"], rows: [["x", "b"]] }, note: "注" },
+  flow: [{ h: "朝", p: "朝は晴れ。" }, { h: "夜", p: "夜は雨。" }],
+  yo: { p: "予報は晴れで、空は合いました。" },
+  sou: { q: "なぜ高い？", idea: "南の風かもしれません。", against: "風は弱いままでした。", unknown: "上空の観測がありません。" },
+  memo: ["3.5℃＝23.5−20", "一日の値", "出どころ"],
   end: "次の日も晴れ。",
-  calc: ["3.5℃：23.5−20"],
-  k: { title: ["晴れて、", "23.5℃。"], pair: [["最高", "23.5℃", "予報 20℃"]], line: "晴れた一日。" },
 });
 const material = () => ({
   date: "2026-12-07",
+  day: { max: 23.5, min: 9.9, rain: 5, rainMark: "wet", sun: 6.5 },
+  sameSpan: { max9to18: 23.1, min0to9: 10.1 },
   hours: {
     weather: Array.from({ length: 24 }, (_, i) => (i === 0 ? null : i < 6 ? "快晴" : i < 12 ? "薄曇" : i === 12 ? "雷" : i === 13 ? "みぞれ" : "雨")),
     temp: Array.from({ length: 24 }, (_, i) => (i === 3 ? null : 10 + i / 10)),
     rain: Array.from({ length: 24 }, (_, i) => (i > 13 ? 0.5 : 0)),
-    sun: Array.from({ length: 24 }, (_, i) => (i < 6 ? null : 0.5)),
-    dew: Array.from({ length: 24 }, () => 5.5),
-    wind: Array.from({ length: 24 }, () => 2.1),
-    direction: Array.from({ length: 24 }, (_, i) => (i === 0 ? "静穏" : "西南西")),
-    pressure: Array.from({ length: 24 }, () => 1020.1),
+    rainMark: Array.from({ length: 24 }, (_, i) => (i > 13 ? "wet" : i === 13 ? "trace" : "none")),
+    radiation: Array.from({ length: 24 }, (_, i) => (i < 6 ? 0 : i === 6 ? null : 300)),
+  },
+  forecast: {
+    issuedAt: "2026-12-06T17:00+09:00",
+    weather: "晴れ　夕方　から　くもり",
+    max: 20,
+    min: 9,
+    threeHourly: { weather: [{ hour: 0, v: "晴れ" }, { hour: 3, v: "くもり" }], windDir: [{ hour: 0, v: "北" }] },
   },
 });
 const post = (body: unknown, key: string | null = KEY, method = "POST") =>
@@ -47,36 +54,66 @@ const post = (body: unknown, key: string | null = KEY, method = "POST") =>
   });
 
 describe("置き場の形を、画面の形へ変える（lookback-wire-lib）", () => {
-  it("文は変えずに移し、画面の形の確かめを通る", () => {
+  it("文は変えずに移し、数と図の元は材料から移して、画面の形の確かめを通る", () => {
     const r = wireOf(source(), material());
     expect(r.ok).toBe(true);
     expect(r.station).toBe("47893");
-    expect(r.wire.title).toEqual(["晴れて、", "23.5℃。"]);
-    expect(r.wire.entry).toBe("予報は「晴れ」。");
-    expect(r.wire.sections).toEqual([{ h: "朝", p: ["朝は晴れ。"], table: { h: "朝の表", cols: ["", "a"], rows: [["x", "b"]], note: "注" } }]);
-    // 図の段：日照をいつも先に、そのあとに記事が選んだ段（材料に無い hum は作らない）
-    expect(r.wire.day.rows.map((x: { key: string }) => x.key)).toEqual(["sun", "wind", "dew"]);
-    expect(r.wire.day.rows[1].dir.slice(0, 2)).toEqual(["静穏", "西南西"]);
-    expect(r.wire.forecast).toEqual({ lead: "予報は「晴れ」。", sections: [{ h: "気温", p: ["3.5℃高い。"] }] });
-    expect(r.wire.thinking).toEqual(["こう考えると、つじつまが合います。"]);
+    expect(r.wire.title).toBe("晴れて、23.5℃。");
+    expect(r.wire.find).toEqual(source().find);
+    expect(r.wire.flow).toEqual(source().flow);
+    expect(r.wire.thinking).toEqual(source().sou);
     expect(r.wire.after).toBe("次の日も晴れ。");
+    expect(r.wire.memo).toEqual(source().memo);
+    // 書く役が書かない物：4 つの数、一日の空の図、前の日の予報（発表の文の空きは半角 1 つに）
+    expect(r.wire.nums).toEqual({ max: 23.5, min: 9.9, sun: 6.5, rain: 5, dry: false });
     expect(r.wire.day.sky.slice(0, 2)).toEqual([null, "clear"]);
     expect(r.wire.day.sky.slice(11, 15)).toEqual(["cloud", "thunder", "snow", "rain"]);
     expect(r.wire.day.temp[3]).toBeNull();
-    expect(readLookbackArticle(r.wire).ok).toBe(true);
+    expect(r.wire.day.trace.slice(12, 15)).toEqual([false, true, false]);
+    expect(r.wire.day.rad.slice(5, 8)).toEqual([0, null, 300]);
+    expect(r.wire.forecast).toEqual({ issued: "12月6日17時", text: "晴れ 夕方 から くもり", p: "予報は晴れで、空は合いました。", max: 20, min: 9, sameMax: 23.1, sameMin: 10.1, three: [{ h: 0, sky: "晴れ", wind: "北" }, { h: 3, sky: "くもり", wind: "" }] });
+    // 空の欄（pos: ""）は作らない。見た記録・作った AI は、元が無ければ作らない。
+    expect("pos" in r.wire || "looked" in r.wire || "by" in r.wire).toBe(false);
+    expect(readLookbackArticle(r.wire)).toEqual({ ok: true, article: r.wire });
+  });
+  it("雨が降っていない日（--）は、0.0 の雨と分ける", () => {
+    expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "none" } }).wire.nums).toMatchObject({ rain: 0, dry: true });
+    expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "trace" } }).wire.nums).toMatchObject({ rain: 0, dry: false });
   });
   it("足りない物があれば、作らずにわけを返す", () => {
     expect(wireOf(source(), { ...material(), date: "2026-12-08" })).toMatchObject({ ok: false });
-    expect(wireOf({ ...source(), k: undefined }, material())).toMatchObject({ ok: false });
-    expect(wireOf(source(), { date: "2026-12-07", hours: { ...material().hours, temp: [1] } })).toMatchObject({ ok: false });
+    expect(wireOf({ ...source(), form: 1 }, material())).toMatchObject({ ok: false });
+    expect(wireOf({ ...source(), find: undefined }, material())).toMatchObject({ ok: false });
+    expect(wireOf(source(), { ...material(), hours: { ...material().hours, temp: [1] } })).toMatchObject({ ok: false });
+    expect(wireOf(source(), { ...material(), day: undefined })).toMatchObject({ ok: false });
     expect(wireOf(null, material())).toMatchObject({ ok: false });
     expect(wireOf(source(), null)).toMatchObject({ ok: false });
   });
   it("予報の段・仮説の段・あとの一行が無い記事は、その項目を作らない", () => {
-    const r = wireOf({ ...source(), yo: undefined, sou: [], end: "" }, material());
+    const r = wireOf({ ...source(), yo: undefined, sou: null, end: "" }, material());
     expect(r.ok).toBe(true);
-    expect("entry" in r.wire || "forecast" in r.wire || "thinking" in r.wire || "after" in r.wire).toBe(false);
+    expect("forecast" in r.wire || "thinking" in r.wire || "after" in r.wire).toBe(false);
     expect(readLookbackArticle(r.wire).ok).toBe(true);
+    expect("forecast" in wireOf(source(), { ...material(), forecast: undefined }).wire).toBe(false);
+  });
+  it("見た記録の一覧は材料の data から。毎日見る物を見ないまま残した記事は、送らない", () => {
+    const data = [
+      { id: "obs-10min", name: "10分ごとの観測", state: "used" },
+      { id: "satellite", name: "衛星の雲の絵", state: "none", why: "保存していません" },
+      { id: "upper-air", name: "上空の観測", state: "fetch", when: "上空の話を書く日" },
+    ];
+    const r = wireOf(source(), { ...material(), data });
+    expect(r.wire.looked).toEqual([{ state: "seen", name: "10分ごとの観測" }, { state: "none", name: "衛星の雲の絵", why: "保存していません" }]);
+    expect(readLookbackArticle(r.wire).ok).toBe(true);
+    const left = wireOf(source(), { ...material(), data: [...data, { id: "chart", name: "実況天気図", state: "unseen" }] });
+    expect(left.ok).toBe(false);
+    expect(left.why).toContain("実況天気図");
+  });
+  it("作った AI のモデルの名前は、役の返しの記録から移す（書く役とレビュー役の両方があるときだけ）", () => {
+    const run = { write: { model: "Claude Fable 5.2" }, review: { model: "Claude Opus 5.6" }, read: { model: "Claude Opus 5.6" } };
+    expect(wireOf(source(), material(), run).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6", read: "Claude Opus 5.6" });
+    expect(wireOf(source(), material(), { ...run, read: {} }).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6" });
+    expect("by" in wireOf(source(), material(), { write: run.write }).wire).toBe(false);
   });
   it("天気の欄の言葉を 5 つにまとめる", () => {
     expect([skyOf("晴"), skyOf("曇"), skyOf("雨"), skyOf("雪"), skyOf("雷"), skyOf(""), skyOf(undefined), skyOf("×")]).toEqual(["clear", "cloud", "rain", "snow", "thunder", null, null, null]);
@@ -109,7 +146,7 @@ describe("記事の置き場から入れる道（/api/lookback-publish）", () =
     const r = await handleLookbackPublish(post({ station: "47893", date: "2026-12-07", article: wire() }), env, NOW);
     expect(r.status).toBe(200);
     expect(r.headers.get("cache-control")).toBe("no-store");
-    expect((await readLookback(db, "47893", "2026-12-07")).article?.title).toEqual(["晴れて、", "23.5℃。"]);
+    expect((await readLookback(db, "47893", "2026-12-07")).article?.title).toBe("晴れて、23.5℃。");
     const gone = await handleLookbackPublish(post({ station: "47893", date: "2026-12-07", remove: true }), env, NOW);
     expect(await gone.json()).toEqual({ removed: true });
     expect((await readLookback(db, "47893", "2026-12-07")).article).toBeNull();
@@ -121,22 +158,20 @@ describe("記事の置き場から入れる道（/api/lookback-publish）", () =
     expect(await st({ station: "47893", date: "2026-12-26", article: wire() })).toBe(400);
     expect(await st({ station: "47893", date: "2027-01-01", article: wire() })).toBe(400);
     expect(await st({ station: "00000", date: "2026-12-07", article: wire() })).toBe(400);
-    expect(await st({ station: "47893", date: "2026-12-07", article: { ...wire(), form: 2 } })).toBe(400);
+    expect(await st({ station: "47893", date: "2026-12-07", article: { ...wire(), form: 1 } })).toBe(400);
     expect(await st("{")).toBe(400);
     expect(await st("x".repeat(50_000))).toBe(400);
   });
 });
 
 describe("画面の形の上限を、記事の検査でも見る", () => {
-  it("検査の数は、画面の形の正本（shared/lookback.ts）と同じ", () => {
-    expect(SCREEN_LIMITS).toEqual({ ...LOOKBACK_LIMITS });
-  });
-  it("上限を超えた見出し・段落を、どこかと一緒に返す。上限ちょうどは通す", () => {
-    const over = { ...source(), yo: { ...source().yo, s: [{ h: "あ".repeat(LOOKBACK_LIMITS.heading + 1), p: ["x"] }] }, sou: ["い".repeat(LOOKBACK_LIMITS.paragraph + 1)] };
-    expect(screenLimitsOf(over).map((x: { where: string }) => x.where)).toEqual(["yo.s[0].h", "sou[0]"]);
+  it("上限を超えた所を、どこかと一緒に返す。上限ちょうどは通す", () => {
+    const flow = (n: number) => [{ h: "あ".repeat(n), p: "x" }, { h: "夜", p: "y" }];
+    const over = { ...source(), flow: flow(LOOKBACK_LIMITS.flowH + 1), sou: { ...source().sou, idea: "い".repeat(LOOKBACK_LIMITS.thinking + 1) } };
+    expect(screenLimitsOf2(over).map((x: { where: string }) => x.where)).toEqual(["flow[0].h", "sou.idea"]);
     expect(readLookbackArticle(wireOf(over, material()).wire).ok).toBe(false);
-    const edge = { ...source(), yo: { ...source().yo, s: [{ h: "あ".repeat(LOOKBACK_LIMITS.heading), p: ["x"] }] }, sou: ["い".repeat(LOOKBACK_LIMITS.paragraph)] };
-    expect(screenLimitsOf(edge)).toEqual([]);
+    const edge = { ...source(), flow: flow(LOOKBACK_LIMITS.flowH), sou: { ...source().sou, idea: "い".repeat(LOOKBACK_LIMITS.thinking) } };
+    expect(screenLimitsOf2(edge)).toEqual([]);
     expect(readLookbackArticle(wireOf(edge, material()).wire).ok).toBe(true);
   });
 });

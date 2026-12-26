@@ -1790,23 +1790,23 @@
  },
  "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:toFixed": {
   "kind": "geom",
-  "n": 5,
+  "n": 2,
   "why": "図の座標（線の点）と、線の端の数の書き方。値は記事に入れた毎時の値そのもの"
  },
- "src/ui/lookback/HourRows.tsx#say:toFixed": {
-  "kind": "geom",
-  "why": "図の座標（線の点）と、段の端の数の書き方。値は記事に入れた毎時の値そのもの",
-  "n": 1
+ "src/ui/lookback/FindFig.tsx#share:Math.round": {
+  "kind": "ratio",
+  "n": 1,
+  "why": "分けた量の割合（%）を整数で添える。気象の値の丸めではない"
  },
- "src/ui/lookback/HourRows.tsx#Row:toFixed": {
+ "src/ui/lookback/FindFig.tsx#PointsFig:Math.floor": {
   "kind": "geom",
-  "why": "図の座標（線の点）と、段の端の数の書き方。値は記事に入れた毎時の値そのもの",
-  "n": 2
+  "n": 1,
+  "why": "2 点の図の物差しの端（図の座標）。値の表示は formatNumber"
  },
- "src/ui/lookback/HourRows.tsx#HourRows:toFixed": {
+ "src/ui/lookback/FindFig.tsx#PointsFig:Math.ceil": {
   "kind": "geom",
-  "why": "図の座標（線の点）と、段の端の数の書き方。値は記事に入れた毎時の値そのもの",
-  "n": 2
+  "n": 1,
+  "why": "2 点の図の物差しの端（図の座標）。値の表示は formatNumber"
  },
  "src/ui/month/MonthDayCard.tsx#hm:Math.floor": {
   "kind": "time",
