@@ -285,9 +285,11 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。
       const station = findStation(q.get("station"));
       const start = Number(q.get("start"));
+      // 降水量は、毎日の記事の材料だけが使う（画面の返事は太らせない）
+      const withRain = q.get("rain") === "1";
       if (!isSeasonStart(start)) throw new BadRequest("季節の指定が正しくありません。");
       if (!db) return jsonResponse({ v: 1, station: station.blockNo, start, supported: false });
-      return cachedFor(url.origin, `${CACHE_VERSION}/season-history/${station.blockNo}/${start}`, 30 * 60, waitUntil, () => seasonHistoryOf(db, station.blockNo, start));
+      return cachedFor(url.origin, `${CACHE_VERSION}/season-history/${station.blockNo}/${start}${withRain ? "/rain" : ""}`, 30 * 60, waitUntil, () => seasonHistoryOf(db, station.blockNo, start, withRain));
     }
     case "/api/rain-asof": {
       // 雨の量（参考）：対象日の1時間ごとの雨の予報を、締め切り（cutoff）までに受け取った値で（skyAsOfDay）。
