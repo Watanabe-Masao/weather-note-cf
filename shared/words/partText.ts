@@ -37,6 +37,8 @@ export const BASIS = {
   withForecast: "予報含む",
   dot: "・",
 } as const;
+/** 1 日の流れの見出し：線は 1 時間ごと、「いま」の印だけは最新の観測の時刻（12/26 渡辺さん）。 */
+export const flowHead = (at: string | null): string => (at ? `1 日の流れ（1時間ごと、${BASIS.now}は ${at}）` : "1 日の流れ（1時間ごと）");
 export const upToText = (hour: number): string => `${hour}時まで`;
 export const windFrameText = (max: string): string => `枠＝最大 ${max}`;
 export const gustText = (gust: string): string => `（最大瞬間 ${gust} m/s）`;

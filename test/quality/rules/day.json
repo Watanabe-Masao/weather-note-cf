@@ -1954,7 +1954,7 @@
      "id": "D20-e",
      "why": "欠けた時刻を飛び越えて線をつなぐ（前の形）",
      "file": "src/ui/glanceLine.ts",
-     "find": "${i && q.n === pts[i - 1].n + 1 ? \"L\" : \"M\"}",
+     "find": "${i && q.n > pts[i - 1].n && q.n - pts[i - 1].n <= 1 ? \"L\" : \"M\"}",
      "replace": "${i ? \"L\" : \"M\"}",
      "catch": [
       {

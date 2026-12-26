@@ -13,6 +13,7 @@ import { axisWidth, niceTicks, tickLabel } from "../../design/format";
 import { PAD, SUN_H } from "./hourLook";
 import { barLook, barPath, LINE, type LineLook, lineLook, onSkyVars } from "../../design/tokens";
 import { ForecastHatch, GuideLines } from "../kit";
+import { type NowPoint, withNow } from "../../nowPoint";
 import { isNightAt } from "../../data/sun";
 
 export type LineId = "main" | "other" | "avgMain" | "avgOther";
@@ -44,7 +45,9 @@ export function HourChart({
   ranges,
   sun,
   day,
-  nowHour,
+  now,
+  atNow,
+  canNow,
   hour,
   onHour,
   onScrub,
@@ -96,9 +99,15 @@ export function HourChart({
   sun: { rise: number; set: number };
   /** The five parts (by the sun's altitude), the day's edges, and the altitude through the day. */
   day: { parts: PartWindow[]; edges: DayEdges; curve: { min: number; deg: number }[] };
-  nowHour: number | null;
+  /** 最新の観測（src/nowPoint.ts）：「今」の線と、線の先の点。 */
+  now: NowPoint | null;
+  /** 選んでいるのが「いま」の点か（false は hour の正時）。 */
+  atNow: boolean;
+  /** なぞって「いま」の点を選べるか（比べる日があるときは、同じ正時どうしだけ）。 */
+  canNow: boolean;
   hour: number;
-  onHour: (h: number) => void;
+  /** 選んだ正時。null は「いま」の点。 */
+  onHour: (h: number | null) => void;
   /** True while the finger is on the graph (the card above reads live). */
   onScrub?: (on: boolean) => void;
   height: number;
@@ -111,7 +120,7 @@ export function HourChart({
   const w = useDrawnWidth(ref, [], 320);
 
   const metric = detailMetric(metricId);
-  const values = [main, second ?? [], air ?? [], avgMain ?? [], avgOther ?? []].flatMap((s) => s.map((p) => p.v)).filter((v): v is number => v != null).concat(axisExtra ?? [], (jma ?? []).map((p) => p.v));
+  const values = [main, second ?? [], air ?? [], avgMain ?? [], avgOther ?? []].flatMap((s) => s.map((p) => p.v)).filter((v): v is number => v != null).concat(axisExtra ?? [], (jma ?? []).map((p) => p.v), now?.v ?? []);
   // Round ticks (10 / 15 / 20): the padded data range widened to whole steps.
   const range = axisRange(values, metric);
   const { lo, hi, ticks } = niceTicks(range.lo, range.hi, 5);
@@ -144,6 +153,8 @@ export function HourChart({
     const x = ((clientX - box.left - left) / plotW) * 24;
     // A bar covers the hour before its time (19–20 o'clock is the 20時 bar).
     const h = metric.chart === "bar" ? Math.ceil(x) : Math.round(x);
+    // 「いま」の点のほうが近ければ、正時でなく「いま」を読む（1 日だけを見ているとき）。
+    if (canNow && now && Math.abs(x - now.t) < Math.abs(x - h)) return onHour(null);
     onHour(Math.min(24, Math.max(1, h)));
   };
   const scrub = useRef(false);
@@ -220,7 +231,9 @@ export function HourChart({
   }, [sky]);
   // Where the touched value's tag sits on the axis (line graphs), so the tick under it can give way.
   // (As GuideLines places it: kept a half tag above the plot's foot.)
-  const tagY = metric.chart !== "bar" && main[hour - 1]?.v != null ? Math.min(yOf(main[hour - 1].v!), H - PAD.bottom - 7.5) : null;
+  const picked = atNow && now ? { hour: now.t, v: now.v } : { hour, v: main[hour - 1]?.v ?? null };
+  const tagY = metric.chart !== "bar" && picked.v != null ? Math.min(yOf(picked.v), H - PAD.bottom - 7.5) : null;
+  const fcFrom = (h: number) => (now && now.t > h - 1 && now.t < h && !second?.[h - 1]?.forecast ? now.t : h - 1);
   // Lines set aside go under the others, so the ones still in colour read on top.
   const under = (k: LineId) => (d[k] ? 0 : 1);
 
@@ -280,9 +293,10 @@ export function HourChart({
             同じ網（値が予報から来た印）で、名前は「補完」（12/4 潜在バグ監査 B。dayDetail.ts hourHatch）。 */}
         {hatchRuns(main, second).map(({ hour: h, kind, first }) => (
           <g key={`fc-${h}`} data-hatch={kind}>
-            <rect x={xOf(h - 1)} width={Math.max(0, xOf(h) - xOf(h - 1))} y={PAD.top} height={H - PAD.top - PAD.bottom} fill="url(#fc-hours)" className="chart-forecast" />
+            {/* 「いま」を含む時間は、いまから先だけが予報（比べる日が予報の時間なら、その時間の全部）。 */}
+            <rect x={xOf(fcFrom(h))} width={Math.max(0, xOf(h) - xOf(fcFrom(h)))} y={PAD.top} height={H - PAD.top - PAD.bottom} fill="url(#fc-hours)" className="chart-forecast" />
             {first && (
-              <text x={xOf(h - 1) + 4} y={PAD.top + 12} className="chart-forecast-label">
+              <text x={xOf(fcFrom(h)) + 4} y={PAD.top + 12} className="chart-forecast-label">
                 {kind === "lent" ? "補完" : "予報"}
               </text>
             )}
@@ -352,10 +366,10 @@ export function HourChart({
           {metric.unit === "h" ? "時間" : metric.unit}
         </text>
 
-        {nowHour != null && (
+        {now && (
           <g>
-            <line x1={xOf(nowHour)} x2={xOf(nowHour)} y1={PAD.top} y2={H - PAD.bottom} className="day-now" />
-            <text x={xOf(nowHour) + 3} y={H - PAD.bottom - 4} className="day-now-label">
+            <line x1={xOf(now.t)} x2={xOf(now.t)} y1={PAD.top} y2={H - PAD.bottom} className="day-now" />
+            <text x={xOf(now.t) + (now.t > 23 ? -3 : 3)} y={H - PAD.bottom - 4} textAnchor={now.t > 23 ? "end" : "start"} className="day-now-label">
               今
             </text>
           </g>
@@ -364,11 +378,11 @@ export function HourChart({
           <rect x={xOf(hour - 1)} width={Math.max(0, step)} y={PAD.top} height={H - PAD.top - PAD.bottom} className="day-cursor-bar" />
         ) : (
           <GuideLines
-            x={xOf(hour)}
+            x={xOf(picked.hour)}
             top={PAD.top}
             bottom={H - PAD.bottom}
             left={left}
-            points={main[hour - 1]?.v != null ? [{ y: yOf(main[hour - 1].v!), color, label: formatDetail(main[hour - 1].v, metric) }] : []}
+            points={picked.v != null ? [{ y: yOf(picked.v), color, label: formatDetail(picked.v, metric) }] : []}
           />
         )}
 
@@ -387,7 +401,7 @@ export function HourChart({
                 ["avgOther", avgOther, lineLook("compare", color, { kind: "reference", dimmed: d.avgOther })],
                 ["avgMain", avgMain, lineLook("target", color, { kind: "reference", dimmed: d.avgMain })],
                 ["other", second, lineLook("compare", color, { dimmed: d.other })],
-                ["main", main, lineLook("target", color, { dimmed: d.main })],
+                ["main", withNow(main, now), lineLook("target", color, { dimmed: d.main })],
               ] as [LineId, HourPoint[] | null | undefined, LineLook][]
             )
               .filter(([, pts]) => pts)
@@ -405,7 +419,7 @@ export function HourChart({
               </g>
             ))}
             {[main, ...(second ? [second] : [])].map((s, k) => {
-              const p = s[hour - 1];
+              const p = k ? s[hour - 1] : picked;
               const c = (k ? d.other : d.main) ? LINE.dimmed : color;
               return p?.v == null ? null : (
                 <circle key={k} cx={xOf(p.hour)} cy={yOf(p.v)} r={3.6} fill={k ? "var(--surface-base)" : c} stroke={c} opacity={k ? 0.8 : 1} />

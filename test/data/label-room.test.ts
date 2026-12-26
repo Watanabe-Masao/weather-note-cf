@@ -5,11 +5,12 @@ import { describe, expect, it } from "vitest";
 import { say } from "../../shared/said";
 import { DayCurve } from "../../src/ui/day/DayCurve";
 import { GuideLines } from "../../src/ui/kit";
+import { nowAt } from "../support/now";
 import { DiffFigure } from "../../src/ui/nearBars/DiffFigure";
 
 const curve = (peak: number, now: number) =>
   renderToStaticMarkup(
-    createElement(DayCurve, { scale: { lo: 0, hi: 20 }, temp: Array.from({ length: 24 }, (_, i) => 20 - Math.abs(i - peak)), sun: [], rain: [], rainTop: 1, peak, trough: null, rainPeak: null, now, label: "試し" }),
+    createElement(DayCurve, { scale: { lo: 0, hi: 20 }, temp: Array.from({ length: 24 }, (_, i) => 20 - Math.abs(i - peak)), sun: [], rain: [], rainTop: 1, peak, trough: null, rainPeak: null, now: nowAt(now + 1, 20 - Math.abs(now - peak)), label: "試し" }),
   );
 const peakAnchor = (h: string) => /data-mark="peak".*?text-anchor="(\w+)"/.exec(h)?.[1];
 

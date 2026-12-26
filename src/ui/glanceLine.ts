@@ -1,5 +1,5 @@
 // ひと目の時間ごとの線の点の並べ方（src/ui/DayGlance.tsx の線）。試験から読めるように分けた（12/16 外部の点検 B04・B12、段3 中の決まり①）。
-/** 線の 1 点：n は 1〜24（その時間の終わり）、fc は予報。 */
+/** 線の 1 点：n は 1〜24（その時間の終わり。「いま」の点だけは 14.33 のような途中の時刻）、fc は予報。 */
 export type LinePt = { n: number; v: number; fc: boolean };
 
 /**
@@ -16,7 +16,7 @@ export function glanceLines(pts: LinePt[]): { obs: LinePt[]; fc: LinePt[]; fcLin
   return { obs, fc, fcLine };
 }
 
-/** 線の道筋（SVG の d）。欠けた時刻は飛び越えずに線を切る（DS-05。B12）：隣の時刻どうしだけ L でつなぎ、それ以外は M で始め直す。 */
+/** 線の道筋（SVG の d）。欠けた時刻は飛び越えずに線を切る（DS-05。B12）：1 時間までの隣どうしだけ L でつなぎ、それ以外は M で始め直す。 */
 export function linePath(pts: LinePt[], x: (n: number) => number, y: (v: number) => number): string {
-  return pts.map((q, i) => `${i && q.n === pts[i - 1].n + 1 ? "L" : "M"}${x(q.n)},${y(q.v)}`).join("");
+  return pts.map((q, i) => `${i && q.n > pts[i - 1].n && q.n - pts[i - 1].n <= 1 ? "L" : "M"}${x(q.n)},${y(q.v)}`).join("");
 }
