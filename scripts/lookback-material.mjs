@@ -234,7 +234,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
   }
   const normals = await maybe("日ごとの平年値", async () => app("平年値", `normals/${STATION}`, `/api/normals?station=${STATION}`));
 
-  // 1978 年からの日ごとの値：4 つの季節を全部（同じ時季の順位と、季節の始まりが使う）。表は月が終わると増えるので、日付も名前に入れる
+  // 1978 年からの日ごとの値：4 つの季節を全部（1978 年からの前後 7 日の順位と、季節の始まりが使う）。表は月が終わると増えるので、日付も名前に入れる
   const history = await maybe("1978年からの日ごとの値", async () => {
     const got = [];
     for (const start of [12, 3, 6, 9]) got.push(await app(`1978年からの日ごとの記録（${start}月からの季節）`, `season-rain/${STATION}/${start}/${date}`, `/api/season-history?station=${STATION}&start=${start}&rain=1`));

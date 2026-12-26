@@ -10,6 +10,8 @@ import { MEANINGS } from "../../shared/wpe/ledger";
 import { MATERIALS } from "../../shared/wpe/map";
 import { opName } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
+import { CONDITIONS, idOf, RANGES, readingOf, SUBJECTS, TYPE_IDS, typeIdOfMeaning } from "../../shared/wpe/typeIds";
+import { TH } from "../../shared/weatherThresholds";
 
 const ROOT = resolve(__dirname, "../..");
 const DOC = resolve(ROOT, "docs/wpe-kinds.md");
@@ -146,6 +148,19 @@ function kindsDoc(): string {
     "|---|---|---|---|---|---|",
     ...nos,
     "",
+    "## 並べた id の一覧",
+    "",
+    "型を「形／項目／範囲／条件・向き」の順に id を並べて書いたもの（2026-12-26 渡辺さん。台帳は `shared/wpe/typeIds.ts`）。型番は「どの計算を使うか」、並べた id は「何を言っているか」。",
+    "",
+    "- 記事の台帳や一覧では、左の読みに型番を添えて書く。1 つの型番に行が 2 つ以上あるのは、1 つの計算が 2 つ以上のことを言う型。",
+    "- 日付・地点と、計算して初めて決まる向き（上がった・下がった）は入れない。「高い側」は、雨なら多い、日照なら長い、と読む。",
+    "- 「この時季」は最近5年の、年ごとの同じ月日の前後15日だけの呼び名。幅の違う物は「前後7日」「前後30日」と幅で呼ぶ（言葉の棚卸しをするまでの一旦の決め）。",
+    "- ここに無い並びは、まだ作っていないか、作れないもの。使い道が決まったら「まだ作っていない型」に足す。",
+    "",
+    "| 並べた id | 型番 | 機械が読む形 |",
+    "|---|---|---|",
+    ...TYPE_IDS.map((t) => `| ${readingOf(t)} | ${t.no} | \`${idOf(t)}\` |`),
+    "",
     "## 型×要素",
     "",
     `| 型 | ${els.map((e) => ELEMENTS[e]).join(" | ")} |`,
@@ -255,6 +270,32 @@ describe("WPE の型×要素の表", () => {
       const mine = TYPE_NOS.map((t) => t.no).filter((n) => n.split("-")[0] === s);
       expect(mine, s).toEqual(mine.map((_, i) => `${s}-${String(i + 1).padStart(2, "0")}`));
     }
+  });
+
+  it("並べた id：作ってある型番には必ずあり、部品は表の id だけ、同じ並び・同じ読みは 1 つ", () => {
+    const live = TYPE_NOS.filter((t) => t.retired === undefined && targetOf(t.of)!.mark !== PLANNED_MARK);
+    expect([...new Set(TYPE_IDS.map((t) => t.no))].sort()).toEqual(live.map((t) => t.no).sort());
+    for (const t of TYPE_IDS) {
+      expect(SUBJECTS, idOf(t)).toHaveProperty([t.item]);
+      expect(RANGES, idOf(t)).toHaveProperty(t.range);
+      for (const w of t.with) expect(CONDITIONS, idOf(t)).toHaveProperty([w]);
+      const x = targetOf(live.find((n) => n.no === t.no)!.of)!;
+      expect(x.kinds, `${t.no} ${idOf(t)}：型の形に無い`).toContain(t.kind);
+    }
+    expect(TYPE_IDS.map(idOf).filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
+    expect(TYPE_IDS.map(readingOf).filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
+  });
+
+  it("並べた id：意味の台帳の行は、残らず並べた id になる", () => {
+    for (const m of MEANINGS) expect(typeIdOfMeaning(m), m.id).not.toBeNull();
+  });
+
+  it("並べた id の部品：1 つの呼び名が指す物は 1 つ。線の呼び名の数は、線の台帳と同じ", () => {
+    for (const t of [RANGES, CONDITIONS, SUBJECTS] as const) {
+      const names = Object.values(t);
+      expect(names.filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
+    }
+    for (const [id, th] of Object.entries(TH)) if (id in CONDITIONS) expect(CONDITIONS[id]!.startsWith(`${th.value}${th.unit}`), id).toBe(true);
   });
 
   it("今ある型に足すだけの候補は、使っている番号を指す", () => {

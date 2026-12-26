@@ -206,7 +206,7 @@ describe("型の事実", () => {
     expect(fact("standing.rank@3")).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 6, high: 1 } });
     expect(fact("flowStateOf")).toMatchObject({ ok: true, claim: { state: { state: "flat" } } });
   });
-  it("1978年からの同じ時季の順位：季節の境目では前の季節の表も使い、10番目までの側だけを、年の数と一緒に", async () => {
+  it("1978年からの前後7日の順位：季節の境目では前の季節の表も使い、10番目までの側だけを、年の数と一緒に", async () => {
     // 12/6 の最高 15.6。上は 今年の 11/29（17.9）・11/30（18.0）と 2010/12/13（16）
     const [max, min] = m.facts.filter((f: Fact) => f.type === "sameSeasonOf");
     expect(max).toMatchObject({ ok: true, claim: { n: 727, missing: 1, years: 48, high: { rank: 4, years: 1 }, 順位: ["高い方から4番目。もっと高い日があった年は、これまでの48年のうち1年（値の無い日が1日あり、順位はその分下がるかもしれない）"] } });
@@ -216,7 +216,7 @@ describe("型の事実", () => {
     expect(none.missing).toContainEqual({ what: "1978年からの日ごとの値", why: expect.stringContaining("HTTP 404") });
     expect(textOf(none)).toContain("の中の順位（sameSeasonOf）：分からない（1978年からの表が取れていない）");
   });
-  it("雨の量の順位：1978年からの同じ時季と、最近5年のこの時季。どちらも1mm以上の雨の日の中で、多い方だけ。上位の日付と値を添える", () => {
+  it("雨の量の順位：1978年からの前後7日と、最近5年の前後30日。どちらも1mm以上の雨の日の中で、多い方だけ。上位の日付と値を添える", () => {
     const rain = m.facts.filter((f: Fact) => f.type === "sameSeasonOf")[2];
     expect(rain).toMatchObject({ ok: true, claim: { item: "rain", v: 6, high: { rank: 3, years: 1 }, same: 1, 順位: [expect.stringMatching(/^1mm以上の雨の日\d+日のうち、多い方から3番目に並ぶ（同じ値の日がほかに1日）。もっと多い日があった年は、これまでの48年のうち1年$/)], 上位: [expect.stringContaining("2001/12/04 8.0mm、2001/12/05 7.0mm、2015/12/06 6.0mm、2026/12/06 6.0mm（この日）")] } });
     const recent = m.facts.find((f: Fact) => f.type === "rainRangeOf");
@@ -235,41 +235,41 @@ describe("型の事実", () => {
       ],
     };
     const state = (s: string) => laterOf(s, data).state;
-    expect(state("雨の量は、最近5年のこの時季の雨の日39日のうち、多い方から4番目です")).toBe("ok");
-    expect(state("雨の量は、最近5年のこの時季の雨の日39日のうち、多い方から3番目です")).toBe("bad");
-    expect(state("雨の量は、最近5年のこの時季の雨の日38日のうち、多い方から4番目です"), "この日を入れて数える").toBe("bad");
+    expect(state("雨の量は、最近5年の前後30日の雨の日39日のうち、多い方から4番目です")).toBe("ok");
+    expect(state("雨の量は、最近5年の前後30日の雨の日39日のうち、多い方から3番目です")).toBe("bad");
+    expect(state("雨の量は、最近5年の前後30日の雨の日38日のうち、多い方から4番目です"), "この日を入れて数える").toBe("bad");
     expect(state("雨の量は、この時季の雨の日の中で多い方から4番目です"), "いつの物かを略した").toBe("bad");
-    expect(state("雨の量は、最近5年のこの時季の雨の日の中で、少ない方から36番目です")).toBe("bad");
-    expect(state("雨の量は、1978年からの同じ時季で多い方から6番目です")).toBe("ok");
-    expect(state("雨の量は、1978年からの同じ時季の雨の日100日のうち、多い方から6番目です")).toBe("bad");
-    expect(state("雨の量は、1978年からの同じ時季で少ない方から115番目です")).toBe("bad");
+    expect(state("雨の量は、最近5年の前後30日の雨の日の中で、少ない方から36番目です")).toBe("bad");
+    expect(state("雨の量は、1978年からの前後7日で多い方から6番目です")).toBe("ok");
+    expect(state("雨の量は、1978年からの前後7日の雨の日100日のうち、多い方から6番目です")).toBe("bad");
+    expect(state("雨の量は、1978年からの前後7日で少ない方から115番目です")).toBe("bad");
     expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目に並びました")).toBe("ok");
     expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目です"), "同じ値の日がある").toBe("bad");
     expect(state("寒暖差は、最近5年のこの時季の中で、小さい方から5番目に並びました")).toBe("bad");
     expect(state("寒暖差は、最近5年のこの時季の中で、大きい方から150番目に並びました"), "10番目より下は言わない").toBe("bad");
   });
-  it("記事の検査：1978年からの同じ時季の順位を材料の値で確かめ、いつからかを略した文は落とす", () => {
+  it("記事の検査：1978年からの前後7日の順位を材料の値で確かめ、いつからかを略した文は落とす", () => {
     const state = (s: string) => laterOf(s, m).state;
-    expect(state("最高は、1978年からの同じ時季で高い方から4番目でした")).toBe("ok");
-    expect(state("最高は、1978年からの同じ時季で高い方から3番目でした")).toBe("bad");
-    expect(state("最高は、1978年からの同じ時季で高い方から4番目で、もっと高い日があったのは48年のうち2年です")).toBe("bad");
+    expect(state("最高は、1978年からの前後7日で高い方から4番目でした")).toBe("ok");
+    expect(state("最高は、1978年からの前後7日で高い方から3番目でした")).toBe("bad");
+    expect(state("最高は、1978年からの前後7日で高い方から4番目で、もっと高い日があったのは48年のうち2年です")).toBe("bad");
     expect(state("最高は、同じ時季で高い方から4番目でした")).toBe("bad");
-    expect(state("最低は、1978年からの同じ時季でいちばん高い値です"), "同じ値の日があるのに、並ぶと書いていない").toBe("bad");
-    expect(state("最低は、1978年からの同じ時季でいちばん高い値に並びました")).toBe("ok");
+    expect(state("最低は、1978年からの前後7日でいちばん高い値です"), "同じ値の日があるのに、並ぶと書いていない").toBe("bad");
+    expect(state("最低は、1978年からの前後7日でいちばん高い値に並びました")).toBe("ok");
   });
-  it("雨の、最近5年のこの時季の中の位置：割合と量を分けて出し、記事の文を材料で確かめる", () => {
+  it("雨の、最近5年の前後30日の中の位置：割合と量を分けて出し、記事の文を材料で確かめる", () => {
     const fact = m.facts.find((f: Fact) => f.type === "rainRangeOf");
     // 作り物の 12/6 の雨は 6mm。表は 305 日のうち 42 日、真ん中の半分は 2〜20.25mm、上の 1 割は 39.75mm から
-    expect(fact).toMatchObject({ ok: true, claim: { v: 6, 位置: ["最近5年のこの時季の、1mm以上の雨の日はおよそ7日に1日（305日のうち42日）", "最近5年のこの時季の雨の日の中では、真ん中あたりの量。雨の日の真ん中の半分は2〜20.3mm、多い方の1割は39.8mmより多い日"] } });
-    expect(text).toContain('（rainRangeOf）：{"位置":["最近5年のこの時季の、1mm以上の雨の日はおよそ7日に1日');
+    expect(fact).toMatchObject({ ok: true, claim: { v: 6, 位置: ["最近5年の前後30日の、1mm以上の雨の日はおよそ7日に1日（305日のうち42日）", "最近5年の前後30日の雨の日の中では、真ん中あたりの量。雨の日の真ん中の半分は2〜20.3mm、多い方の1割は39.8mmより多い日"] } });
+    expect(text).toContain('（rainRangeOf）：{"位置":["最近5年の前後30日の、1mm以上の雨の日はおよそ7日に1日');
     const state = (s: string) => laterOf(s, m).state;
-    expect(state("最近5年のこの時季の雨の日の中では、真ん中あたりの量です")).toBe("ok");
-    expect(state("最近5年のこの時季の雨の日の中では、とくに多い方の量です")).toBe("bad");
-    expect(state("最近5年のこの時季の雨の日の中で、どの日よりも多い量です")).toBe("bad");
+    expect(state("最近5年の前後30日の雨の日の中では、真ん中あたりの量です")).toBe("ok");
+    expect(state("最近5年の前後30日の雨の日の中では、とくに多い方の量です")).toBe("bad");
+    expect(state("最近5年の前後30日の雨の日の中で、どの日よりも多い量です")).toBe("bad");
     expect(state("この時季の雨の日の中では、真ん中あたりの量です"), "いつの物かを略した").toBe("bad");
-    expect(state("最近5年のこの時季の、1mm以上の雨の日は、およそ7日に1日です")).toBe("ok");
-    expect(state("最近5年のこの時季の、1mm以上の雨の日は、およそ5日に1日です")).toBe("bad");
-    expect(state("最近5年のこの時季の雨の日としては、ふつうの量です")).toBe("bad");
+    expect(state("最近5年の前後30日の、1mm以上の雨の日は、およそ7日に1日です")).toBe("ok");
+    expect(state("最近5年の前後30日の、1mm以上の雨の日は、およそ5日に1日です")).toBe("bad");
+    expect(state("最近5年の前後30日の雨の日としては、ふつうの量です")).toBe("bad");
   });
   it("寒暖差・日照・湿りの、最近5年のこの時季の中の位置を材料に入れる（湿りは 24 時間の露点から）", async () => {
     const spread = m.facts.filter((f: Fact) => f.type === "seasonSpreadOf");
