@@ -12,7 +12,7 @@ export const SCREEN_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
-  after: 200, memo: 200, memos: 16, looked: 16, lookedText: 120, model: 40,
+  after: 200, memo: 200, memos: 16, model: 40,
 };
 
 /** 本文全体の字数の線（題・見出し・根拠の控えは数えない）。仮の数：4 本の見本が 1,080〜1,220 字。 */

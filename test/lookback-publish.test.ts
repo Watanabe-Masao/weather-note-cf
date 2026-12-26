@@ -73,12 +73,23 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(r.wire.day.rad.slice(5, 8)).toEqual([0, null, 300]);
     expect(r.wire.forecast).toEqual({ issued: "12月6日17時", text: "晴れ 夕方 から くもり", p: "予報は晴れで、空は合いました。", max: 20, min: 9, sameMax: 23.1, sameMin: 10.1, three: [{ h: 0, sky: "晴れ", wind: "北" }, { h: 3, sky: "くもり", wind: "" }] });
     // 空の欄（pos: ""）は作らない。見た記録・作った AI は、元が無ければ作らない。
-    expect("pos" in r.wire || "looked" in r.wire || "by" in r.wire).toBe(false);
+    expect("pos" in r.wire || "data" in r.wire || "by" in r.wire).toBe(false);
     expect(readLookbackArticle(r.wire)).toEqual({ ok: true, article: r.wire });
   });
   it("雨が降っていない日（--）は、0.0 の雨と分ける", () => {
     expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "none" } }).wire.nums).toMatchObject({ rain: 0, dry: true });
     expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "trace" } }).wire.nums).toMatchObject({ rain: 0, dry: false });
+  });
+  it("この記事で見たデータ：絵は見て書いた行があれば「見た」。かならず見る物が残っていれば、送らない", () => {
+    const row = (id: string, state: string, o: object = {}) => ({ id, name: id, words: [], state, ...o });
+    const data = [row("obs-hourly", "used"), row("chart", "unseen"), row("typhoon", "unseen", { when: "台風のとき" }), row("upper-air", "fetch", { why: "HTTP 503" }), row("wind", "none", { why: "貯め始める前" })];
+    expect(wireOf(source(), { ...material(), data }, "データ「天気図（09時）：…」")).toEqual({ ok: false, why: "手元にあるのに見ていない物があります：chart" });
+    const r = wireOf(source(), { ...material(), data }, "x\n天気図（09時）：前線は南。");
+    expect(r.wire.data).toEqual({ used: ["obs-hourly", "chart"], unused: ["typhoon"], failed: ["upper-air"], none: ["wind"] });
+    const read = readLookbackArticle(r.wire);
+    expect(read.ok && read.article.data).toEqual(r.wire.data);
+    expect(readLookbackArticle({ ...r.wire, data: { used: [1] } })).toEqual({ ok: false, why: "data" });
+    expect("data" in wireOf(source(), material()).wire, "前の材料には欄が無い").toBe(false);
   });
   it("足りない物があれば、作らずにわけを返す", () => {
     expect(wireOf(source(), { ...material(), date: "2026-12-08" })).toMatchObject({ ok: false });
@@ -96,24 +107,11 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(readLookbackArticle(r.wire).ok).toBe(true);
     expect("forecast" in wireOf(source(), { ...material(), forecast: undefined }).wire).toBe(false);
   });
-  it("見た記録の一覧は材料の data から。毎日見る物を見ないまま残した記事は、送らない", () => {
-    const data = [
-      { id: "obs-10min", name: "10分ごとの観測", state: "used" },
-      { id: "satellite", name: "衛星の雲の絵", state: "none", why: "保存していません" },
-      { id: "upper-air", name: "上空の観測", state: "fetch", when: "上空の話を書く日" },
-    ];
-    const r = wireOf(source(), { ...material(), data });
-    expect(r.wire.looked).toEqual([{ state: "seen", name: "10分ごとの観測" }, { state: "none", name: "衛星の雲の絵", why: "保存していません" }]);
-    expect(readLookbackArticle(r.wire).ok).toBe(true);
-    const left = wireOf(source(), { ...material(), data: [...data, { id: "chart", name: "実況天気図", state: "unseen" }] });
-    expect(left.ok).toBe(false);
-    expect(left.why).toContain("実況天気図");
-  });
   it("作った AI のモデルの名前は、役の返しの記録から移す（書く役とレビュー役の両方があるときだけ）", () => {
     const run = { write: { model: "Claude Fable 5.2" }, review: { model: "Claude Opus 5.6" }, read: { model: "Claude Opus 5.6" } };
-    expect(wireOf(source(), material(), run).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6", read: "Claude Opus 5.6" });
-    expect(wireOf(source(), material(), { ...run, read: {} }).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6" });
-    expect("by" in wireOf(source(), material(), { write: run.write }).wire).toBe(false);
+    expect(wireOf(source(), material(), "", run).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6", read: "Claude Opus 5.6" });
+    expect(wireOf(source(), material(), "", { ...run, read: {} }).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6" });
+    expect("by" in wireOf(source(), material(), "", { write: run.write }).wire).toBe(false);
   });
   it("天気の欄の言葉を 5 つにまとめる", () => {
     expect([skyOf("晴"), skyOf("曇"), skyOf("雨"), skyOf("雪"), skyOf("雷"), skyOf(""), skyOf(undefined), skyOf("×")]).toEqual(["clear", "cloud", "rain", "snow", "thunder", null, null, null]);

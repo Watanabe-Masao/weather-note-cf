@@ -8,6 +8,14 @@ import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
+import { issuesOf, timesOf } from "../scripts/lookback-around.mjs";
+// @ts-expect-error 型の無い .mjs
+import { withNotes } from "../scripts/lookback-wire-lib.mjs";
+// @ts-expect-error 型の無い .mjs
+import { chartFit, chartXY, markedChart, radarSheet } from "../scripts/lookback-pictures.mjs";
+// @ts-expect-error 型の無い .mjs
+import { decodePng, encodePng } from "../scripts/png.mjs";
+// @ts-expect-error 型の無い .mjs
 import { laterOf } from "../scripts/lookback-check-values.mjs";
 // @ts-expect-error 型の無い .mjs
 import { chartOf, forecastOf, main, materialOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
@@ -63,6 +71,44 @@ const SEASON = (start: 12 | 3 | 6 | 9) => ({
     days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => { const d = dateIn(year, start, md); return [md, d === "2010-12-13" ? 16 : d === "2026-12-07" ? 99.9 : 10, 4, 7, d === "2011-12-13" ? 1 : 0]; }),
   })),
 });
+/** 高知の外と上空・10分ごと（値はどれも、ほかの頁と違う数にして、混ざれば分かるように）。 */
+const around = (u: URL): Response | null => {
+  if (u.pathname.startsWith("/api/wxchart-file/")) return new Response(CHART_PNG);
+  if (u.pathname.startsWith("/api/radar-file/")) return new Response(TILE_PNG);
+  if (!u.host.endsWith("jma.go.jp")) return null;
+  const [y, mo, d] = ["year", "month", "day"].map((k) => +u.searchParams.get(k)!);
+  if (u.pathname.endsWith("/hourly_usp.php")) {
+    const name = { 47778: "潮岬", 47807: "福岡", 47741: "松江" }[u.searchParams.get("point")!];
+    return new Response(`<p>【${name} ${y}年${mo}月${d}日${u.searchParams.get("hour")}時】</p><table>${[[925, 800, "7.1", 61, "13.1", 270], [850, 1500, "3.3", 62, "14.1", 0]].map((r) => `<tr>${cell("td", r)}</tr>`).join("")}</table>`);
+  }
+  if (u.pathname.endsWith("/10min_s1.php"))
+    return new Response(`${y}年${mo}月${d}日<table id="tablefix1" class="data2_s">${TEN_HEAD_ROWS}${Array.from({ length: 144 }, (_, i) => `<tr>${cell("td", [`${String(Math.floor((i + 1) / 6)).padStart(2, "0")}:${(i + 1) % 6}0`, "1000.1", i === 7 ? "1009.9" : "1010.1", i === 30 ? "1.5" : "--", i === 80 ? "15.9" : "11.0", 70, "2.0", "北", "4.0", "北", ""])}</tr>`).join("")}</table>`);
+  // アメダスの頁：風速の見出しが「平均風速」
+  if (u.pathname.endsWith("/hourly_a1.php")) {
+    const head = "<tr><th rowspan=2>時</th><th rowspan=2>降水量(mm)</th><th rowspan=2>気温(℃)</th><th rowspan=2>露点温度(℃)</th><th rowspan=2>湿度(％)</th><th colspan=2>風速・風向(m/s)</th><th rowspan=2>日照時間(h)</th></tr><tr><th>平均風速</th><th>風向</th></tr>";
+    return new Response(`${y}年${mo}月${d}日<table id="tablefix1">${head}${Array.from({ length: 24 }, (_, i) => `<tr>${cell("td", [i + 1, "0.0", i === 13 ? "21.7" : "20.2", "8.8", 77, "3.7", "南", i > 7 && i < 17 ? "0.3" : ""])}</tr>`).join("")}</table>`);
+  }
+  return null;
+};
+/** 気象庁の天気図と同じ大きさで、10° ごとの経緯線だけを緑で描いた絵と、右下の角だけ雨の色のマス。 */
+const plain = (w: number, h: number) => ({ w, h, px: Buffer.alloc(w * h * 4, 255) });
+const CHART_PNG = (() => {
+  const im = plain(600, 581);
+  const put = (lat: number, lon: number) => { const [x, y] = chartXY(lat, lon).map(Math.round); if (x >= 0 && y >= 0 && x < im.w && y < im.h) im.px.set([20, 160, 20, 255], (y * im.w + x) * 4); };
+  for (let lat = 10; lat <= 60; lat += 10) for (let lon = 90; lon <= 190; lon += 0.1) put(lat, lon);
+  for (let lon = 100; lon <= 180; lon += 10) for (let lat = 5; lat <= 65; lat += 0.1) put(lat, lon);
+  return encodePng(im);
+})();
+const TILE_PNG = encodePng(plain(256, 256));
+const TEN_HEAD_ROWS = `<tr>${cell("th", ["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}</tr><tr>${cell("th", ["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}</tr>`;
+/** 倉庫の代わり：概況 2 回と、最後のこまに極値の付いた 10 分ごとの記録（時刻は UTC）。 */
+const gaikyo = (at: string, s: string) => Buffer.from(`<Report><ReportDateTime>${at}:00+09:00</ReportDateTime><Text type="本文">${s}\n</Text></Report>`);
+const ARCHIVE = new Map<string, Buffer>([
+  ["forecast/2_VPFG50_390000.xml", gaikyo("2026-12-06T16:38", "ひみつの概況の二つ目")],
+  ["forecast/1_VPFG50_390000.xml", gaikyo("2026-12-06T04:40", "ひみつの概況の一つ目")],
+  ["amedas/a_21.json", Buffer.from(JSON.stringify({ 20261206235000: { maxTemp: [15.6, 0], maxTempTime: { hour: 4, minute: 25 }, minTemp: [5, 0], minTempTime: { hour: 22, minute: 38 }, gust: [10.9, 0], gustTime: { hour: 5, minute: 18 } } }))],
+]);
+const archive = async () => ARCHIVE;
 /** 出どころの代わり。asked は聞いた相手。 */
 function web(change: (u: URL) => Response | null = () => null) {
   const asked: URL[] = [];
@@ -71,6 +117,8 @@ function web(change: (u: URL) => Response | null = () => null) {
     asked.push(u);
     const other = change(u);
     if (other) return other;
+    const near = around(u);
+    if (near) return near;
     if (u.host.endsWith("jma.go.jp")) {
       if (u.pathname.endsWith("rank_s.php")) return new Response(rankPage());
       const [y, m, d] = ["year", "month", "day"].map((k) => +u.searchParams.get(k)!);
@@ -83,7 +131,7 @@ function web(change: (u: URL) => Response | null = () => null) {
   };
   return { asked, get };
 }
-const go = (w = web(), o: object = {}) => materialOf(DATE, { appUrl: APP, now: NOW, get: w.get, wait: async () => {}, ...o });
+const go = (w = web(), o: object = {}) => materialOf(DATE, { appUrl: APP, now: NOW, get: w.get, archive, wait: async () => {}, ...o });
 
 let m: any;
 let text = "";
@@ -108,7 +156,7 @@ describe("観測", () => {
     expect(early.after).toBeNull();
     expect(textOf(early)).toContain("次の日（12/7） まだ無い");
     const w = web();
-    const last = await materialOf("2026-11-30", { appUrl: APP, now: NOW, get: w.get, wait: async () => {} });
+    const last = await materialOf("2026-11-30", { appUrl: APP, now: NOW, get: w.get, archive, wait: async () => {} });
     expect(last.after).toMatchObject({ date: "2026-12-01", max: 15.1 });
     expect(last.days.at(-1).date).toBe("2026-11-30");
   });
@@ -348,6 +396,58 @@ describe("予報とモデル", () => {
   });
 });
 
+describe("高知の外と上空、手元にある物の欄", () => {
+  const state = (x: any, id: string) => x.data.find((d: { id: string }) => d.id === id);
+  it("周りの地点・上空・10分ごと・予報の出し直しを材料に入れる", () => {
+    expect(m.neighbors.length).toBe(8);
+    expect(m.neighbors[0]).toMatchObject({ name: "後免", wind: expect.arrayContaining([3.7]), sunTotal: 2.7 });
+    expect(m.upper.length).toBe(6);
+    expect(m.upper[0].levels).toEqual([{ hPa: 925, height: 800, temp: 7.1, humidity: 61, wind: 13.1, direction: "西" }, { hPa: 850, height: 1500, temp: 3.3, humidity: 62, wind: 14.1, direction: "北" }]);
+    expect(m.ten).toMatchObject({ max: { v: 15.9, at: ["13:30"] }, pressureMin: { v: 1009.9 }, rain: { v: 1.5, first: "05:10", last: "05:10" } });
+    expect(m.issues.map((i: { at: string }) => i.at)).toEqual(["2026-12-05T17:00", "2026-12-06T05:00"]);
+    expect(m.issues[0].weather, "同じ発表が2つあれば、気象庁の電文").toBe("くもり　時々　雨");
+    expect(text).toContain("\n周り 安芸（高知の東の海沿い）：");
+    expect(text).toContain("日照の合計2.7時間");
+  });
+  it("極値の時刻は UTC から直し、日の値と違う物は出さない（夜の終わりのこまが控えに無い日）", () => {
+    expect(timesOf(ARCHIVE, { max: 15.6, min: 5, gust: 10.9 })).toEqual({ max: { v: 15.6, at: "13:25" }, min: { v: 5, at: "07:38" }, gust: { v: 10.9, at: "14:18" } });
+    expect(timesOf(ARCHIVE, { max: 15.6, min: 4.1, gust: 11 })).toMatchObject({ min: null, gust: null });
+    expect(m.times.max).toEqual({ v: 15.6, at: "13:25" });
+  });
+  it("欄：使った・あるが見ていない・取れない。絵は、見て書いた行があれば使った", async () => {
+    expect(["neighbors", "upper-air", "obs-10min", "overview", "forecast"].map((id) => state(m, id).state)).toEqual(Array(5).fill("used"));
+    expect(state(m, "chart").state).toBe("unseen");
+    expect(state(m, "radar").state).toBe("unseen");
+    expect(state(m, "wind")).toMatchObject({ state: "none", why: expect.stringContaining("貯め始める前") });
+    expect(withNotes(m.data, "雨雲（12時）：雨は無い").find((d: { id: string }) => d.id === "radar").state).toBe("used");
+    expect(withNotes(m.data, "データ「雨雲（12時）：…」の行").find((d: { id: string }) => d.id === "radar").state).toBe("unseen");
+    const x = await go(web((u) => (u.pathname.endsWith("/hourly_usp.php") ? new Response("", { status: 404 }) : null)), { archive: async () => { throw new Error("控えが読めない"); } });
+    expect(state(x, "upper-air")).toMatchObject({ state: "fetch", why: expect.stringContaining("404") });
+    expect(x.missing).toContainEqual({ what: "倉庫の控え", why: "控えが読めない" });
+    expect(state(x, "overview").state).toBe("unseen");
+  });
+  it("その日の17時を過ぎた発表と、おとといの発表は、出し直しに入れない", () => {
+    const at = (issued_at: string, issue_id: string) => ({ issue_id, kind: "VPFD51", issued_at });
+    const h = { issues: [at("2026-12-05T11:00:00+09:00", "a"), at("2026-12-06T17:00:00+09:00", "b"), at("2026-12-06T18:00:00+09:00", "c")], entries: ["a", "b", "c"].map((id) => entry(id, "weather_text", 0, id, "P1D")) };
+    expect(issuesOf(h, DATE, "2026-12-05", { area: "390010", point: "74182" }).map((i: { weather: string }) => i.weather)).toEqual(["b"]);
+  });
+  it("天気図の印：経緯線が合わない絵は断る。印つきの絵は高知の所に赤い丸", () => {
+    expect(chartFit(decodePng(CHART_PNG))).toBeGreaterThan(0.9);
+    expect(() => markedChart(encodePng(plain(600, 581)))).toThrow("天気図の形が変わった");
+    expect(() => markedChart(encodePng(plain(500, 500)))).toThrow("天気図の形が変わった");
+    const im = decodePng(markedChart(CHART_PNG));
+    const [x, y] = chartXY(33.567, 133.548).map((v: number, i: number) => Math.round((v + 0.5 - [170, 170][i]) * 4));
+    const near = Array.from({ length: 5 }, (_, i) => im.px.subarray((y * im.w + x + 9 + i) * 4, (y * im.w + x + 9 + i) * 4 + 3).join());
+    expect(near).toContain("230,0,0");
+  });
+  it("雨雲の並べ絵：絵の無い時刻は、雨の無い時刻と違う絵になる", () => {
+    const tiles = [{ z: 8, x: 222, y: 102 }];
+    const sheet = (body: Buffer | null) => radarSheet([{ hour: 1, tiles: body ? [{ ...tiles[0], body }] : [] }], tiles, { rings: [] });
+    const dry = encodePng({ w: 256, h: 256, px: Buffer.alloc(256 * 256 * 4, 250) });
+    expect(sheet(null).equals(sheet(dry))).toBe(false);
+  });
+});
+
 describe("書き出す", () => {
   const files = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).flatMap((f) => (f.isFile() ? [readFileSync(join(f.parentPath, f.name), "utf8")] : []));
   it("アプリの URL は、材料にも、残した物にも、ログにも出ない。もうある材料は上書きせず、作り直しでも天気図の行を残す", async () => {
@@ -355,11 +455,18 @@ describe("書き出す", () => {
     const cache = mkdtempSync(join(tmpdir(), "material-cache-"));
     const logs: string[] = [];
     const w = web((u) => (u.pathname === "/api/normals" ? new Response("", { status: 404 }) : null));
-    const args = [DATE, "--out", out, "--cache", cache];
-    const o = { env: { WN_APP_URL: APP }, log: (s: string) => logs.push(s), now: NOW, get: w.get, wait: async () => {} };
+    const look = mkdtempSync(join(tmpdir(), "material-look-"));
+    const args = [DATE, "--out", out, "--cache", cache, "--look", look];
+    const o = { env: { WN_APP_URL: APP }, log: (s: string) => logs.push(s), now: NOW, get: w.get, archive, wait: async () => {} };
     await main(args, o);
     expect(logs.join()).toContain("日ごとの平年値：取れない（HTTP 404）");
-    for (const s of [...files(out), ...files(cache), ...logs]) expect(s).not.toContain("himitsu");
+    for (const s of [...files(out), ...files(cache), ...files(look), ...logs]) expect(s).not.toContain("himitsu");
+    expect(readdirSync(look).filter((f) => f.endsWith(".png")).length, "天気図 7 枚と印つき 7 枚、雨雲 3 枚").toBe(17);
+    // 気象庁の原本の文は、役に見せる 1 枚だけ。リポジトリに入る材料には入れない
+    const sheet = readFileSync(join(look, "miru.md"), "utf8");
+    expect(sheet.indexOf("一つ目")).toBeLessThan(sheet.indexOf("二つ目"));
+    for (const s of files(out)) expect(s).not.toContain("ひみつの概況");
+    await expect(main([...args.slice(0, -1), "scripts/x", "--again"], o)).rejects.toThrow();
     await expect(main(args, o)).rejects.toThrow("もうある");
     const txt = join(out, "2026/12", `${DATE}.txt`);
     writeFileSync(txt, `${readFileSync(txt, "utf8")}天気図（09時）：前線が南岸にのびる。\n`);

@@ -38,23 +38,27 @@ function forecastOf(article, material) {
   return { issued: `${+at[1]}月${+at[2]}日${+at[3]}時`, text: spaced(f.weather), p, max: num(f.max), min: num(f.min), sameMax: num(same.max9to18), sameMin: num(same.min0to9), three };
 }
 
+/** 人か AI が絵を見て書いた行（材料の .txt）があれば、その絵は「使った」。 */
+const NOTE = { chart: /^天気図（/m, radar: /^雨雲（/m };
+export const withNotes = (data, notes) => data.map((d) => (NOTE[d.id]?.test(notes) ? { id: d.id, name: d.name, words: d.words, state: "used" } : d));
 /**
- * 見た記録の一覧。材料の data（shared/dataHoldings.ts の形：used＝材料に入れた、unseen＝手元にあるが見ていない、
- * fetch＝取りに行ける、none＝取れない）から作る。毎日かならず見る物（when の無い物）が、見ないまま残っている記事は送らない
- * （docs/lookback.md 6 章「持っている記録は、見てから書く」）。その話を書く日にだけ見る物（when のある物）は、一覧に出さない。
+ * 「この記事で見たデータ」：材料の data の欄を、状態ごとの id に。毎日かならず見る物（when の無い物）を見ていなければ、わけを返す
+ * （手元にある物を見ないまま記事を出さない。docs/lookback.md 6章）。取りに行って取れなかった物（why がある）は、そう出す。
  */
-function lookedOf(material) {
-  if (!Array.isArray(material.data)) return { looked: undefined };
-  const left = material.data.filter((d) => (d.state === "unseen" || d.state === "fetch") && !d.when).map((d) => d.name);
-  if (left.length) return { why: `持っているのに見ていない記録があります：${left.join("、")}` };
-  return { looked: material.data.filter((d) => d.state === "used" || d.state === "none").map((d) => ({ state: d.state === "used" ? "seen" : "none", name: d.name, ...(d.state === "none" && text(d.why) ? { why: d.why } : {}) })) };
+export function dataOfWire(data, notes) {
+  const rows = withNotes(data, notes);
+  const left = rows.filter((d) => d.state === "unseen" && !d.when && !d.why);
+  if (left.length) return { ok: false, why: `手元にあるのに見ていない物があります：${left.map((d) => d.name).join("・")}` };
+  const ids = (f) => rows.filter(f).map((d) => d.id);
+  const failed = (d) => (d.state === "unseen" || d.state === "fetch") && !!d.why;
+  return { ok: true, data: { used: ids((d) => d.state === "used"), unused: ids((d) => (d.state === "unseen" || d.state === "fetch") && !d.why), failed: ids(failed), none: ids((d) => d.state === "none") } };
 }
 
 /**
  * 記事と材料（と、あれば役の返し）から、画面に出す形を作る。足りない物があれば、わけを返す（作らない）。
  * 形そのものの確かめ（字数・個数）は、アプリの側の shared/lookback.ts がもう一度する。
  */
-export function wireOf(article, material, run = null) {
+export function wireOf(article, material, notes = "", run = null) {
   const no = (why) => ({ ok: false, why });
   if (!article || typeof article !== "object") return no("記事が読めません");
   if (!material || typeof material !== "object") return no("材料の .json が読めません");
@@ -64,8 +68,8 @@ export function wireOf(article, material, run = null) {
   const h = material.hours, d = material.day;
   if (!h || ![h.weather, h.temp, h.rain].every(is24)) return no("材料に、毎時の天気の欄・気温・雨量（24 個ずつ）がありません");
   if (!d || typeof d !== "object") return no("材料に、一日の値（day）がありません");
-  const { looked, why } = lookedOf(material);
-  if (why) return no(why);
+  const data = Array.isArray(material.data) ? dataOfWire(material.data, notes) : null;
+  if (data && !data.ok) return no(data.why);
   const forecast = forecastOf(article, material);
   const by = text(run?.write?.model) && text(run?.review?.model) ? { write: run.write.model, review: run.review.model, ...(text(run.read?.model) ? { read: run.read.model } : {}) } : null;
   const sou = article.sou && typeof article.sou === "object" && !Array.isArray(article.sou) ? article.sou : null;
@@ -89,7 +93,7 @@ export function wireOf(article, material, run = null) {
     ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
     ...(text(article.end) ? { after: article.end } : {}),
     memo: article.memo,
-    ...(looked ? { looked } : {}),
+    ...(data ? { data: data.data } : {}),
     ...(by ? { by } : {}),
   };
   return { ok: true, station: article.station, date: article.date, wire };

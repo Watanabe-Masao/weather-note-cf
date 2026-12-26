@@ -1,0 +1,275 @@
+// 振り返りの材料のうち、高知の外と上空、10分ごとの値、概況の文、天気図と雨雲（scripts/lookback-material.mjs が使う。決まり：docs/lookback.md 2-2章）。
+// どれも「見に行けば分かった」ことを記事で「分からない」と書かないために、毎回取る（2026-12-26 渡辺さん「持っているのに見ていないは怠慢」）。
+// 取る・読むだけで、何が起きたかは言わない。取れない物は、呼ぶ側が missing にわけを書く。
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { run as archiveRun } from "./archive.mjs";
+import { withNotes } from "./lookback-wire-lib.mjs";
+import { markedChart, radarSheet } from "./lookback-pictures.mjs";
+import { tenMinutes } from "./shelf.mjs";
+
+/** 見る周りの地点。kind は頁の種類（a アメダス・s 気象官署）。 */
+export const NEIGHBORS = [
+  { name: "後免", block: "1249", kind: "a", side: "東隣" },
+  { name: "安芸", block: "0755", kind: "a", side: "東の海沿い" },
+  { name: "須崎", block: "0756", kind: "a", side: "西の海沿い" },
+  { name: "本山", block: "0746", kind: "a", side: "北の山あい" },
+  { name: "窪川", block: "0758", kind: "a", side: "西の台地" },
+  { name: "江川崎", block: "1235", kind: "a", side: "西の内陸" },
+  { name: "宿毛", block: "47897", kind: "s", side: "西の端" },
+  { name: "室戸岬", block: "47899", kind: "s", side: "東の岬" },
+];
+/** 見る高層の観測所：高知の東・西・北に 1 つずつ。 */
+export const UPPER = [
+  { name: "潮岬", block: "47778" },
+  { name: "福岡", block: "47807" },
+  { name: "松江", block: "47741" },
+];
+const LEVELS = [925, 850, 700, 500];
+const PREC = 74;
+const [text, num] = [(s) => s.replace(/<[^>]*>|&nbsp;|\s/g, ""), (s) => (/^-?\d+(\.\d+)?$/.test(s) ? +s : null)];
+const ymd = (d) => d.split("-").map(Number);
+
+export const neighborUrl = (n, date) => { const [y, m, d] = ymd(date); return `https://www.data.jma.go.jp/stats/etrn/view/hourly_${n.kind}1.php?prec_no=${PREC}&block_no=${n.block}&year=${y}&month=${m}&day=${d}&view=`; };
+export const upperUrl = (u, date, hour) => { const [y, m, d] = ymd(date); return `https://www.data.jma.go.jp/stats/etrn/upper/view/hourly_usp.php?year=${y}&month=${m}&day=${d}&hour=${hour}&atm=&point=${u.block}&view=`; };
+export const WIND_URL = "https://www.jma.go.jp/bosai/windprofiler/data/47893.json";
+
+/** 周りの 1 地点の、その日の 1 時間ごとの値（0 番目が 1 時）。値の無い欄は null。 */
+export function neighborOf(html, n, date, { parseTable, columnMap }) {
+  const [y, m, d] = ymd(date);
+  if (!html.includes(`${y}年${m}月${d}日`)) throw new Error(`${n.name}：${date} の頁ではない`);
+  const rows = parseTable(html, true);
+  if (rows.length !== 24) throw new Error(`${n.name}：行が ${rows.length}（24 のはず）`);
+  const col = (k) => rows.map((r) => (typeof r[k] === "number" ? r[k] : null));
+  const v = { name: n.name, side: n.side, ...Object.fromEntries(["temp", "dew", "humidity", "rain", "sun", "wind"].map((k) => [k, col(k)])), direction: rows.map((r) => r.direction ?? null) };
+  // アメダスの頁の風速は「風速・風向」の下の「平均風速」。アプリの読み取りが持っていない見出しなので、風向のすぐ左のマスを読む
+  if (v.wind.every((x) => x == null)) {
+    const dir = columnMap(html, true).direction;
+    const cells = new Map([...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]))).filter((c) => dir > 0 && c.length > dir).map((c) => [+c[0], num(c[dir - 1])]));
+    v.wind = rows.map((r) => cells.get(r.n) ?? null);
+  }
+  // 日照の合計：夜の空欄は「値なし」で、欠けではない
+  v.sunTotal = rows.every((r) => typeof r.sun === "number" || r.raw.sun === "") && rows.some((r) => typeof r.sun === "number") ? Math.round(rows.reduce((a, r) => a + (typeof r.sun === "number" ? r.sun : 0), 0) * 10) / 10 : null;
+  if (v.temp.every((x) => x == null)) throw new Error(`${n.name}：値が無い`);
+  return v;
+}
+
+/** 高層の観測 1 回（指定気圧面のうち、見る高さだけ）。欠測なら断る。 */
+export function upperOf(html, u, date, hour, { compassAt }) {
+  const [y, m, d] = ymd(date);
+  if (!text(html).includes(`【${u.name}${y}年${m}月${d}日${hour}時】`)) throw new Error(`${u.name}：${date} ${hour}時の頁ではない`);
+  const rows = [...html.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/gi)].map((r) => [...r[1].matchAll(/<td\b[^>]*>([\s\S]*?)<\/td>/gi)].map((c) => text(c[1]))).filter((c) => c.length === 6);
+  const levels = LEVELS.flatMap((hPa) => {
+    const c = rows.find((r) => r[0] === String(hPa));
+    if (!c) return [];
+    const [height, temp, humidity, wind, deg] = c.slice(1).map(num);
+    return temp == null && wind == null ? [] : [{ hPa, height, temp, humidity, wind, direction: deg == null || !wind ? null : compassAt(deg) }];
+  });
+  if (!levels.length) throw new Error(`${u.name}：欠測`);
+  return { name: u.name, hour, levels };
+}
+
+/** 高知の真上の風：3 時間ごと、見る高さにいちばん近い層（150m より離れていれば出さない）。u は東向き・v は北向きの成分。 */
+const HEIGHTS = [600, 900, 1500, 3000];
+export function windAloftOf(all, date, { compassAt, windOfDay }) {
+  const day = windOfDay(all, date);
+  const at = (h) => {
+    const t = new Date(Date.parse(`${date}T00:00:00+09:00`) + h * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14);
+    const layers = day[t];
+    if (!Array.isArray(layers)) return null;
+    const near = HEIGHTS.flatMap((want) => {
+      const x = layers.filter((l) => typeof l.u === "number" && typeof l.v === "number").sort((a, b) => Math.abs(a.height - want) - Math.abs(b.height - want))[0];
+      if (!x || Math.abs(x.height - want) > 150) return [];
+      return [{ height: x.height, wind: Math.round(Math.hypot(x.u, x.v) * 10) / 10, direction: compassAt((Math.atan2(-x.u, -x.v) * 180) / Math.PI) }];
+    });
+    return near.length ? { hour: h, layers: near } : null;
+  };
+  const got = [0, 3, 6, 9, 12, 15, 18, 21].map(at).filter(Boolean);
+  if (!got.length) throw new Error("この日の値が無い");
+  return got;
+}
+
+/** 10 分ごとの値の表と、その中の時刻の分かる極値（日の値とは少し違うことがある）。値の欠けた欄の極値は null。 */
+export function tenOf(html, date, p) {
+  const [y, m, d] = ymd(date);
+  if (!html.includes(`${y}年${m}月${d}日`)) throw new Error(`${date} の頁ではない`);
+  const rows = tenMinutes(html, p);
+  if (rows.length !== 144) throw new Error(`行が ${rows.length}（144 のはず）`);
+  const best = (k, better) => {
+    if (rows.some((r) => typeof r[k] !== "number")) return null;
+    const v = rows.map((r) => r[k]).reduce((a, b) => (better(b, a) ? b : a));
+    return { v, at: rows.filter((r) => r[k] === v).map((r) => r.time) };
+  };
+  const [hi, lo] = [(a, b) => a > b, (a, b) => a < b];
+  const rain = best("rain", hi);
+  const wet = rows.filter((r) => typeof r.rain === "number" && r.rain > 0).map((r) => r.time);
+  return { rows, peaks: { max: best("temp", hi), min: best("temp", lo), gust: best("gust", hi), pressureMin: best("pressure", lo), rain: rain && rain.v > 0 ? { ...rain, first: wet[0], last: wet.at(-1) } : null } };
+}
+
+/** 倉庫の控えから、その日の物を読む（名前 → 中身。.gz はほどく）。読めなければ断る。 */
+export async function fromArchive(date, kinds, { run = archiveRun } = {}) {
+  const dir = mkdtempSync(join(tmpdir(), "lookback-archive-"));
+  try {
+    const r = await run(["get", date, "--kind", kinds.join(","), "--out", join(dir, "x")], { log: () => {} });
+    return new Map(r.rows.map((f) => { const b = readFileSync(join(dir, "x", f.key)); return [f.key, f.key.endsWith(".gz") ? gunzipSync(b) : b]; }));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+const pad = (n) => String(n).padStart(2, "0");
+/**
+ * 日の最高・最低・最大瞬間風速の、分までの時刻（気象庁の10分ごとの記録に付いている「ここまでの極値」。時刻は UTC で入っている）。
+ * きのうの分は、夜の終わりのこまがまだ控えに無いことがある。そのときは、日の値（day）と同じ値になっている物だけを出す。
+ */
+export function timesOf(files, day) {
+  const last = [...files].filter(([k]) => k.startsWith("amedas/")).sort(([a], [b]) => (a < b ? -1 : 1)).at(-1);
+  if (!last) return null;
+  const all = JSON.parse(last[1]);
+  const x = all[Object.keys(all).sort().at(-1)];
+  const one = (k, v) => (x[k]?.[0] == null || x[k][0] !== v || !x[`${k}Time`] ? null : { v, at: `${pad((x[`${k}Time`].hour + 9) % 24)}:${pad(x[`${k}Time`].minute)}` });
+  const got = { max: one("maxTemp", day.max), min: one("minTemp", day.min), gust: one("gust", day.gust) };
+  return Object.values(got).some(Boolean) ? got : null;
+}
+/** 天気概況の文（VPFG50）：その日に出た全部を、出た順に。 */
+export function overviewsOf(files) {
+  return [...files].filter(([k]) => k.includes("_VPFG50_")).map(([, b]) => {
+    const x = b.toString();
+    return { at: x.match(/<ReportDateTime>([^<]+)/)?.[1].slice(0, 16) ?? "?", text: (x.match(/<Text type="本文">([\s\S]*?)<\/Text>/)?.[1] ?? "").replace(/\s+/g, " ").trim() };
+  }).filter((o) => o.text).sort((a, b) => (a.at < b.at ? -1 : 1));
+}
+
+/** その日の実況天気図（元の絵と、日本のまわりに経緯線と印を重ねた絵）を dir に置く。アプリに残した物を先に、無ければ気象庁の頁から。 */
+export async function chartsOf(date, dir, { p, appUrl, page, note }) {
+  const hours = [];
+  const why = [];
+  for (const hour of p.CHART_HOURS) {
+    const url = p.quickChartUrl(date, hour);
+    let body = null;
+    for (const from of [appUrl && new URL(`/api/wxchart-file/wxchart/quick/${date.slice(0, 7)}/${url.split("/").pop()}`, appUrl).href, url].filter(Boolean)) {
+      try {
+        body = await page(from);
+        break;
+      } catch (e) {
+        why.push(e.message);
+      }
+    }
+    if (!body) continue;
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, `tenkizu-${pad(hour)}.png`), body);
+    try {
+      writeFileSync(join(dir, `tenkizu-${pad(hour)}-shirushi.png`), markedChart(body));
+    } catch (e) {
+      note(`${hour}時：${e.message}`);
+    }
+    hours.push(hour);
+  }
+  if (!hours.length) throw new Error(why[0] ?? "取れない");
+  return hours;
+}
+
+/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻。 */
+export async function radarOf(date, dir, { p, appUrl, page, coast }) {
+  if (!appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
+  const tiles = p.radarTiles();
+  const frames = [];
+  let why = "";
+  for (let hour = 1; hour <= 24; hour++) {
+    const t = new Date(Date.parse(`${date}T00:00:00+09:00`) + hour * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14);
+    // 1 枚でも欠けた時刻は、雨が無いのと見分けられないので、全部を「絵が無い」にする
+    const got = await Promise.all(tiles.map(async (c) => ({ ...c, body: await page(new URL(`/api/radar-file/radar/hrpns/${t.slice(0, 4)}-${t.slice(4, 6)}/${t}/${c.z}/${c.x}/${c.y}.png`, appUrl).href) }))).catch((e) => ((why = e.message), []));
+    frames.push({ hour, tiles: got });
+  }
+  const hours = frames.filter((f) => f.tiles.length).map((f) => f.hour);
+  if (!hours.length) throw new Error(why);
+  mkdirSync(dir, { recursive: true });
+  for (const from of [0, 8, 16]) writeFileSync(join(dir, `amagumo-${pad(from + 1)}-${pad(from + 8)}.png`), radarSheet(frames.slice(from, from + 8), tiles, coast));
+  return hours;
+}
+
+/** その日に関わる府県天気予報の全部の回（前の日の 17 時から、その日の 17 時まで）。同じ発表が 2 つの出どころにあれば、気象庁の電文だけ。 */
+export function issuesOf(history, date, prev, { area, point }) {
+  const seen = new Map();
+  for (const i of history.issues.filter((x) => x.kind === "VPFD51" && x.issued_at >= `${prev}T17:00` && x.issued_at < `${date}T18:00`).sort((a, b) => Number(a.issue_id.startsWith("shiro")) - Number(b.issue_id.startsWith("shiro")))) {
+    const at = i.issued_at.slice(0, 16);
+    const mine = history.entries.filter((e) => e.issue_id === i.issue_id && e.valid_from.startsWith(date));
+    if (seen.has(at) || !mine.length) continue;
+    const one = (el, place, period) => mine.find((e) => e.element === el && e.place === place && (!period || e.period === period))?.value ?? null;
+    seen.set(at, { at, weather: one("weather_text", area) ?? one("weather", area), wind: one("wind_text", area), min: one("temp_min", point, "PT9H"), max: one("temp_max", point, "PT9H"), pop: mine.filter((e) => e.element === "pop" && e.place === area).map((e) => ({ hour: +e.valid_from.slice(11, 13), v: +e.value })).sort((a, b) => a.hour - b.hour) });
+  }
+  return [...seen.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
+}
+
+/**
+ * この日のデータの欄：一覧（shared/dataHoldings.ts）の物を、1 つずつ 4 つの状態のどれかにする。
+ *   used … 材料に入れた／unseen … 手元にあるが、見ていない／fetch … 手元に無いが、取りに行ける（取りに行って取れなかった物は、わけつき）／none … 取れない（わけつき）
+ * got は材料に入れた物の id、failed は id → 取れなかったわけ。調べるためだけの物（lookOnly）は、記事に使えないので出さない。
+ */
+export function dataOf(date, today, got, failed, { HOLDINGS, holdingOn }) {
+  return HOLDINGS.filter((h) => !h.lookOnly).map((h) => {
+    const row = { id: h.id, name: h.name, words: h.words, ...(h.when ? { when: h.when } : {}) };
+    if (got.has(h.id)) return { ...row, state: "used" };
+    const s = holdingOn(h, date, today);
+    if (s.state === "none") return { ...row, state: "none", why: s.why };
+    const why = failed.get(h.id);
+    return { ...row, state: s.state === "held" ? "unseen" : "fetch", ...(why ? { why } : {}) };
+  });
+}
+const at = (v, digits) => (v == null ? "欠" : digits == null ? String(v) : v.toFixed(digits));
+const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" : "");
+/**
+ * .txt の行。「周り 〈地点〉：」「上空 〈地点〉：」「データ 〈状態〉：」の始まりは、検査（lookback-check-lib.mjs placedNumbers）が見る：
+ * ここの数は、その場所の名前を書いた文だけが使える（高知の数の確かめを、何でも通す物にしないため）。
+ */
+export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictures, data: rows }, notes) {
+  const data = withNotes(rows, notes);
+  const line = (xs) => xs.join(" ");
+  const list = (state, f) => data.filter((d) => d.state === state).map(f).join("／") || "なし";
+  const sum = (xs, digits, unit) => (xs.some((v) => v == null) ? "欠" : `${xs.reduce((a, b) => a + b, 0).toFixed(digits)}${unit}`);
+  const todo = (d) => (pictures?.[d.id]?.length ? `絵を出した。見て「${d.id === "chart" ? "天気図（09時）" : "雨雲（12時）"}：…」の行を足す` : d.why ? `取り出せなかった：${d.why}` : d.when ? `見るのは：${d.when}` : "毎日かならず見る物");
+  return [
+    ...(times ? [`日の極値の時刻（分まで）：${[["最高", times.max], ["最低", times.min], ["最大瞬間", times.gust]].filter(([, x]) => x).map(([n, x]) => `${n}${at(x.v, 1)}は${x.at}`).join("、")}`] : []),
+    ten
+      ? `高知の10分ごとの値の中の極値：${[ten.max && `気温の最高${at(ten.max.v, 1)}（${when(ten.max)}）`, ten.min && `最低${at(ten.min.v, 1)}（${when(ten.min)}）`, ten.pressureMin && `気圧のいちばん低い値${at(ten.pressureMin.v, 1)}（${when(ten.pressureMin)}）`, ten.rain && `10分の雨の最大${at(ten.rain.v, 1)}mm（${when(ten.rain)}）、0.5mm以上の雨が最初に出たのは${ten.rain.first}・最後は${ten.rain.last}`].filter(Boolean).join("、")}`
+      : "高知の10分ごとの値：取れていない",
+    ...(issues?.length ? [`気象庁の予報の出し直し（この日の分。${issues.length}回）：${issues.map((i) => `${+i.at.slice(8, 10)}日${+i.at.slice(11, 13)}時「${at(i.weather)}」風「${at(i.wind)}」最高${at(i.max)} 最低${at(i.min)} 降水確率 ${line(i.pop.map((x) => `${x.hour}時:${x.v}`))}`).join("／")}`] : []),
+    ...neighbors.map((n) => `周り ${n.name}（高知の${n.side}）：3時間ごとの 気温/露点/風 ${line([3, 6, 9, 12, 15, 18, 21, 24].map((h) => `${h}時:${at(n.temp[h - 1], 1)}/${at(n.dew[h - 1], 1)}/${at(n.direction[h - 1])}${at(n.wind[h - 1], 1)}`))}。1時間ごとの値の最高${at(Math.max(...n.temp.filter((v) => v != null)), 1)}・雨の合計${sum(n.rain, 1, "mm")}・日照の合計${n.sunTotal == null ? "欠" : `${at(n.sunTotal, 1)}時間`}`),
+    ...upper.map((u) => `上空 ${u.name} ${u.hour}時（高層の観測。高知の真上ではない）：${line(u.levels.map((l) => `${l.hPa}hPa(約${l.height}m):${at(l.temp, 1)}℃・湿度${at(l.humidity)}%・${l.direction ?? "風向なし"}${at(l.wind, 1)}m/s`))}`),
+    ...(aloft ? [`上空 高知の真上（ウィンドプロファイラの観測）：${aloft.map((a) => `${a.hour}時 ${line(a.layers.map((l) => `${l.height}m:${l.direction}${at(l.wind, 1)}m/s`))}`).join("／")}`] : []),
+    `データ 使った：${list("used", (d) => d.name)}`,
+    `データ あるが見ていない：${list("unseen", (d) => `${d.name}（${todo(d)}）`)}`,
+    `データ 取りに行ける：${list("fetch", (d) => `${d.name}（${d.why ? `今回は取れなかった：${d.why}` : todo(d)}）`)}`,
+    `データ 取れない：${list("none", (d) => `${d.name}（${d.why}）`)}`,
+  ];
+}
+
+/**
+ * 役に見せる 1 枚（Markdown）。概況の文など、気象庁の原本の文を含むので、リポジトリの中には置かない（docs/archive.md 1章）。
+ */
+export function sheetOf(m, raw) {
+  const h = (n) => m.neighbors.map((x) => `${at(x.temp[n - 1], 1)}℃ 露点${at(x.dew[n - 1], 1)} ${at(x.direction[n - 1])}${at(x.wind[n - 1], 1)} 雨${at(x.rain[n - 1], 1)}`);
+  const table = (head, rows) => [`| ${head.join(" | ")} |`, `|${" --- |".repeat(head.length)}`, ...rows.map((r) => `| ${r.join(" | ")} |`)];
+  return [
+    `# 見る物：${m.date}`,
+    "",
+    "この日に持っている記録を、1回で取り出した物です。気象庁の原本の文と絵を含むので、リポジトリに入れません。絵は同じ所にあります。",
+    "",
+    "## 1. 天気図・雨雲の絵",
+    m.pictures?.chart?.length ? `- 天気図：\`tenkizu-<時>.png\`（元の絵）と \`tenkizu-<時>-shirushi.png\`（日本のまわりを大きくし、5度ごとの経緯線と印を重ねた物）。${m.pictures.chart.join("・")}時。印は K 高知（赤い丸）・M 室戸岬・A 足摺岬・F 福岡・S 潮岬・T 東京。**前線や低気圧の場所は、印の絵で緯度と経度を読んでから書く。**` : "- 天気図：取れていない",
+    m.pictures?.radar?.length ? `- 雨雲：\`amagumo-01-08.png\`・\`amagumo-09-16.png\`・\`amagumo-17-24.png\`（毎正時、その瞬間の雨の強さ。海岸線・1度ごとの線・印つき）。× のこまは絵が無い時刻で、雨が無いという意味ではない。` : "- 雨雲：取れていない",
+    "",
+    "## 2. 天気概況の文（高知地方気象台の発表、そのまま）",
+    ...(raw.overviews?.length ? raw.overviews.map((o) => `- ${o.at.replace("T", " ")}：${o.text}`) : ["取れていない"]),
+    "",
+    "## 3. 高知の10分ごとの観測（30分おき）",
+    ...(raw.ten ? table(["時刻", "気温", "湿度", "風", "10分の雨", "10分の日照(分)", "海面気圧"], raw.ten.filter((r) => /[03]0$/.test(r.time)).map((r) => [r.time, at(r.temp, 1), at(r.humidity), `${at(r.direction)}${at(r.wind, 1)}`, r.raw.rain || "欠", r.raw.sunMin || "-", at(r.pressure, 1)])) : ["取れていない"]),
+    "",
+    "## 4. 周りの地点の1時間ごとの観測（アメダスの雨の 0.0 は、降っていないのか 0.5mm 未満なのかを分けられない）",
+    ...(m.neighbors.length ? table(["時", ...m.neighbors.map((n) => `${n.name}（${n.side}）`)], Array.from({ length: 24 }, (_, i) => [i + 1, ...h(i + 1)])) : ["取れていない"]),
+    "",
+    "## 5. 予報の出し直し・上空・この日のデータ",
+    ...aroundText(m, "").filter((l) => !l.startsWith("周り")).map((l) => `- ${l}`),
+    "",
+  ].join("\n");
+}

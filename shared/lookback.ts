@@ -56,12 +56,10 @@ export interface LookbackForecast {
   three: { h: number; sky: string; wind: string }[];
 }
 
-/** 見た記録・見られなかった記録の 1 行。seen＝見た、none＝保存か観測が無い（わけは why）。 */
-export interface LookbackLooked {
-  state: "seen" | "none";
-  name: string;
-  why?: string;
-}
+/** この記事で見たデータ：物の id（shared/dataHoldings.ts）を、状態ごとに。前の材料で書いた記事には無い。 */
+/** used … 見た／unused … 持っているが、この日の話に関わらず使っていない／failed … 取りに行ったが取れなかった／none … 取れない。 */
+export const LOOKBACK_DATA_STATES = ["used", "unused", "failed", "none"] as const;
+export type LookbackData = Record<(typeof LOOKBACK_DATA_STATES)[number], string[]>;
 
 export interface LookbackArticle {
   /** 形の版。読めない版は、画面に出さない。 */
@@ -88,7 +86,7 @@ export interface LookbackArticle {
   after?: string;
   /** 根拠の控え（開いて読む欄）。 */
   memo: string[];
-  looked?: LookbackLooked[];
+  data?: LookbackData;
   /** この記事を作った AI のモデルの名前（役の返しの記録から移す。手では書かない）。read＝読み手の目で読んだ役。 */
   by?: { write: string; review: string; read?: string };
 }
@@ -115,7 +113,7 @@ export const LOOKBACK_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
-  after: 200, memo: 200, memos: 16, looked: 16, lookedText: 120, model: 40,
+  after: 200, memo: 200, memos: 16, model: 40,
 } as const;
 const L = LOOKBACK_LIMITS;
 
@@ -252,8 +250,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (t !== undefined && !(isObj(t) && isText(t.q, L.thinkingQ) && [t.idea, t.against, t.unknown].every((x) => isText(x, L.thinking)))) return no("thinking");
   if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
   if (!isTexts(a.memo, L.memos, L.memo)) return no("memo");
-  const looked = a.looked;
-  if (looked !== undefined && !(Array.isArray(looked) && looked.length <= L.looked && looked.every((x) => isObj(x) && (x.state === "seen" || x.state === "none") && isText(x.name, L.lookedText) && (x.why === undefined || isText(x.why, L.lookedText))))) return no("looked");
+  const got = a.data as Record<string, unknown> | null | undefined;
+  if (got !== undefined && (!got || typeof got !== "object" || !LOOKBACK_DATA_STATES.every((k) => isTexts(got[k], 60, 40)))) return no("data");
   const by = a.by;
   if (by !== undefined && !(isObj(by) && isText(by.write, L.model) && isText(by.review, L.model) && (by.read === undefined || isText(by.read, L.model)))) return no("by");
   if (JSON.stringify(v).length > LOOKBACK_MAX_CHARS) return no("大きすぎます");
@@ -275,7 +273,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown } } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
       memo: a.memo,
-      ...(looked !== undefined ? { looked: (looked as LookbackLooked[]).map((x) => ({ state: x.state, name: x.name, ...(x.why !== undefined ? { why: x.why } : {}) })) } : {}),
+      ...(got ? { data: Object.fromEntries(LOOKBACK_DATA_STATES.map((k) => [k, got[k]])) as LookbackData } : {}),
       ...(by !== undefined ? { by: { write: (by as { write: string }).write, review: (by as { review: string }).review, ...((by as { read?: string }).read !== undefined ? { read: (by as { read: string }).read } : {}) } } : {}),
     },
   };

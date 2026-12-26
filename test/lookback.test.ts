@@ -18,7 +18,7 @@ const article = (): LookbackArticle => ({
   thinking: { q: "雨が夜遅くに強まったわけは？", idea: "低気圧が近づいたのかもしれません。", against: "風は西寄りのままでした。", unknown: "真上の気温の観測が無いため、確かめられていません。" },
   after: "次の日は22.0℃まで上がりました。",
   memo: ["一日の値：最高13.4℃、最低8.8℃。"],
-  looked: [{ state: "seen", name: "高知の観測（1時間ごと）" }, { state: "none", name: "衛星の雲の絵", why: "保存していません" }],
+  data: { used: ["obs-hourly"], unused: [], failed: [], none: ["satellite"] },
   by: { write: "Claude Fable 5.2", review: "Claude Opus 5.6", read: "Claude Opus 5.6" },
 });
 
@@ -28,7 +28,7 @@ describe("記事の形（shared/lookback.ts）", () => {
     expect(r).toEqual({ ok: true, article: article() });
   });
   it("無くてよい欄（この日の位置・予報・仮説・あとから足した一行・見た記録・作った AI）が無くても通る", () => {
-    const { pos: _p, forecast: _f, thinking: _t, after: _a, looked: _l, by: _b, ...rest } = article();
+    const { pos: _p, forecast: _f, thinking: _t, after: _a, data: _l, by: _b, ...rest } = article();
     expect(readLookbackArticle(rest)).toEqual({ ok: true, article: rest });
   });
   it("合わない形は、どこが合わないかを返す", () => {
@@ -49,7 +49,7 @@ describe("記事の形（shared/lookback.ts）", () => {
     expect(bad({ forecast: { ...article().forecast, three: [{ h: 22, sky: "雨", wind: "北" }] } })).toEqual({ ok: false, why: "forecast" });
     expect(bad({ thinking: { q: "x", idea: "y", against: "z" } })).toEqual({ ok: false, why: "thinking" });
     expect(bad({ memo: "x" })).toEqual({ ok: false, why: "memo" });
-    expect(bad({ looked: [{ state: "unseen", name: "天気図" }] })).toEqual({ ok: false, why: "looked" });
+    expect(bad({ data: { used: ["a"] } })).toEqual({ ok: false, why: "data" });
     expect(bad({ by: { write: "Claude Fable 5.2" } })).toEqual({ ok: false, why: "by" });
     expect(readLookbackArticle(null)).toMatchObject({ ok: false });
   });

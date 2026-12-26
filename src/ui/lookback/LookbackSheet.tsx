@@ -8,6 +8,7 @@ import { formatNumber, NO_VALUE } from "../../../shared/numbers";
 import { ModalSheet } from "../ModalSheet";
 import { FactCard } from "../figures/FactCard";
 import { DaySkyFigure, SkyKey } from "./DaySkyFigure";
+import { ArticleData } from "./ArticleData";
 import { PosFig } from "./PosFig";
 import { FindFig, LookbackTable } from "./FindFig";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
@@ -145,19 +146,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
           </ul>
         </Fold>
       )}
-      {a.looked && a.looked.length > 0 && (
-        <Fold title={W.looked}>
-          <ul className="lb-list">
-            {a.looked.map((x, i) => (
-              <li key={i}>
-                <b>{x.state === "seen" ? W.seen : W.none}</b>
-                {x.name}
-                {x.why && <span>{x.why}</span>}
-              </li>
-            ))}
-          </ul>
-        </Fold>
-      )}
+      {a.data && <ArticleData data={a.data} />}
       <p className="lb-note">{W.source}</p>
       {a.by && (
         <dl className="lb-by" aria-label={W.by}>
