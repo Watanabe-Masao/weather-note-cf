@@ -16,11 +16,38 @@ export function skyOf(word) {
   return null;
 }
 
+/** 予報の天気の言葉（発表の言葉：晴れ・くもり・雨・雪 など）を、同じ 5 つに。 */
+export const fcSkyOf = (word) => skyOf(typeof word === "string" ? word.replace(/くもり/g, "曇") : word);
+
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 const is24 = (a) => Array.isArray(a) && a.length === 24;
 const text = (v) => (typeof v === "string" && v ? v : undefined);
 /** 発表の文は全角の空きで区切られている。画面では半角の空き 1 つにする（言葉は変えない）。 */
 const spaced = (s) => String(s).replace(/[\s\u3000]+/g, " ").trim();
+
+/** 支える図の型（図の役が選ぶ。記事の figs に、型と選んだわけだけを書く。数は書かない）。 */
+export const SIDE_FIGS = ["axis", "prev"];
+/** 図を入れる 5 つの基準（2026-12-26 渡辺さん）：時間的な関係・比較の関係・複数の事実の関係・意外性・季節や歴史の中での位置。 */
+export const FIG_GAINS = ["time", "compare", "relation", "surprise", "position"];
+export const hasFig = (article, kind) => Array.isArray(article.figs) && article.figs.some((f) => f && f.kind === kind);
+/** "04:07" を「4時07分」に。 */
+const clock = (t) => { const m = /^(\d{1,2}):(\d{2})$/.exec(String(t ?? "")); return m ? `${+m[1]}時${m[2]}分` : null; };
+/** 前の日との比べの図の元：材料の日ごとの値（days）の前の日の最高と、この日の最低・最高の時刻（times）。足りなければ作らない。 */
+export function prevOf(article, material) {
+  if (!hasFig(article, "prev")) return undefined;
+  const days = Array.isArray(material.days) ? material.days : [];
+  const i = days.findIndex((x) => x && x.date === material.date);
+  const before = i > 0 ? days[i - 1] : null;
+  const at = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(before?.date ?? ""));
+  // 日ごとの値に欠けがあって、1 つ前の行が前の日でないときは作らない。
+  if (before && Date.parse(`${material.date}T00:00:00Z`) - Date.parse(`${before.date}T00:00:00Z`) !== 86400000) return undefined;
+  const minAt = clock(material.times?.min?.at), maxAt = clock(material.times?.max?.at);
+  if (!at || num(before.max) === null || !minAt || !maxAt || num(material.day?.max) === null || num(material.day?.min) === null) return undefined;
+  // この時季の幅は、型（usualOf、最高気温）が出した「真ん中の半分」をそのまま移す。無ければ付けない。
+  const u = (Array.isArray(material.facts) ? material.facts : []).find((f) => f?.type === "usualOf" && f.ok && f.claim?.scale?.key === "max")?.claim.scale.usual;
+  const band = Array.isArray(u) && u.length === 2 && num(u[0]) !== null && num(u[1]) !== null && u[0] < u[1] ? [u[0], u[1]] : null;
+  return { date: `${+at[1]}月${+at[2]}日`, max: before.max, minAt, maxAt, ...(band ? { band } : {}) };
+}
 
 /** 前の日の予報の段。予報の文か、書く役の文が無ければ作らない。 */
 function forecastOf(article, material) {
@@ -31,11 +58,14 @@ function forecastOf(article, material) {
   if (!at) return undefined;
   const th = f.threeHourly ?? {};
   const wind = new Map((Array.isArray(th.windDir) ? th.windDir : []).map((w) => [w.hour, w.v]));
+  const temp = new Map((Array.isArray(th.temp) ? th.temp : []).map((w) => [w.hour, w.v]));
   const three = (Array.isArray(th.weather) ? th.weather : [])
     .filter((w) => Number.isInteger(w.hour) && typeof w.v === "string")
-    .map((w) => ({ h: w.hour, sky: w.v, wind: typeof wind.get(w.hour) === "string" ? wind.get(w.hour) : "" }));
+    .map((w) => ({ h: w.hour, sky: w.v, wind: typeof wind.get(w.hour) === "string" ? wind.get(w.hour) : "", ...(num(temp.get(w.hour)) !== null ? { temp: temp.get(w.hour) } : {}), ...(fcSkyOf(w.v) ? { as: fcSkyOf(w.v) } : {}) }));
   const same = material.sameSpan ?? {};
-  return { issued: `${+at[1]}月${+at[2]}日${+at[3]}時`, text: spaced(f.weather), p, max: num(f.max), min: num(f.min), sameMax: num(same.max9to18), sameMin: num(same.min0to9), three };
+  // 同じ軸の図は、図の役が選び（figs の axis）、3 時間ごとの天気と気温の予報が 8 つそろう日だけ。
+  const axis = hasFig(article, "axis") && three.length === 8 && three.every((t) => t.temp !== undefined);
+  return { ...(axis ? { axis: true } : {}), issued: `${+at[1]}月${+at[2]}日${+at[3]}時`, text: spaced(f.weather), p, max: num(f.max), min: num(f.min), sameMax: num(same.max9to18), sameMin: num(same.min0to9), three };
 }
 
 /** 人か AI が絵を見て書いた行（材料の .txt）があれば、その絵は「使った」。 */
@@ -71,6 +101,7 @@ export function wireOf(article, material, notes = "", run = null) {
   const data = Array.isArray(material.data) ? dataOfWire(material.data, notes) : null;
   if (data && !data.ok) return no(data.why);
   const forecast = forecastOf(article, material);
+  const prev = prevOf(article, material);
   const by = text(run?.write?.model) && text(run?.review?.model) ? { write: run.write.model, review: run.review.model, ...(text(run.read?.model) ? { read: run.read.model } : {}) } : null;
   const sou = article.sou && typeof article.sou === "object" && !Array.isArray(article.sou) ? article.sou : null;
   const wire = {
@@ -89,6 +120,7 @@ export function wireOf(article, material, notes = "", run = null) {
     },
     find: { h: article.find.h, p: article.find.p, fig: article.find.fig, ...(text(article.find.note) ? { note: article.find.note } : {}) },
     flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
+    ...(prev ? { prev } : {}),
     ...(forecast ? { forecast } : {}),
     ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
     // 予報の引用は、材料に次の朝の発表（nextForecast）があれば、そこから入れる（書く役は書き写さない）。

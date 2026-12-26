@@ -4,6 +4,10 @@
 // 機械で確かめられない数（根拠の控えにあって、材料の 1 枚に無い数）も、1 記事 1 行の印にまとめる。
 import { BANNED, bodyMaterial, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
 import { checkValues } from "./lookback-check-values.mjs";
+import { FIG_GAINS, hasFig, prevOf, SIDE_FIGS } from "./lookback-wire-lib.mjs";
+
+/** 支える図を選んだわけ（why）の字数の上限。 */
+const SIDE_FIG_WHY = 80;
 
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
 export const SCREEN_LIMITS = {
@@ -166,6 +170,22 @@ export function checkArticle2(a, material, ledger = [], data = null) {
         const m = AHEAD_FORECAST.exec(t);
         if (m) F("予報", where, `「${m[0]}」：先の天気を自分の言葉で言わない（予報は気象庁の発表を引くだけ）`);
       }
+    }
+  }
+  // 支える図（図の役が選ぶ）：型と選んだわけだけ。数は書かない（図は、送る道具が材料から描く）。図に要る記録が材料に無ければ落ち。
+  if (a.figs != null) {
+    const ok = Array.isArray(a.figs) && a.figs.length <= SIDE_FIGS.length && a.figs.every((f) => f && typeof f === "object" && SIDE_FIGS.includes(f.kind) && typeof f.why === "string" && f.why.length > 0 && f.why.length <= SIDE_FIG_WHY && typeof f.lost === "string" && f.lost.length > 0 && f.lost.length <= SIDE_FIG_WHY && Array.isArray(f.gain) && f.gain.length >= 1 && f.gain.every((g) => FIG_GAINS.includes(g)) && Object.keys(f).every((k) => ["kind", "why", "gain", "lost"].includes(k)));
+    if (!ok) F("形", "figs", `支える図は、kind（${SIDE_FIGS.join("・")}）・gain（5 つの基準のどれか：${FIG_GAINS.join("・")}。1 つ以上）・why（選んだわけ）・lost（図を外すと分かりにくくなること）だけ。わけは ${SIDE_FIG_WHY} 字まで。数の欄は作らない`);
+    else {
+      if (new Set(a.figs.map((f) => f.kind)).size !== a.figs.length) F("形", "figs", "同じ型の図は 1 つまで");
+      if (data) {
+        const th = data.forecast?.threeHourly;
+        const eight = (x) => Array.isArray(x) && x.length === 8 && x.every((v) => v && v.v != null);
+        if (hasFig(a, "axis") && !(eight(th?.weather) && eight(th?.temp) && typeof a.yo?.p === "string" && a.yo.p)) F("図", "figs", "予報と記録を同じ軸に並べる図（axis）に要る、3 時間ごとの予報の天気と気温（8 つずつ）が材料に無い");
+        if (hasFig(a, "prev") && !prevOf(a, data)) F("図", "figs", "前の日との比べの図（prev）に要る、前の日の最高か、この日の最低・最高の時刻が材料に無い");
+      }
+      // 図が、文に無いことを言い出さない：前の日との比べは、本文が前の日と比べているときだけ。
+      if (hasFig(a, "prev") && !/前の日|前日/.test(bodyOf(a).join(""))) F("図", "figs", "前の日との比べの図（prev）を置くのに、本文に前の日との比べが無い");
     }
   }
   if (a.end == null) W("形", "end", "あとから足す一行がまだ無い（次の日の記録が出たら足す）");

@@ -24,6 +24,20 @@ const article = (): LookbackArticle => ({
 });
 
 describe("記事の形（shared/lookback.ts）", () => {
+  it("支える図：前の日との比べ（prev）と、予報と記録を同じ軸に（forecast.axis）。元の数が足りない形は断る", () => {
+    const three = Array.from({ length: 8 }, (_, i) => ({ h: i * 3, sky: i < 5 ? "くもり" : "雨", wind: "西", temp: 10 + i }));
+    const prev = { date: "12月12日", max: 19.7, minAt: "4時07分", maxAt: "13時29分", band: [13.2, 17] as [number, number] };
+    expect(readLookbackArticle({ ...article(), prev: { ...prev, band: [17, 13.2] } })).toEqual({ ok: false, why: "prev" });
+    const ok = readLookbackArticle({ ...article(), prev: { ...prev, secret: "x" }, forecast: { ...article().forecast, three, axis: true } });
+    expect(ok.ok && ok.article.prev).toEqual(prev);
+    expect(ok.ok && ok.article.forecast?.axis).toBe(true);
+    const bad = (patch: Record<string, unknown>) => readLookbackArticle({ ...article(), ...patch });
+    expect(bad({ prev: { ...prev, max: "19.7" } })).toEqual({ ok: false, why: "prev" });
+    expect(bad({ prev, nums: { ...article().nums, min: null } })).toEqual({ ok: false, why: "prev" });
+    // 気温の予報が 8 つそろわないのに axis を立てた形は断る。
+    expect(bad({ forecast: { ...article().forecast, axis: true } })).toEqual({ ok: false, why: "forecast" });
+    expect(bad({ forecast: { ...article().forecast, three: three.map(({ temp: _t, ...r }) => r), axis: true } })).toEqual({ ok: false, why: "forecast" });
+  });
   it("合う形は通し、知らない項目は捨てる", () => {
     const r = readLookbackArticle({ ...article(), secret: "x", find: { ...article().find, secret: "x" }, by: { ...article().by, secret: "x" } });
     expect(r).toEqual({ ok: true, article: article() });

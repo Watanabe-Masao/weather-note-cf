@@ -140,6 +140,31 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(rules(check({ pos, posFig: fig(8.8) }, days)).filter((r) => r.startsWith("図"))).toEqual([]);
     expect(rules(check({ pos, posFig: fig(9.8) }, days))).toContain("図:posFig.graph");
   });
+  it("支える図（figs）：型と選んだわけだけ。数を書いた形・要る記録が材料に無い図・本文に無い比べの図は落ちる", () => {
+    const eight = (f: (i: number) => unknown) => Array.from({ length: 8 }, (_, i) => ({ hour: i * 3, v: f(i) }));
+    const data = {
+      date: "2026-12-13", day: { max: 13.4, min: 8.8, rain: 32.5 }, sameSpan: { max9to18: 13, min0to9: 13 },
+      hours: { rain: Array.from({ length: 24 }, (_, i) => (i === 10 ? 4.5 : i === 22 ? 28 : 0)), temp: Array.from({ length: 24 }, () => 13), weather: Array.from({ length: 24 }, () => "雨") },
+      days: [{ date: "2026-12-12", max: 19.7 }, { date: "2026-12-13", max: 13.4 }],
+      times: { max: { v: 13.4, at: "13:29" }, min: { v: 8.8, at: "04:07" } },
+      forecast: { threeHourly: { weather: eight(() => "くもり"), temp: eight((i) => 10 + i) } },
+    };
+    const prev = { kind: "prev", gain: ["compare", "position"], why: "前の日より低いと書いた", lost: "差の大きさと、この時季の中の位置のつながり" };
+    const axis = { kind: "axis", gain: ["time"], why: "予報との比べ", lost: "違いが出た時刻" };
+    // 5 つの基準のどれにも当たらない図・外すと何が分かりにくいかを書いていない図は、形で落ちる。
+    expect(rules(check({ figs: [{ ...axis, gain: [] }] }, null))).toContain("形:figs");
+    expect(rules(check({ figs: [{ kind: "axis", gain: ["time"], why: "予報との比べ" }] }, null))).toContain("形:figs");
+    const flow = [{ h: "朝", p: "朝は晴れの記録が多い空でした。" }, { h: "夜", p: "23時までの1時間は9.0mmでした。前の日より雨の多い夜でした。" }];
+    const figFails = (patch: Record<string, unknown>, d: unknown = data) => rules(check(patch, d)).filter((x) => x.endsWith(":figs"));
+    expect(figFails({ figs: [prev, axis], flow })).toEqual([]);
+    expect(figFails({ figs: [{ ...prev, max: 19.7 }], flow })).toEqual(["形:figs"]);
+    expect(figFails({ figs: [{ kind: "map", why: "x" }], flow })).toEqual(["形:figs"]);
+    expect(figFails({ figs: [axis, axis] })).toEqual(["形:figs"]);
+    // 本文が前の日と比べていないのに、前の日との比べの図を置かない（図が、文に無いことを言い出さない）。
+    expect(figFails({ figs: [prev] })).toEqual(["図:figs"]);
+    expect(figFails({ figs: [prev], flow }, { ...data, times: {} })).toEqual(["図:figs"]);
+    expect(figFails({ figs: [axis] }, { ...data, forecast: { threeHourly: { weather: eight(() => "くもり") } } })).toEqual(["図:figs"]);
+  });
   it("これからへ：位置と所感は記録で言えることだけ。先の天気を自分の言葉で言うと落ちる。予報の引用は印", () => {
     const ahead = { wrote: "12月14日の朝", facts: [{ k: "日照", w: "短い方", p: "12月13日は0.3時間。" }], note: "雨の日が続いています。晴れる日がいつ戻るのかが、気になっています。" };
     expect(check({ ahead })).toEqual({ date: "2026-12-13", fail: [], warn: [] });

@@ -11,6 +11,7 @@ import { DaySkyFigure, SkyKey } from "./DaySkyFigure";
 import { ArticleData } from "./ArticleData";
 import { PosFig } from "./PosFig";
 import { FindFig, LookbackTable } from "./FindFig";
+import { AxisKey, ForecastAxisFig, PrevFig } from "./SideFigs";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
 import "./lookback.css";
 
@@ -80,6 +81,9 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
           ))}
         </div>
       </FactCard>
+      {a.prev && a.nums.max != null && a.nums.min != null && (
+        <FactCard wide label={W.prevTitle} answer={null} figure={<PrevFig prev={a.prev} max={a.nums.max} min={a.nums.min} />} basis={`${a.prev.band ? W.prevBand(a.prev.band[0], a.prev.band[1]) : ""}${W.prevNote(a.prev.minAt, a.prev.maxAt)}`} />
+      )}
       {fc && (
         <FactCard wide label={W.forecast} answer={null}>
           <div className="lb-sec">
@@ -88,6 +92,14 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               {fc.text}
             </blockquote>
             <p>{fc.p}</p>
+            {fc.axis && (
+              <>
+                <ForecastAxisFig fc={fc} day={a.day} />
+                <SkyKey day={a.day} />
+                <AxisKey fc={fc} day={a.day} />
+                <p className="lb-fig-note">{W.axisNote}</p>
+              </>
+            )}
             <LookbackTable
               label={W.forecast}
               cols={["", W.cmp.fc, W.cmp.day, W.cmp.same]}
