@@ -88,6 +88,8 @@ export interface Outside {
   els: readonly Element[];
   role: "source" | "copy";
   to?: string;
+  /** 画面や札が、同じファイルの別の名前から呼ぶとき、その名前（flowStateOf は flowSayOf の中で使う）。 */
+  via?: readonly string[];
 }
 
 export const OUTSIDE: readonly Outside[] = [
@@ -96,7 +98,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/seasonTemp.ts#seasonTempClaimOf", label: "季節の中の暖かさ（同じ平年の日を逆に引く）", kinds: ["place"], els: ["temp"], role: "source" },
   { at: "shared/wpe/publicPeriod.ts#pairDiffOf", label: "2 つの期間の差（同じ日をそろえて比べる）", kinds: ["diff"], els: ["temp", "rain", "sun"], role: "source" },
   { at: "shared/x1/near.ts#nearAll", label: "前後の日との比べ（X1、最高気温）", kinds: ["diff"], els: ["temp"], role: "source" },
-  { at: "shared/claims/dayFlow.ts#flowStateOf", label: "流れの状態（隣り合う日の上がり下がり 3 つから 続く・変わる・繰り返す・動き出す・横ばい・分からない。予報の日も含む。表は docs/day-flow.md）", kinds: ["streak", "trend"], els: ["temp"], role: "source" },
+  { at: "shared/claims/dayFlow.ts#flowStateOf", label: "流れの状態（隣り合う日の上がり下がり 3 つから 続く・変わる・繰り返す・動き出す・横ばい・分からない。予報の日も含む。表は docs/day-flow.md）", kinds: ["streak", "trend"], els: ["temp"], role: "source", via: ["flowSayOf"] },
   { at: "shared/claims/solstice.ts#solsticeClaimOf", label: "朝と夕方の折り返し（冬至のころ）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/koyomiSeason.ts#koyomiSeasonOf", label: "暦の季節（二十四節気）", kinds: ["calendar"], els: ["calendar"], role: "source" },
   { at: "shared/seasonCalendar.ts#seasonOf", label: "気象の季節（3 か月）", kinds: ["calendar"], els: ["calendar"], role: "source" },
@@ -149,12 +151,14 @@ export interface Planned {
   els: readonly Element[];
   use: string;
   decided: string;
+  /** 今ある型に数や一覧を足すだけの候補は、自分の番号を持たず、足す先の番号を書く。 */
+  addTo?: string;
 }
 
 export const PLANNED: readonly Planned[] = [
-  { name: "月の中の順位の並び", label: "月の中の順位（standing.rank）の、並べた日付と値の一覧", kinds: ["rank"], els: ["temp", "rain"], use: "毎日の記事の図と表（「この月でいちばん低い」に添える）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（記事はそれまで手で数える）" },
-  { name: "この時季の段の数", label: "「この時季としては高め・低め」（usualOf）の中心と幅の数", kinds: ["place"], els: ["temp"], use: "毎日の記事の物差しの図", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る" },
-  { name: "この時季の幅の両端", label: "寒暖差・日照・湿り（seasonSpreadOf）の 8 割の幅と、いちばん小さい・大きい値", kinds: ["place"], els: ["temp", "sun", "air"], use: "毎日の記事の物差しの図（帯の外の目盛り）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（順位と日付の並びは同じ日に作った）" },
+  { name: "月の中の順位の並び", label: "月の中の順位（standing.rank）の、並べた日付と値の一覧", kinds: ["rank"], els: ["temp", "rain"], use: "毎日の記事の図と表（「この月でいちばん低い」に添える）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（記事はそれまで手で数える）", addTo: "順位-01" },
+  { name: "この時季の段の数", label: "「この時季としては高め・低め」（usualOf）の中心と幅の数", kinds: ["place"], els: ["temp"], use: "毎日の記事の物差しの図", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る", addTo: "位置-02" },
+  { name: "この時季の幅の両端", label: "寒暖差・日照・湿り（seasonSpreadOf）の 8 割の幅と、いちばん小さい・大きい値", kinds: ["place"], els: ["temp", "sun", "air"], use: "毎日の記事の物差しの図（帯の外の目盛り）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（順位と日付の並びは同じ日に作った）", addTo: "位置-06" },
   { name: "今日の雨", label: "今日の雨の出来事（降った時間・量）", kinds: ["event"], els: ["rain"], use: "今日の札「今日の目立つこと」の出来事", decided: "12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る" },
   { name: "このあと", label: "今日の残りの時間で知っておくこと（雨の降り始め・晴れ間）", kinds: ["event"], els: ["hour"], use: "今日の札「このあと」", decided: "12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る" },
   { name: "雨と風のこの時季の幅", label: "最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方）", kinds: ["place"], els: ["rain", "air"], use: "何もない日の一言に雨と風を入れる", decided: "12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから（雨は 12/26 に記事の材料として rainRangeOf を作った。残りは札の言葉と、計器の高さがそろう 2028-03 からの風）" },
@@ -163,3 +167,71 @@ export const PLANNED: readonly Planned[] = [
   { name: "似た日", label: "似た天気の日を過去から探す", kinds: ["alike"], els: ["temp", "rain", "weather"], use: "ウィジェット構想 1「天気の記憶」", decided: "12/18 渡辺さん：ウィジェットは後で作る。要る型は型の表の材料にする" },
 ];
 export const PLANNED_MARK = "○";
+
+/** 型番の頭に付ける、形の短い名前（KINDS と 1 対 1）。 */
+export const KIND_SHORT: Readonly<Record<Kind, string>> = {
+  streak: "続き",
+  trend: "傾向",
+  event: "出来事",
+  rank: "順位",
+  count: "数え",
+  diff: "差",
+  place: "位置",
+  alike: "類似",
+  calendar: "暦",
+  value: "値",
+};
+
+/**
+ * 型番の台帳（12/26 渡辺さん「ルールに沿った型番みたいなものがあれば棚卸ししやすい」→「順位-03」の形に決定）。
+ *   - 番号は「形の短い名前-2 けた」。候補（PLANNED）の段階で付け、作っても、名前や計算の版が変わっても、番号は変えない。
+ *   - of は指す物：演算の id、WPE の外の正本の at、まだ作っていない型の name のどれか。候補を作ったら of だけを書き換える。
+ *   - やめた型・見送った候補の行は消さず、retired にわけを書く。番号は使い回さない（次の番号を足す）。
+ *   - 形が 2 つ以上ある型も番号は主な形で 1 つだけ。要素（気温・雨）は番号に入れない。写し（copy）には付けない（寄せる先の番号で言う）。
+ * 試験（test/wpe/kinds.test.ts）が、付け忘れ・重なり・番号の抜け（行を消した）を止める。番号どうしの付け替えは試験では分からないので、しない。
+ */
+export interface TypeNo {
+  no: string;
+  of: string;
+  retired?: string;
+}
+
+export const TYPE_NOS: readonly TypeNo[] = [
+  { no: "続き-01", of: "agg.streak" },
+  { no: "続き-02", of: "day.run" },
+  { no: "続き-03", of: "shared/claims/dayFlow.ts#flowStateOf" },
+  { no: "傾向-01", of: "傾向（A24）" },
+  { no: "出来事-01", of: "series.features" },
+  { no: "出来事-02", of: "shared/claims/rainShape.ts#rainShapeOf" },
+  { no: "出来事-03", of: "shared/claims/skyFlow.ts#skyFlowOf" },
+  { no: "出来事-04", of: "shared/claims/seasonFirst.ts#seasonFirstOf" },
+  { no: "出来事-05", of: "今日の雨" },
+  { no: "出来事-06", of: "このあと" },
+  { no: "順位-01", of: "standing.rank" },
+  { no: "順位-02", of: "agg.extreme" },
+  { no: "順位-03", of: "shared/claims/sameSeason.ts#sameSeasonOf" },
+  { no: "数え-01", of: "agg.count" },
+  { no: "数え-02", of: "shared/claims/share.ts#shareOf" },
+  { no: "数え-03", of: "shared/dayKinds.ts#tallyKinds" },
+  { no: "差-01", of: "temp.change" },
+  { no: "差-02", of: "day.delta" },
+  { no: "差-03", of: "shared/wpe/publicPeriod.ts#pairDiffOf" },
+  { no: "差-04", of: "shared/x1/near.ts#nearAll" },
+  { no: "位置-01", of: "standing.stats" },
+  { no: "位置-02", of: "shared/usual.ts#usualOf" },
+  { no: "位置-03", of: "shared/wpe/ops/standing.ts#normalStep" },
+  { no: "位置-04", of: "shared/claims/seasonTemp.ts#seasonTempClaimOf" },
+  { no: "位置-05", of: "shared/claims/rainRange.ts#rainRangeOf" },
+  { no: "位置-06", of: "shared/claims/seasonSpread.ts#seasonSpreadOf" },
+  { no: "位置-07", of: "雨と風のこの時季の幅" },
+  { no: "類似-01", of: "似た日" },
+  { no: "暦-01", of: "shared/claims/solstice.ts#solsticeClaimOf" },
+  { no: "暦-02", of: "shared/koyomiSeason.ts#koyomiSeasonOf" },
+  { no: "暦-03", of: "shared/seasonCalendar.ts#seasonOf" },
+  { no: "値-01", of: "hour.mean" },
+  { no: "値-02", of: "hour.median" },
+  { no: "値-03", of: "radiation.midday" },
+  { no: "値-04", of: "agg.mean" },
+  { no: "値-05", of: "agg.sum" },
+  { no: "値-06", of: "day.range" },
+];
