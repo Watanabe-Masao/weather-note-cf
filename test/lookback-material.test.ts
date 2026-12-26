@@ -380,6 +380,8 @@ describe("型の事実", () => {
     expect(facts[0].claim.言えること).toEqual(["1mm以上の雨の日は、12月1日から10日までの10日間で3日（2・5・9日）。1978年からの49年の、12月1日からの10日間の中で、多い方から1番目に並ぶ（同じ数の年がほかに1年）"]);
     expect(facts[1].claim.言えること, "11 月は 1 日も無い").toBe("当てはまる日は無い");
     expect(at("2026-12-09")[0].claim.言えること, "9 日目は年どうしで言わない").toEqual(["1mm以上の雨の日は、12月1日から9日までの9日間で3日（2・5・9日）"]);
+    const run = factsOf({ station: "47893", date: "2026-12-10", days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).filter((x) => x.type === "monthDryRunOf") as unknown as { claim: { 言えること: string } }[];
+    expect(run[0].claim.言えること).toBe("12月1日から10日までの10日間で、1mm以上の雨の無い日がいちばん長く続いたのは3日（6〜8日）。1978年からの49年の、12月1日からの10日間の中で、短い方から1番目");
     const state = (s: string, f: unknown = facts) => laterOf(s, { ...m, date: "2026-12-10", facts: f }).state;
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が3日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("ok");
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が4日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("bad");

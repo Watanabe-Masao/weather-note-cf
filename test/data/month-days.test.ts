@@ -1,7 +1,7 @@
 // 月の初めからの日数と、1978 年からの同じ月・同じ日数の中の順位（shared/claims/monthDays.ts、12/26）。期待の数は手で数えた。
 // ふだんの日は雨 0mm・最高 20℃・最低 10℃（どの線にも当てはまらない）で、書いた日だけ別の値。
 import { describe, expect, it } from "vitest";
-import { monthDaysOf, type MonthLineId } from "../../shared/claims/monthDays";
+import { monthDaysOf, monthDryRunOf, type MonthLineId } from "../../shared/claims/monthDays";
 
 type Over = Partial<Record<"max" | "min" | "rain", Record<string, number | null | undefined>>>;
 const all = (date: string, over: Over, station = "47893") =>
@@ -47,5 +47,29 @@ describe("月の初めからの日数", () => {
     expect(line("rainDay", "2028-02-29", {}).rank).toMatchObject({ years: 13, left: 38 });
     expect(all("2026-12-13", { rain: { "1984-12-04": undefined } })).toEqual({ kind: "none", why: "history" });
     expect(all("2026-12-13", {}, "47662")).toEqual({ kind: "none", why: "station" });
+  });
+});
+
+describe("月の初めからの、雨の無い日のいちばん長い続き", () => {
+  const run = (date: string, wet: Record<string, number | null | undefined>, station = "47893") => monthDryRunOf({ station, date, past: (d) => { if (d > date) throw new Error(`後の日を読んだ：${d}`); return d in wet ? wet[d] : 0; } });
+  it("MR1 2026 年 12 月の本物の雨の日（3・6・7・10・13・14・17・20 日）で、21 日までのいちばん長い続きは 2 日。前の月から続く分は入れない", () => {
+    const wet = rain(...days(2026, "12", 3, 6, 7, 10, 13, 14, 17, 20));
+    expect(run("2026-12-21", wet)).toMatchObject({ of: 21, n: 2, runs: [{ from: "2026-12-01", to: "2026-12-02" }, { from: "2026-12-04", to: "2026-12-05" }, { from: "2026-12-08", to: "2026-12-09" }, { from: "2026-12-11", to: "2026-12-12" }, { from: "2026-12-15", to: "2026-12-16" }, { from: "2026-12-18", to: "2026-12-19" }], rank: { high: 49, low: 1, same: 0, years: 49, left: 0 }, say: "low" });
+    expect(run("2026-12-12", { "2026-12-11": 0.9, "2026-12-04": 1 }), "0.9mm は雨の無い日、1mm は雨の日").toMatchObject({ n: 8, runs: [{ from: "2026-12-05", to: "2026-12-12" }] });
+  });
+  it("MR2 言ってよいのは、月の初めからの日数と同じ線（10 日目から・3 番目まで・同じ数の年が 2 つ以下）", () => {
+    const wet = (n: number) => rain(...days(2026, "12", 3, 6, 9), ...Array.from({ length: n }, (_, i) => days(1990 + i, "12", 3, 6, 9)).flat());
+    expect(run("2026-12-09", wet(0))).toMatchObject({ n: 2, say: null });
+    expect(run("2026-12-10", wet(2))).toMatchObject({ n: 2, rank: { same: 2 }, say: "low" });
+    expect(run("2026-12-10", wet(3))).toMatchObject({ say: null });
+    expect(run("2026-12-10", {}), "どの年も雨が無い").toMatchObject({ n: 10, rank: { high: 1, same: 48 }, say: null });
+    expect(run("2026-12-10", rain(...Array.from({ length: 48 }, (_, i) => days(1978 + i, "12", 5)).flat()))).toMatchObject({ n: 10, rank: { high: 1, same: 0 }, say: "high" });
+  });
+  it("MR3 この月に値の無い日があれば言わない。値の無い年は比べない。表に行が無ければ断る", () => {
+    expect(run("2026-12-13", { "2026-12-04": null })).toEqual({ kind: "none", why: "noValue" });
+    expect(run("2026-12-13", { "1984-12-04": null })).toMatchObject({ rank: { years: 48, left: 1 } });
+    expect(run("2026-12-13", { "1984-12-04": undefined })).toEqual({ kind: "none", why: "history" });
+    expect(run("2028-02-29", {})).toMatchObject({ rank: { years: 13, left: 38 } });
+    expect(run("2026-12-13", {}, "47662")).toEqual({ kind: "none", why: "station" });
   });
 });
