@@ -1,5 +1,6 @@
 // まとめの6行（気温・雨・風・空・光・湿度・気圧・空気）を、表と同じ値から組む。1日のまとめ（DayDetail）と
 // その日の要約（DayOne、12/1 渡辺さん「各項目のより重要な部分を入れる」）が同じ行を使う。
+import { leftHours } from "../../shared/daySplit";
 import { useContext, useMemo } from "react";
 import { addDays } from "../../shared/dates";
 import { sunDaytime } from "../../shared/timeBands";
@@ -36,7 +37,8 @@ export function useSummaryLines(store: WeatherStore | null, station: string, dat
     row,
     // 雨の行の日の量は、ひと目・日のカードと同じ日の主張から（12/15 再審査 2 回目 4 章「1 日の雨が T35 にない」、渡辺さん (a)）。
     rainDay: row ? tap(`summaryLine.${date}.rain`, store, dayValueClaim(row, station, "rain")) : null,
-    hours: rows,
+    // 今の 1 時間の予報の雨は、まだ観測していない分だけ（「ここまで／このあと」と同じ量にする）。
+    hours: rows && leftHours(rows, latest),
     feel: dayFeelStep(rows, station, feelSettings),
     nextMin: opts.saysNextMorning ? null : nextMin,
     sun: { rise: clock(sunTimes.rise), set: clock(sunTimes.set) },

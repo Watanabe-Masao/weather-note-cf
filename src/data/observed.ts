@@ -21,7 +21,7 @@ export function overlayObserved(row: WeatherRow | null, hours: WeatherRow[], lat
   if (!row || row.type !== "forecast" || !hours.length) return row;
   const { seen, take } = observedWins(row, hours, latest);
   const sums = SUMS.flatMap((k) => {
-    const s = splitHours(hours, k);
+    const s = splitHours(hours, k, latest);
     return s ? [[k, s] as const] : [];
   });
   if (!take.max && !take.min && !sums.length) return row;

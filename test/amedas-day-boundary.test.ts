@@ -18,6 +18,15 @@ describe("速報の取り込みの日界（D1）", () => {
     expect(of("20261226000000")).toBeUndefined();
     expect(of("20261226142000", { maxTempTime: undefined, minTemp: [4.7, 5] })).toBeUndefined();
   });
+  it("最新の観測に、正時のあとの雨と日照（10 分ごとの量の和）が付く。途中が欠けた項目は付けない。正時ちょうどなら付けない", () => {
+    const p = (rain: unknown, sun: unknown) => ({ temp: [6, 0], precipitation10m: rain, sun10m: sun });
+    const day: Record<string, object> = { "20261226140000": p([9, 0], [10, 0]), "20261226141000": p([0.5, 0], [6, 0]), "20261226142000": p([1, 0], [9, 0]) };
+    const since = (d: object) => parseLivePoint(d as PointData, "2026-12-26").latest?.since;
+    expect(since(day)).toEqual({ from: 14, rain: 1.5, sun: 0.25 });
+    expect(since({ ...day, "20261226141000": p([0.5, 5], [6, 0]) })).toEqual({ from: 14, sun: 0.25 });
+    expect(since({ "20261226142000": day["20261226142000"] })).toEqual({ from: 14 });
+    expect(since({ "20261226140000": day["20261226140000"] })).toBeUndefined();
+  });
   it("次の日の 0:00 の記録は、前の日の 24 時として入る", () => {
     const { hourly } = aggregateRecentDay({ ...evening, ...midnight }, "2026-11-08");
     expect(hourly.at(-1)).toMatchObject({ date: "2026-11-08", n: 24 });

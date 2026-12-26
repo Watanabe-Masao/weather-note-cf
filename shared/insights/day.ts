@@ -23,7 +23,7 @@ export function dayOwn(x: DayInput): Finding[] {
   const fc = row.type === "forecast";
   // 今日の雨は、降った分とこれからの分を分けて言う（「まとまった雨（38.5mm）の見込み」だと、全部これから降るように読める。12/25 渡辺さん）。
   const split = splitOf(row, "rain");
-  const soFar = split && split.seen > 0 ? { upTo: split.upTo, seen: split.seen, rest: split.rest > 0 ? split.rest : null } : null;
+  const soFar = split && split.seen > 0 ? { upTo: split.upTo, ...(split.at ? { at: split.at } : {}), seen: split.seen, rest: split.rest > 0 ? split.rest : null } : null;
   const rainFacts = { rain: rain ?? 0, ...(soFar ? { upTo: soFar.upTo, seen: soFar.seen, ...(soFar.rest == null ? {} : { rest: soFar.rest }) } : {}) };
   if (x.typhoon) out.push({ kind: "day.typhoon", section: "day", score: P.typhoon.score, must: true, facts: {}, found: { is: "typhoon", text: x.typhoon } });
   // 雨と日照：どちらか目立つほう1つ（今の dayComment と同じ条件）。雨は必ず言う。

@@ -39,6 +39,7 @@ export function TodaySplit({
   const cell = (p: Shown, kind: "obs" | "fc") => {
     const w = hoursWeather(s.rows, p.hours, station);
     const wx = w.text;
+    const end = group === "temp" ? p.tempUpTo : p.rainUpTo;
     const part = rainPart(s, kind);
     return (
       <div className={`ts-cell ${kind}`}>
@@ -46,7 +47,7 @@ export function TodaySplit({
           <span className={`ts-tag ${kind}`}>{kind === "obs" ? "観測" : "予報"}</span>
           <span className="ts-when">{kind === "obs" ? "ここまで" : "このあと"}</span>
           <small>
-            {group === "temp" && p.tempUpTo ? `${p.from}:00〜${p.tempUpTo}` : `${p.from}〜${p.to}時`}
+            {end ? `${p.from}:00〜${end}` : `${p.from}〜${p.to}時`}
           </small>
         </p>
         {wx && (
@@ -91,7 +92,7 @@ export function TodaySplit({
           <dt>風</dt>
           <dd>
             <b className="tone-wind">{t1(p.wind?.v)}</b>
-            <small>m/s{p.wind ? `・${p.wind.n}時` : ""}</small>
+            <small>m/s{p.wind ? `・${whenOf(p.wind)}` : ""}</small>
           </dd>
             </>
           )}
