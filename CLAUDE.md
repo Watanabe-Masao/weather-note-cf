@@ -14,6 +14,7 @@
 決まりの正本がどこにあるか：
 - 仕組み・データの扱い・計算・API：`README.md`
 - 見た目と操作：`docs/design-system.md`／一日の中の区切り：`docs/time-bands.md`
+- 何のデータを、いつからいつまで持っているか：`docs/data-holdings.md`（`shared/dataHoldings.ts` から作る）
 - データの地図と表の置き場所：`docs/data-map.md`／知らせと障害の手引き：`docs/runbook.md`
 - 原本の控えと、何度も読む過去のデータの棚（倉庫、`weather-note-archive`）：何がいつからあるか・取り出し方・してはいけないこと・戻す手順 `docs/archive.md`
 - WPE（解析エンジン）の基本理念：`docs/wpe-principles.md`
