@@ -2,16 +2,20 @@
 //
 //   npm run lookback:material -- 2026-12-06 --out <置き場>/materials       <年>/<月>/<日付>.json と .txt
 //   npm run lookback:material -- 2026-12-06 --out … --cache /tmp/m         取った物を残して、作り直すときに取り直さない
-//   もうある .txt は上書きしない。作り直すときは --again（人が書き足した「天気図（」の行は残す）。
+//   役に見せる 1 枚（概況の文・10 分ごと・周りの地点）と、天気図・雨雲の絵は、--look <所>（無ければ一時の置き場）に置く。リポジトリの中には置けない。
+//   もうある .txt は上書きしない。作り直すときは --again（人が書き足した「天気図（」「雨雲（」の行は残す）。
 //
 // アプリの URL は環境変数 WN_APP_URL から受け取る（リポジトリにもログにも書かない）。無ければ予報と平年値は「欠け」になる。
 // 値の読み取り・型の事実は、アプリの正本を束ねて使う（scripts/lookback-material-parts.mjs）。ここは集めて並べるだけ。
 // その日より後の値は、分けて置く「次の日」（after、記事の end だけが使う）のほかは入れない。取れない物は止めずに missing に書く（観測が無いときだけ止まる）。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf } from "./lookback-around.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
+import { safeOut } from "./archive.mjs";
 import { fetchPage, GAP_MS, load } from "./shelf.mjs";
 
 const STATION = "47893";
@@ -128,7 +132,7 @@ function cacheOf(dir) {
 }
 
 /** 材料 1 枚（JSON）を作る。 */
-export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.now(), get, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
+export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "", now = Date.now(), get, archive = fromArchive, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(date)) || addDays(date, 0) !== date) throw new Error("日付は YYYY-MM-DD");
   if (date >= jstOf(now).slice(0, 10)) throw new Error(`${date} はまだ終わっていない`);
   const p = await load(new URL("lookback-material-parts.mjs", import.meta.url));
@@ -217,7 +221,12 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     if (!cache.get(key) && !appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
     return JSON.parse((await take(what, key, cache.get(key) ? "" : new URL(path, appUrl).href, "気象庁の発表（アプリの保存）を加工")).body);
   };
-  const forecast = await maybe("前の日17時の予報", async () => forecastOf(await app("予報の発表の記録", `forecast/${STATION}/${date}`, `/api/forecast-history?station=${STATION}&date=${date}`), date, p.STATION_PLACES[STATION].forecast));
+  let issues = null;
+  const forecast = await maybe("前の日17時の予報", async () => {
+    const h = await app("予報の発表の記録", `forecast/${STATION}/${date}`, `/api/forecast-history?station=${STATION}&date=${date}`);
+    issues = issuesOf(h, date, addDays(date, -1), p.STATION_PLACES[STATION].forecast);
+    return forecastOf(h, date, p.STATION_PLACES[STATION].forecast);
+  });
   if (forecast) {
     for (const [k, name] of [["weather", "天気の言葉"], ["wind", "風の言葉"], ["max", "最高"], ["min", "最低"]]) if (forecast[k] == null) missing.push({ what: `予報の${name}`, why: "発表に無い" });
     if (forecast.pop.length !== 4) missing.push({ what: "予報の降水確率", why: `${forecast.pop.length} 個（4 個のはず）` });
@@ -252,6 +261,72 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     for (const [k, v] of Object.entries(got ?? {})) if (!v) missing.push({ what: `${what} の ${k}`, why: "値が無い" });
   }
 
+  // 高知の外と上空・10 分ごとの値・天気図（lookback-around.mjs）。取れなければ欠けに書き、この日のデータの欄にもわけを出す
+  const failed = new Map();
+  const look = async (id, what, f) => {
+    const n = missing.length;
+    const v = await maybe(what, f);
+    if (v == null) failed.set(id, missing[n].why);
+    return v;
+  };
+  const ten = await look("obs-10min", "高知の10分ごとの観測", async () => tenOf((await take("10分ごとの観測", `ten/${STATION}/${date}`, p.tableUrl(station, +date.slice(0, 4), +date.slice(5, 7), +date.slice(8)).replace("/hourly_s1", "/10min_s1"), JMA)).body, date, p));
+  const neighbors = [];
+  for (const n of NEIGHBORS) {
+    const v = await look("neighbors", `周りの地点 ${n.name}`, async () => neighborOf((await take(`1時間ごとの観測 ${n.name}`, `near/${n.block}/${date}`, neighborUrl(n, date), JMA)).body, n, date, p));
+    if (v) neighbors.push(v);
+  }
+  const upper = [];
+  for (const u of UPPER)
+    for (const hour of [9, 21]) {
+      const v = await look("upper-air", `高層の観測 ${u.name} ${hour}時`, async () => upperOf((await take(`高層の観測 ${u.name} ${hour}時`, `upper/${u.block}/${date}/${hour}`, upperUrl(u, date, hour), JMA)).body, u, date, hour, p));
+      if (v) upper.push(v);
+    }
+  // 倉庫の控え：極値の分までの時刻・概況の文・高知の真上の風。一覧にその日が無い物は、取りに行かない
+  const today0 = jstOf(now).slice(0, 10);
+  const stateOf = (id) => p.holdingOn(p.HOLDINGS.find((h) => h.id === id), date, today0).state;
+  const kinds = [["overview", "forecast"], ["wind", "wind"], ["obs-10min", "amedas"]].filter(([id, kind]) => stateOf(id) !== "none" && (kind !== "amedas" || date >= "2026-11-14")).map(([, kind]) => kind);
+  const files = (kinds.length ? await maybe("倉庫の控え", async () => {
+    const x = await archive(date, kinds);
+    sources.push({ what: "倉庫の控え（気象庁の電文・10分ごとの観測・上空の風）", fetchedAt: jstOf(now), credit: "出典：気象庁（防災情報XML・ホームページ）を加工" });
+    return x;
+  }) : null) ?? new Map();
+  const times = files.size && kinds.includes("amedas") ? await maybe("一日の最高・最低・最大瞬間風速の、分までの時刻", async () => timesOf(files, day)) : null;
+  const overviews = kinds.includes("forecast") ? await look("overview", "天気概況の文", async () => { const xs = overviewsOf(files); return xs.length ? xs : null; }) : null;
+  const aloft = kinds.includes("wind")
+    ? await look("wind", "高知の真上の風", async () => {
+        const kept = [...files].find(([k]) => k.startsWith("miss/wind/"))?.[1];
+        // きのうの分は、控えに入るのが次の夜。気象庁の頁に残る約 48 時間のうちなら、そこから
+        return windAloftOf(JSON.parse(kept ?? (await take("高知の真上の風", `aloft/${STATION}/${date}`, WIND_URL, "出典：気象庁ホームページ（ウィンドプロファイラ）を加工")).body), date, p);
+      })
+    : null;
+  // 絵：見る所を渡したときだけ。同じ相手には間をあける（自分のアプリは別）
+  const page = async (url) => {
+    const { host, pathname } = new URL(url);
+    // 残すときの名前は、相手の名前を入れず、道だけ（アプリの URL を残さない）
+    const kept = cache.get(`page${pathname}`);
+    if (kept) return Buffer.from(kept.base64, "base64");
+    if (host === last && !(appUrl && host === new URL(appUrl).host)) await wait(GAP_MS);
+    last = host;
+    const body = await fetchPage(url, { get, wait, binary: true });
+    cache.put(`page${pathname}`, { at: now, base64: body.toString("base64") });
+    return body;
+  };
+  const pictures = {};
+  if (lookDir)
+    for (const [id, what, f] of [
+      ["chart", "実況の天気図の絵", () => chartsOf(date, lookDir, { p, appUrl, page, note: (why) => missing.push({ what: "天気図の印", why }) })],
+      ["radar", "雨雲レーダーの絵", () => radarOf(date, lookDir, { p, appUrl, page, coast: JSON.parse(readFileSync(new URL("../public/data/coast-japan.json", import.meta.url), "utf8")) })],
+    ]) {
+      if (stateOf(id) === "none") continue;
+      const hours = await look(id, what, f);
+      if (hours) {
+        pictures[id] = hours;
+        sources.push({ what: `${what} ${hours.length}枚`, fetchedAt: jstOf(now), credit: "出典：気象庁ホームページ（天気図・雨雲の動き）を加工" });
+      }
+    }
+  const got = new Set(["obs-hourly", "obs-daily", ...Object.entries({ "obs-10min": ten, records, neighbors: neighbors.length, "upper-air": upper.length, wind: aloft, overview: overviews, forecast, "forecast-3h": forecast?.threeHourly.weather.length, "model-prev": Object.values(models).some(Boolean) }).filter(([, v]) => v).map(([k]) => k)]);
+  const data = dataOf(date, today0, got, failed, p);
+
   // いちばん早く取った時刻で確かめる（取った時にはまだ終わっていなかった日を、終わった日として数えない）
   const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history });
   const peak = (xs, f) => (xs.some((v) => v == null) ? null : f(...xs));
@@ -275,8 +350,18 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     records,
     models,
     after,
+    ten: ten?.peaks ?? null,
+    times,
+    neighbors,
+    upper,
+    aloft,
+    issues,
+    pictures,
+    data,
     missing,
     sources,
+    // 気象庁の原本の文と細かい表：役に見せる 1 枚（sheetOf）だけに使う。書き出す JSON には入れない
+    raw: { overviews, ten: ten?.rows ?? null },
   };
 }
 
@@ -345,6 +430,7 @@ export function textOf(m, chart = "") {
     "前の日の計算（モデル4つ、各時刻の24時間前の回。モデルの値で、観測でも気象庁の発表でもない）",
     ...[["temp", "気温℃"], ["rain", "雨mm"], ["cloud", "雲量%"], ["radiation", "日射W/㎡"]].flatMap(([k, name]) => Object.entries(m.models).map(([model, v]) => `${name} ${model} 1〜24時: ${v?.[k] ? `[${v[k].map((n) => at(n)).join(", ")}]` : "取れていない"}`)),
     ...(chart ? [chart] : []),
+    ...aroundText(m, chart),
     `あとから足す一行（end）のための値。本文には使わない：次の日（${mdOf(addDays(m.date, 1))}） ${m.after ? `${dayText(m.after)} 昼の概況「${at(m.after.dayWeather)}」` : "まだ無い"}`,
     `欠け：${m.missing.length ? m.missing.map((x) => `${x.what}（${x.why}）`).join("／") : "なし"}`,
     `出どころ：${m.sources.map((s) => `${s.what} ${s.fetchedAt.slice(0, 16)}取得`).join("／")}。${[...new Set(m.sources.map((s) => s.credit))].join("／")}`,
@@ -353,22 +439,26 @@ export function textOf(m, chart = "") {
   return `${L.join("\n")}\n`;
 }
 
-/** 前の .txt から、人が天気図を読んで書いた所だけを取り出す。 */
-export const chartOf = (text) => text.match(/天気図（[^\n]*/)?.[0] ?? "";
+/** 前の .txt から、人か AI が天気図・雨雲の絵を見て書いた行だけを取り出す。 */
+export const chartOf = (text) => (text.match(/^(?:天気図|雨雲)（[^\n]*/gm) ?? []).join("\n");
 
 export async function main(args, { env = process.env, log = console.log, ...rest } = {}) {
   const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : "");
   const [date] = args;
   const out = opt("--out");
-  if (!date || date.startsWith("--") || !out || out.startsWith("--")) throw new Error("使い方：npm run lookback:material -- <日付> --out <置き場> [--cache <所>] [--again]");
+  if (!date || date.startsWith("--") || !out || out.startsWith("--")) throw new Error("使い方：npm run lookback:material -- <日付> --out <置き場> [--cache <所>] [--look <所>] [--again]");
   const base = join(out, date.slice(0, 4), date.slice(5, 7), date);
   const had = existsSync(`${base}.txt`) ? readFileSync(`${base}.txt`, "utf8") : "";
   if (had && !args.includes("--again")) throw new Error(`${date} の材料はもうある（作り直すときは --again）`);
-  const m = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), ...rest });
+  const look = safeOut(opt("--look") || join(tmpdir(), "lookback-look", date));
+  const { raw, ...m } = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), lookDir: look, ...rest });
   mkdirSync(dirname(base), { recursive: true });
   writeFileSync(`${base}.json`, `${JSON.stringify(m, null, 1)}\n`);
   writeFileSync(`${base}.txt`, textOf(m, chartOf(had)));
   log(`${date}：書いた。欠け ${m.missing.length}${m.missing.map((x) => `\n  ${x.what}：${x.why}`).join("")}`);
+  mkdirSync(look, { recursive: true });
+  writeFileSync(join(look, "miru.md"), sheetOf(m, raw));
+  log(`見る物：${look}（miru.md と絵）。絵を見たら、.txt に「天気図（09時）：…」「雨雲（12時）：…」の行を足す`);
   return m;
 }
 

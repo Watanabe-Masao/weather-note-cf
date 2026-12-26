@@ -38,6 +38,23 @@ export function numbersOf(material) {
 }
 
 /**
+ * 材料の行を、数の照らしで使える範囲に分ける。「周り 〈地点〉」「上空 〈地点〉」の行の数は、その名前を書いた文だけが使える
+ * （高知の値として書いてしまう取り違えを、機械で拾う）。「データ」の行の数は、手元に何があるかの説明で、天気の値ではない。
+ */
+export function scopedNumbers(material) {
+  const own = [];
+  const places = [];
+  for (const l of zen(material).split("\n")) {
+    if (/^データ /.test(l)) continue;
+    const m = l.match(/^(?:周り|上空) ([^\s（：:]+)(.*)$/);
+    if (!m) { own.push(l); continue; }
+    places.push({ names: m[1] === "高知の真上" ? ["真上", "上空"] : [m[1]], nums: numbersOf(m[2]) });
+  }
+  const base = numbersOf(own.join("\n"));
+  return (text) => new Set([...base, ...places.filter((p) => p.names.some((n) => text.includes(n))).flatMap((p) => [...p.nums])]);
+}
+
+/**
  * 式の検算。calc の 1 行は「〈値〉：〈式〉」。式が「a−b」「a÷b＝c」のように四則だけなら計算し直す。
  * 文で書いた式（「…から…まで12時間」など）は検算できないので「要確認」。
  * 返すのは { label, value, ok, got? , kind }。kind は "calc"（検算した）か "prose"（文の式）。
@@ -120,7 +137,7 @@ export function checkArticle(a, material, ledger = [], data = null) {
   if (a.chart != null) {
     if (!Array.isArray(a.chart.t) || !a.chart.t.length || a.chart.t.some((t) => !/^(03|06|09|12|15|18|21)$/.test(t))) F("形", "chart.t", "天気図の時刻は 03・06・09・12・15・18・21 のどれか");
     if (!a.chart.cap) F("形", "chart.cap", "天気図を読んだ一文が無い");
-    if (material != null && !/天気図（/.test(material)) F("図", "chart", "天気図を読んだ内容が、材料の控えに無い");
+    if (material != null && !/^天気図（/m.test(material)) F("図", "chart", "天気図を読んだ内容が、材料の控えに無い");
   }
   // 目線の種類：view の頭（「種類：一言」）。無ければ台帳のこの日の行。
   let kind = String(a.view ?? "").split(/[：:]/)[0].trim();
@@ -151,12 +168,12 @@ export function checkArticle(a, material, ledger = [], data = null) {
   // 数の照らし
   if (material != null) {
     // 「あとから足す一行（end）のための値」の行（次の日の値）は、結び（end）だけが使える。本文の照らしからは外す。
-    const haveAll = numbersOf(material);
-    const haveBody = numbersOf(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
+    const all = scopedNumbers(material);
+    const body0 = scopedNumbers(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
     const [, mo, dd] = String(a.date ?? "").split("-").map(Number);
     for (const t of texts) {
       // 日付（11/24、12月4日）と「2つ」「1日」のような数え方は、材料の値ではないので外す。
-      const have = t.where === "end" ? haveAll : haveBody;
+      const have = (t.where === "end" ? all : body0)(t.text);
       const body = t.text.replace(/\d+\/\d+/g, "").replace(/\d+月\d+日|\d+月|\d+日(?!間)/g, "");
       for (const m of body.match(NUM) ?? []) {
         const n = Number(m);
@@ -164,7 +181,7 @@ export function checkArticle(a, material, ledger = [], data = null) {
         if (n === mo || n === dd) continue;
         // 「1030hPa台」「14℃台」：その数で始まる値が材料にあればよい。
         if (Number.isInteger(n) && new RegExp(`${m}[^\\d.。、]{0,4}台`).test(body) && [...have].some((h) => Math.floor(h) === n)) continue;
-        F("数", t.where, `${m} が材料にも式にも無い`);
+        F("数", t.where, `${m} が材料にも式にも無い（周りの地点・上空の値なら、同じ段落に地点の名前が要る）`);
       }
     }
   } else W("数", "-", "材料の控えが無いので、数を照らしていない");

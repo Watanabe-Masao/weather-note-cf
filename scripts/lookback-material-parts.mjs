@@ -1,5 +1,10 @@
 // 振り返りの材料の道具（scripts/lookback-material.mjs）が使う、アプリの部品。読み取り・地点・型を、アプリと別に書かないため。
+export { HOLDINGS, holdingOn } from "../shared/dataHoldings";
+export { compassAt } from "../shared/ids/windDir";
+export { radarTiles } from "../shared/radar";
 export { STATION_PLACES } from "../shared/stationPlaces";
+export { CHART_HOURS, quickChartUrl } from "../shared/wxchart";
 export { columnMap } from "../worker/src/jma-tables";
+export { windOfDay } from "../worker/src/missMaterials";
 export { factsOf } from "./lookback-facts";
 export * from "./shelf-parts.mjs";
