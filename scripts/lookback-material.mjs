@@ -3,7 +3,7 @@
 //   npm run lookback:material -- 2026-12-06 --out <置き場>/materials       <年>/<月>/<日付>.json と .txt
 //   npm run lookback:material -- 2026-12-06 --out … --cache /tmp/m         取った物を残して、作り直すときに取り直さない
 //   役に見せる 1 枚（概況の文・10 分ごと・周りの地点）と、天気図・雨雲の絵は、--look <所>（無ければ一時の置き場）に置く。リポジトリの中には置けない。
-//   もうある .txt は上書きしない。作り直すときは --again（人が書き足した「天気図（」「雨雲（」の行は残す）。
+//   もうある .txt は上書きしない。作り直すときは --again（人か AI が書き足した「天気図（」「雨雲（」「天気概況（」「10分ごと（」の行は残す）。
 //
 // アプリの URL は環境変数 WN_APP_URL から受け取る（リポジトリにもログにも書かない）。無ければ予報と平年値は「欠け」になる。
 // 値の読み取り・型の事実は、アプリの正本を束ねて使う（scripts/lookback-material-parts.mjs）。ここは集めて並べるだけ。
@@ -13,7 +13,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
-import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf } from "./lookback-around.mjs";
+import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { safeOut } from "./archive.mjs";
 import { fetchPage, GAP_MS, load } from "./shelf.mjs";
@@ -439,8 +439,8 @@ export function textOf(m, chart = "") {
   return `${L.join("\n")}\n`;
 }
 
-/** 前の .txt から、人か AI が天気図・雨雲の絵を見て書いた行だけを取り出す。 */
-export const chartOf = (text) => (text.match(/^(?:天気図|雨雲)（[^\n]*/gm) ?? []).join("\n");
+/** 前の .txt から、人か AI が書いた行（天気図・雨雲の絵を見て書いた物、概況と10分ごとの値の書き写し）だけを取り出す。 */
+export const chartOf = (text) => (text.match(/^(?:天気図|雨雲|天気概況|10分ごと)（[^\n]*/gm) ?? []).join("\n");
 
 export async function main(args, { env = process.env, log = console.log, ...rest } = {}) {
   const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : "");
@@ -452,9 +452,12 @@ export async function main(args, { env = process.env, log = console.log, ...rest
   if (had && !args.includes("--again")) throw new Error(`${date} の材料はもうある（作り直すときは --again）`);
   const look = safeOut(opt("--look") || join(tmpdir(), "lookback-look", date));
   const { raw, ...m } = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), lookDir: look, ...rest });
+  const kept = chartOf(had);
+  const wrong = wrongCopies(kept, raw);
+  if (wrong.length) throw new Error(`書き写した行が、取った物と合わない（材料は前のまま）：\n  ${wrong.join("\n  ")}`);
   mkdirSync(dirname(base), { recursive: true });
   writeFileSync(`${base}.json`, `${JSON.stringify(m, null, 1)}\n`);
-  writeFileSync(`${base}.txt`, textOf(m, chartOf(had)));
+  writeFileSync(`${base}.txt`, textOf(m, kept));
   log(`${date}：書いた。欠け ${m.missing.length}${m.missing.map((x) => `\n  ${x.what}：${x.why}`).join("")}`);
   mkdirSync(look, { recursive: true });
   writeFileSync(join(look, "miru.md"), sheetOf(m, raw));

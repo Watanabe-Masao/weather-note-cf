@@ -8,7 +8,7 @@ import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
-import { issuesOf, timesOf } from "../scripts/lookback-around.mjs";
+import { issuesOf, timesOf, wrongCopies } from "../scripts/lookback-around.mjs";
 // @ts-expect-error 型の無い .mjs
 import { withNotes } from "../scripts/lookback-wire-lib.mjs";
 // @ts-expect-error 型の無い .mjs
@@ -463,6 +463,18 @@ describe("高知の外と上空、手元にある物の欄", () => {
     const h = { issues: [at("2026-12-05T11:00:00+09:00", "a"), at("2026-12-06T17:00:00+09:00", "b"), at("2026-12-06T18:00:00+09:00", "c")], entries: ["a", "b", "c"].map((id) => entry(id, "weather_text", 0, id, "P1D")) };
     expect(issuesOf(h, DATE, "2026-12-05", { area: "390010", point: "74182" }).map((i: { weather: string }) => i.weather)).toEqual(["b"]);
   });
+  it("書き写した行（概況・10分ごと）は残し、取った物と違えば言う", () => {
+    const raw = { overviews: [{ at: "2026-12-06T04:40", text: "高知県は、 ６日は曇り、雨の降る所があるでしょう。" }], ten: [{ time: "04:20", temp: 11.2, humidity: 95 }] };
+    const notes = "天気概況（04:40）：「6日は曇り、雨の降る所がある」\n10分ごと（04:20）：湿度95%、気温11.2℃\n天気図（09時）：前線は南";
+    expect(chartOf(`気温：1\n${notes}\nデータ 使った：x`)).toBe(notes);
+    expect(wrongCopies(notes, raw)).toEqual([]);
+    const why = (line: string, r: object = raw) => wrongCopies(line, r)[0]?.split("：").at(-1);
+    expect(why("天気概況（04:40）：「6日は晴れ」")).toBe("発表の文と違う");
+    expect(why("天気概況（05:40）：「6日は曇り」")).toBe("05:40 の発表は無い");
+    expect(why("天気概況（4時40分）：「6日は曇り」")).toBe("時刻は（04:40）の形で書く");
+    expect(why("天気概況（04:40）：「6日は曇り」", { overviews: null, ten: null })).toBe("概況の文が取れていないので、照らせない");
+    expect(why("10分ごと（04:20）：湿度96%")).toBe("その時刻の値と違う");
+  });
   it("天気図の印：経緯線が合わない絵は断る。印つきの絵は高知の所に赤い丸", () => {
     expect(chartFit(decodePng(CHART_PNG))).toBeGreaterThan(0.9);
     expect(() => markedChart(encodePng(plain(600, 581)))).toThrow("天気図の形が変わった");
@@ -498,6 +510,7 @@ describe("書き出す", () => {
     const sheet = readFileSync(join(look, "miru.md"), "utf8");
     expect(sheet.indexOf("一つ目")).toBeLessThan(sheet.indexOf("二つ目"));
     for (const s of files(out)) expect(s).not.toContain("ひみつの概況");
+    expect(sheet).toContain("\n| 04:20 |");
     await expect(main([...args.slice(0, -1), "scripts/x", "--again"], o)).rejects.toThrow();
     await expect(main(args, o)).rejects.toThrow("もうある");
     const txt = join(out, "2026/12", `${DATE}.txt`);

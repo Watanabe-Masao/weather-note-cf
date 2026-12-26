@@ -245,6 +245,32 @@ export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictur
 }
 
 /**
+ * 人か AI が .txt に書き写した行（「天気概況（04:40）：「…」」「10分ごと（04:20）：湿度95%」）を、取った物と照らす。返すのは、合わない行とわけ。
+ * 原本の文と全部の値は git に入れない（docs/archive.md 1章）ので、.txt に残るのは記事が使う所だけ。写し間違いは、作り直すときにここで拾う。
+ */
+export function wrongCopies(notes, { overviews, ten }) {
+  const flat = (s) => s.normalize("NFKC").replace(/\s+/g, "");
+  return notes.split("\n").flatMap((line) => {
+    const m = line.match(/^(天気概況|10分ごと)（(\d\d:\d\d)）[：:](.*)$/);
+    if (!m) return /^(天気概況|10分ごと)（/.test(line) ? [`${line}：時刻は（04:40）の形で書く`] : [];
+    const [, kind, time, body] = m;
+    if (kind === "天気概況") {
+      if (!overviews) return [`${line}：概況の文が取れていないので、照らせない`];
+      const text = overviews.filter((o) => o.at.slice(11) === time).map((o) => flat(o.text));
+      const quotes = [...body.matchAll(/「([^」]+)」/g)].map((q) => flat(q[1]));
+      if (!text.length) return [`${line}：${time} の発表は無い`];
+      return quotes.length && quotes.every((q) => text.some((t) => t.includes(q))) ? [] : [`${line}：発表の文と違う`];
+    }
+    if (!ten) return [`${line}：10分ごとの観測が取れていないので、照らせない`];
+    const row = ten.find((r) => r.time === time);
+    if (!row) return [`${line}：${time} の行は無い`];
+    const have = Object.values(row).filter((v) => typeof v === "number");
+    const nums = (flat(body).match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    return nums.length && nums.every((n) => have.includes(n)) ? [] : [`${line}：その時刻の値と違う`];
+  });
+}
+
+/**
  * 役に見せる 1 枚（Markdown）。概況の文など、気象庁の原本の文を含むので、リポジトリの中には置かない（docs/archive.md 1章）。
  */
 export function sheetOf(m, raw) {
@@ -259,11 +285,11 @@ export function sheetOf(m, raw) {
     m.pictures?.chart?.length ? `- 天気図：\`tenkizu-<時>.png\`（元の絵）と \`tenkizu-<時>-shirushi.png\`（日本のまわりを大きくし、5度ごとの経緯線と印を重ねた物）。${m.pictures.chart.join("・")}時。印は K 高知（赤い丸）・M 室戸岬・A 足摺岬・F 福岡・S 潮岬・T 東京。**前線や低気圧の場所は、印の絵で緯度と経度を読んでから書く。**` : "- 天気図：取れていない",
     m.pictures?.radar?.length ? `- 雨雲：\`amagumo-01-08.png\`・\`amagumo-09-16.png\`・\`amagumo-17-24.png\`（毎正時、その瞬間の雨の強さ。海岸線・1度ごとの線・印つき）。× のこまは絵が無い時刻で、雨が無いという意味ではない。` : "- 雨雲：取れていない",
     "",
-    "## 2. 天気概況の文（高知地方気象台の発表、そのまま）",
+    "## 2. 天気概況の文（高知地方気象台の発表、そのまま。記事に引く所だけ、.txt に「天気概況（04:40）：「…」」の行で書き写す）",
     ...(raw.overviews?.length ? raw.overviews.map((o) => `- ${o.at.replace("T", " ")}：${o.text}`) : ["取れていない"]),
     "",
-    "## 3. 高知の10分ごとの観測（30分おき）",
-    ...(raw.ten ? table(["時刻", "気温", "湿度", "風", "10分の雨", "10分の日照(分)", "海面気圧"], raw.ten.filter((r) => /[03]0$/.test(r.time)).map((r) => [r.time, at(r.temp, 1), at(r.humidity), `${at(r.direction)}${at(r.wind, 1)}`, r.raw.rain || "欠", r.raw.sunMin || "-", at(r.pressure, 1)])) : ["取れていない"]),
+    "## 3. 高知の10分ごとの観測（全部。記事に使う値は、.txt に「10分ごと（04:20）：湿度95%」の行で書き写す）",
+    ...(raw.ten ? table(["時刻", "気温", "湿度", "風", "10分の雨", "10分の日照(分)", "海面気圧"], raw.ten.map((r) => [r.time, at(r.temp, 1), at(r.humidity), `${at(r.direction)}${at(r.wind, 1)}`, r.raw.rain || "欠", r.raw.sunMin || "-", at(r.pressure, 1)])) : ["取れていない"]),
     "",
     "## 4. 周りの地点の1時間ごとの観測（アメダスの雨の 0.0 は、降っていないのか 0.5mm 未満なのかを分けられない）",
     ...(m.neighbors.length ? table(["時", ...m.neighbors.map((n) => `${n.name}（${n.side}）`)], Array.from({ length: 24 }, (_, i) => [i + 1, ...h(i + 1)])) : ["取れていない"]),
