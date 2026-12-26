@@ -424,6 +424,22 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/lookback/HourRows.tsx#HourRows:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/lookback/HourRows.tsx#HourRows:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/lookback/HourRows.tsx#Row:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/lookback/HourRows.tsx#Row:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/month/FeelMonth.tsx#FeelMonth.bar:reduce": {
     "n": 1,
     "cls": "weather"

@@ -6,6 +6,28 @@
 export const LOOKBACK_SKIES = ["clear", "cloud", "rain", "snow", "thunder"] as const;
 export type LookbackSky = (typeof LOOKBACK_SKIES)[number];
 
+/** 1 時間ごとの図に足す段（記事ごとに、書く役が選ぶ）。sun＝日照（時間）、dew＝露点（℃）、hum＝湿度（%）、wind＝風（m/s と向き）、pres＝気圧（hPa）。 */
+export const LOOKBACK_ROWS = ["sun", "dew", "hum", "wind", "pres"] as const;
+export type LookbackRowKey = (typeof LOOKBACK_ROWS)[number];
+/** 図の段 1 つ：1 時から 24 時の値。風だけ、向き（16 方位の言葉）を持てる。 */
+export interface LookbackRow {
+  key: LookbackRowKey;
+  v: (number | null)[];
+  dir?: (string | null)[];
+}
+/** 節に付ける表（題・列の見出し・行・注）。 */
+export interface LookbackTable {
+  h: string;
+  cols: string[];
+  rows: string[][];
+  note?: string;
+}
+export interface LookbackSection {
+  h: string;
+  p: string[];
+  table?: LookbackTable;
+}
+
 export interface LookbackArticle {
   /** 形の版。読めない版は、画面に出さない。 */
   form: 1;
@@ -18,15 +40,15 @@ export interface LookbackArticle {
   /** 入口の札に出す、予報との関係の一文（無ければ line を出す）。 */
   entry?: string;
   /** 一日を時刻で追う節。 */
-  sections: { h: string; p: string[] }[];
+  sections: LookbackSection[];
   /** 予報との関係（下の段）。 */
-  forecast?: { lead: string; sections: { h: string; p: string[] }[] };
+  forecast?: { lead: string; sections: LookbackSection[] };
   /** 「こう考えると、つじつまが合う」（仮説の段）。 */
   thinking?: string[];
   /** あとから足した一行。 */
   after?: string;
   /** 一日の空と気温の図：1 時から 24 時。 */
-  day: { sky: (LookbackSky | null)[]; temp: (number | null)[]; rain: (number | null)[] };
+  day: { sky: (LookbackSky | null)[]; temp: (number | null)[]; rain: (number | null)[]; rows?: LookbackRow[] };
 }
 
 export interface LookbackResponse {
@@ -45,10 +67,41 @@ export const LOOKBACK_MAX_CHARS = 20_000;
 
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
 const isTexts = (v: unknown, n: number, max: number): v is string[] => Array.isArray(v) && v.length <= n && v.every((x) => isText(x, max));
-const isSections = (v: unknown): v is { h: string; p: string[] }[] =>
-  Array.isArray(v) && v.length <= 12 && v.every((s) => s && typeof s === "object" && isText((s as { h: unknown }).h, 120) && isTexts((s as { p: unknown }).p, 8, 1200));
+const isCells = (v: unknown, n: number, max: number): v is string[] => Array.isArray(v) && v.length === n && v.every((x) => typeof x === "string" && x.length <= max);
+/** 表：列は 2〜6、行は 1〜12、どの行も列と同じ数。見出しの 1 つ目などは空でよい。 */
+function isTable(v: unknown): v is LookbackTable {
+  if (!v || typeof v !== "object") return false;
+  const t = v as Record<string, unknown>;
+  if (!isText(t.h, 80) || !Array.isArray(t.cols) || t.cols.length < 2 || t.cols.length > 6 || !isCells(t.cols, t.cols.length, 40)) return false;
+  const n = t.cols.length;
+  if (!Array.isArray(t.rows) || t.rows.length < 1 || t.rows.length > 12 || !t.rows.every((r) => isCells(r, n, 160))) return false;
+  return t.note === undefined || isText(t.note, 400);
+}
+const isSections = (v: unknown): v is LookbackSection[] =>
+  Array.isArray(v) &&
+  v.length <= 12 &&
+  v.every((s) => s && typeof s === "object" && isText((s as { h: unknown }).h, 120) && isTexts((s as { p: unknown }).p, 8, 1200) && ((s as { table?: unknown }).table === undefined || isTable((s as { table: unknown }).table)));
 const is24 = (v: unknown, ok: (x: unknown) => boolean): boolean => Array.isArray(v) && v.length === 24 && v.every((x) => x === null || ok(x));
 const isNum = (x: unknown) => typeof x === "number" && Number.isFinite(x);
+/** 図の段：決まった 5 つから、同じ物は 1 回まで。向きは風だけ。 */
+function isRows(v: unknown): v is LookbackRow[] {
+  if (!Array.isArray(v) || v.length > LOOKBACK_ROWS.length) return false;
+  const seen = new Set<unknown>();
+  return v.every((r) => {
+    if (!r || typeof r !== "object") return false;
+    const row = r as Record<string, unknown>;
+    if (!(LOOKBACK_ROWS as readonly unknown[]).includes(row.key) || seen.has(row.key)) return false;
+    seen.add(row.key);
+    if (!is24(row.v, isNum)) return false;
+    return row.dir === undefined || (row.key === "wind" && is24(row.dir, (x) => typeof x === "string" && x.length > 0 && x.length <= 4));
+  });
+}
+const cleanSections = (list: LookbackSection[]): LookbackSection[] =>
+  list.map((s) => ({
+    h: s.h,
+    p: s.p,
+    ...(s.table ? { table: { h: s.table.h, cols: s.table.cols, rows: s.table.rows, ...(s.table.note !== undefined ? { note: s.table.note } : {}) } } : {}),
+  }));
 
 /** 形を確かめる。合えばその記事、合わなければ、どこが合わないかの一言。 */
 export function readLookbackArticle(v: unknown): { ok: true; article: LookbackArticle } | { ok: false; why: string } {
@@ -71,6 +124,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!d || typeof d !== "object") return no("day");
   if (!is24(d.sky, (x) => (LOOKBACK_SKIES as readonly unknown[]).includes(x))) return no("day.sky");
   if (!is24(d.temp, isNum) || !is24(d.rain, (x) => isNum(x) && (x as number) >= 0)) return no("day.temp・day.rain");
+  if (d.rows !== undefined && !isRows(d.rows)) return no("day.rows");
   if (JSON.stringify(v).length > LOOKBACK_MAX_CHARS) return no("大きすぎます");
   const f = a.forecast as LookbackArticle["forecast"];
   // 知らない項目は捨てる（保存するのは、ここで決めた形だけ）。
@@ -82,11 +136,16 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       pair: a.pair as [string, string, string][],
       line: a.line,
       ...(a.entry !== undefined ? { entry: a.entry as string } : {}),
-      sections: a.sections.map((s) => ({ h: s.h, p: s.p })),
-      ...(f ? { forecast: { lead: f.lead, sections: f.sections.map((s) => ({ h: s.h, p: s.p })) } } : {}),
+      sections: cleanSections(a.sections),
+      ...(f ? { forecast: { lead: f.lead, sections: cleanSections(f.sections) } } : {}),
       ...(a.thinking !== undefined ? { thinking: a.thinking as string[] } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
-      day: { sky: d.sky as (LookbackSky | null)[], temp: d.temp as (number | null)[], rain: d.rain as (number | null)[] },
+      day: {
+        sky: d.sky as (LookbackSky | null)[],
+        temp: d.temp as (number | null)[],
+        rain: d.rain as (number | null)[],
+        ...(d.rows !== undefined ? { rows: (d.rows as LookbackRow[]).map((r) => ({ key: r.key, v: r.v, ...(r.dir ? { dir: r.dir } : {}) })) } : {}),
+      },
     },
   };
 }

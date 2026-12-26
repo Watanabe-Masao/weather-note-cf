@@ -82,3 +82,37 @@ describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
   });
 });
+
+describe("表と図の段（shared/lookback.ts）", () => {
+  const table = { h: "雨の移り変わり", cols: ["", "天気の欄", "雨量"], rows: [["1時から4時", "くもり2回", "0.0mmが3つ"]], note: "注" };
+  const v24 = Array.from({ length: 24 }, (_, i) => (i === 0 ? null : i));
+  const withTable = (t: unknown) => ({ ...article(), sections: [{ h: "朝", p: ["雨。"], table: t }] });
+  const withRows = (rows: unknown) => ({ ...article(), day: { ...article().day, rows } });
+  it("表は節に付けられ、知らない項目は捨てる", () => {
+    const r = readLookbackArticle(withTable({ ...table, x: 1 }));
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(r.article.sections[0]?.table).toEqual(table);
+  });
+  it("列と行の数が合わない表・大きすぎる表は通さない", () => {
+    expect(readLookbackArticle(withTable({ ...table, rows: [["a", "b"]] }))).toEqual({ ok: false, why: "sections" });
+    expect(readLookbackArticle(withTable({ ...table, cols: ["a"], rows: [["a"]] }))).toEqual({ ok: false, why: "sections" });
+    expect(readLookbackArticle(withTable({ ...table, rows: [] }))).toEqual({ ok: false, why: "sections" });
+    expect(readLookbackArticle(withTable({ ...table, rows: Array.from({ length: 13 }, () => ["a", "b", "c"]) }))).toEqual({ ok: false, why: "sections" });
+    expect(readLookbackArticle(withTable({ ...table, h: "" }))).toEqual({ ok: false, why: "sections" });
+  });
+  it("図の段は決まった 5 つから。同じ段の重なり・知らない段・24 個でない値は通さない", () => {
+    const ok = readLookbackArticle(withRows([{ key: "sun", v: v24 }, { key: "wind", v: v24, dir: v24.map(() => "西南西"), x: 1 }]));
+    expect(ok.ok).toBe(true);
+    if (ok.ok) expect(ok.article.day.rows).toEqual([{ key: "sun", v: v24 }, { key: "wind", v: v24, dir: v24.map(() => "西南西") }]);
+    expect(readLookbackArticle(withRows([{ key: "dew", v: v24 }, { key: "dew", v: v24 }]))).toEqual({ ok: false, why: "day.rows" });
+    expect(readLookbackArticle(withRows([{ key: "cloud", v: v24 }]))).toEqual({ ok: false, why: "day.rows" });
+    expect(readLookbackArticle(withRows([{ key: "dew", v: [1, 2] }]))).toEqual({ ok: false, why: "day.rows" });
+    expect(readLookbackArticle(withRows([{ key: "dew", v: v24, dir: v24.map(() => "西") }]))).toEqual({ ok: false, why: "day.rows" });
+    expect(readLookbackArticle(withRows([{ key: "wind", v: v24, dir: v24.map(() => "西南西より") }]))).toEqual({ ok: false, why: "day.rows" });
+  });
+  it("段が無い記事（前の形）は、そのまま通る", () => {
+    const r = readLookbackArticle(article());
+    expect(r.ok).toBe(true);
+    if (r.ok) expect("rows" in r.article.day).toBe(false);
+  });
+});

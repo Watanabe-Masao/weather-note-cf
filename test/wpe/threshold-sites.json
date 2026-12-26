@@ -114,6 +114,11 @@
   "why": "雨の棒を描くかどうか（0 より大きい値だけ）。天気の線ではない",
   "n": 1
  },
+ "src/ui/lookback/HourRows.tsx#heightOf:callback": {
+  "cls": "not-threshold",
+  "why": "棒の段を描くかどうか（0 より大きい値が 1 つでもあるか）。天気の線ではない",
+  "n": 1
+ },
  "src/ui/rainNow/RainBand.tsx#RainBand:callback": {
   "cls": "not-threshold",
   "why": "段の -1 は雨なしの印（棒を描かない）",

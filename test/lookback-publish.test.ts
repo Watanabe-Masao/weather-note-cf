@@ -16,7 +16,8 @@ const source = () => ({
   form: 2,
   title: ["上の題", "2行目"],
   lead: "上の段の書き出し。",
-  s: [{ h: "朝", p: ["朝は晴れ。"], tbl: { head: ["a"], rows: [["b"]] } }],
+  s: [{ h: "朝", p: ["朝は晴れ。"], tbl: { h: "朝の表", cols: ["", "a"], rows: [["x", "b"]], note: "注" } }],
+  rows: ["wind", "dew", "hum", "wind"],
   yo: { hero: ["予報", "20℃", "実際", "23.5℃"], lead: "予報は「晴れ」。", s: [{ h: "気温", p: ["3.5℃高い。"] }] },
   sou: ["こう考えると、つじつまが合います。"],
   end: "次の日も晴れ。",
@@ -29,6 +30,11 @@ const material = () => ({
     weather: Array.from({ length: 24 }, (_, i) => (i === 0 ? null : i < 6 ? "快晴" : i < 12 ? "薄曇" : i === 12 ? "雷" : i === 13 ? "みぞれ" : "雨")),
     temp: Array.from({ length: 24 }, (_, i) => (i === 3 ? null : 10 + i / 10)),
     rain: Array.from({ length: 24 }, (_, i) => (i > 13 ? 0.5 : 0)),
+    sun: Array.from({ length: 24 }, (_, i) => (i < 6 ? null : 0.5)),
+    dew: Array.from({ length: 24 }, () => 5.5),
+    wind: Array.from({ length: 24 }, () => 2.1),
+    direction: Array.from({ length: 24 }, (_, i) => (i === 0 ? "静穏" : "西南西")),
+    pressure: Array.from({ length: 24 }, () => 1020.1),
   },
 });
 const post = (body: unknown, key: string | null = KEY, method = "POST") =>
@@ -45,7 +51,10 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(r.station).toBe("47893");
     expect(r.wire.title).toEqual(["晴れて、", "23.5℃。"]);
     expect(r.wire.entry).toBe("予報は「晴れ」。");
-    expect(r.wire.sections).toEqual([{ h: "朝", p: ["朝は晴れ。"] }]);
+    expect(r.wire.sections).toEqual([{ h: "朝", p: ["朝は晴れ。"], table: { h: "朝の表", cols: ["", "a"], rows: [["x", "b"]], note: "注" } }]);
+    // 図の段：日照をいつも先に、そのあとに記事が選んだ段（材料に無い hum は作らない）
+    expect(r.wire.day.rows.map((x: { key: string }) => x.key)).toEqual(["sun", "wind", "dew"]);
+    expect(r.wire.day.rows[1].dir.slice(0, 2)).toEqual(["静穏", "西南西"]);
     expect(r.wire.forecast).toEqual({ lead: "予報は「晴れ」。", sections: [{ h: "気温", p: ["3.5℃高い。"] }] });
     expect(r.wire.thinking).toEqual(["こう考えると、つじつまが合います。"]);
     expect(r.wire.after).toBe("次の日も晴れ。");

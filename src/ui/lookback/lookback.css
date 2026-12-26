@@ -43,3 +43,30 @@
 .lb-sheet .lb-sec p { margin: 0 0 var(--space-2); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
 .lb-sheet .lb-after { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
 .lb-sheet .lb-note { margin: var(--space-5) 0 var(--space-6); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }
+
+/* 1 時間ごとの記録（図の段）：線と棒は、字と同じ静かな色。色で項目を分けず、段の題で分ける。 */
+.lb-rows .lb-line { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); stroke-linejoin: round; stroke-linecap: round; }
+.lb-rows .lb-bar { fill: var(--ink-tertiary); rx: var(--radius-tick); }
+.lb-rows .lb-row.sun .lb-bar { fill: var(--data-sun); }
+.lb-rows .lb-num { fill: var(--ink-primary); }
+
+/* 節に付ける表：字は本文より 1 段小さく、行は細い線で分ける。幅が足りないときは、表だけを横に送る。 */
+.lb-table { margin: var(--space-3) 0 var(--space-4); }
+.lb-table figcaption { margin-bottom: var(--space-2); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.5; }
+.lb-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lb-table table { width: 100%; border-collapse: collapse; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-secondary); }
+.lb-table th, .lb-table td { padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; vertical-align: top; border-top: var(--stroke-hair) solid var(--line-soft); font-weight: var(--weight-regular); }
+.lb-table thead th { border-top: 0; color: var(--ink-tertiary); white-space: nowrap; }
+.lb-table tbody th { color: var(--ink-primary); font-weight: var(--weight-bold); min-width: 4.5em; }
+.lb-table td { min-width: 5em; }
+.lb-sheet .lb-sec .lb-table-note, .lb-table-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
+
+/* 予報との関係の節：見出しが結論。押すと、くわしい数が開く。 */
+.lb-fold { border-top: var(--stroke-hair) solid var(--line-soft); }
+.lb-fold > summary { display: flex; align-items: flex-start; gap: var(--space-2); min-height: var(--tap-min); box-sizing: border-box; padding: var(--space-3) 0; font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1.6; color: var(--ink-primary); cursor: pointer; list-style: none; }
+.lb-fold > summary::-webkit-details-marker { display: none; }
+/* 開く印は、読みものの折りたたみ（reading.css の .rd-fold）と同じ、線で描いた矢じり。 */
+.lb-fold > summary::before { content: ""; flex: none; width: 0.42em; height: 0.42em; margin: 0.55em var(--space-1) 0; border-right: var(--stroke-select) solid var(--ink-tertiary); border-bottom: var(--stroke-select) solid var(--ink-tertiary); transform: rotate(-45deg); transition: transform var(--motion-quick) var(--ease-standard); }
+.lb-fold[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .lb-fold > summary::before { transition: none; } }
+.lb-fold > summary:focus-visible { outline: var(--stroke-focus) solid var(--line-strong); outline-offset: var(--space-1); }
