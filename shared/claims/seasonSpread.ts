@@ -37,7 +37,7 @@ const slotOf = (date: string): number => (Date.UTC(2024, +date.slice(5, 7) - 1, 
 /** 露点の一日の平均（℃）。24 時間そろわなければ null。0.1℃ の刻みの整数で足す（小数の誤差で、ちょうど半分の丸めが変わらないように）。 */
 export function dewMeanOf(dew: readonly (number | null | undefined)[]): number | null {
   const v = dew.filter((x): x is number => typeof x === "number" && Number.isFinite(x));
-  return dew.length === 24 && v.length === 24 ? r1(v.reduce((a, b) => a + Math.round(b * 10), 0) / 240) : null;
+  return dew.length === 24 && v.length === 24 ? r1(v.reduce((a, b) => a + r1(b * 10), 0) / 240) : null;
 }
 
 /** v：寒暖差（claims/dayRange.ts の dayRangeOf）・日照時間・露点の一日の平均（dewMeanOf）。観測が終わった日の値だけを渡す。 */
