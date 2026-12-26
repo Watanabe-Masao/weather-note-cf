@@ -191,6 +191,32 @@ describe("型の事実", () => {
     expect(state("最近5年のこの時季の、1mm以上の雨の日は、およそ5日に1日です")).toBe("bad");
     expect(state("最近5年のこの時季の雨の日としては、ふつうの量です")).toBe("bad");
   });
+  it("寒暖差・日照・湿りの、最近5年のこの時季の中の位置を材料に入れる（湿りは 24 時間の露点から）", async () => {
+    const spread = m.facts.filter((f: Fact) => f.type === "seasonSpreadOf");
+    expect(spread.map((f: { claim: { item: string; v: number; 位置: string } }) => [f.claim.item, f.claim.v, f.claim.位置])).toEqual([
+      ["range", 10.6, "最近5年のこの時季の中では、真ん中あたり。この日 10.6℃、真ん中の半分は9.4〜12.3℃"],
+      ["sun", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0時間、真ん中の半分は4.9〜9.0時間"],
+      ["dew", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0℃、真ん中の半分は0.9〜6.6℃"],
+    ]);
+    expect(text).toContain("空気の湿り（露点の一日の平均）の、最近5年のこの時季（同じ月日の前後15日）の中の位置（seasonSpreadOf）：");
+  });
+  it("記事の検査：寒暖差・日照・湿りの位置を材料の値で確かめる", () => {
+    const claim = (item: string, v: number, place: unknown, zero: unknown = null) => ({ type: "seasonSpreadOf", ok: true, claim: { item, v, days: 155, place, zero } });
+    const data = { ...m, facts: [claim("range", 3.2, { step: "lowest", middle: [9.2, 12.3], beyond: true }), claim("sun", 0, null, { n: 7, every: 22 }), claim("dew", 7.5, { step: "high", middle: [1.5, 7.4], beyond: false })] };
+    const state = (s: string) => laterOf(s, data).state;
+    expect(state("寒暖差は、最近5年のこの時季の中では、とくに小さい方です")).toBe("ok");
+    expect(state("寒暖差は、最近5年のこの時季の中で、どの日よりも小さい値でした")).toBe("ok");
+    expect(state("寒暖差は、最近5年のこの時季の中では、大きい方です")).toBe("bad");
+    expect(state("寒暖差は、この時季の中では小さい方です"), "いつの物かを略した").toBe("bad");
+    expect(state("寒暖差は、最近5年のこの時季の中では、ふつうです")).toBe("bad");
+    expect(state("空気は、最近5年のこの時季の中では、湿った方です")).toBe("ok");
+    expect(state("空気は、最近5年のこの時季の中では、とくに湿った方です")).toBe("bad");
+    expect(state("空気は、最近5年のこの時季の中では、乾いた方です")).toBe("bad");
+    expect(state("最近5年のこの時季の、日照が0時間の日は、およそ22日に1日です")).toBe("ok");
+    expect(state("最近5年のこの時季の、日照が0時間の日は、およそ10日に1日です")).toBe("bad");
+    expect(state("日照は、最近5年のこの時季の中では、短い方です"), "0 時間の日は割合で言う").toBe("bad");
+    expect(state("寒暖差も日照も、最近5年のこの時季の中では小さい方です"), "1 文に 2 つは読めないので印").toBe("unread");
+  });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */
     const skyFor = (pat: string) => {
