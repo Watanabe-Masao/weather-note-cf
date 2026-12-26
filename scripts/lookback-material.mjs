@@ -273,6 +273,7 @@ const BRIEF = {
   "run.": pick("n", "most"),
   "streak.": pick("n", "most", "edge"),
   "period.": pick("v", "t", "same", "unknownDays"),
+  shareOf: pick("n", "expected", "unknownDays"),
   "standing.rank": pick("n", "high", "low", "same"),
   flowStateOf: (c) => c.state,
   usualOf: pick("word", "step"),

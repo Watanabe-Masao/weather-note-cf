@@ -132,6 +132,40 @@ describe("型の事実", () => {
     expect(fact("standing.rank@3")).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 6, high: 1 } });
     expect(fact("flowStateOf")).toMatchObject({ ok: true, claim: { state: { state: "flat" } } });
   });
+  describe("この月のここまでの割合と、いちばん多かった天気", () => {
+    /** 12/1 からの並び。1 字が 1 日：晴＝晴れ・雨＝雨 10.0mm・小＝雨 9.9mm・無＝行が無い・概＝概況がまだ。11/30 は大雨（前の月は数えない）。 */
+    const factsFor = (pat: string) => {
+      const row = (date: string, rain: number, dayWeather?: string) => ({ date, n: 0, type: "actual", provider: "JMA", raw: {}, quality: {}, unpublished: [], max: 15, min: 5, rain, sun: 5, dayWeather }) as unknown as WeatherRow;
+      const days = [...pat].flatMap((c, i) => (c === "無" ? [] : [row(`2026-12-${String(i + 1).padStart(2, "0")}`, c === "雨" ? 10 : c === "小" ? 9.9 : 0, c === "概" ? undefined : c === "晴" ? "晴後雨" : "雨")]));
+      const facts = factsOf({ station: "47893", date: `2026-12-${String(pat.length).padStart(2, "0")}`, days: [row("2026-11-30", 80, "雨"), ...days], hours: [], fetchedAt: NOW, normals: null });
+      return Object.fromEntries(["shareOf", "tallyKinds"].map((k) => [k, facts.find((f) => f.type === k)]));
+    };
+    it("月の初めの日から数える（前の月の日は入れない）。10.0mm は数え、9.9mm は数えない", () => {
+      const f = factsFor("晴晴晴晴小雨雨晴");
+      expect(f.shareOf).toMatchObject({ ok: true, from: "2026-12-01", claim: { n: 2, expected: 8, unknownDays: 0, among: 0.25, whole: { lo: 0.25, hi: 0.25 } }, said: ["10mm以上の雨の日は、この8日間では2日"] });
+      expect(f.tallyKinds).toMatchObject({ ok: true, claim: { 晴れ: 5, くもり: 0, 雨: 3, 雪: 0, unknownDays: 0, expected: 8 }, said: ["この8日間でいちばん多かったのは、晴れの日（5日）"] });
+    });
+    it("欠けた日は「少なくとも」。いちばんが欠けた日で変わりうるときは、日数だけで文は無い", () => {
+      const f = factsFor("晴晴晴晴無雨雨概");
+      expect(f.shareOf).toMatchObject({ claim: { n: 2, expected: 8, unknownDays: 1 }, said: ["10mm以上の雨の日は、8日のうち少なくとも2日（1日は記録なし）（速報値を含む）"] }); // 概況がまだの日は確定前
+      expect(f.tallyKinds).toMatchObject({ claim: { 晴れ: 4, 雨: 2, unknownDays: 2 } });
+      expect(f.tallyKinds).not.toHaveProperty("said");
+    });
+    it("確定前の日があれば、速報値を含むと添える", () => {
+      const days = ["2026-12-01", "2026-12-02"].map((date) => ({ date, n: 0, type: "actual", provider: "JMA", raw: {}, quality: {}, unpublished: [], max: 15, min: 5, rain: 12, sun: 5, dayWeather: "雨" }) as unknown as WeatherRow);
+      const facts = factsOf({ station: "47893", date: "2026-12-02", days, hours: [], fetchedAt: Date.parse("2026-12-03T00:00:00Z"), normals: null });
+      expect(facts.find((f) => f.type === "shareOf")).toMatchObject({ said: ["10mm以上の雨の日は、この2日間では2日（速報値を含む）"] });
+    });
+    it("月の初めの日は、割合の文を出さない。7 日より短ければ、いちばんを言わない", () => {
+      expect(factsFor("雨").shareOf).toMatchObject({ claim: { n: 1, expected: 1 } });
+      expect(factsFor("雨").shareOf).not.toHaveProperty("said");
+      expect(factsFor("晴晴晴晴晴晴").tallyKinds).not.toHaveProperty("said");
+    });
+    it(".txt には言葉と日数だけを出し、割合の小数は出さない（数の照らしが何でも通さないように）", () => {
+      const line = text.split("\n").find((l) => l.includes("（shareOf、12/1から）"))!;
+      expect(line).toContain('言葉：10mm以上の雨の日は、この6日間では一度もありませんでした ／ {"n":0,"expected":6,"unknownDays":0}');
+    });
+  });
   it("分からない物は、わけを付けてそのまま出す", () => {
     expect(fact("seasonTempClaimOf")).toEqual({ type: "seasonTempClaimOf", of: "最高気温の、季節の中の位置", ok: false, why: "normalGap" });
     expect(text).toContain("（seasonTempClaimOf）：分からない（normalGap）");

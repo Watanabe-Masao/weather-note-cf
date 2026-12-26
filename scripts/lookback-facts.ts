@@ -6,18 +6,23 @@ import { dayValueClaim } from "../shared/claims/day";
 import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
+import { mostKindStateOf } from "../shared/claims/mostKind";
 import { rainShapeOf } from "../shared/claims/rainShape";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
+import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
+import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
 import { isFixedDay } from "../shared/fixed";
 import type { NormalsResponse } from "../shared/normals";
 import type { WeatherRow } from "../shared/types";
 import { seasonWeightOf } from "../shared/weight/seasonTemp";
 import { usualWeightOf } from "../shared/weight/usualTemp";
+import { MOST_KIND_BY_ID, MOST_KIND_MAIN } from "../shared/words/mostKind";
 import { RAIN_LEAN_BY_ID, RAIN_LEAN_ORDER, RAIN_SHAPE_BY_ID } from "../shared/words/rainShape";
 import { sayOneOf, type WordResult } from "../shared/words/rule";
 import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../shared/words/seasonTemp";
+import { SHARE_BY_ID, SHARE_MAIN } from "../shared/words/share";
 import { USUAL_TEMP_BY_ID, USUAL_TEMP_MAIN } from "../shared/words/usualTemp";
 import { opName, run } from "../shared/wpe/op";
 import { seriesFeatures } from "../shared/wpe/ops/features";
@@ -52,6 +57,27 @@ function factOf(type: string, of: string, o: Outcome, from?: string): Fact {
   if (!("finding" in o)) return { ...head, ok: false, why: `足りない（${JSON.stringify(o.short)}）` };
   const f = o.finding;
   return { ...head, ok: true, claim: f.claim, ...(f.lower?.length ? { lower: f.lower } : {}), ...(f.upper?.length ? { upper: f.upper } : {}), ...(f.unknown && Object.keys(f.unknown).length ? { unknown: f.unknown } : {}) };
+}
+
+/** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
+function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
+  const from = days[0]!.date;
+  const span = { where: station, from, to: date };
+  const meaning = "period.rain10Days";
+  const share = { type: "shareOf", of: "この月のここまでの、10mm以上の雨の日の割合", from };
+  const r = aggregateOf(meaning, station, days, { from, to: addDays(date, 1) }, { now });
+  const f = r.result && "finding" in r.result ? r.result.finding : null;
+  const count = f?.claim as CountClaim | undefined;
+  const most = mostKindStateOf({ ...span, tally: tallyKinds(dayKindsOf(days)) });
+  const { counts, unknownDays, expected } = most.tally;
+  const kind = saidOf(sayOneOf(MOST_KIND_MAIN, MOST_KIND_BY_ID, most, { baseDate: date }));
+  return [
+    count
+      ? { ...share, ok: true, claim: { ...count, ...shareOf(count) }, ...(from < date ? saidOf(sayOneOf(SHARE_MAIN, SHARE_BY_ID, shareStateOf({ ...span, meaning, count, provisional: r.facts?.provisional ?? [] }), { baseDate: date })) : {}) }
+      : { ...share, ok: false, why: "why" in r.answer ? r.answer.why : "断られた" },
+    // いちばんは、言葉の層が言えるときだけ文に出る。言えない日（7 日より短い・分からない日で決まらない）も、日数は出す
+    { type: "tallyKinds", of: "この月のここまでの、昼の概況の初めの言葉で分けた天気の日数（文の無い日は、いちばんを言わない）", from, ok: true, claim: { ...Object.fromEntries(DAY_KINDS.map((k) => [DAY_KIND_NAME[k], counts[k]])), unknownDays, expected }, ...kind },
+  ];
 }
 
 export function factsOf(x: FactsInput): Fact[] {
@@ -92,6 +118,7 @@ export function factsOf(x: FactsInput): Fact[] {
   agg("period.highestMax", "この月のここまででいちばん高い最高気温", month);
   agg("period.lowestMax", "この月のここまででいちばん低い最高気温", month);
   agg("period.lowestMin", "この月のここまででいちばん低い最低気温", month);
+  out.push(...monthSharesOf(station, date, daysFrom(month), now));
   for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
     const rows = daysFrom(month).map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, fetchedAt: now }));
     out.push(factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝高い方から・low＝低い方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month));
