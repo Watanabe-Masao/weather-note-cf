@@ -8,10 +8,10 @@
 //   - 境目ちょうどの量は内側（真ん中の側）に入れる。
 //   - 表の期間の中の日は、自分や後の日が表に混ざっているので言わない。
 //   - 季節としては 5 回分しか無い。まれさ・異常・大雨の危なさの判定ではない。
-import { roundJma } from "../numbers";
 import { RAIN_RANGE, type RainBand } from "../rainRange";
 import { meets, TH } from "../weatherThresholds";
-import { SHARE_LINE } from "./share";
+import { r1 } from "../wpe/ops/standing";
+import { shareStateOf } from "./share";
 
 /** 雨の日の中の位置：少ない方の 4 分の 1・真ん中の半分・多い方の 4 分の 1・そのうち多い方の 1 割。 */
 export type RainStep = "less" | "middle" | "more" | "most";
@@ -43,10 +43,11 @@ export function rainRangeOf(x: { station: string; date: string; v: number | null
   if (!t) return { kind: "none", why: "station" };
   if (x.v == null || !Number.isFinite(x.v)) return { kind: "none", why: "noValue" };
   if (x.date <= t.to) return { kind: "none", why: "inTable" };
-  const v = roundJma(x.v, 1);
+  const v = r1(x.v);
   const band = t.p[slotOf(x.date)]!;
   const [days, wet, q25, , q75, q90, max] = band;
-  const rare = wet >= SHARE_LINE.minN && wet / days <= SHARE_LINE.maxShare;
+  // 「○日に1日」と言ってよいかと、その数は、割合の正本（./share.ts）が決める
+  const share = shareStateOf({ meaning: "period.rainDays", where: x.station, from: t.from, to: t.to, count: { n: wet, unknownDays: 0, expected: days, used: days }, provisional: [] }).now;
   return {
     kind: "ok",
     station: x.station,
@@ -56,7 +57,7 @@ export function rainRangeOf(x: { station: string; date: string; v: number | null
     to: t.to,
     days,
     wet,
-    every: rare ? roundJma(days / wet, 0) : null,
+    every: share.rate === "rare" ? share.every!.k : null,
     amount: meets(TH.rainDay, v) ? { step: stepOf(v, band), middle: [q25, q75], most: q90, over: v > max } : null,
   };
 }
