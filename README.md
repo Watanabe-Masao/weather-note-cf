@@ -796,6 +796,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `research/` | 分析と検証。`comfort-model/`（モデルの数理の正本 `mathematical-contract.md`、合成データでの検証、採用の記録 `experiments/`）、`sun/`（太陽の計算を国立天文台の値と比べる）、`brightness/`（明るさの計算の見直し）、`data/`（研究用データの取り出しと DuckDB での集計：`build.ts`・`check.ts`・`run-models.ts`、作ったデータ `fixture.ts`）、CSV を使う分析（Python） |
 | `e2e/` | ブラウザでの操作テスト（Playwright・Python、13章） |
 | `docs/design-system.md` | 画面の決まり（色・数値・部品・操作・β の表示） |
+| `docs/data-holdings.md` | 高知のデータの一覧：何を、いつからいつまで、どこに持っているか（`shared/dataHoldings.ts` から作る） |
 | `docs/data-map.md` | 外から取るデータと自前で貯めるデータの一覧・有効区間の地図 |
 | `docs/time-bands.md` | 一日の中の区切りの定義書（時刻基準と太陽基準、気象庁の時間細分、1時間の値の入れ方。表は `shared/timeBands.ts` から作る） |
 | `docs/thread-rules.md` | 作業の進め方（スレッドの役割、PR とコメントでの報告） |
