@@ -4,7 +4,7 @@ Weather Note が使うデータを、**外から取りに行くもの**（取り
 
 - 最終更新：2026-12-26（持っている期間を一覧へ分けた）
 - 決まりの本体：[README](../README.md)、[docs/thread-rules.md](thread-rules.md)
-- 予報の履歴で決めたこと：[forecast-history.md](forecast-history.md)（もとの文書と要件定義書は見つからないので、2026-12-26 に書き起こした）
+- 予報の履歴で決めたこと：[forecast-history.md](forecast-history.md)（2026-12-26 に、前の Project の文書 v0.8 から引き継いだ。元の要件定義書は見つからない）
 - 量・止まったときの見張り：`/api/health`（毎時の見張りが判断して管理者に知らせる、`worker/src/healthWatch.ts`）
 - 毎朝の点検：朝7時（日本時間）より後の最初の見張りで、この24時間の取得ごとの回数（うまくいった回／全部、新しく保存した数）と異常・気づいたことを、管理者に1通（`worker/src/dailyDigest.ts`）
 
