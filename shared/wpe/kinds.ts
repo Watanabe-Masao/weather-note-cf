@@ -104,6 +104,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/dayKinds.ts#tallyKinds", label: "日の天気の種類ごとの日数（概況の初めの言葉で 晴れ・くもり・雨・雪。いちばん多かった天気の言い方は MOST_KIND_WORDS）", kinds: ["count"], els: ["weather"], role: "source" },
   { at: "shared/claims/rainShape.ts#rainShapeOf", label: "雨の降り方（1 時間ごとの雨の並びから、時間の形 9 つのどれか 1 つと、集中・ピークなどの寄り方。12/23、言い方は RAIN_SHAPE_WORDS。表は docs/rain-shape.md）", kinds: ["event", "streak", "rank"], els: ["rain"], role: "source" },
   { at: "shared/claims/skyFlow.ts#skyFlowOf", label: "一日の中の天気の移り変わり（1 時間ごとの天気の記録から、同じ空が 3 時間以上続いた塊と、一日の形 7 つのどれか 1 つ。12/26、毎日の記事の材料のため。雨の時刻と量は rainShapeOf が言う）", kinds: ["event", "streak"], els: ["weather"], role: "source" },
+  { at: "shared/claims/sameSeason.ts#sameSeasonOf", label: "1978 年からの同じ時季（同じ月日の前後 7 日）の中の順位と、もっと高い・低い日のあった年の数（12/26、毎日の記事の材料のため。最近 5 年の幅は usualOf）", kinds: ["rank", "count"], els: ["temp"], role: "source" },
   { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
   { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
   { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },

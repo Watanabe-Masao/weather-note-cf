@@ -46,6 +46,7 @@
     "exact /api/health",
     "exact /api/hourly",
     "exact /api/lookback",
+    "exact /api/lookback-publish",
     "dispatch /api/me/",
     "exact /api/me/consent",
     "exact /api/me/delete",

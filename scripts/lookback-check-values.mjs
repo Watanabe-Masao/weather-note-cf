@@ -4,6 +4,8 @@
 const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|秋|\d+月)(?:に入って|で)|今季|この冬いちばん)/;
 /** 「観測史上」の順位。この月の中だけの順位（claimOf）とは別の物なので、材料の records で見る。 */
 const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|観測|統計)/;
+/** 1978 年からの同じ時季の順位（材料の facts の sameSeasonOf）。「この時季としては」（最近 5 年）とは別の物。 */
+const SAME_SEASON = /同じ時季/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
 const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -44,11 +46,28 @@ function lineOf(s) {
  * 返すのは { state: "ok" | "bad" | "gap" | "unread", msg }。gap は、期間に欠けた日がある。
  */
 export function laterOf(s, data) {
+  if (SAME_SEASON.test(s)) return sameSeasonOf(s, data);
   if (HISTORY.test(s)) return historyOf(s, data);
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
   const part = s.split("、").filter((x) => LATER.test(x));
   const alone = part.length === 1 && part[0] !== s ? claimOf(part[0], data) : null;
   return alone && alone.state !== "unread" ? alone : claimOf(s, data);
+}
+/** 「1978年からの同じ時季で、高い方から5番目」「いちばん高い」「もっと高い日があったのは2年」を、材料の事実で確かめる。 */
+export function sameSeasonOf(s, data) {
+  if (!/1978年(?:から|以来)の同じ時季/.test(s)) return { state: "bad", msg: "「1978年からの同じ時季」と、いつからの物かを書く" };
+  const item = itemOf(s);
+  const dir = dirOf(s);
+  const n = s.match(/(\d+)番目/)?.[1] ?? (/いちばん|最も/.test(s) ? 1 : null);
+  if ((item !== "max" && item !== "min") || !dir || !n) return { state: "unread", msg: "" };
+  const c = data.facts?.find((f) => f.type === "sameSeasonOf" && f.ok && f.claim.item === item)?.claim;
+  if (!c) return { state: "unread", msg: "材料に1978年からの同じ時季の順位が無い" };
+  const side = c[dir];
+  const word = dir === "high" ? "高い" : "低い";
+  if (side.rank !== +n) return { state: "bad", msg: `1978年からの同じ時季の${NAME[item]}は、${word}方から ${side.rank}番目（この日 ${c.v}）` };
+  const years = s.match(/年のうち(\d+)年/)?.[1];
+  if (years && +years !== side.years) return { state: "bad", msg: `もっと${word}日があった年は ${side.years}年` };
+  return c.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${c.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
 }
 /** 「12月として観測史上1位」「2位に並ぶ」を、材料の records（その日までの順位）で確かめる。 */
 export function historyOf(s, data) {
@@ -162,7 +181,7 @@ export function checkValues(a, data, texts) {
   };
   for (const t of texts)
     for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
-      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
       if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
     }
 

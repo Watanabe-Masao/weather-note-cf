@@ -225,6 +225,14 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
   }
   const normals = await maybe("日ごとの平年値", async () => app("平年値", `normals/${STATION}`, `/api/normals?station=${STATION}`));
 
+  // 1978 年からの同じ時季の値：前後の日がかかる季節（季節の境目では 2 つ）。表は月が終わると増えるので、日付も名前に入れる
+  const history = await maybe("1978年からの同じ時季の値", async () => {
+    const starts = [...new Set([-p.SAME_SEASON_HALF, p.SAME_SEASON_HALF].map((n) => p.seasonOf(addDays(date, n)).startMonth))];
+    const got = [];
+    for (const start of starts) got.push(await app(`1978年からの日ごとの記録（${start}月からの季節）`, `season/${STATION}/${start}/${date}`, `/api/season-history?station=${STATION}&start=${start}`));
+    return got.every((h) => h.supported) ? got : null;
+  });
+
   // モデル 4 つ（各時刻の 24 時間前の計算）
   const models = {};
   let stop = "";
@@ -246,7 +254,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
   }
 
   // いちばん早く取った時刻で確かめる（取った時にはまだ終わっていなかった日を、終わった日として数えない）
-  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals });
+  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history });
   const peak = (xs, f) => (xs.some((v) => v == null) ? null : f(...xs));
   const h = today.values;
   return {
@@ -281,6 +289,7 @@ const pick = (...keys) => (c) => Object.fromEntries(keys.filter((k) => c[k] !== 
 const BRIEF = {
   rainShapeOf: pick("state", "total", "wet", "runs"),
   skyFlowOf: pick("形", "並び"),
+  sameSeasonOf: pick("順位"),
   "run.": pick("n", "most"),
   "streak.": pick("n", "most", "edge"),
   "period.": pick("v", "t", "same", "unknownDays"),
