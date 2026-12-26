@@ -5,6 +5,8 @@
 import { checkValues } from "./lookback-check-values.mjs";
 
 export const NUM = /\d+(?:\.\d+)?/g;
+/** 材料の .txt から、次の日の値の行（あとから足す一行と、「これからへ」に引く次の朝の予報）を除いた物。本文の数と引用は、これと照らす。 */
+export const bodyMaterial = (text) => text.split("\n").filter((l) => !/^(?:あとから足す一行|次の朝の予報)/.test(l)).join("\n");
 export const zen = (s) => String(s).replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 
 /** 記事の文を、所ごとに取り出す（画面に出ない view と、式の calc は入れない）。 */
@@ -167,9 +169,9 @@ export function checkArticle(a, material, ledger = [], data = null) {
 
   // 数の照らし
   if (material != null) {
-    // 「あとから足す一行（end）のための値」の行（次の日の値）は、結び（end）だけが使える。本文の照らしからは外す。
+    // 次の日の値は、結び（end）だけが使える。本文の照らしからは外す。
     const all = scopedNumbers(material);
-    const body0 = scopedNumbers(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
+    const body0 = scopedNumbers(bodyMaterial(material));
     const [, mo, dd] = String(a.date ?? "").split("-").map(Number);
     for (const t of texts) {
       // 日付（11/24、12月4日）と「2つ」「1日」のような数え方は、材料の値ではないので外す。
@@ -190,7 +192,7 @@ export function checkArticle(a, material, ledger = [], data = null) {
   if (material != null) {
     // 空きと読点を除いて比べる（発表の言葉は空きで区切られ、記事は読点で区切る）。言葉の一部を引くのはよい。
     const norm = (x) => x.replace(/[\s、，,]+/g, "");
-    const quotes = (zen(material).match(/「[^」]*」/g) ?? []).map((q) => norm(q.slice(1, -1)));
+    const quotes = (zen(bodyMaterial(material)).match(/「[^」]*」/g) ?? []).map((q) => norm(q.slice(1, -1)));
     const words = new Set(zen(material).match(/[:：](晴れ|くもり|雨|雪|雨または雪|雪または雨)/g)?.map((w) => w.slice(1)) ?? []);
     const yoTexts = texts.filter((t) => t.where.startsWith("yo."));
     for (const t of yoTexts) for (const q of t.text.match(/「[^」]*」/g) ?? []) {

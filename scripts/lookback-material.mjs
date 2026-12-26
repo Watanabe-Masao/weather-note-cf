@@ -7,7 +7,7 @@
 //
 // アプリの URL は環境変数 WN_APP_URL から受け取る（リポジトリにもログにも書かない）。無ければ予報と平年値は「欠け」になる。
 // 値の読み取り・型の事実は、アプリの正本を束ねて使う（scripts/lookback-material-parts.mjs）。ここは集めて並べるだけ。
-// その日より後の値は、分けて置く「次の日」（after、記事の end だけが使う）のほかは入れない。取れない物は止めずに missing に書く（観測が無いときだけ止まる）。
+// その日より後の値は、分けて置く「次の日」（after と nextForecast。記事の end と ahead だけが使う）のほかは入れない。取れない物は止めずに missing に書く（観測が無いときだけ止まる）。
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -105,6 +105,16 @@ export function forecastOf(history, date, { area, point }) {
     };
   }
   return null;
+}
+
+/**
+ * 次の日の朝 5 時の発表の、その日の天気の文と、日中（9〜18時）の最高。記事の「これからへ」に引く形で返す。無ければ null。
+ * day は次の日。発表の文の空きは、1 つの半角の空きにそろえる（言葉は変えない）。
+ */
+export function nextForecastOf(history, day, place) {
+  const i = issuesOf(history, day, addDays(day, -1), place).find((x) => x.at === `${day}T05:00`);
+  if (!i?.weather || i.max == null) return null;
+  return { issued: `${+day.slice(5, 7)}月${+day.slice(8)}日5時`, text: `${i.weather.replace(/\s+/g, " ").trim()}。日中の最高${i.max}℃` };
 }
 
 /** モデル 1 つの、その日の 1〜24 時（各時刻の 24 時間前の計算）。値が 1 つも無い欄は null。 */
@@ -227,6 +237,8 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     issues = issuesOf(h, date, addDays(date, -1), p.STATION_PLACES[STATION].forecast);
     return forecastOf(h, date, p.STATION_PLACES[STATION].forecast);
   });
+  // 「これからへ」に引く、次の日の朝5時の予報。次の日のことなので、after と同じく本体と分けて持つ。朝5時より前は、まだ無い
+  const nextForecast = jstOf(now).slice(0, 16) < `${nextDate}T05:00` ? null : await maybe("次の日の朝5時の予報", async () => nextForecastOf(await app("次の日の予報の発表の記録", `forecast-next/${STATION}/${nextDate}`, `/api/forecast-history?station=${STATION}&date=${nextDate}`), nextDate, p.STATION_PLACES[STATION].forecast));
   if (forecast) {
     for (const [k, name] of [["weather", "天気の言葉"], ["wind", "風の言葉"], ["max", "最高"], ["min", "最低"]]) if (forecast[k] == null) missing.push({ what: `予報の${name}`, why: "発表に無い" });
     if (forecast.pop.length !== 4) missing.push({ what: "予報の降水確率", why: `${forecast.pop.length} 個（4 個のはず）` });
@@ -350,6 +362,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     records,
     models,
     after,
+    nextForecast,
     ten: ten?.peaks ?? null,
     times,
     neighbors,
@@ -432,6 +445,7 @@ export function textOf(m, chart = "") {
     ...(chart ? [chart] : []),
     ...aroundText(m, chart),
     `あとから足す一行（end）のための値。本文には使わない：次の日（${mdOf(addDays(m.date, 1))}） ${m.after ? `${dayText(m.after)} 昼の概況「${at(m.after.dayWeather)}」` : "まだ無い"}`,
+    `次の朝の予報（「これからへ」に引くためだけの物。本文には使わない）：${m.nextForecast ? `${m.nextForecast.issued}の発表「${m.nextForecast.text}」` : "無い"}`,
     `欠け：${m.missing.length ? m.missing.map((x) => `${x.what}（${x.why}）`).join("／") : "なし"}`,
     `出どころ：${m.sources.map((s) => `${s.what} ${s.fetchedAt.slice(0, 16)}取得`).join("／")}。${[...new Set(m.sources.map((s) => s.credit))].join("／")}`,
     "気象庁の用語：昼過ぎ＝12〜15時頃、夕方＝15〜18時頃、夜のはじめ頃＝18〜21時頃、夜遅く＝21〜24時頃。",

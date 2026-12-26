@@ -2,7 +2,7 @@
 // 結果は 2 段：「落ち」（fail：書く役へ戻す）と「要確認」（warn：機械では決められない。レビュー役が見る）。
 // 考え方（2026-12-26 渡辺さん「おすすめで」）：字数の線は本文全体に 1 つ。欄ごとの目安は、超えた所をまとめて 1 行の印にする。
 // 機械で確かめられない数（根拠の控えにあって、材料の 1 枚に無い数）も、1 記事 1 行の印にまとめる。
-import { BANNED, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
+import { BANNED, bodyMaterial, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
 import { checkValues } from "./lookback-check-values.mjs";
 
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
@@ -193,7 +193,7 @@ export function checkArticle2(a, material, ledger = [], data = null) {
   // 数の照らし：本文の数は、材料の 1 枚か、根拠の控えに無ければ落ち。根拠の控えの数で材料に無い物は、1 行の印。
   if (material != null) {
     const haveAll = numbersOf(material);
-    const haveBody = numbersOf(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
+    const haveBody = numbersOf(bodyMaterial(material));
     const memoNums = numbersOf((a.memo ?? []).join("\n"));
     // 位置の図と表の数：型に無く書く役が数えた数（counted に数え方）は、表にあれば位置の一行で言える。レビュー役が独立に数え直す。
     const posNums = a.posFig?.counted ? numbersOf([a.posFig.cap, ...(a.posFig.cols ?? []), ...(a.posFig.rows ?? []).flat()].join("\n")) : new Set();
@@ -219,7 +219,7 @@ export function checkArticle2(a, material, ledger = [], data = null) {
   // 予報の引用（予報との比べのかぎかっこは、材料のかぎかっこの中と、空きを除いて一致する）
   if (material != null && typeof a.yo?.p === "string") {
     const norm = (x) => x.replace(/[\s、，,]+/g, "");
-    const quotes = (zen(material).match(/「[^」]*」/g) ?? []).map((q) => norm(q.slice(1, -1)));
+    const quotes = (zen(bodyMaterial(material)).match(/「[^」]*」/g) ?? []).map((q) => norm(q.slice(1, -1)));
     for (const q of zen(a.yo.p).match(/「[^」]*」/g) ?? []) { const inner = norm(q.slice(1, -1)); if (!quotes.some((m) => m.includes(inner))) F("引用", "yo.p", `「${inner}」が材料の言葉と一致しない`); }
   }
 

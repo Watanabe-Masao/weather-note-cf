@@ -18,7 +18,7 @@ import { decodePng, encodePng } from "../scripts/png.mjs";
 // @ts-expect-error 型の無い .mjs
 import { laterOf } from "../scripts/lookback-check-values.mjs";
 // @ts-expect-error 型の無い .mjs
-import { chartOf, forecastOf, main, materialOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
+import { chartOf, forecastOf, main, materialOf, nextForecastOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
 import { dateIn, seasonGrid } from "../shared/seasonCalendar";
 import type { WeatherRow } from "../shared/types";
 
@@ -46,7 +46,7 @@ const IDS = ["shiromatz:x", "20261205073228_0_VPFD51_390000"];
 const entry = (issue_id: string, element: string, hour: number, value: string, period = "PT3H", place = "390010") => ({ issue_id, element, place, period, value, valid_from: `${DATE}T${String(hour).padStart(2, "0")}:00:00+09:00` });
 const eight = [0, 3, 6, 9, 12, 15, 18, 21];
 const HISTORY = {
-  issues: [...IDS.map((issue_id) => ({ issue_id, kind: "VPFD51", issued_at: "2026-12-05T17:00:00+09:00" })), { issue_id: "asa", kind: "VPFD51", issued_at: "2026-12-06T05:00:00+09:00" }],
+  issues: [...IDS.map((issue_id) => ({ issue_id, kind: "VPFD51", issued_at: "2026-12-05T17:00:00+09:00" })), { issue_id: "asa", kind: "VPFD51", issued_at: "2026-12-06T05:00:00+09:00" }, { issue_id: "yokuasa", kind: "VPFD51", issued_at: "2026-12-07T05:00:00+09:00" }],
   entries: [
     ...["asa", ...IDS].flatMap((id, i) => [
       entry(id, "weather_text", 0, ["朝の発表", "写し", "くもり　時々　雨"][i], "P1D"),
@@ -57,6 +57,9 @@ const HISTORY = {
       ...eight.flatMap((h) => [entry(id, "weather_3h", h, "雨"), entry(id, "wind_dir_3h", h, "南西"), entry(id, "wind_speed_3h", h, "3"), entry(id, "temp", h, "17", "", "74182")]),
     ]),
     { ...entry(IDS[1], "weather_text", 0, "次の日", "P1D"), valid_from: "2026-12-07T00:00:00+09:00" },
+    { ...entry("yokuasa", "weather_text", 5, "雨　昼前　から　くもり", "PT19H"), valid_from: "2026-12-07T05:00:00+09:00" },
+    { ...entry("yokuasa", "temp_max", 0, "88", "PT24H", "74182"), valid_from: "2026-12-07T00:00:00+09:00" },
+    { ...entry("yokuasa", "temp_max", 9, "19", "PT9H", "74182"), valid_from: "2026-12-07T09:00:00+09:00" },
   ],
 };
 const MODEL_JSON = (url: URL) => {
@@ -150,6 +153,16 @@ describe("観測", () => {
     expect(text.split("\n").filter((l) => l.includes("99.9"))).toEqual(["あとから足す一行（end）のための値。本文には使わない：次の日（12/7） 最高99.9 最低5.0 雨-- 日照5.0 昼の概況「雨時々曇」"]);
     const row = { date: "2026-12-07", n: 7, type: "actual", provider: "JMA", raw: {}, quality: {} } as WeatherRow;
     expect(() => factsOf({ station: "47893", date: DATE, days: [row], hours: [], fetchedAt: NOW, normals: null })).toThrow("後の日");
+  });
+  it("次の朝の予報：朝5時の発表の文と日中の最高だけ。5時より前と、発表が無い日は無い", async () => {
+    expect(m.nextForecast).toEqual({ issued: "12月7日5時", text: "雨 昼前 から くもり。日中の最高19℃" });
+    expect(text.split("\n").filter((l) => l.includes("昼前 から くもり"))).toEqual(["次の朝の予報（「これからへ」に引くためだけの物。本文には使わない）：12月7日5時の発表「雨 昼前 から くもり。日中の最高19℃」"]);
+    const what = (x: { missing: { what: string }[] }) => x.missing.map((y) => y.what);
+    expect(what(m)).not.toContain("次の日の朝5時の予報");
+    const early = await go(web(), { now: Date.parse("2026-12-06T19:59:00Z") });
+    expect(early.nextForecast).toBeNull();
+    expect(what(early)).not.toContain("次の日の朝5時の予報");
+    expect(nextForecastOf({ ...HISTORY, issues: HISTORY.issues.filter((i) => i.issue_id !== "yokuasa") }, "2026-12-07", { area: "390010", point: "74182" })).toBeNull();
   });
   it("次の日の値は、終わった日だけ。月の終わりの日は次の月の頁から", async () => {
     const early = await go(web(), { now: Date.parse("2026-12-07T01:00:00Z") });
