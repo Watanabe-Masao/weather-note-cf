@@ -6,6 +6,7 @@
 // データは /api/forecast-history（D1 の行のまま）、何を出すかは shared/forecastHistoryModel.ts。
 // 実績はアプリが読んでいる気象庁の値（日の表・1時間ごとの表）。
 
+import { observedExtremes } from "../../../shared/claims/observedSoFar";
 import { hoursStateOf } from "../../data/dayStates";
 import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
@@ -135,7 +136,8 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   const valueOf = (r: ActualRange): ActualValue | null => (r.state === "exact" ? r.v : r.state === "bounded" ? { lo: r.lo, hi: r.hi } : null);
   const today = jstNow().slice(0, 10);
   const when: IssueInput["when"] = date < today ? "past" : date === today ? "today" : "ahead";
-  const temps = (a?.hours ?? []).filter((x) => x.temp != null);
+  // 今日ここまでの最高は、日の行・札と同じ所から（shared/claims/observedSoFar.ts）。
+  const seen = when === "today" && hourRows ? observedExtremes(hourRows, store?.getLatest(station) ?? null) : null;
   const all2 = dayChanges(all);
   const say = pick(
     issueInsights({
@@ -144,7 +146,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       focus: rainSlot ? issueSlot(rainSlot) : null,
       actual: when === "past" && rainSlot ? { max: valueOf(rangeOf(rainSlot, "max")), min: valueOf(rangeOf(rainSlot, "min")) } : null,
       actualMaxOf: when === "past" ? { VPFD51: rangedTemps("VPFD51", a, aPrev).max, VPFW50: a?.max ?? null } : {},
-      soFar: when === "today" && temps.length ? { upTo: Math.max(...temps.map((x) => x.h)), max: Math.max(...temps.map((x) => x.temp!)) } : null,
+      soFar: seen?.max && seen.upTo != null ? { upTo: seen.upTo, max: seen.max.v, ...(seen.max.at && seen.upToAt ? { at: seen.upToAt } : {}) } : null,
       changes: { temp: all2.filter((c) => /^(max|min)/.test(c.kind)).length, rain: all2.filter((c) => /^(rain|pop)/.test(c.kind)).length, pairs },
     }),
     "issue",

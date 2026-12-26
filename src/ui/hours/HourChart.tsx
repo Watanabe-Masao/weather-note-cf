@@ -120,7 +120,7 @@ export function HourChart({
   const w = useDrawnWidth(ref, [], 320);
 
   const metric = detailMetric(metricId);
-  const values = [main, second ?? [], air ?? [], avgMain ?? [], avgOther ?? []].flatMap((s) => s.map((p) => p.v)).filter((v): v is number => v != null).concat(axisExtra ?? [], (jma ?? []).map((p) => p.v), now?.v ?? []);
+  const values = [main, second ?? [], air ?? [], avgMain ?? [], avgOther ?? []].flatMap((s) => s.map((p) => p.v)).filter((v): v is number => v != null).concat(axisExtra ?? [], (now?.ends ?? []).map((e) => e.v), (jma ?? []).map((p) => p.v), now?.v ?? []);
   // Round ticks (10 / 15 / 20): the padded data range widened to whole steps.
   const range = axisRange(values, metric);
   const { lo, hi, ticks } = niceTicks(range.lo, range.hi, 5);

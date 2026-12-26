@@ -26,7 +26,7 @@ export const provisionalLead = (t: SourceTag): string => `${sourceName(t)}：ま
 /** 発表の名前（「気象庁 週間天気予報 11/22 17時発表・高知」）と、観測に替えた値の出典。 */
 const partText = (p: SourcePart): string =>
   "upTo" in p
-    ? `気象庁 アメダスの観測（今日 ${p.upTo}時までの観測。予報に届いたので観測を優先）`
+    ? `気象庁 アメダスの観測（今日 ${p.at ?? `${p.upTo}時`}までの観測。予報に届いたので観測を優先）`
     : `気象庁 ${p.issue === "pref" ? "府県天気予報" : "週間天気予報"} ${p.month}/${p.day} ${p.hour}時発表・${p.place}`;
 /** 気象庁の値に手を入れた所は「気象庁の値」と「Weather Note の計算」を分けて書く（FS-02：「加工して作成」、国が作ったように見せない）。 */
 const MADE = { topPop6: "の6時間降水確率から、いちばん高い区切りを Weather Note が選んだ値（加工）", range: "の最高・最低から Weather Note が計算（最高−最低）" } as const;

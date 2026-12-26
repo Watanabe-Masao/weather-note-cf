@@ -41,7 +41,7 @@ export interface IssueInput {
   /** 発表の種類ごとの、同じ範囲の最高の実績（いちばん近かった発表を選ぶため）。 */
   actualMaxOf: Partial<Record<IssueSlot["kind"], number | null>>;
   /** 今日：ここまでの観測（何時までで、その最高）。 */
-  soFar: { upTo: number; max: number } | null;
+  soFar: { upTo: number; max: number; at?: string } | null;
   /** 同じ種類の発表どうしで変わった回数（shared/forecastChanges.ts dayChanges）。pairs：比べられた組の数。 */
   changes: { temp: number; rain: number; pairs: number };
 }
@@ -139,13 +139,14 @@ export function issueInsights(x: IssueInput): Insight[] {
 
   // 今日：ここまでの実績と、選んだ発表。15時を過ぎてから（それより前は、最高がまだ出ていない）。
   if (x.when === "today" && x.soFar && x.soFar.upTo >= P.issue.soFarFrom) {
-    const head = `${x.soFar.upTo}時までの実績は最高気温${f1(x.soFar.max)}℃。`;
+    const until = x.soFar.at ?? `${x.soFar.upTo}時`;
+    const head = `${until}までの実績は最高気温${f1(x.soFar.max)}℃。`;
     const d = f?.max != null ? d1(x.soFar.max, f.max) : null;
     const tail = f && f.max != null && d != null ? (d === 0 ? `${f.word}の発表（${fc(f.max)}℃）と同じ。` : `${f.word}の発表（${fc(f.max)}℃）より${f1(Math.abs(d))}℃${d > 0 ? "高い" : "低い"}${Math.abs(d) < WORD_BOUNDS.nearSame.hit ? "（ほぼ同じ）" : ""}。`) : "";
     out.push({
       kind: "issue.soFar", section: "day", score: P.issue.mainScore, must: true, facts: { upTo: x.soFar.upTo, max: x.soFar.max },
       text: head + tail,
-      ...(tail && f && f.max != null ? { head: `${x.soFar.upTo}時までの最高気温は、${tail}`, rows: [{ k: `${f.word}の発表`, v: `最高気温 ${fc(f.max)}℃` }, { k: `${x.soFar.upTo}時までの実績`, v: `最高気温 ${f1(x.soFar.max)}℃` }] } : {}),
+      ...(tail && f && f.max != null ? { head: `${until}までの最高気温は、${tail}`, rows: [{ k: `${f.word}の発表`, v: `最高気温 ${fc(f.max)}℃` }, { k: `${until}までの実績`, v: `最高気温 ${f1(x.soFar.max)}℃` }] } : {}),
     });
   }
 

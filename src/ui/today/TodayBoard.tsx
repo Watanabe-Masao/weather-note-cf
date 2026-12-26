@@ -65,7 +65,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
   const hB = hoursOf(prev);
   const now = hA && nowOf({ latest, date: today, today, item: "temp", points: hA });
   const line = hA && dayLine(hA);
-  const flow = ruled(axisOf([...(line?.values ?? []), now?.v ?? null, ...(hB ?? []).map((p) => p.v)], 1), 4, 2);
+  const flow = ruled(axisOf([...(line?.values ?? []), now?.v ?? null, ...(now?.ends ?? []).map((e) => e.v), ...(hB ?? []).map((p) => p.v)], 1), 4, 2);
 
   // 日照・風・湿度：値と差は比べの表と同じ書き方（summaryCells・dayFigure）。
   const dayCard = (key: "sun" | "wind" | "humidity", unit: string, tone: string, figure: (x: number | null, y: number | null) => ReactNode, note?: ReactNode) => {

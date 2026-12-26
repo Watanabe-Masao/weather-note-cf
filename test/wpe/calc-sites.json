@@ -382,10 +382,6 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/forecastHistory/ForecastHistory.tsx#ForecastHistoryPanel:Math.max": {
-    "n": 2,
-    "cls": "weather"
-  },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": {
     "n": 1,
     "cls": "weather"

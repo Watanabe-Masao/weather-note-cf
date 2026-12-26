@@ -5,7 +5,7 @@ import { useId } from "react";
 import { formatNumber } from "../../../shared/numbers";
 import { UNIT } from "../../design/format";
 import { FIGURE } from "../../design/figure";
-import { type NowPoint, withNow } from "../../nowPoint";
+import { type EndPoint, type NowPoint, withNow } from "../../nowPoint";
 import { DATA, STROKE, lineLook } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
 import { Frame, Ruler, share, type FigureScale } from "../figures/figures";
@@ -25,9 +25,9 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
   rain: V[];
   /** 雨の棒がいちばん高くなる量（呼ぶ側が、その日のいちばん多い 1 時間以上にする）。 */
   rainTop: number;
-  /** いちばん高い時・低い時・雨のいちばん多い時の番号（0 から）。"now" は「いま」の点。無ければ数を置かない。 */
-  peak: number | "now" | null;
-  trough: number | "now" | null;
+  /** いちばん高い時・低い時・雨のいちばん多い時の番号（0 から）。"now" は「いま」の点、EndPoint は正時の間の山と谷。無ければ数を置かない。 */
+  peak: number | "now" | EndPoint | null;
+  trough: number | "now" | EndPoint | null;
   rainPeak: number | null;
   /** 最新の観測（src/nowPoint.ts）。1 時の前は、この図（1 時から）には置かない。 */
   now?: NowPoint | null;
@@ -45,7 +45,7 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
         const n = temp.length;
         const step = (g.x1 - g.x0) / n;
         const xOf = (i: number) => g.x0 + step * (i + 0.5);
-        const dot = (hour: number, v: number) => ({ hour, x: xOf(hour - 1), y: yOf(v), v });
+        const dot = (hour: number, v: number) => ({ hour, x: Math.max(g.x0, xOf(hour - 1)), y: yOf(v), v }); // 0:30 より前の山・谷は左の端に（図の外へ出さない）
         const yOf = (v: number) => D.floor - share(v, scale) * (D.floor - D.top);
         // 値が続く所だけ線でつなぐ（無い時間はつながない）。予報の時間は点線。
         const runs: { fc: boolean; pts: ReturnType<typeof dot>[] }[] = [];
@@ -59,12 +59,13 @@ export function DayCurve({ scale, temp, sun, rain, rainTop, peak, trough, rainPe
           joined = p.v != null;
         }
         const anchor = (i: number) => (i < 2 ? "start" : i > n - 3 ? "end" : "middle");
-        const spot = (i: number | "now" | null) => {
+        const spot = (i: number | "now" | EndPoint | null) => {
           if (i === "now") return nowP;
+          if (i != null && typeof i === "object") return dot(i.t, i.v);
           const v = i == null ? null : temp[i];
           return i == null || v == null ? null : dot(i + 1, v);
         };
-        const mark = (i: number | "now" | null, color: string, below: boolean) => {
+        const mark = (i: number | "now" | EndPoint | null, color: string, below: boolean) => {
           const p = spot(i);
           if (!p) return null;
           const here = p.hour === nowP?.hour;

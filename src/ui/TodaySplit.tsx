@@ -10,12 +10,15 @@ import { fig, rainPart, restLine, splitToday, t1, shownOf, type Shown, type Spli
 import { formatNumber } from "../../shared/numbers";
 import { SaidText } from "./SaidText";
 
+/** 値の横の時刻：気象庁のその時点の値は起きた時刻（0:30）、正時の値はその時（1時）。 */
+const whenOf = (m: Shown["max"]) => m?.at ?? (m?.n != null ? `${m.n}時` : "");
+
 export function TodaySplit({
   rows,
   station,
   group,
   nextMin,
-  nowTemp,
+  latest,
   hourNow,
 }: {
   rows: WeatherRow[] | null;
@@ -23,13 +26,13 @@ export function TodaySplit({
   group: SplitGroup;
   /** 明日の最低（夜の冷え込みは明日の朝の最低で言う、2026-11-24 渡辺さん C） */
   nextMin: number | null;
-  /** 今の観測の気温（アメダスのいちばん新しい 10 分）。明日の朝を「下がりそう」と言うかの決め手（shared/nextMorning.ts）。無ければ null。 */
-  nowTemp: number | null;
+  /** アメダスのいちばん新しい 10 分の観測。ここまでの最高・最低（気象庁のその時点の値）と、明日の朝を「下がりそう」と言うかの決め手（shared/nextMorning.ts）。 */
+  latest: WeatherRow | null;
   /** 今の時（0〜23、日本時間）。「このあと」をこの時より後の予報の時間にする。渡さなければ観測の最後の次から（前の形）。 */
   hourNow?: number;
 }) {
   // 「このあと」は時計で決める（過ぎた時間の予報を入れない。まとめの雨の行と同じ今の時。12/16 外部の点検 B03・B04）。
-  const raw = splitToday(rows, hourNow);
+  const raw = splitToday(rows, hourNow, latest);
   if (!raw) return null;
   // このあとの値と言葉は、残りの時間の予報のまま（日の予報の値は表の欄だけ。12/16 外部の点検 B02）。
   const s = shownOf(raw);
@@ -43,7 +46,7 @@ export function TodaySplit({
           <span className={`ts-tag ${kind}`}>{kind === "obs" ? "観測" : "予報"}</span>
           <span className="ts-when">{kind === "obs" ? "ここまで" : "このあと"}</span>
           <small>
-            {p.from}〜{p.to}時
+            {group === "temp" && p.tempUpTo ? `${p.from}:00〜${p.tempUpTo}` : `${p.from}〜${p.to}時`}
           </small>
         </p>
         {wx && (
@@ -61,7 +64,7 @@ export function TodaySplit({
           <dt>気温</dt>
           <dd>
             <b className="tone-hot">{p.max ? fig(p.max) : "—"}</b>
-            <small>{p.max?.n != null ? `${p.max.n}時` : ""}</small>
+            <small>{whenOf(p.max)}</small>
           </dd>
             </>
           ) : group === "temp" ? (
@@ -69,12 +72,12 @@ export function TodaySplit({
           <dt>最高</dt>
           <dd>
             <b className="tone-hot">{p.max ? fig(p.max) : "—"}</b>
-            <small>{p.max?.n != null ? `${p.max.n}時` : ""}</small>
+            <small>{whenOf(p.max)}</small>
           </dd>
           <dt>最低</dt>
           <dd>
             <b className="tone-cold">{p.min ? fig(p.min) : "—"}</b>
-            <small>{p.min?.n != null ? `${p.min.n}時` : ""}</small>
+            <small>{whenOf(p.min)}</small>
           </dd>
             </>
           ) : (
@@ -96,7 +99,7 @@ export function TodaySplit({
       </div>
     );
   };
-  const word = restLine(s, group, nextMin, nowTemp);
+  const word = restLine(s, group, nextMin, typeof latest?.temp === "number" ? latest.temp : null);
   return (
     <section className="ts" aria-label="今日：ここまでの観測と、このあとの予報">
       <div className="ts-cells">

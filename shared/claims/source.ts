@@ -22,9 +22,10 @@ export interface IssueOf {
   hour: number;
   place: string;
 }
-/** 今日、予報に届いたので優先した観測。upTo は気温を観測した最後の時刻。 */
+/** 今日、予報に届いたので優先した観測。upTo は気温を観測した最後の正時、at は気象庁のその時点の値を取った観測の時刻（"14:20"）。 */
 export interface SeenOf {
   upTo: number;
+  at?: string;
 }
 export type SourcePart = IssueOf | SeenOf;
 

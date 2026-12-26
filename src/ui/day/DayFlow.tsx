@@ -27,10 +27,10 @@ export function DayFlow({ store, station, date, today }: { store: WeatherStore |
   const { values: temp, forecastFrom } = dayLine(pts);
   const sun = hourSeries(rows, "sun", DEFAULT_FEEL).map((p) => p.v);
   const rain = hourSeries(rows, "rain", DEFAULT_FEEL).map((p) => p.v);
-  const span = axisOf([...temp, now?.v ?? null], 0);
+  const span = axisOf([...temp, now?.v ?? null, ...(now?.ends ?? []).map((e) => e.v)], 0);
   if (!span) return null;
   const wet = axisOf(rain, 0);
-  const end = (v: number) => (temp.includes(v) ? temp.indexOf(v) : "now");
+  const end = (v: number) => now?.ends.find((e) => e.v === v) ?? (temp.includes(v) ? temp.indexOf(v) : "now");
   return (
     <FactCard
       wide

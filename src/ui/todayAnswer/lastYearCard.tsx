@@ -41,7 +41,7 @@ export function lastYearCardOf(store: WeatherStore, station: string, today: stri
   if (dates.some((d) => store.getDay(station, d).state === "empty")) return null; // 読み込み中は出さない
   const row = store.getDay(station, today).row ?? null;
   if (!row) return null;
-  const soFar = observedExtremes(store.getHours(station, today).rows).max?.v ?? null;
+  const soFar = observedExtremes(store.getHours(station, today).rows, store.getLatest(station)).max?.v ?? null;
   const days = dates.map((d) => aggDayOf(store, station, d, store.getDay(station, d).row ?? null));
   const c = lastYearMaxClaimOf({ today, target: dayValueClaim(row, station, "max"), place: station, days, soFar });
   if (c.kind !== "ok") return null;

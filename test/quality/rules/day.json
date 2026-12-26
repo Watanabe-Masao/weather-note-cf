@@ -1243,7 +1243,7 @@
      "id": "D13-c",
      "why": "ⓘ の出典の「N時まで」に極値の時刻を書く",
      "file": "src/sourceTag.ts",
-     "find": "upTo: upTo ?? o.n",
+     "find": "upTo: all.upTo ?? o.n",
      "replace": "upTo: o.n",
      "catch": [
       {
@@ -2303,8 +2303,8 @@
      "id": "D24-d",
      "why": "1 日の画面が、今の観測を今日の分け方に渡さない（12/17：親の側に試験が無かった所）",
      "file": "src/ui/DayDetail.tsx",
-     "find": "nowTemp={typeof latest?.temp === \"number\" ? latest.temp : null}",
-     "replace": "nowTemp={null}",
+     "find": "latest={latest} hourNow",
+     "replace": "latest={null} hourNow",
      "catch": [
       {
        "file": "test/data/day-detail-claims.test.ts",
