@@ -2,6 +2,7 @@
 import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { githubSource, manifestOf } from "../scripts/archive.mjs";
@@ -96,7 +97,7 @@ describe("棚を埋める", () => {
 
   it("終わったばかりの月・棚の始まりより前は断る", async () => {
     await expect(go(store(), good(), { to: "2026-12" })).rejects.toThrow("まだ早い");
-    await expect(go(store(), good(), { from: "2020-01" })).rejects.toThrow("2021-11 から");
+    await expect(go(store(), good(), { from: "2015-12" })).rejects.toThrow("2016-01 から");
   });
 
   it("置いた物が読み戻せなければ止まる", async () => {
@@ -160,6 +161,80 @@ describe("棚から読む", () => {
     const s = SHELVES["obs-10min"];
     expect(s.rows(html, "2024-08-15", p)).toEqual([["2024-08-15", "00:10", 1006.8, 1007.4, 0, 28.2, 80, 2.5, "西", 3.3, "北西", "", "rain=--;temp=28.2)"]]);
     expect(() => s.rows(html.replace("相対湿度", "露点"), "2024-08-15", p)).toThrow("見出しが変わった");
+  });
+});
+
+describe("日ごとの観測の棚", () => {
+  const page = (y: number, m: number, days: number) =>
+    `<h3>高知 ${y}年${m}月（日ごとの値）</h3><table id="tablefix1"><tr><th>日</th><th>降水量(mm) 合計</th><th>気温(℃) 平均</th><th>気温(℃) 最高</th><th>天気概況 昼</th></tr>${Array.from({ length: days }, (_, i) => `<tr><td>${i + 1}</td><td>--</td><td>10.5</td><td>${i ? "15.0" : "14.2 )"}</td><td>晴</td></tr>`).join("")}</table>`;
+  const put = async (body: string) => {
+    const s = store();
+    const w = web(() => new Response(body));
+    await fill("obs-daily", { from: "1980-02", to: "1980-02" }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+    return { s, w };
+  };
+  it("1か月で1回。表は1日1行で、頼んだ日だけ。印は marks に", async () => {
+    const { s, w } = await put(page(1980, 2, 29));
+    expect(w.urls.length).toBe(1);
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "d.csv");
+    await run(["csv", "obs-daily", "--from", "1980-02-01", "--to", "1980-02-02", "--out", out], { ...s, log: () => {} });
+    const [head, ...rows] = readFileSync(out, "utf8").trim().split("\n").map((l) => l.split(","));
+    const at = (r: string[], k: string) => r[head.indexOf(k)];
+    expect(rows.map((r) => [at(r, "date"), at(r, "max"), at(r, "rain"), at(r, "dayWeather"), at(r, "marks")])).toEqual([["1980-02-01", "14.2", "0", "晴", "max=14.2);rain=--"], ["1980-02-02", "15", "0", "晴", "rain=--"]]);
+  });
+  it("日の足りない月・ちがう月の頁は置かない", async () => {
+    await expect(put(page(1980, 2, 28))).rejects.toThrow("行が 28");
+    await expect(put(page(1980, 12, 29))).rejects.toThrow("頁ではない");
+  });
+});
+
+describe("過去の予報の棚", () => {
+  const HEAD = "publishingOffice,reportDatetime,timeDefine,areaName,areaCode,weatherCode,weather,wind,wave,pop,temp,tempMin,tempMax,tempMinUpper,tempMaxUpper,tempMinLower,tempMaxLower,reliability";
+  const csv = (day: string) => `${HEAD}\n高知地方気象台,${day}T17:00:00+09:00,${day}T17:00:00+09:00,中部,390010,100,晴れ,西の風,,,,,,,,,,\n`;
+  /** 圧縮なしの zip（1つずつ並べ、終わりに目次）。 */
+  const zip = (files: [string, string][]) => {
+    const [body, dir]: Buffer[][] = [[], []];
+    let at = 0;
+    for (const [name, text] of files) {
+      const [n, d] = [Buffer.from(name), Buffer.from(text)];
+      const local = Buffer.alloc(30);
+      local.writeUInt32LE(0x04034b50, 0);
+      local.writeUInt16LE(n.length, 26);
+      const c = Buffer.alloc(46);
+      c.writeUInt32LE(0x02014b50, 0);
+      c.writeUInt32LE(d.length, 20);
+      c.writeUInt16LE(n.length, 28);
+      c.writeUInt32LE(at, 42);
+      body.push(local, n, d);
+      dir.push(c, n);
+      at += 30 + n.length + d.length;
+    }
+    const end = Buffer.alloc(22);
+    end.writeUInt32LE(0x06054b50, 0);
+    end.writeUInt16LE(files.length, 10);
+    end.writeUInt32LE(at, 16);
+    return Buffer.concat([...body, ...dir, end]);
+  };
+  const put = async (files: [string, string][]) => {
+    const s = store();
+    const w = web(() => new Response(new Uint8Array(zip(files))));
+    await fill("forecast-past", { from: "2024-02", to: "2024-02" }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+    return s;
+  };
+  it("全国の zip から高知県の CSV だけを、字を変えずに置く。記録の無い日は目録に残す", async () => {
+    const s = await put([["forecast_202402_380000.csv", "よその県"], ["forecast_202402_390000.csv", csv("2024-02-29")]]);
+    const tar = s.shelves.get("shelf-forecast-past")![0].data;
+    const [f, ...more] = manifestOf(tar).files;
+    expect(more).toEqual([]);
+    expect(f.empty.length).toBe(28);
+    expect(f.empty).not.toContain("2024-02-29");
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "f");
+    await run(["get", "forecast-past", "--from", "2024-02-01", "--to", "2024-02-29", "--out", out], { ...s, log: () => {} });
+    expect(gunzipSync(readFileSync(join(out, f.key))).toString()).toBe(csv("2024-02-29"));
+  });
+  it("高知県の分が無い・ほかの月の記録なら置かない", async () => {
+    await expect(put([["forecast_202402_380000.csv", "x"]])).rejects.toThrow("高知県の CSV が無い");
+    await expect(put([["forecast_202402_390000.csv", csv("2024-03-01")]])).rejects.toThrow("発表が1つも無い");
   });
 });
 

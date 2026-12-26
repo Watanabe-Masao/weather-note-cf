@@ -48,7 +48,7 @@ export const HOLDINGS: readonly Holding[] = [
   {
     id: "obs-hourly", name: "高知の1時間ごとの観測", brief: "1時間ごと", group: "高知の観測", words: ["1時間ごとの観測"], kind: "obs", what: "天気・気温・露点・湿度・雨・風・日照・日射・気圧・視程",
     spans: [
-      { at: "shelf", id: "obs-hourly", from: "2021-11-01", until: { day: "2026-11-30" } },
+      { at: "shelf", id: "obs-hourly", from: "2016-01-01", until: { day: "2026-11-30" } },
       { at: "site", id: JMA_PAST, from: "1977-01-01", until: YESTERDAY },
     ],
     none: "アプリが読む範囲（1977年から）の外", note: "雲量の欄は空",
@@ -66,6 +66,7 @@ export const HOLDINGS: readonly Holding[] = [
   {
     id: "obs-daily", name: "高知の日ごとの観測", brief: "日ごと", group: "高知の観測", words: ["日ごとの観測"], kind: "obs", what: "平均・最高・最低気温・雨・日照・風・湿度・気圧・昼と夜の天気概況",
     spans: [
+      { at: "shelf", id: "obs-daily", from: "1977-01-01", until: { day: "2026-11-30" } },
       { at: "app", id: "daily_history", from: "1978-01-01", until: { month: 1 } },
       { at: "app", id: "daily_recent", from: "2026-12-23", until: YESTERDAY, note: "120日で消す" },
       { at: "site", id: JMA_PAST, from: "1977-01-01", until: YESTERDAY },
@@ -136,6 +137,7 @@ export const HOLDINGS: readonly Holding[] = [
       { at: "archive", id: "forecast", from: "2026-11-10", until: YESTERDAY },
       { at: "app", id: "forecast_telegrams", from: "2026-11-10", until: YESTERDAY },
       { at: "app", id: "forecast_entries", from: "2025-01-01", until: YESTERDAY, note: "2026-11-09 までは公開の記録（shiromatz）から" },
+      { at: "shelf", id: "forecast-past", from: "2021-11-01", until: { day: "2026-11-30" }, note: "初めの記録は 11-04 の発表" },
       { at: "site", id: "公開の記録（shiromatz）", from: "2021-11-01", until: { day: "2026-11-30" } },
     ],
     none: "公開の記録（shiromatz）が 2021年11月から",
