@@ -9,7 +9,7 @@ import { RECENT_DAYS } from "../recentDays";
 import type { SpreadItem } from "../seasonSpread";
 import { mdIndex, ranksOf } from "../wpe/ops/standing";
 
-/** 何番目と言う線・表に出す日の数（これより下は言わない）。 */
+/** 何番目と言う線・表に出す線（これより下は言わない）。 */
 export const RANK_TOP = 10;
 export type DayValue = readonly [date: string, v: number];
 export interface RankList {
@@ -19,7 +19,7 @@ export interface RankList {
   low: number;
   /** この日のほかに、同じ値の日の数。 */
   same: number;
-  /** 大きい方・小さい方から RANK_TOP 日（この日を含む。同じ値は日付の順）。 */
+  /** 大きい方・小さい方から RANK_TOP 番目までの日を全部（この日を含む。同じ値は同じ順位で、日付の順。並ぶ日があれば RANK_TOP 日より多い）。 */
   top: { high: readonly DayValue[]; low: readonly DayValue[] };
 }
 export interface RecentRank extends RankList {
@@ -27,9 +27,13 @@ export interface RecentRank extends RankList {
   days: readonly DayValue[];
 }
 
-/** 値の並びから、上位・下位の日付つきの並びを作る。 */
+/** 値の並びから、上位・下位の日付つきの並びを作る。日数で切ると、同じ値で RANK_TOP 番目に並ぶ日（いちばん新しいこの日）が落ちるので、順位で切る。 */
 export function topOf(days: readonly DayValue[]): RankList["top"] {
-  const by = (sign: 1 | -1) => [...days].sort((a, b) => sign * (a[1] - b[1]) || (a[0] < b[0] ? -1 : 1)).slice(0, RANK_TOP);
+  const by = (sign: 1 | -1) => {
+    const all = [...days].sort((a, b) => sign * (a[1] - b[1]) || (a[0] < b[0] ? -1 : 1));
+    const last = all[RANK_TOP - 1];
+    return last ? all.filter(([, v]) => sign * (v - last[1]) <= 0) : all;
+  };
   return { high: by(-1), low: by(1) };
 }
 

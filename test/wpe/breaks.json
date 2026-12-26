@@ -1562,6 +1562,17 @@
       "expect": "RK2"
     },
     {
+      "id": "RK-4",
+      "kind": "上位の並びを日数で切り、同じ値で 10 番目に並ぶこの日を落とす",
+      "file": "shared/claims/recentRank.ts",
+      "from": "return last ? all.filter(([, v]) => sign * (v - last[1]) <= 0) : all;",
+      "to": "return last ? all.slice(0, RANK_TOP) : all;",
+      "tests": [
+        "test/data/recent-rank.test.ts"
+      ],
+      "expect": "RK5"
+    },
+    {
       "id": "SS-5",
       "kind": "1978 年からの雨の順位に、降らない日も数える",
       "file": "shared/claims/sameSeason.ts",

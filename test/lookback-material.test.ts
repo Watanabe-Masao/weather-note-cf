@@ -230,6 +230,7 @@ describe("型の事実", () => {
       ...m,
       facts: [
         { type: "sameSeasonOf", ok: true, claim: { item: "rain", v: 32.5, n: 120, same: 0, high: { rank: 6, years: 4 }, low: { rank: 115, years: 40 } } },
+        { type: "sameSeasonOf", ok: true, claim: { item: "max", v: 20.1, n: 728, same: 0, high: { rank: 11, years: 8 }, low: { rank: 718, years: 48 } } },
         { type: "rainRangeOf", ok: true, claim: { v: 32.5, days: 305, wet: 38, every: 8, amount: { step: "most", middle: [2, 14.75], most: 25.3, over: false }, rank: rank({}) } },
         { type: "seasonSpreadOf", ok: true, claim: { item: "range", v: 4.6, days: 155, place: { step: "lowest", middle: [9.3, 12.3], beyond: false }, zero: null, rank: rank({ n: 156, high: 150, low: 4, same: 2 }) } },
       ],
@@ -243,6 +244,7 @@ describe("型の事実", () => {
     expect(state("雨の量は、1978年からの前後7日で多い方から6番目です")).toBe("ok");
     expect(state("雨の量は、1978年からの前後7日の雨の日100日のうち、多い方から6番目です")).toBe("bad");
     expect(state("雨の量は、1978年からの前後7日で少ない方から115番目です")).toBe("bad");
+    expect(state("最高は、1978年からの前後7日で高い方から11番目です"), "10番目より下は言わない").toBe("bad");
     expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目に並びました")).toBe("ok");
     expect(state("寒暖差は、最近5年のこの時季の156日のうち、小さい方から4番目です"), "同じ値の日がある").toBe("bad");
     expect(state("寒暖差は、最近5年のこの時季の中で、小さい方から5番目に並びました")).toBe("bad");
