@@ -12,6 +12,9 @@ import { alertSummary } from "../typhoonWatch";
 import { deleteAllPhotoFiles, deletePhoto, listAllPhotos } from "../skyPhotos";
 import { peekLongRange } from "../longRangeArchive";
 import { warningList } from "../warningRead";
+import { listLookback, putLookback, removeLookback } from "../lookback";
+import { isDay, jstToday } from "../../../shared/dates";
+import { stations } from "../config";
 import { body, json, loginIdOf, Refused } from "./request";
 import { COOKIE, cookieOf, REAUTH_MS, REAUTH_STATUS, reauthed } from "./session";
 import { createUser, deleteAccount } from "./people";
@@ -137,6 +140,18 @@ export async function adminRoutes(c: AccountRequest, u: User): Promise<Response 
     const r = await forecastTypeCases(db, q.get("from"), q.get("to"));
     return "error" in r ? json(r, 400) : json(r);
   }
+  // きのうの振り返り（毎日の読み物、12/26）：渡辺さんが OK を出した日の記事を入れる・下げる・入れてある日を見る。
+  // 形は shared/lookback.ts が確かめ、合わなければ入れない。文はここでは作らない・直さない。
+  if (path === "/api/admin/lookback") {
+    if (!post) return json(await listLookback(db, lookbackStation(new URL(req.url).searchParams.get("station"))));
+    const b = await body(req);
+    const station = lookbackStation(b.station);
+    if (!isDay(b.date) || b.date >= jstToday(now)) throw new Refused("日付を確認してください。");
+    if (b.remove === true) return json(await removeLookback(db, station, b.date));
+    const r = await putLookback(db, station, b.date, b.article, now);
+    if (!r.ok) throw new Refused(`記事の形が合いません（${r.why}）。`);
+    return json(r);
+  }
   if (path === "/api/admin/archive" && !post) return json(await r2Summary(db));
   // 長い先の予報の電文を1通、高知を含む所だけ（調査 R12、11/30）。読むだけ。
   if (path === "/api/admin/longrange-peek" && !post) return json(await peekLongRange(db, env.ARCHIVE, new URL(req.url).searchParams.get("kind") ?? "VPCK70"));
@@ -179,4 +194,11 @@ export async function adminRoutes(c: AccountRequest, u: User): Promise<Response 
     return json({ log });
   }
   return null;
+}
+
+/** 記事を入れる地点（一覧にある地点だけ）。 */
+function lookbackStation(id: unknown): string {
+  const st = stations.find((x) => x.blockNo === id);
+  if (!st) throw new Refused("地点を確認してください。");
+  return st.blockNo;
 }

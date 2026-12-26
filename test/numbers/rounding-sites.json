@@ -1788,6 +1788,11 @@
   "n": 1,
   "why": "太陽の高度（角度）"
  },
+ "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:toFixed": {
+  "kind": "geom",
+  "n": 5,
+  "why": "図の座標（線の点）と、線の端の数の書き方。値は記事に入れた毎時の値そのもの"
+ },
  "src/ui/month/MonthDayCard.tsx#hm:Math.floor": {
   "kind": "time",
   "n": 1,

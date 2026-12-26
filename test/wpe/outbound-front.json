@@ -179,6 +179,9 @@
     "n": 1,
     "why": "データの store に渡す取得のまとめ。行き先は src/data/store.ts の this.fetchJson(…) ごとに載る（/api/daily など）"
   },
+  "src/data/lookback.ts#fetchLookback:fetch:/api/lookback": {
+    "n": 1
+  },
   "src/data/monthForecast.ts#fetchIt:fetch:/api/month-forecast": {
     "n": 1
   },

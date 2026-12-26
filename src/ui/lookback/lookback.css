@@ -1,0 +1,45 @@
+/* きのうの振り返り（毎日の読み物）：入口の札と、記事の面。面と字は今の札（.dg-tile.fact）にそろえ、色は項目の色を借りずに
+   空（晴れ＝日差しの色、雨＝雨の色、くもり＝字の薄い色）だけを使う。 */
+.lb-entry { margin: 0 0 var(--space-4); }
+.lb-entry .lb-title { margin: var(--space-2) 0 var(--space-3); font-size: var(--size-md); line-height: 1.45; font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-entry .lb-line { margin: var(--space-3) 0 0; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-secondary); }
+.lb-entry .lb-foot { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); margin-top: var(--space-3); }
+.lb-kind { color: var(--ink-tertiary); font-weight: var(--weight-regular); }
+
+.lb-fig { display: block; width: 100%; height: auto; overflow: visible; }
+.lb-sky { fill: var(--ink-disabled); rx: var(--radius-tick); }
+.lb-sky.clear { fill: var(--data-sun); }
+/* 夜の晴れは、日差しの色の枠だけ（日は差していない）。 */
+.lb-sky.clear.night { fill: none; stroke: var(--data-sun); stroke-width: var(--stroke-select); }
+.lb-sky.cloud { fill: var(--ink-tertiary); }
+.lb-sky.rain { fill: var(--data-rain); }
+.lb-sky.snow { fill: var(--data-snow); }
+.lb-sky.thunder { fill: var(--status-warning); }
+.lb-sky.none { fill: none; stroke: var(--line-soft); stroke-dasharray: 2 2; stroke-width: var(--stroke-hair); }
+.lb-temp { fill: none; stroke: var(--data-hot); stroke-width: var(--stroke-focus); stroke-linejoin: round; stroke-linecap: round; }
+.lb-rain { fill: var(--data-rain); rx: var(--radius-tick); }
+.lb-base { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
+.lb-axis { font-size: var(--size-xs); fill: var(--ink-tertiary); }
+.lb-num { font-size: var(--size-xs); font-weight: var(--weight-bold); font-family: var(--font-numeric); }
+.lb-num.hot { fill: var(--data-hot); }
+.lb-num.cold { fill: var(--data-cold); }
+.lb-key { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.lb-key > span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
+.lb-key i.lb-sky { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); }
+.lb-key i.lb-sky.clear { background: var(--data-sun); }
+.lb-key i.lb-sky.cloud { background: var(--ink-tertiary); }
+.lb-key i.lb-sky.rain { background: var(--data-rain); }
+.lb-key i.lb-sky.snow { background: var(--data-snow); }
+.lb-key i.lb-sky.thunder { background: var(--status-warning); }
+
+.lb-sheet .lb-head { margin: var(--space-1) 0 var(--space-5); font-size: var(--size-lg); line-height: 1.4; font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-4); }
+.lb-pairs .dg-tile { min-width: 0; padding: var(--space-3) var(--space-4); }
+.lb-pairs .lb-k, .lb-pairs .lb-sub { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+.lb-pairs .lb-v { font-family: var(--font-numeric); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
+.lb-sheet .lb-lead { margin: var(--space-4) 0 var(--space-5); font-size: var(--size-base); line-height: 1.75; color: var(--ink-primary); }
+.lb-sheet .lb-sec { margin-bottom: var(--space-4); }
+.lb-sheet .lb-sec h4 { margin: var(--space-4) 0 var(--space-1); font-size: var(--size-base); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.5; }
+.lb-sheet .lb-sec p { margin: 0 0 var(--space-2); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
+.lb-sheet .lb-after { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
+.lb-sheet .lb-note { margin: var(--space-5) 0 var(--space-6); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }

@@ -26,6 +26,7 @@
 | `src/main.tsx` | アプリ全体に取り置きを渡す（`QueryClientProvider`） |
 | `src/data/queryClient.ts` | 取り置きの共通の決まり（戻ったとき・つながり直したときの取り直し、失敗の取り直し1回、見ていない取り置きは30分で手放す） |
 | `src/data/historyCache.ts` | 予報の移り変わり（`/api/forecast-history`） |
+| `src/data/lookback.ts` | きのうの振り返り（`/api/lookback`、公開した記事を 1 日分。過ぎた日だけ）。公開した記事はほとんど変わらないので、30 分は取り直さない |
 | `src/data/summaryAi.ts` | まとめの文の言い回し（`/api/me/summary-text`、ログインして設定で「AI（β）」を選んだときだけ）。同じ文なら答えは変わらないので、開いている間は取り直さない。返ってきた言い回しは端末でも検査する。いま作った言い回しは、見ている途中では出さない |
 | `src/data/monthForecast.ts` | 向こう1か月の見通し（`/api/month-forecast`、気象庁の地方１か月予報のいちばん新しい発表）。発表は週1回、30分は取り直さない |
 | `src/data/normals.ts` | 平年値（`/api/normals`、気象庁の日ごとの平年値）。固定の値なので、一度取れたら取り直さない |

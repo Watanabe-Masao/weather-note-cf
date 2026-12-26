@@ -109,6 +109,11 @@
   "why": "時の番号の範囲（1〜24）",
   "n": 2
  },
+ "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:callback": {
+  "cls": "not-threshold",
+  "why": "雨の棒を描くかどうか（0 より大きい値だけ）。天気の線ではない",
+  "n": 1
+ },
  "src/ui/rainNow/RainBand.tsx#RainBand:callback": {
   "cls": "not-threshold",
   "why": "段の -1 は雨なしの印（棒を描かない）",
