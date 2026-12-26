@@ -96,7 +96,9 @@ export function markedChart(buf) {
 // ── 雨雲
 const Z = 8;
 /** 緯度・経度 → 地図のマスの画素（段階 8、世界の左上から）。 */
-const mapXY = (lat, lon) => { const n = 256 * 2 ** Z; return [((lon + 180) / 360) * n, ((1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2) * n]; };
+export const mapXY = (lat, lon) => { const n = 256 * 2 ** Z; return [((lon + 180) / 360) * n, ((1 - Math.asinh(Math.tan(lat * RAD)) / Math.PI) / 2) * n]; };
+/** 地図のマスの画素 → 緯度・経度（mapXY の逆）。 */
+export const mapPlace = (x, y) => { const n = 256 * 2 ** Z; return [Math.atan(Math.sinh(Math.PI * (1 - (2 * y) / n))) / RAD, (x / n) * 360 - 180]; };
 /**
  * 雨雲の絵を、時刻の順に 1 枚に並べる（横 4 つ）。frames：[{ hour, tiles: [{ x, y, body }] }]、coast：public/data/coast-japan.json。
  * 海岸線・1° ごとの経緯線・場所の印を重ねる。絵が無い時刻は × にする（雨が無いのと見分ける）。
@@ -110,7 +112,8 @@ export function radarSheet(frames, tiles, coast) {
   const out = blank(cols * (W + 8), Math.ceil(frames.length / cols) * (W + 8), [90, 90, 90]);
   frames.forEach((f, k) => {
     const [ox, oy] = [(k % cols) * (W + 8), Math.floor(k / cols) * (W + 8)];
-    const one = blank(W, W, [250, 250, 248]);
+    // 地の色は灰色：いちばん弱い段（1mm/h 未満）の色はほぼ白で、白い地では見えない（2026-12-27、その域の読み落としがあった）
+    const one = blank(W, W, [196, 200, 196]);
     const at = (lat, lon) => { const [x, y] = mapXY(lat, lon); return [(x - x0 * 256) * S, (y - y0 * 256) * S]; };
     for (const t of f.tiles) {
       const im = decodePng(t.body);

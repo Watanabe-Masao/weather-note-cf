@@ -8,6 +8,7 @@ import { gunzipSync } from "node:zlib";
 import { run as archiveRun } from "./archive.mjs";
 import { withNotes } from "./lookback-wire-lib.mjs";
 import { markedChart, radarSheet } from "./lookback-pictures.mjs";
+import { radarText, readRadar } from "./lookback-radar.mjs";
 import { tenMinutes } from "./shelf.mjs";
 
 /** 見る周りの地点。kind は頁の種類（a アメダス・s 気象官署）。 */
@@ -169,7 +170,7 @@ export async function chartsOf(date, dir, { p, appUrl, page, note }) {
   return hours;
 }
 
-/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻。 */
+/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻と、機械の読み（read）。 */
 export async function radarOf(date, dir, { p, appUrl, page, coast }) {
   if (!appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
   const tiles = p.radarTiles();
@@ -185,7 +186,7 @@ export async function radarOf(date, dir, { p, appUrl, page, coast }) {
   if (!hours.length) throw new Error(why);
   mkdirSync(dir, { recursive: true });
   for (const from of [0, 8, 16]) writeFileSync(join(dir, `amagumo-${pad(from + 1)}-${pad(from + 8)}.png`), radarSheet(frames.slice(from, from + 8), tiles, coast));
-  return hours;
+  return { hours, read: readRadar(frames, tiles, coast, p) };
 }
 
 /** その日に関わる府県天気予報の全部の回（前の日の 17 時から、その日の 17 時まで）。同じ発表が 2 つの出どころにあれば、気象庁の電文だけ。 */
@@ -222,7 +223,7 @@ const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" :
  * .txt の行。「周り 〈地点〉：」「上空 〈地点〉：」「データ 〈状態〉：」の始まりは、検査（lookback-check-lib.mjs placedNumbers）が見る：
  * ここの数は、その場所の名前を書いた文だけが使える（高知の数の確かめを、何でも通す物にしないため）。
  */
-export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictures, data: rows }, notes) {
+export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictures, radar, data: rows }, notes) {
   const data = withNotes(rows, notes);
   const line = (xs) => xs.join(" ");
   const list = (state, f) => data.filter((d) => d.state === state).map(f).join("／") || "なし";
@@ -237,6 +238,7 @@ export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictur
     ...neighbors.map((n) => `周り ${n.name}（高知の${n.side}）：3時間ごとの 気温/露点/風 ${line([3, 6, 9, 12, 15, 18, 21, 24].map((h) => `${h}時:${at(n.temp[h - 1], 1)}/${at(n.dew[h - 1], 1)}/${at(n.direction[h - 1])}${at(n.wind[h - 1], 1)}`))}。1時間ごとの値の最高${at(Math.max(...n.temp.filter((v) => v != null)), 1)}・雨の合計${sum(n.rain, 1, "mm")}・日照の合計${n.sunTotal == null ? "欠" : `${at(n.sunTotal, 1)}時間`}`),
     ...upper.map((u) => `上空 ${u.name} ${u.hour}時（高層の観測。高知の真上ではない）：${line(u.levels.map((l) => `${l.hPa}hPa(約${l.height}m):${at(l.temp, 1)}℃・湿度${at(l.humidity)}%・${l.direction ?? "風向なし"}${at(l.wind, 1)}m/s`))}`),
     ...(aloft ? [`上空 高知の真上（ウィンドプロファイラの観測）：${aloft.map((a) => `${a.hour}時 ${line(a.layers.map((l) => `${l.height}m:${l.direction}${at(l.wind, 1)}m/s`))}`).join("／")}`] : []),
+    ...radarText(radar),
     `データ 使った：${list("used", (d) => d.name)}`,
     `データ あるが見ていない：${list("unseen", (d) => `${d.name}（${todo(d)}）`)}`,
     `データ 取りに行ける：${list("fetch", (d) => `${d.name}（${d.why ? `今回は取れなかった：${d.why}` : todo(d)}）`)}`,

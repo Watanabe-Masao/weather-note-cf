@@ -2,7 +2,9 @@
 export { HOLDINGS, holdingOn } from "../shared/dataHoldings";
 export { compassAt } from "../shared/ids/windDir";
 export { radarTiles } from "../shared/radar";
+export { levelOfPixel, RAIN_LEVELS } from "../shared/rainNow";
 export { STATION_PLACES } from "../shared/stationPlaces";
+export { distanceBearing } from "../shared/typhoon";
 export { CHART_HOURS, quickChartUrl } from "../shared/wxchart";
 export { columnMap } from "../worker/src/jma-tables";
 export { windOfDay } from "../worker/src/missMaterials";
