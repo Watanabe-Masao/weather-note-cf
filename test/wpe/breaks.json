@@ -1364,6 +1364,39 @@
       "expect": "SS3"
     },
     {
+      "id": "RR-1",
+      "kind": "1mm に届かない日にも、雨の日の中の位置を言う",
+      "file": "shared/claims/rainRange.ts",
+      "from": "amount: meets(TH.rainDay, v) ?",
+      "to": "amount: v >= 0 ?",
+      "tests": [
+        "test/data/rain-range.test.ts"
+      ],
+      "expect": "RR2"
+    },
+    {
+      "id": "RR-2",
+      "kind": "表の期間の中の日（自分や後の日が混ざる）にも言う",
+      "file": "shared/claims/rainRange.ts",
+      "from": "if (x.date <= t.to) return { kind: \"none\", why: \"inTable\" };",
+      "to": "",
+      "tests": [
+        "test/data/rain-range.test.ts"
+      ],
+      "expect": "RR4"
+    },
+    {
+      "id": "RR-3",
+      "kind": "境目ちょうどの量を外側に入れる",
+      "file": "shared/claims/rainRange.ts",
+      "from": "v > q90 ? \"most\" : v > q75 ?",
+      "to": "v >= q90 ? \"most\" : v >= q75 ?",
+      "tests": [
+        "test/data/rain-range.test.ts"
+      ],
+      "expect": "RR3"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",

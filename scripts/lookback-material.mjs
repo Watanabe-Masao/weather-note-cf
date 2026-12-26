@@ -290,6 +290,7 @@ const BRIEF = {
   rainShapeOf: pick("state", "total", "wet", "runs"),
   skyFlowOf: pick("形", "並び"),
   sameSeasonOf: pick("順位"),
+  rainRangeOf: pick("位置"),
   "run.": pick("n", "most"),
   "streak.": pick("n", "most", "edge"),
   "period.": pick("v", "t", "same", "unknownDays"),

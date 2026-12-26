@@ -6,6 +6,8 @@ const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|�
 const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|観測|統計)/;
 /** 1978 年からの同じ時季の順位（材料の facts の sameSeasonOf）。「この時季としては」（最近 5 年）とは別の物。 */
 const SAME_SEASON = /同じ時季/;
+/** 最近 5 年のこの時季の、雨の日の割合と量の位置（材料の facts の rainRangeOf）。 */
+const RAIN_RANGE = /この時季[^。]*雨の日|雨の日の中で/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
 const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -47,6 +49,7 @@ function lineOf(s) {
  */
 export function laterOf(s, data) {
   if (SAME_SEASON.test(s)) return sameSeasonOf(s, data);
+  if (RAIN_RANGE.test(s)) return rainRangeOf(s, data);
   if (HISTORY.test(s)) return historyOf(s, data);
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
   const part = s.split("、").filter((x) => LATER.test(x));
@@ -68,6 +71,25 @@ export function sameSeasonOf(s, data) {
   const years = s.match(/年のうち(\d+)年/)?.[1];
   if (years && +years !== side.years) return { state: "bad", msg: `もっと${word}日があった年は ${side.years}年` };
   return c.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${c.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
+}
+/** 「最近5年のこの時季の雨の日の中では多い方の量」「この時季の雨の日はおよそ8日に1日」を、材料の事実で確かめる。 */
+export function rainRangeOf(s, data) {
+  if (!/最近(?:の)?5年/.test(s)) return { state: "bad", msg: "「最近5年のこの時季」と、いつの物かを書く" };
+  if (/ふつう|普通/.test(s)) return { state: "bad", msg: "雨の量や日数を「ふつう」と呼ばない（「真ん中あたり」と書く）" };
+  const c = data.facts?.find((f) => f.type === "rainRangeOf" && f.ok)?.claim;
+  if (!c) return { state: "unread", msg: "材料に最近5年のこの時季の雨の位置が無い" };
+  const every = s.match(/(\d+)日に1日/)?.[1];
+  if (every && +every !== c.every) return { state: "bad", msg: c.every ? `雨の日は、およそ${c.every}日に1日（${c.days}日のうち${c.wet}日）` : `「○日に1日」と言わない時季（${c.days}日のうち${c.wet}日）` };
+  const of = s.match(/(\d+)日のうち(\d+)日/);
+  if (of && (+of[1] !== c.days || +of[2] !== c.wet)) return { state: "bad", msg: `雨の日は、${c.days}日のうち${c.wet}日` };
+  const said = /とくに多い|特に多い/.test(s) ? "most" : /多い方|多めの/.test(s) ? "more" : /真ん中/.test(s) ? "middle" : /少ない方|少なめの/.test(s) ? "less" : null;
+  const over = /どの日より|いちばん多|最も多/.test(s);
+  if (!said && !over) return every || of ? { state: "ok", msg: "" } : { state: "unread", msg: "" };
+  if (!c.amount) return { state: "bad", msg: `この日の雨は ${c.v}mm で、雨の日（1mm以上）ではない` };
+  const names = { most: "とくに多い方", more: "多い方", middle: "真ん中あたり", less: "少ない方" };
+  if (over && !c.amount.over) return { state: "bad", msg: "最近5年のこの時季に、もっと多いか同じ量の日がある" };
+  // 「とくに多い方」の日を「多い方」と言うのは、間違いではない
+  return !said || said === c.amount.step || (said === "more" && c.amount.step === "most") ? { state: "ok", msg: "" } : { state: "bad", msg: `雨の日の中では${names[c.amount.step]}（この日 ${c.v}mm、真ん中の半分は ${c.amount.middle.join("〜")}mm）` };
 }
 /** 「12月として観測史上1位」「2位に並ぶ」を、材料の records（その日までの順位）で確かめる。 */
 export function historyOf(s, data) {
@@ -181,7 +203,7 @@ export function checkValues(a, data, texts) {
   };
   for (const t of texts)
     for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
-      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s) || RAIN_RANGE.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
       if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
     }
 
