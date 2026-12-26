@@ -379,6 +379,16 @@ describe("型の事実", () => {
     expect(state("12月の雨の日は、1978年からの49年の同じ期間で少ない方から1番目です")).toBe("bad");
     expect(state("12月の雨の日は、1978年からの49年の同じ期間で多い方から1番目に並びます", at("2026-12-09")), "言う条件に届かない日").toBe("bad");
   });
+  it("晴れが続く中で昼の風が北寄りに変わった日：露点の差を先に書き、期間つきの日数を添え、わけにしない", () => {
+    const row = (date: string, n: number, direction: string, dew: number) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, weather: null, sun: n >= 8 && n <= 15 ? 1 : n >= 6 && n <= 19 ? 0 : null, rain: 0, wind: 2, direction, dew }) as unknown as WeatherRow;
+    const at = (direction: string, dew: number) => factsOf({ station: "47893", date: DATE, days: [], hours: [...Array.from({ length: 24 }, (_, i) => row("2026-12-05", i + 1, "南", 5)), ...Array.from({ length: 24 }, (_, i) => row(DATE, i + 1, direction, dew))], fetchedAt: NOW, normals: null }).find((f) => f.type === "northDryOf") as unknown as { claim: { 言えること: string | string[] } };
+    expect(at("北", 1.5).claim.言えること).toEqual([
+      "晴れが続く中で、昼（11〜13時）の風が南から北へ、北寄りに変わった。昼（12〜15時）の露点の平均は5.0℃から1.5℃で、前の日より3.5℃低い",
+      "高知の2016年1月〜2021年10月では、晴れが2日以上続く中で昼の風が北寄りに変わった日は、52日のうち33日で昼の露点が前の日より3℃以上下がった。ほかの晴れの続きの日は、608日のうち66日",
+    ]);
+    expect(at("北", 6).claim.言えること[0], "湿った日").toMatch(/前の日より1\.0℃高い$/);
+    expect(at("西", 1.5).claim.言えること).toBe("昼の風は、北寄りに変わっていない");
+  });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */
     const skyFor = (pat: string) => {

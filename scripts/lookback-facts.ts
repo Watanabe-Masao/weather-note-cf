@@ -8,6 +8,7 @@ import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
 import { monthDaysOf, type MonthDaysLine, type MonthLineId } from "../shared/claims/monthDays";
+import { DRY_DROP, NORTH_DRY_BASE, type NorthDryClaim, northDryOf } from "../shared/claims/northDry";
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
@@ -21,6 +22,7 @@ import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
 import { isFixedDay } from "../shared/fixed";
+import { windDirName } from "../shared/ids/windDir";
 import type { NormalsResponse } from "../shared/normals";
 import { dateIn } from "../shared/seasonCalendar";
 import { INS_BIT, type SeasonHistoryResponse } from "../shared/seasonHistory";
@@ -132,6 +134,18 @@ function monthLineOf(date: string, of: number, l: MonthDaysLine): string[] {
   if (!l.say) return [count];
   const { same, years, left } = l.rank!;
   return [`${count}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${of}日間の中で、${l.say === "high" ? "多い" : "少ない"}方から${l.rank![l.say]}番目${same ? `に並ぶ（同じ数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`];
+}
+const NORTH_DRY_WHY = { station: "確かめていない地点", noValue: "使う時刻の値が無いか、昼の風の向きが決まらない", notSunny: "晴れ（日照6時間以上・雨0mm）が2日続いていない" } as const;
+/** 晴れの続きの中で昼の風が北寄りに変わった日を、書く役が読む形に。風と露点は並べるだけで、わけにしない。 */
+function northDryLines(c: Extract<NorthDryClaim, { kind: "ok" }>): string[] {
+  const { turned, other } = NORTH_DRY_BASE;
+  const { before, after, d } = c.dew;
+  const moved = d === 0 ? "前の日と同じ" : `前の日より${Math.abs(d).toFixed(1)}℃${d < 0 ? "低い" : "高い"}`;
+  const [from, to] = [NORTH_DRY_BASE.from, NORTH_DRY_BASE.to].map((m) => `${m.slice(0, 4)}年${+m.slice(5)}月`);
+  return [
+    `晴れが続く中で、昼（11〜13時）の風が${windDirName(c.wind.before)}から${windDirName(c.wind.after)}へ、北寄りに変わった。昼（12〜15時）の露点の平均は${before.toFixed(1)}℃から${after.toFixed(1)}℃で、${moved}`,
+    `高知の${from}〜${to}では、晴れが2日以上続く中で昼の風が北寄りに変わった日は、${turned.n}日のうち${turned.dry}日で昼の露点が前の日より${DRY_DROP}℃以上下がった。ほかの晴れの続きの日は、${other.n}日のうち${other.dry}日`,
+  ];
 }
 /** 月の中の順位に、上位の日付と値を添えるのは、この順位まで。 */
 const MONTH_LIST_TOP = 3;
@@ -331,6 +345,11 @@ export function factsOf(x: FactsInput): Fact[] {
       out.push(c.kind === "ok" ? { ...head, ok: true, claim: { ...c, 位置: spreadLine(c), ...(c.rank ? { 順位: recentRankLines(c.rank, SEASON_WHERE, "", sides), ...topLines(c.rank, date, unit, sides) } : {}) } } : { ...head, ok: false, why: { ...RAIN_RANGE_WHY, noValue: "その日の値が無いか、欠けた時刻がある" }[c.why] });
     }
   } else out.push({ type: "usualOf", of: "この時季の中の段", ok: false, why: "その日の行が無い" });
+
+  // 晴れの続きの中で、昼の風が北寄りに変わったか（前の日の行も使う）
+  const nd = northDryOf({ station, date, rows: x.hours });
+  const ndHead = { type: "northDryOf", of: "晴れが続く中で昼の風が北寄りに変わった日の、昼の露点（風が乾かしたとは言えない。2つを並べて書く）" };
+  out.push(nd.kind === "ok" ? { ...ndHead, ok: true, claim: { ...nd, 言えること: nd.turned ? northDryLines(nd) : "昼の風は、北寄りに変わっていない" } } : { ...ndHead, ok: false, why: NORTH_DRY_WHY[nd.why] });
 
   // 1 時間ごとの並びから
   const hourDays = [{ date, rows: x.hours.filter((r) => r.date === date) }];

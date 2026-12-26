@@ -67,4 +67,4 @@ npx --yes tsx@4.19.2 research/types/t01.ts --station 47893 --from 2024-11 --to 2
 
 ## article-hypotheses/（記事から出た仮説）
 
-毎日の記事（きのうの振り返り）を書く中で出た仮説5つを、5年の記録で調べた記録。合格は0。次に調べ直す1つの比べ方は `k04-2.md`。くわしくは `article-hypotheses/README.md`。
+毎日の記事（きのうの振り返り）を書く中で出た仮説5つを、5年の記録で調べた記録。5年の記録では合格は0。見込みのあった K-04 は、別の期間（2016年1月〜2021年10月）で調べ直し、線を越えた。くわしくは `article-hypotheses/README.md`。
