@@ -485,7 +485,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
         {group === "sky" && <SunLine station={station} date={date} />}
         <HourFace store={store} station={station} target={date} compareDate={null} metric={metric} today={today} height={200} summary={false} onToggleSun={onToggleSun} />
         {windNote && <p className="dd-note">{windNote}</p>}
-        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} group={group} nextMin={nextMin} nowTemp={typeof latest?.temp === "number" ? latest.temp : null} hourNow={jstHour()} />}
+        {date === today && (group === "temp" || group === "rainwind") && <TodaySplit rows={rows} station={station} group={group} nextMin={nextMin} latest={latest} hourNow={jstHour()} />}
         {(group === "temp" || group === "rainwind") && <Parts store={store} station={station} date={date} today={today} show={group === "temp" ? "temp" : "prob"} />}
         {group === "temp" && <FeelLine rows={rows} station={station} onOpen={onOpenFeel} />}
         {group === "temp" && tempCompare().length > 0 && (

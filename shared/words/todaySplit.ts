@@ -1,6 +1,6 @@
 // 言葉：今日の「ここまで／このあと」の下の 1 行。状態（shared/claims/todaySplit.ts）の名前から文を選ぶだけで、数えない・比べない。
 import type { RestRainState, RestTempState } from "../claims/todaySplit";
-import { type Said, say, sayNumber } from "../said";
+import { type Said, say, sayClock, sayNumber } from "../said";
 import { nextMorningSaid } from "./nextMorning";
 
 const only = (known: number | null): Said => (known === null ? say`` : say`（予報のある ${known} 時間分）`);
@@ -10,7 +10,7 @@ const only = (known: number | null): Said => (known === null ? say`` : say`（�
  * 主語は決定①の「今日ここまで」。言うことが無ければ null。
  */
 export function restTempSaid({ high, rest, next }: RestTempState): Said | null {
-  const highSaid = high && say`今日ここまでの最高は${high.n}時の ${sayNumber(high.v, 1)}℃。`;
+  const highSaid = high && say`今日ここまでの最高は${high.at ? sayClock(high.at) : say`${high.n}時`}の ${sayNumber(high.v, 1)}℃。`;
   const restSaid = rest && say`このあと（${rest.from}〜${rest.to}時）は ${sayNumber(rest.lo, 1)}${rest.hi === null ? say`` : say`〜${sayNumber(rest.hi, 1)}`}℃ の見込み${only(rest.known)}。`;
   const nextSaid = next && say`${nextMorningSaid(next, say`まで下がりそう`)}。`;
   return highSaid || restSaid || nextSaid ? say`${highSaid ?? say``}${restSaid ?? say``}${nextSaid ?? say``}` : null;

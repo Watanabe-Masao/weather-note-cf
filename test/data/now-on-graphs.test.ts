@@ -8,6 +8,7 @@ import { dayLine, nowOf, withNow } from "../../src/nowPoint";
 import { DayFlow } from "../../src/ui/day/DayFlow";
 import { HourCompare } from "../../src/ui/HourCompare";
 import { NowCard } from "../../src/ui/NowCard";
+import { TodaySplit } from "../../src/ui/TodaySplit";
 import { TodayBoard } from "../../src/ui/today/TodayBoard";
 import { renderPart } from "../support/renderPart";
 import { FIXED, storeWith } from "../support/store";
@@ -93,6 +94,21 @@ describe("同じ画面の「いま」は、どこも 14:20 の 6.7℃", () => {
   it("いまが今日のいちばん低い値なら、低い印は「いま」に付く（正時の値と食い違わない）", () => {
     const t = renderPart(DayFlow, { store: store({ ...latest, temp: 3.2 } as never), station: S, date: D, today: D }, null, (b) => b.querySelector('[data-mark="trough"]')!.textContent!);
     expect(t).toBe("3.2℃");
+  });
+  // 気象庁のその時点の最高・最低（札の「ここまで」と同じ値）が、線と印にも出る。
+  const withEnds = { ...latest, soFar: { max: { v: 9.7, at: "00:30" }, min: { v: 4.1, at: "06:49" } } } as unknown as WeatherRow;
+  it("今日ここまでの最高・最低は、1 日の流れの印と「ここまで」の札で同じ値・起きた時刻", () => {
+    const peak = renderPart(DayFlow, { store: store(withEnds), station: S, date: D, today: D }, null, (b) => b.querySelector('[data-mark="peak"]')!.textContent!);
+    expect(peak).toBe("9.7℃");
+    const split = renderPart(TodaySplit, { rows: HOURS, station: S, group: "temp", nextMin: null, latest: withEnds, hourNow: 14 });
+    expect(split).toContain("0:00〜14:20");
+    expect(split).toContain("最高 9.7 0:30 最低 4.1 6:49");
+    expect(split).toContain("今日ここまでの最高は0:30の 9.7℃。");
+  });
+  it("線には起きた時刻の点が増え、正時の点はそのまま。気温のほかの線には足さない", () => {
+    const out = withNow(points(), now(withEnds));
+    expect(out.filter((p) => !Number.isInteger(p.hour)).map((p) => p.v)).toEqual([9.7, 4.1, 6.7]);
+    expect(now(withEnds, { item: "humidity" })!.ends).toEqual([]);
   });
   it("比べる日があるときの読み取りは、正時どうしのまま", () => {
     const strip = renderPart(HourCompare, { store: store(), station: S, date: D, other: "2026-12-25", metricId: "temp", today: D }, null, (b) => b.querySelector(".readout-card")!.textContent!);

@@ -13,7 +13,7 @@ const h = (n: number, rain: number | null, type: "actual" | "forecast" = "actual
 const fc = (from: number, rain = 0) => Array.from({ length: 25 - from }, (_, i) => h(from + i, rain, "forecast"));
 /** 「観測」と「予報」の区切りの、降水の値の欄（値と添え書き）。 */
 const rainCell = (rows: WeatherRow[], kind: "obs" | "fc") => {
-  const html = renderToStaticMarkup(createElement(TodaySplit, { rows, station: "47893", group: "rainwind", nextMin: null, nowTemp: null }));
+  const html = renderToStaticMarkup(createElement(TodaySplit, { rows, station: "47893", group: "rainwind", nextMin: null, latest: null }));
   const cell = html.split('class="ts-cell ')[kind === "obs" ? 1 : 2] ?? "";
   return cell.match(/<dt>降水<\/dt><dd>(.*?)<\/dd>/)?.[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim() ?? "（欄が無い）";
 };

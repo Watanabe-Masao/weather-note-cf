@@ -630,7 +630,7 @@ export function FlowFigure({
             {fcX != null && <rect data-hatch="forecast" x={fcX} y={0} width={g.x1 - fcX} height={g.h} fill={`url(#${hatch})`} />}
             <YRuler g={g} ticks={ticks} format={format} yOf={yOf} />
             {compare && draw(hours(compare), "compare")}
-            {draw(withNow(hours(points), now), "target")}
+            {draw(withNow(hours(points), now).filter((p) => p.hour >= 1), "target")}
             {nowX != null && now?.v != null && <circle data-now cx={nowX} cy={yOf(now.v)} r={FIGURE.dot.compare} fill={color} />}
             <Ruler g={g} start={start} mid={mid} midX={nowX ?? undefined} end={end} />
           </>
