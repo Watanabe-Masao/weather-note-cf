@@ -120,4 +120,19 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(SCREEN_LIMITS).toEqual({ ...LOOKBACK_LIMITS });
     expect(rules(check({ title: "あ".repeat(LOOKBACK_LIMITS.title + 1) }))).toEqual(["形:title"]);
   });
+  it("位置の一行には根拠の図と表が要る。書く役が数えた数は、数え方を添えて表にあれば言える", () => {
+    const pos = "一日32.5mmの雨は、この時季の雨の日と並べると、多い方から4番目です。";
+    const posFig = { cap: "雨の日を多い順に並べた図", graph: { kind: "rank", unit: "mm", vals: [40, 2], v: 32.5, at: 1 }, cols: ["多い順", "一日の雨"], rows: [["この日（4番目）", "32.5mm"]] };
+    expect(rules(check({ pos }))).toContain("位置:posFig");
+    expect(rules(check({ pos, posFig }))).toEqual(["数:pos"]);
+    expect(rules(check({ pos, posFig: { ...posFig, counted: "記録を足して数えた。" } }))).toEqual([]);
+    expect(rules(check({ posFig }))).toEqual(["形:posFig"]);
+  });
+  it("日ごとの線の値は、材料の日ごとの値と照らす", () => {
+    const pos = "最低8.8℃は、12月に入ってからの値です。";
+    const fig = (v: number) => ({ cap: "日ごとの最低気温", graph: { kind: "series", unit: "℃", tone: "cold", s: [{ d: "12/12", v: 10 }, { d: "12/13", v }], marks: [1] }, cols: ["日", "最低気温"], rows: [["12月13日", "8.8℃"]] });
+    const days = { days: [{ date: "2026-12-13", min: 8.8, max: 13.4 }] };
+    expect(rules(check({ pos, posFig: fig(8.8) }, days)).filter((r) => r.startsWith("図"))).toEqual([]);
+    expect(rules(check({ pos, posFig: fig(9.8) }, days))).toContain("図:posFig.graph");
+  });
 });

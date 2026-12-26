@@ -113,3 +113,26 @@ describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
   });
 });
+
+describe("この日の位置の図と表（posFig）", () => {
+  const table = { cols: ["多い順", "一日の雨"], rows: [["1番目", "40.0mm"], ["この日", "32.5mm"]] };
+  const pf = (graph: unknown, more: Record<string, unknown> = {}) => readLookbackArticle({ ...article(), posFig: { cap: "雨の日を多い順に並べた図", graph, ...table, ...more } });
+  const rank = { kind: "rank", unit: "mm", vals: [40, 26, 2], v: 32.5, at: 1 };
+  it("3 つの図（日ごとの線・多い順の棒・幅の上の点）を受け取り、知らない項目は捨てる", () => {
+    expect(pf({ ...rank, extra: 1 }, { counted: "記録を足して数えた。" })).toMatchObject({ ok: true, article: { posFig: { graph: rank, counted: "記録を足して数えた。" } } });
+    expect(pf({ kind: "series", unit: "℃", tone: "hot", line: { v: 25, label: "25℃" }, s: [{ d: "10/27", v: 28.1 }, { d: "12/8", v: 26.7 }], marks: [0, 1] }).ok).toBe(true);
+    expect(pf({ kind: "ruler", unit: "℃", v: 7.7, band: [9.5, 12.3], axis: [6, 14] }).ok).toBe(true);
+  });
+  it("この日の場所が並びと合わない棒・印が外にある線・この日が物差しの外の図は断る", () => {
+    const no = { ok: false, why: "posFig" };
+    expect(pf({ ...rank, at: 0 })).toEqual(no);
+    expect(pf({ ...rank, vals: [2, 26, 40] })).toEqual(no);
+    expect(pf({ kind: "series", unit: "℃", tone: "hot", s: [{ d: "12/7", v: 23.5 }, { d: "12/8", v: 26.7 }], marks: [2] })).toEqual(no);
+    expect(pf({ kind: "ruler", unit: "℃", v: 7.7, band: [9.5, 12.3], axis: [8, 14] })).toEqual(no);
+    expect(pf(rank, { rows: [] })).toEqual(no);
+  });
+  it("位置の一行が無い記事に、図だけは付けられない", () => {
+    const { pos: _p, ...rest } = article();
+    expect(readLookbackArticle({ ...rest, posFig: { cap: "図", graph: rank, ...table } })).toEqual({ ok: false, why: "posFig" });
+  });
+});

@@ -74,6 +74,7 @@ export function wireOf(article, material, run = null) {
     title: article.title,
     lead: article.lead,
     ...(text(article.pos) ? { pos: article.pos } : {}),
+    ...(text(article.pos) && article.posFig ? { posFig: article.posFig } : {}),
     nums: { max: num(d.max), min: num(d.min), sun: num(d.sun), rain: num(d.rain), dry: d.rainMark === "none" },
     day: {
       sky: h.weather.map(skyOf),

@@ -446,6 +446,21 @@
     "cls": "draw",
     "why": "1 時間ごとの記録の端。一日の最高・最低（送る道具が材料から移した値）と 0.5℃ 以上離れた日に、決まった一行を出すかを決めるだけ（値を作らない）"
   },
+  "src/ui/lookback/PosFig.tsx#RankGraph:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+  },
+  "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+  },
+  "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+  },
   "src/ui/month/FeelMonth.tsx#FeelMonth.bar:reduce": {
     "n": 1,
     "cls": "weather"

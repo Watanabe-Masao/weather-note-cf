@@ -7,7 +7,7 @@ import { checkValues } from "./lookback-check-values.mjs";
 
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
 export const SCREEN_LIMITS = {
-  title: 40, lead: 160, pos: 100,
+  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
   findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
@@ -149,6 +149,24 @@ export function checkArticle2(a, material, ledger = [], data = null) {
   const kind = String(a.view ?? "").split(/[：:]/)[0].trim();
   if (a.view != null && !KINDS.includes(kind)) F("形", "view", "「種類：一言」の形で、種類は 10 種類のどれか");
 
+  // 位置の一行には、根拠の図と表を添える（12/26 渡辺さん）。
+  if (typeof a.pos === "string" && a.pos) {
+    const pf = a.posFig, g = pf?.graph;
+    if (!pf) F("位置", "posFig", "この日の位置の一行に、根拠の図と表が無い");
+    else {
+      const L = SCREEN_LIMITS, len = (t) => (typeof t === "string" ? t.length : 0);
+      if (!(typeof pf.cap === "string" && pf.cap && len(pf.cap) <= L.posCap)) F("形", "posFig.cap", `図の題は 1〜${L.posCap} 字`);
+      if (!g || !["series", "rank", "ruler"].includes(g.kind)) F("形", "posFig.graph", "図は series・rank・ruler のどれか");
+      if (!(Array.isArray(pf.cols) && pf.cols.length >= 2 && Array.isArray(pf.rows) && pf.rows.length >= 1 && pf.rows.every((r) => Array.isArray(r) && r.length === pf.cols.length))) F("形", "posFig.rows", "表は、2 列以上・1 行以上で、どの行も列の数が同じ");
+      // 日ごとの線の値は、材料の日ごとの値と照らす（材料にある日だけ）。
+      if (g?.kind === "series" && Array.isArray(g.s) && Array.isArray(data?.days)) {
+        const key = /最低/.test(pf.cap) ? "min" : /最高/.test(pf.cap) ? "max" : null;
+        const of = new Map(data.days.map((d) => [`${+d.date.slice(5, 7)}/${+d.date.slice(8)}`, d]));
+        if (key) for (const p of g.s) { const d = of.get(p.d); if (d && typeof d[key] === "number" && Math.abs(d[key] - p.v) > 0.051) { F("図", "posFig.graph", `${p.d} は ${p.v}（材料は ${d[key]}）`); break; } }
+      }
+    }
+  } else if (a.posFig) F("形", "posFig", "位置の図は、位置の一行があるときだけ");
+
   const texts = textsOf2(a);
   const isBody = (w) => !w.startsWith("memo");
   // 使わない言葉
@@ -177,6 +195,8 @@ export function checkArticle2(a, material, ledger = [], data = null) {
     const haveAll = numbersOf(material);
     const haveBody = numbersOf(material.split("\n").filter((l) => !/^あとから足す一行/.test(l)).join("\n"));
     const memoNums = numbersOf((a.memo ?? []).join("\n"));
+    // 位置の図と表の数：型に無く書く役が数えた数（counted に数え方）は、表にあれば位置の一行で言える。レビュー役が独立に数え直す。
+    const posNums = a.posFig?.counted ? numbersOf([a.posFig.cap, ...(a.posFig.cols ?? []), ...(a.posFig.rows ?? []).flat()].join("\n")) : new Set();
     const [, mo, dd] = String(a.date ?? "").split("-").map(Number);
     const known = (n, m, text, have) => have.has(n) || n === mo || n === dd || (Number.isInteger(n) && new RegExp(`${m}[^\\d.。、]{0,4}台`).test(text) && [...have].some((h) => Math.floor(h) === n));
     // 根拠の控えの式（「28.0mm＝32.5−4.5」「8割あまり＝28.0÷32.5」）は計算し直す。合えば、左の数は確かめた数。合わなければ落ち。
@@ -189,7 +209,7 @@ export function checkArticle2(a, material, ledger = [], data = null) {
     }
     for (const t of texts.filter((x) => isBody(x.where))) {
       const have = t.where === "end" ? haveAll : haveBody, text = plain(t.text);
-      for (const m of text.match(NUM) ?? []) { const n = Number(m); if (!known(n, m, text, have) && !memoNums.has(n)) F("数", t.where, `${m} が、材料にも根拠の控えにも無い`); }
+      for (const m of text.match(NUM) ?? []) { const n = Number(m); if (!known(n, m, text, have) && !memoNums.has(n) && !(t.where === "pos" && posNums.has(n))) F("数", t.where, `${m} が、材料にも根拠の控えにも無い`); }
     }
     const loose = new Set();
     for (const t of texts.filter((x) => !isBody(x.where))) { const text = plain(t.text); for (const m of text.match(NUM) ?? []) if (!known(Number(m), m, text, haveBody)) loose.add(m); }

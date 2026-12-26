@@ -19,6 +19,25 @@ export type LookbackFig =
   /** 同じ物差しの上の 2 点（それまでの記録と、この日）。 */
   | { kind: "points"; unit: string; items: { label: string; from: number; to: number; fromLabel: string; toLabel: string }[] };
 
+/**
+ * 「この日の位置の一行」に添える、根拠の図と表（12/26 渡辺さん「グラフと表を添えましょう」）。
+ * series＝日ごとの値の線に、線（夏日の 25℃ など）と印の日／rank＝比べた日を多い順に並べた棒の中の、この日／
+ * ruler＝この時季の幅（真ん中の半分）の上の、この日。数は型が出した数か、書く役が記録から数えた数（counted に数え方）。
+ */
+export type LookbackPosGraph =
+  | { kind: "series"; unit: string; tone: "hot" | "cold"; line?: { v: number; label: string }; s: { d: string; v: number }[]; marks: number[] }
+  | { kind: "rank"; unit: string; vals: number[]; v: number; at: number; clip?: number }
+  | { kind: "ruler"; unit: string; v: number; band: [number, number]; axis: [number, number] };
+export interface LookbackPosFig {
+  cap: string;
+  graph: LookbackPosGraph;
+  cols: string[];
+  rows: string[][];
+  note?: string;
+  /** 型に無く、書く役が記録から数えた数のときの、数え方ともとのデータ（型が入ったら型の数に替える）。 */
+  counted?: string;
+}
+
 /** 前の日の夕方の予報と、同じ時間帯の記録。 */
 export interface LookbackForecast {
   /** 予報を発表した日時（「12月12日17時」。来年読む人にも分かるよう、「前の日」と言わず日付で出す）。 */
@@ -52,6 +71,8 @@ export interface LookbackArticle {
   lead: string;
   /** この日の位置（順位・この時季の中の位置・何日ぶり）。無い日は置かない。 */
   pos?: string;
+  /** 位置の一行の根拠の図と表。pos があるときだけ。 */
+  posFig?: LookbackPosFig;
   /** 4 つの数（一日の最高・最低・日照・雨）。dry＝雨が降っていない（0.0 の雨とは別）。 */
   nums: { max: number | null; min: number | null; sun: number | null; rain: number | null; dry: boolean };
   /** 一日の空の図：1 時から 24 時。trace＝0.5mm に届かない雨、rad＝日射量（W/㎡）。 */
@@ -89,7 +110,7 @@ export interface LookbackResponse {
  * SCREEN_LIMITS）も同じ数で見る（2 つが同じ数であることは、試験が見張る）。
  */
 export const LOOKBACK_LIMITS = {
-  title: 40, lead: 160, pos: 100,
+  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
   findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
@@ -145,6 +166,50 @@ function readFig(v: unknown): LookbackFig | null {
   return null;
 }
 
+function readPosGraph(v: unknown): LookbackPosGraph | null {
+  if (!isObj(v) || !isText(v.unit, 8)) return null;
+  if (v.kind === "series") {
+    const s = v.s, marks = v.marks;
+    if (v.tone !== "hot" && v.tone !== "cold") return null;
+    if (!Array.isArray(s) || s.length < 2 || s.length > L.posDays || !s.every((x) => isObj(x) && isText(x.d, 12) && isNum(x.v))) return null;
+    if (!Array.isArray(marks) || marks.length < 1 || marks.length > L.posMarks || !marks.every((i) => Number.isInteger(i) && i >= 0 && i < s.length)) return null;
+    const line = v.line;
+    if (line !== undefined && !(isObj(line) && isNum(line.v) && isText(line.label, L.cell))) return null;
+    return {
+      kind: "series", unit: v.unit, tone: v.tone, s: s.map((x) => ({ d: x.d as string, v: x.v as number })), marks: marks as number[],
+      ...(isObj(line) ? { line: { v: line.v as number, label: line.label as string } } : {}),
+    };
+  }
+  if (v.kind === "rank") {
+    const vals = v.vals;
+    if (!Array.isArray(vals) || vals.length < 1 || vals.length > L.posDays || !vals.every((x) => isNum(x) && x >= 0)) return null;
+    // 多い順に並んでいて、この日はその並びの at 番目（0 から）に入る。
+    if (!vals.every((x, i) => i === 0 || (vals[i - 1] as number) >= x)) return null;
+    if (!isNum(v.v) || v.v < 0 || !Number.isInteger(v.at) || (v.at as number) < 0 || (v.at as number) > vals.length) return null;
+    const at = v.at as number;
+    if ((at > 0 && (vals[at - 1] as number) < v.v) || (at < vals.length && (vals[at] as number) > v.v)) return null;
+    if (v.clip !== undefined && !(isNum(v.clip) && v.clip > 0)) return null;
+    return { kind: "rank", unit: v.unit, vals: vals as number[], v: v.v, at, ...(v.clip !== undefined ? { clip: v.clip as number } : {}) };
+  }
+  if (v.kind === "ruler") {
+    const pair = (x: unknown): x is [number, number] => Array.isArray(x) && x.length === 2 && isNum(x[0]) && isNum(x[1]) && x[0] < x[1];
+    if (!isNum(v.v) || !pair(v.band) || !pair(v.axis)) return null;
+    if (v.axis[0] > Math.min(v.v, v.band[0]) || v.axis[1] < Math.max(v.v, v.band[1])) return null;
+    return { kind: "ruler", unit: v.unit, v: v.v, band: [v.band[0], v.band[1]], axis: [v.axis[0], v.axis[1]] };
+  }
+  return null;
+}
+
+function readPosFig(v: unknown): LookbackPosFig | null {
+  if (!isObj(v) || !isText(v.cap, L.posCap)) return null;
+  const graph = readPosGraph(v.graph);
+  const table = readFig({ kind: "table", cols: v.cols, rows: v.rows });
+  if (!graph || !table || table.kind !== "table") return null;
+  if (v.note !== undefined && !isText(v.note, L.note)) return null;
+  if (v.counted !== undefined && !isText(v.counted, L.note)) return null;
+  return { cap: v.cap, graph, cols: table.cols, rows: table.rows, ...(v.note !== undefined ? { note: v.note as string } : {}), ...(v.counted !== undefined ? { counted: v.counted as string } : {}) };
+}
+
 function readForecast(v: unknown): LookbackForecast | null {
   if (!isObj(v) || !isText(v.issued, 20) || !isText(v.text, L.forecastText) || !isText(v.p, L.forecastP)) return null;
   if (![v.max, v.min, v.sameMax, v.sameMin].every(isNumOrNull)) return null;
@@ -166,6 +231,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!isText(a.title, L.title)) return no("title");
   if (!isText(a.lead, L.lead)) return no("lead");
   if (a.pos !== undefined && !isText(a.pos, L.pos)) return no("pos");
+  const posFig = a.posFig !== undefined ? readPosFig(a.posFig) : null;
+  if (a.posFig !== undefined && (!posFig || a.pos === undefined)) return no("posFig");
   const n = a.nums;
   if (!isObj(n) || ![n.max, n.min, n.sun, n.rain].every(isNumOrNull) || typeof n.dry !== "boolean") return no("nums");
   const d = a.day;
@@ -199,6 +266,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       title: a.title,
       lead: a.lead,
       ...(a.pos !== undefined ? { pos: a.pos as string } : {}),
+      ...(posFig ? { posFig } : {}),
       nums: { max: n.max as number | null, min: n.min as number | null, sun: n.sun as number | null, rain: n.rain as number | null, dry: n.dry },
       day: { sky: d.sky as Hours<LookbackSky>, temp: d.temp as Hours<number>, rain: d.rain as Hours<number>, trace: d.trace as boolean[], rad: d.rad as Hours<number> },
       find: { h: f.h, p: f.p, fig, ...(f.note !== undefined ? { note: f.note as string } : {}) },

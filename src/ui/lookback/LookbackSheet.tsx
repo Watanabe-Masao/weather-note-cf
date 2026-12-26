@@ -8,6 +8,7 @@ import { formatNumber, NO_VALUE } from "../../../shared/numbers";
 import { ModalSheet } from "../ModalSheet";
 import { FactCard } from "../figures/FactCard";
 import { DaySkyFigure, SkyKey } from "./DaySkyFigure";
+import { PosFig } from "./PosFig";
 import { FindFig, LookbackTable } from "./FindFig";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
 import "./lookback.css";
@@ -56,6 +57,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
       </div>
       {gaps.length > 0 && <p className="lb-gap">{gaps.join("")}</p>}
       {a.pos && <p className="lb-pos">{a.pos}</p>}
+      {a.posFig && <PosFig fig={a.posFig} />}
       <FactCard wide label={W.figure} answer={null} figure={<DaySkyFigure day={a.day} />} basis={<SkyKey day={a.day} full />} note={W.figureNote} />
       <FactCard wide label={W.find} answer={null}>
         <div className="lb-sec">

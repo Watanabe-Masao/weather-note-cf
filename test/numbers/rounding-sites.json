@@ -1808,6 +1808,16 @@
   "n": 1,
   "why": "2 点の図の物差しの端（図の座標）。値の表示は formatNumber"
  },
+ "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "位置の図の物差しの端（図の座標）。値の表示は formatNumber"
+ },
+ "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "位置の図の物差しの端（図の座標）。値の表示は formatNumber"
+ },
  "src/ui/month/MonthDayCard.tsx#hm:Math.floor": {
   "kind": "time",
   "n": 1,
