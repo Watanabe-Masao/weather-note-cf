@@ -4,8 +4,8 @@
 
 import { checkValues } from "./lookback-check-values.mjs";
 
-const NUM = /\d+(?:\.\d+)?/g;
-const zen = (s) => String(s).replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
+export const NUM = /\d+(?:\.\d+)?/g;
+export const zen = (s) => String(s).replace(/[０-９．]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0));
 
 /** 記事の文を、所ごとに取り出す（画面に出ない view と、式の calc は入れない）。 */
 export function textsOf(a) {
@@ -100,7 +100,7 @@ export function elementsOf(a) {
   return Object.entries(ELEMENTS).filter(([, re]) => n(head, re) >= 1 || n(body, re) >= 2).map(([k]) => k);
 }
 
-const BANNED = [
+export const BANNED = [
   [/ふつう/, "「ふつう」は使わない"],
   [/平年/, "「平年」は使わない"],
   [/予報官/, "予報官がどう考えたかは書かない"],

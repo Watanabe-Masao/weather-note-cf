@@ -1,4 +1,11 @@
-// きのうの振り返りの、画面の決まった言葉（記事の文は記事のまま。ここは札と面の見出しだけ）。
+// きのうの振り返りの、画面の決まった言葉（記事の文は記事のまま。ここは札と面の見出し・図の注・材料から出す一行だけ）。
+import type { LookbackSky } from "../../../shared/lookback";
+import { formatNumber } from "../../../shared/numbers";
+
+const f1 = (v: number) => formatNumber(v, 1);
+
+export const SKY_WORD: Record<LookbackSky, string> = { clear: "晴れ", cloud: "くもり", rain: "雨", snow: "雪", thunder: "雷" };
+
 export const LOOKBACK_WORDS = {
   /** 入口の札・まとめの行の見出し。 */
   label: "この日の振り返り",
@@ -6,11 +13,50 @@ export const LOOKBACK_WORDS = {
   kind: "記録からの読みもの",
   open: "つづきを読む",
   sheetTitle: "の振り返り",
-  figure: "一日の空と気温",
-  figureNote: "帯＝1時間ごとの天気（枠だけ＝夜の晴れ）　線＝気温",
-  byHour: "一日を時刻で追う",
-  forecast: "予報との関係",
-  thinking: "こう考えると、つじつまが合う",
-  thinkingNote: "ここは仮説です",
-  source: "気象庁の観測と発表をもとに、AI が書き、人が確かめた読みものです。",
+  nums: { max: "最高", min: "最低", sun: "日照", rain: "雨" },
+  unit: { temp: "℃", sun: "時間", rain: "mm" },
+  dry: "なし",
+  /** 一日の最高・最低が、1 時間ごとの記録の端から 0.5℃ 以上離れた日の一行。 */
+  gapMax: (day: number, hourly: number) => `一日の最高${f1(day)}℃は、1時間ごとの記録（${f1(hourly)}℃まで）のあいだに出た値です。`,
+  gapMin: (day: number, hourly: number) => `一日の最低${f1(day)}℃は、1時間ごとの記録（${f1(hourly)}℃まで）のあいだに出た値です。`,
+  figure: "一日の空",
+  posLabel: "この日の位置の根拠",
+  posHere: "この日",
+  posBand: "真ん中の半分",
+  posMany: "多い",
+  posFew: "少ない",
+  posOver: "図の上にはみ出す",
+  posCounted: "数え方：",
+  figTemp: "気温",
+  figRad: "日差しの強さ",
+  figRain: "雨（1時間）",
+  radZeroUntil: (h: number) => `${h}時までは0`,
+  nightClear: "夜の晴れ",
+  trace: "0.5mmに届かない雨",
+  figureNote: "日差しの強さは、その時刻までの1時間に地面が受けた日の光の量（日射量）です。棒の高さは、どの日も同じ目盛り（上の端が1,000W/㎡）。棒の無い時間は、日が出ていない時間です。",
+  find: "この日の発見",
+  splitHours: "時間の長さ",
+  splitAmount: "降った量",
+  splitCells: "1時間ごとの雨の強さ",
+  rainClass: ["降っていない", "0.5mmに届かない", "0.5〜1mm未満", "1〜3mm未満", "3〜5mm未満", "5mm以上"],
+  cutNote: (h: number, a: string, b: string) => `たて線は${h}時。量の帯は、${a}と${b}です。`,
+  flow: "一日の流れ",
+  forecast: "前の日の予報と比べると",
+  /** 予報の引用の見出し。発表の日時は日付で出す（来年読む人にも分かるように）。 */
+  forecastQuote: (issued: string) => `${issued}の予報（高知県中部）`,
+  cmp: { fc: "予報", day: "一日の記録", same: "同じ時間帯の1時間ごとの記録", max: "最高（9〜18時）", min: "最低（0〜9時）" },
+  three: "3時間ごとの予報と、実際の天気",
+  threeCols: ["時間", "予報の天気", "1時間ごとの天気の記録", "予報の風"],
+  thinking: "考えられること",
+  thinkingTag: "ここからは仮説です",
+  idea: "ひとつの見方",
+  against: "それだけでは合わない事実",
+  unknown: "まだ分からないこと",
+  after: "あとから足した一行",
+  memo: "根拠の控え（数の出どころ）",
+  source: "予報は高知県中部に向けた物で、記録は高知の観測所1地点の値です。予報の最高は9〜18時、最低は0〜9時が対象です。出典：気象庁ホームページの観測と予報を加工して作成。",
+  by: "この記事を作った AI",
+  byWrite: "書いた",
+  byReview: "記録と照らして確かめた",
+  byRead: "読み手の目で読んだ",
 } as const;

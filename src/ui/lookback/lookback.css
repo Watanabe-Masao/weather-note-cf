@@ -32,18 +32,110 @@
 .lb-key i.lb-sky.snow { background: var(--data-snow); }
 .lb-key i.lb-sky.thunder { background: var(--status-warning); }
 
-.lb-sheet .lb-head { margin: var(--space-1) 0 var(--space-5); font-size: var(--size-lg); line-height: 1.4; font-weight: var(--weight-bold); color: var(--ink-primary); }
-.lb-pairs { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-3); margin-bottom: var(--space-4); }
-.lb-pairs .dg-tile { min-width: 0; padding: var(--space-3) var(--space-4); }
-.lb-pairs .lb-k, .lb-pairs .lb-sub { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
-.lb-pairs .lb-v { font-family: var(--font-numeric); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.3; word-break: keep-all; overflow-wrap: anywhere; }
-.lb-sheet .lb-lead { margin: var(--space-4) 0 var(--space-5); font-size: var(--size-base); line-height: 1.75; color: var(--ink-primary); }
-.lb-sheet .lb-sec { margin-bottom: var(--space-4); }
+.lb-sheet .lb-head { margin: var(--space-1) 0 var(--space-3); font-size: var(--size-lg); line-height: 1.4; font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-sheet .lb-lead { margin: 0 0 var(--space-5); font-size: var(--size-base); line-height: 1.75; color: var(--ink-primary); }
+/* 4 つの数（毎日同じ並び：最高・最低・日照・雨）。 */
+.lb-nums { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--space-2); margin-bottom: var(--space-3); }
+.lb-nums .dg-tile { min-width: 0; padding: var(--space-3) var(--space-2); text-align: center; }
+.lb-nums .lb-k { font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+.lb-nums .lb-v { font-family: var(--font-numeric); font-size: var(--size-lg); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.3; white-space: nowrap; }
+.lb-nums .lb-v.hot { color: var(--data-hot); }
+.lb-nums .lb-v.cold { color: var(--data-cold); }
+.lb-nums .lb-v small { margin-left: var(--space-1); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.lb-sheet .lb-gap { margin: 0 0 var(--space-3); font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
+.lb-sheet .lb-pos { margin: 0 0 var(--space-4); padding-left: var(--space-3); border-left: var(--stroke-select) solid var(--line-strong); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-primary); }
+.lb-sheet .lb-sec { margin-bottom: var(--space-2); }
 .lb-sheet .lb-sec h4 { margin: var(--space-4) 0 var(--space-1); font-size: var(--size-base); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.5; }
+.lb-sheet .lb-sec > h4:first-child, .lb-sheet .lb-sec > div:first-child > h4 { margin-top: 0; }
 .lb-sheet .lb-sec p { margin: 0 0 var(--space-2); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
-.lb-sheet .lb-after { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
-.lb-sheet .lb-note { margin: var(--space-5) 0 var(--space-6); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }
+.lb-sheet .lb-sec .lb-fig-note, .lb-fig-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }
+.lb-rad { fill: var(--data-sun); rx: var(--radius-tick); }
+.lb-rad.zero { fill: var(--ink-disabled); }
+.lb-num.sun { fill: var(--data-sun); }
+.lb-num.rain { fill: var(--data-rain); }
+.lb-key i.lb-sky.clear.night { background: none; box-shadow: inset 0 0 0 var(--stroke-select) var(--data-sun); }
+.lb-key i.lb-dot { display: inline-block; width: var(--space-1); height: var(--space-1); border-radius: 50%; background: var(--data-rain); }
 
+/* 発見の図：分けた量の帯。色は、灰（先の部分）と雨の色（あとの部分）。 */
+.lb-bar { margin-top: var(--space-3); }
+.lb-bar-cap { margin-bottom: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.5; }
+.lb-bar-track { display: flex; height: var(--space-4); border-radius: var(--radius-xs); overflow: hidden; background: var(--surface-inset); }
+.lb-part { display: block; width: var(--lb-w); }
+.lb-part.p0 { background: var(--ink-tertiary); }
+.lb-part.p1 { background: var(--data-rain); }
+.lb-part.p2 { background: var(--data-sun); }
+.lb-key i.lb-part { width: var(--space-3); height: var(--space-3); border-radius: var(--radius-tick); }
+.lb-bar-nums { display: flex; justify-content: space-between; gap: var(--space-2); margin-top: var(--space-1); font-family: var(--font-numeric); font-size: var(--size-xs); color: var(--ink-secondary); }
+.lb-split .lb-key { margin-top: var(--space-3); }
+/* 1 時間ごとの雨の強さ：弱い雨は灰の濃淡、3mm 以上は雨の色。降っていない時間は枠だけ。 */
+.lb-cells { display: grid; grid-template-columns: repeat(24, 1fr); height: var(--space-5); }
+.lb-cells > span { display: block; padding: 0 var(--stroke-hair); }
+.lb-cells > span.cut { border-left: var(--stroke-select) solid var(--ink-primary); }
+.lb-cell { display: block; width: 100%; height: 100%; border-radius: var(--radius-tick); }
+.lb-key i.lb-cell { width: var(--space-3); height: var(--space-3); }
+.lb-cell.c0 { box-shadow: inset 0 0 0 var(--stroke-hair) var(--ink-disabled); }
+.lb-cell.c1 { background: color-mix(in srgb, var(--ink-secondary) 22%, var(--surface-raised)); }
+.lb-cell.c2 { background: color-mix(in srgb, var(--ink-secondary) 50%, var(--surface-raised)); }
+.lb-cell.c3 { background: color-mix(in srgb, var(--ink-secondary) 85%, var(--surface-raised)); }
+.lb-cell.c4 { background: color-mix(in srgb, var(--data-rain) 60%, var(--surface-raised)); }
+.lb-cell.c5 { background: var(--data-rain); }
+/* 同じ物差しの上の 2 点（それまでの記録と、この日）。 */
+.lb-points { margin-top: var(--space-3); }
+.lb-pt-span { stroke: var(--data-hot); stroke-width: var(--stroke-focus); }
+.lb-pt-from { fill: var(--surface-raised); stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.lb-pt-to { fill: var(--data-hot); }
+.lb-points .lb-num { fill: var(--ink-secondary); }
+.lb-points .lb-num.hot { fill: var(--data-hot); }
+
+/* 予報の文の引用。 */
+.lb-quote { margin: 0 0 var(--space-3); padding: var(--space-3) var(--space-4); border-radius: var(--radius-sm); background: var(--surface-inset); font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1.6; color: var(--ink-primary); }
+.lb-quote > span { display: block; font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+/* 仮説の段。 */
+.lb-think dl { margin: 0; }
+.lb-think dt { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.lb-think dd { margin: 0; font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
+.lb-sheet .lb-after { margin: var(--space-5) 0 var(--space-4); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
+.lb-sheet .lb-after > span { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.lb-list { margin: 0 0 var(--space-3); padding-left: 1.1em; font-size: var(--size-xs); line-height: 1.7; color: var(--ink-secondary); }
+.lb-list b { margin-right: var(--space-2); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-list li > span { margin-left: var(--space-2); color: var(--ink-tertiary); }
+.lb-sheet .lb-note { margin: var(--space-5) 0 var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }
+.lb-by { margin: 0 0 var(--space-6); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.7; }
+.lb-by dt { font-weight: var(--weight-regular); }
+.lb-by dd { margin: 0; }
+.lb-by dd > span { margin-right: var(--space-2); }
+
+/* 表：字は本文より 1 段小さく、行は細い線で分ける。幅が足りないときは、表だけを横に送る。 */
+.lb-table { margin: var(--space-3) 0; }
+.lb-table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.lb-table table { width: 100%; border-collapse: collapse; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-secondary); }
+.lb-table th, .lb-table td { padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; vertical-align: top; border-top: var(--stroke-hair) solid var(--line-soft); font-weight: var(--weight-regular); }
+.lb-table thead th { border-top: 0; color: var(--ink-tertiary); white-space: nowrap; }
+.lb-table tbody th { color: var(--ink-primary); font-weight: var(--weight-bold); min-width: 4.5em; }
+.lb-table td { min-width: 5em; }
+
+/* 畳んだ欄（3 時間ごとの表・根拠の控え・見た記録）：押すと開く。 */
+.lb-fold { border-top: var(--stroke-hair) solid var(--line-soft); }
+.lb-fold > summary { display: flex; align-items: flex-start; gap: var(--space-2); min-height: var(--tap-min); box-sizing: border-box; padding: var(--space-3) 0; font-size: var(--size-sm); font-weight: var(--weight-regular); line-height: 1.6; color: var(--ink-primary); cursor: pointer; list-style: none; }
+.lb-fold > summary::-webkit-details-marker { display: none; }
+/* 開く印は、読みものの折りたたみ（reading.css の .rd-fold）と同じ、線で描いた矢じり。 */
+.lb-fold > summary::before { content: ""; flex: none; width: 0.42em; height: 0.42em; margin: 0.55em var(--space-1) 0; border-right: var(--stroke-select) solid var(--ink-tertiary); border-bottom: var(--stroke-select) solid var(--ink-tertiary); transform: rotate(-45deg); transition: transform var(--motion-quick) var(--ease-standard); }
+.lb-fold[open] > summary::before { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .lb-fold > summary::before { transition: none; } }
+.lb-fold > summary:focus-visible { outline: var(--stroke-focus) solid var(--line-strong); outline-offset: var(--space-1); }
+/* この日の位置の図：日ごとの線は細く薄く、印の日だけ濃く。帯は「真ん中の半分」。 */
+.lb-pos-path { fill: none; stroke-width: var(--stroke-select); stroke-linejoin: round; }
+.lb-pos-path.hot { stroke: var(--data-hot); }
+.lb-pos-path.cold { stroke: var(--data-cold); }
+.lb-pos-line { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
+.lb-pos-dot.hot { fill: var(--data-hot); }
+.lb-pos-dot.cold { fill: var(--data-cold); }
+.lb-pos-dot.here { fill: var(--accent-base); }
+.lb-pos-bar { fill: var(--ink-disabled); rx: var(--radius-tick); }
+.lb-pos-bar.me { fill: var(--data-rain); }
+.lb-pos-band { fill: var(--line-strong); rx: var(--radius-xs); }
+.lb-num.rain { fill: var(--data-rain); }
+.lb-num.here { fill: var(--accent-base); }
 /* この記事で見たデータ（畳んでおく）。 */
 .lb-data { margin: var(--space-5) 0 0; padding: 0 var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
 .lb-data[open] { padding-bottom: var(--space-4); }

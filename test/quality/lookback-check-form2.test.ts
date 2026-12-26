@@ -1,0 +1,138 @@
+// きのうの振り返りの記事（form 2）の機械の検査（scripts/lookback-check-form2.mjs、決まり：docs/lookback.md 2-2 章・3 章）。
+import { describe, expect, it } from "vitest";
+import { LOOKBACK_LIMITS } from "../../shared/lookback";
+// @ts-expect-error 型の無い .mjs
+import { BODY_MAX, SCREEN_LIMITS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
+
+const material = [
+  "予報(前日17時,気象庁)：天気「くもり　夕方　から　雨」風「西の風」最低(0〜9時)10 最高(9〜18時)18",
+  "実際：最高13.4 最低8.8 雨32.5 日照0.3 昼の概況「雨時々曇一時晴」夜「大雨後一時曇」",
+  "時 天気 気温 雨mm",
+  "6 晴れ 9.0 0",
+  "18 雨 13.1 1.0",
+  "23 雨 13.0 9.0",
+  "24 雨 13.0 7.5",
+  "合計 18時まで 4.5",
+  "あとから足す一行（end）のための値。本文には使わない：次の日（12/14） 最高22.0",
+].join("\n");
+const base = () => ({
+  date: "2026-12-13", station: "47893", form: 2, view: "非対称：雨の大半が夜に",
+  title: "日差しはわずか、雨は夜に片寄った。",
+  lead: "晴れの記録は朝までで、夜遅くに雨が強まりました。",
+  pos: null,
+  find: { h: "雨が集まったのは、夜", p: ["18時で一日を分けると、雨は夜に片寄っていました。"], fig: { kind: "split", unit: "mm", parts: [{ label: "18時まで", v: 4.5, hours: 18 }, { label: "18時から24時", v: 28, hours: 6 }] }, note: "雨量は、各時刻までの1時間の値を足した物です。" },
+  flow: [{ h: "朝", p: "朝は晴れの記録が多い空でした。" }, { h: "夜", p: "23時までの1時間は9.0mmでした。" }],
+  yo: { p: "夕方から雨という予報と、おおむね重なります。予報の最高18℃に対し、一日を通しても13.4℃まででした。" },
+  sou: null,
+  memo: ["18時から24時は28.0mm＝32.5−4.5", "一日の値：最高13.4℃、最低8.8℃、雨32.5mm", "予報の最高18℃（9〜18時）"],
+  end: "次の日は22.0℃まで上がりました。",
+});
+const check = (patch: Record<string, unknown> = {}, data: unknown = null) => checkArticle2({ ...base(), ...patch }, material, [], data);
+const rules = (r: { fail: { rule: string; where: string }[] }) => r.fail.map((x) => `${x.rule}:${x.where}`);
+const warns = (r: { warn: { rule: string; where: string }[] }) => r.warn.map((x) => `${x.rule}:${x.where}`);
+
+describe("新しい構成（form 2）の記事の検査", () => {
+  it("決まりどおりの記事は、落ちも印も無い", () => {
+    expect(check()).toEqual({ date: "2026-12-13", fail: [], warn: [] });
+  });
+  it("形：要る欄が無い・仮説の欄の形が違う・図の形が違う記事は落ちる", () => {
+    expect(rules(check({ find: undefined }))).toContain("形:find");
+    const { sou: _s, ...noSou } = base();
+    expect(rules(checkArticle2(noSou, material))).toEqual(["形:sou"]);
+    expect(rules(check({ sou: ["こう考えると…"] }))).toEqual(["形:sou"]);
+    expect(rules(check({ find: { ...base().find, fig: { kind: "bars" } } }))).toEqual(["形:find.fig"]);
+    expect(rules(check({ find: { ...base().find, fig: { kind: "table", cols: ["a", "b"], rows: [["x"]] } } }))).toEqual(["形:find.fig"]);
+    expect(rules(check({ flow: [{ h: "朝", p: ["段落の並び"] }, { h: "夜", p: "夜は雨。" }] }))).toEqual(["形:flow[0]"]);
+    expect(rules(check({ view: "雨の日" }))).toEqual(["形:view"]);
+  });
+  it("あとから足す一行がまだ無い記事は、落とさず印にする（次の日の記録が出る前に書くため）", () => {
+    const r = check({ end: undefined });
+    expect(r.fail).toEqual([]);
+    expect(warns(r)).toEqual(["形:end"]);
+  });
+  it("字数：線は本文全体に 1 つ。欄ごとの目安は、超えた所をまとめて 1 行の印", () => {
+    const long = check({ flow: [{ h: "朝", p: "あ".repeat(BODY_MAX) }, { h: "夜", p: "夜は雨でした。" }] });
+    expect(rules(long)).toContain("字数:本文");
+    const r = check({ lead: `晴れの記録は朝まで。${"雨".repeat(90)}`, find: { ...base().find, h: "雨".repeat(25) } });
+    expect(r.fail).toEqual([]);
+    expect(r.warn.filter((w: { rule: string }) => w.rule === "字数")).toHaveLength(1);
+    expect(r.warn[0].msg).toContain("2 件");
+    expect(overGuideOf(base())).toEqual([]);
+    // 本文に数えるのは読者がふつうに読む所だけ（題・見出し・根拠の控えは数えない）。
+    expect(bodyOf(base()).join("")).not.toContain("32.5−4.5");
+  });
+  it("言葉：本文の「毎正時」・予報の段のかっこ・使わない言葉は落ちる。根拠の控えの「毎正時」は落とさない", () => {
+    expect(rules(check({ lead: "晴れの記録は朝まで。毎正時の記録で見ると雨は夜でした。" }))).toEqual(["言葉:lead"]);
+    expect(check({ memo: [...base().memo, "毎正時の値で数えた"] }).fail).toEqual([]);
+    expect(rules(check({ yo: { p: "夕方から雨という予報（県の中部）と重なります。" } }))).toEqual(["言葉:yo.p"]);
+    expect(rules(check({ lead: "晴れの記録は朝まで。平年より雨の多い夜でした。" }))).toEqual(["言葉:lead"]);
+    expect(rules(check({ yo: { p: "夕方から雨の予報は外れました。" } }))).toEqual(["言葉:yo.p"]);
+  });
+  it("言葉：「きのう・きょう・あす・けさ」は、同じ文に日付が無ければ落ちる（来年読む人にも分かるように）", () => {
+    expect(rules(check({ lead: "晴れの記録は朝まで。きのうより雨の多い夜でした。" }))).toEqual(["言葉:lead"]);
+    expect(rules(check({ memo: [...base().memo, "けさの発表の予報"] }))).toEqual(["言葉:memo[3]"]);
+    expect(check({ lead: "晴れの記録は朝まで。きのうの12日より雨の多い夜でした。" }).fail).toEqual([]);
+    expect(relDayOf("12月24日は晴れ。あすは雨の予報です。")).toBe("あす");
+    expect(relDayOf("あすの26日は雨の予報です。この日は晴れ。")).toBeNull();
+  });
+  it("数：本文の数は、材料の 1 枚か根拠の控えに無ければ落ちる。次の日の値は、あとから足す一行だけ", () => {
+    expect(rules(check({ flow: [{ h: "朝", p: "朝は晴れ。" }, { h: "夜", p: "23時までの1時間は9.5mmでした。" }] }))).toEqual(["数:flow[1].p"]);
+    // 28.0 は材料に無いが、根拠の控えに式がある
+    expect(check({ lead: "晴れの記録は朝まで。夜の6時間に28.0mmの雨。" }).fail).toEqual([]);
+    expect(rules(check({ lead: "晴れの記録は朝まで。次の日は22.0℃でした。" }))).toEqual(["数:lead"]);
+  });
+  it("数：根拠の控えにあって材料で確かめられない数は、何件あっても 1 行の印", () => {
+    const r = check({ memo: [...base().memo, "上空の湿度は59%から97%（潮岬）", "室戸岬は16.3℃"] });
+    expect(r.fail).toEqual([]);
+    expect(r.warn).toHaveLength(1);
+    expect(r.warn[0]).toMatchObject({ rule: "数", where: "memo" });
+    expect(r.warn[0].msg).toContain("3 件");
+  });
+  it("式：根拠の控えの式は計算し直す。合わなければ落ちる", () => {
+    expect(rules(check({ memo: ["18時から24時は28.0mm＝32.5−5.5", ...base().memo.slice(1)] }))).toEqual(["式:memo[0]"]);
+    expect(check({ memo: [...base().memo, "8割あまり＝28.0÷32.5"] })).toMatchObject({ fail: [], warn: [] });
+  });
+  it("数：一日の最高・最低の出た時刻は、根拠の控えに 10 分ごとの観測の行がある日だけ言える", () => {
+    const flow = [{ h: "朝", p: "一日の最高13.4℃が出たのは13時29分でした。" }, { h: "夜", p: "夜は雨。" }];
+    expect(rules(check({ flow, memo: [...base().memo, "最高の時刻 13時29分"] }))).toEqual(["数:flow[0].p"]);
+    expect(check({ flow, memo: [...base().memo, "10分ごとの観測：最高の時刻は13時29分"] }).fail).toEqual([]);
+  });
+  it("引用：予報の段のかぎかっこは、材料の言葉と一致する", () => {
+    expect(check({ yo: { p: "予報は「くもり 夕方 から 雨」でした。" } }).fail).toEqual([]);
+    expect(rules(check({ yo: { p: "予報は「くもり のち 雨」でした。" } }))).toEqual(["引用:yo.p"]);
+  });
+  it("図：雨を分けた図の量は、材料の 1 時間ごとの値と合う", () => {
+    const rain = Array.from({ length: 24 }, (_, i) => (i === 10 ? 4.5 : i === 22 ? 28 : 0));
+    const hours = { rain, temp: rain.map(() => 13), weather: rain.map(() => "雨") };
+    const data = { date: "2026-12-13", day: { rain: 32.5 }, sameSpan: { max9to18: 13, min0to9: 13 }, hours };
+    const only = (r: { fail: { rule: string; where: string }[] }) => rules({ fail: r.fail.filter((x) => x.rule === "図") });
+    expect(only(check({}, data))).toEqual([]);
+    expect(only(check({}, { ...data, day: { rain: 30 } }))).toEqual(["図:find.fig"]);
+    expect(only(check({}, { ...data, hours: { ...hours, rain: rain.map((v, i) => (i === 10 ? 3.5 : i === 22 ? 29 : v)) } }))).toEqual(["図:find.fig.parts[0]", "図:find.fig.parts[1]"]);
+  });
+  it("仮説の段：決まり文句と、問いの重なりは印", () => {
+    const sou = { q: "雨が夜に強まったわけは？", idea: "低気圧が近づいたと考えると、つじつまが合います。", against: "風は西寄りのままでした。", unknown: "上空の観測がありません。" };
+    const r = check({ sou, find: { ...base().find, h: "雨はいつ降った？" } });
+    expect(r.fail).toEqual([]);
+    expect(warns(r)).toEqual(["言葉:sou.idea", "言葉:sou.q"]);
+  });
+  it("画面の形の上限は、正本（shared/lookback.ts）と同じ数で見る", () => {
+    expect(SCREEN_LIMITS).toEqual({ ...LOOKBACK_LIMITS });
+    expect(rules(check({ title: "あ".repeat(LOOKBACK_LIMITS.title + 1) }))).toEqual(["形:title"]);
+  });
+  it("位置の一行には根拠の図と表が要る。書く役が数えた数は、数え方を添えて表にあれば言える", () => {
+    const pos = "一日32.5mmの雨は、この時季の雨の日と並べると、多い方から4番目です。";
+    const posFig = { cap: "雨の日を多い順に並べた図", graph: { kind: "rank", unit: "mm", vals: [40, 2], v: 32.5, at: 1 }, cols: ["多い順", "一日の雨"], rows: [["この日（4番目）", "32.5mm"]] };
+    expect(rules(check({ pos }))).toContain("位置:posFig");
+    expect(rules(check({ pos, posFig }))).toEqual(["数:pos"]);
+    expect(rules(check({ pos, posFig: { ...posFig, counted: "記録を足して数えた。" } }))).toEqual([]);
+    expect(rules(check({ posFig }))).toEqual(["形:posFig"]);
+  });
+  it("日ごとの線の値は、材料の日ごとの値と照らす", () => {
+    const pos = "最低8.8℃は、12月に入ってからの値です。";
+    const fig = (v: number) => ({ cap: "日ごとの最低気温", graph: { kind: "series", unit: "℃", tone: "cold", s: [{ d: "12/12", v: 10 }, { d: "12/13", v }], marks: [1] }, cols: ["日", "最低気温"], rows: [["12月13日", "8.8℃"]] });
+    const days = { days: [{ date: "2026-12-13", min: 8.8, max: 13.4 }] };
+    expect(rules(check({ pos, posFig: fig(8.8) }, days)).filter((r) => r.startsWith("図"))).toEqual([]);
+    expect(rules(check({ pos, posFig: fig(9.8) }, days))).toContain("図:posFig.graph");
+  });
+});

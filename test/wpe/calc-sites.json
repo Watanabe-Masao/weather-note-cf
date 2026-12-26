@@ -413,12 +413,53 @@
     "cls": "weather"
   },
   "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:Math.max": {
-    "n": 2,
-    "cls": "draw"
+    "n": 4,
+    "cls": "draw",
+    "why": "図の縦の目盛り（気温の幅・雨のいちばん大きい棒）と、日差し・雨のいちばん大きい値に数を置く位置。値そのものは記事に入れた毎時の値"
   },
   "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:Math.min": {
     "n": 1,
     "cls": "draw"
+  },
+  "src/ui/lookback/FindFig.tsx#PointsFig:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "2 点の図の物差しの端を決める（描画）"
+  },
+  "src/ui/lookback/FindFig.tsx#PointsFig:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "2 点の図の物差しの端を決める（描画）"
+  },
+  "src/ui/lookback/FindFig.tsx#SplitFig:reduce": {
+    "n": 2,
+    "cls": "draw",
+    "why": "分けた量の帯の幅と割合のための合計（描画）。量は記事の値で、検査が材料と照らす"
+  },
+  "src/ui/lookback/LookbackSheet.tsx#LookbackSheet:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "1 時間ごとの記録の端。一日の最高・最低（送る道具が材料から移した値）と 0.5℃ 以上離れた日に、決まった一行を出すかを決めるだけ（値を作らない）"
+  },
+  "src/ui/lookback/LookbackSheet.tsx#LookbackSheet:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "1 時間ごとの記録の端。一日の最高・最低（送る道具が材料から移した値）と 0.5℃ 以上離れた日に、決まった一行を出すかを決めるだけ（値を作らない）"
+  },
+  "src/ui/lookback/PosFig.tsx#RankGraph:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+  },
+  "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+  },
+  "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
   },
   "src/ui/month/FeelMonth.tsx#FeelMonth.bar:reduce": {
     "n": 1,
