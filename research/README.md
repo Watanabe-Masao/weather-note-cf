@@ -64,3 +64,7 @@ npx --yes tsx@4.19.2 research/types/t01.ts --station 47893 --from 2024-11 --to 2
 - 手動のワークフロー `research-typhoon`（bst_all.zip を1回、日ごとの表を1か月1回ずつ読む）
 
 出典：気象庁。強風域・暴風域に入ったかの判定は Weather Note による。
+
+## article-hypotheses/（記事から出た仮説）
+
+毎日の記事（きのうの振り返り）を書く中で出た仮説5つを、5年の記録で調べた記録。合格は0。次に調べ直す1つの比べ方は `k04-2.md`。くわしくは `article-hypotheses/README.md`。
