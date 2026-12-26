@@ -1,4 +1,4 @@
-// 1978 年からの同じ時季で何番目か（shared/claims/sameSeason.ts、12/26 道B 順1）。
+// 1978 年からの前後 7 日で何番目か（shared/claims/sameSeason.ts、12/26 道B 順1）。
 // 期待の順位・日数・年の数は手で数えた。ふだんの日は 10.0℃、書いた日だけ別の値。
 import { describe, expect, it } from "vitest";
 import { sameSeasonOf } from "../../shared/claims/sameSeason";
@@ -12,7 +12,7 @@ const ok = (...a: Parameters<typeof of>) => {
   return c;
 };
 
-describe("1978 年からの同じ時季の順位", () => {
+describe("1978 年からの前後 7 日の順位", () => {
   it("SS1 相手は、これまでの 48 年の前後 7 日と、今年の前の 7 日。窓の端の日は入り、その外は入らない", () => {
     expect(ok(15)).toMatchObject({ v: 15, n: 48 * 15 + 7 + 1, missing: 0, years: 48, high: { rank: 1, years: 0 }, low: { rank: 728, years: 48 }, same: 0 });
     expect(ok(15, { "1978-12-07": 20, "2025-12-21": 20 }).high).toEqual({ rank: 3, years: 2 });

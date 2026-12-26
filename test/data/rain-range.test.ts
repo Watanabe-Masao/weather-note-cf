@@ -1,4 +1,4 @@
-// 雨の「この時季の幅」（shared/claims/rainRange.ts・shared/rainRange.ts、12/26 道B 順2）。
+// 雨の、前後 30 日の幅（shared/claims/rainRange.ts・shared/rainRange.ts、12/26 道B 順2）。
 // 12/14 の表：305 日のうち雨の日 37 日、量は 25% 2.0・75% 17.0・90% 25.4・最大 111.5mm（5 年の値から別に数えて照らした）。
 import { describe, expect, it } from "vitest";
 import { rainRangeOf } from "../../shared/claims/rainRange";
@@ -10,7 +10,7 @@ const step = (v: number) => {
   return c.kind === "ok" ? c.amount?.step : c.why;
 };
 
-describe("雨の、最近 5 年のこの時季の中の位置", () => {
+describe("雨の、最近 5 年の前後 30 日の中の位置", () => {
   it("RR1 雨の日の割合と、雨の日の中の量を分けて返す", () => {
     expect(of(8)).toEqual({ kind: "ok", station: "47893", date: "2026-12-14", v: 8, from: "2021-11-01", to: "2026-10-31", days: 305, wet: 37, every: 8, amount: { step: "middle", middle: [2, 17], most: 25.4, over: false }, rank: expect.objectContaining({ n: 38 }) });
     expect(of(112)).toMatchObject({ amount: { step: "most", over: true } });

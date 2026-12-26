@@ -4,10 +4,10 @@
 const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|秋|\d+月)(?:に入って|で)|今季|この冬いちばん)/;
 /** 「観測史上」の順位。この月の中だけの順位（claimOf）とは別の物なので、材料の records で見る。 */
 const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|観測|統計)/;
-/** 1978 年からの同じ時季の順位（材料の facts の sameSeasonOf）。「この時季としては」（最近 5 年）とは別の物。 */
-const SAME_SEASON = /同じ時季/;
-/** 最近 5 年のこの時季の、雨の日の割合と量の位置（材料の facts の rainRangeOf）。 */
-const RAIN_RANGE = /この時季[^。]*雨の日|雨の日の中で/;
+/** 1978 年からの前後 7 日の順位（材料の facts の sameSeasonOf）。「この時季としては」（最近 5 年）とは別の物。 */
+const SAME_SEASON = /1978年(?:から|以来)の前後7日|同じ時季/;
+/** 最近 5 年の前後 30 日の、雨の日の割合と量の位置（材料の facts の rainRangeOf）。 */
+const RAIN_RANGE = /5年の前後30日|この時季[^。]*雨の日|雨の日の中で/;
 /** 最近 5 年のこの時季の、寒暖差・日照・湿りの位置と、日照が 0 時間の日の割合（材料の facts の seasonSpreadOf）。 */
 const SPREAD = /この時季の(?:中で|\d+日のうち)|この時季[^。]*(?:0時間の日|日が差さなかった日)/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
@@ -61,45 +61,45 @@ export function laterOf(s, data) {
   const alone = part.length === 1 && part[0] !== s ? claimOf(part[0], data) : null;
   return alone && alone.state !== "unread" ? alone : claimOf(s, data);
 }
-/** 「1978年からの同じ時季で、高い方から5番目」「いちばん高い」「もっと高い日があったのは2年」を、材料の事実で確かめる。 */
+/** 「1978年からの前後7日で、高い方から5番目」「いちばん高い」「もっと高い日があったのは2年」を、材料の事実で確かめる。 */
 export function sameSeasonOf(s, data) {
-  if (!/1978年(?:から|以来)の同じ時季/.test(s)) return { state: "bad", msg: "「1978年からの同じ時季」と、いつからの物かを書く" };
+  if (!/1978年(?:から|以来)の前後7日/.test(s)) return { state: "bad", msg: "「1978年からの前後7日」と、いつからの、どの幅の物かを書く" };
   const item = itemOf(s);
   const dir = dirOf(s);
   const n = s.match(/(\d+)番目/)?.[1] ?? (/いちばん|最も/.test(s) ? 1 : null);
   if (!item || item === "sun" || !dir || !n) return { state: "unread", msg: "" };
   const c = data.facts?.find((f) => f.type === "sameSeasonOf" && f.ok && f.claim.item === item)?.claim;
-  if (!c) return { state: "unread", msg: "材料に1978年からの同じ時季の順位が無い" };
+  if (!c) return { state: "unread", msg: "材料に1978年からの前後7日の順位が無い" };
   const side = c[dir];
   if (item === "rain" && dir === "low") return { state: "bad", msg: "雨の順位は、多い方だけを言う" };
   const word = item === "rain" ? "多い" : dir === "high" ? "高い" : "低い";
   const all = s.match(/(\d+)日のうち/)?.[1];
   if (all && +all !== c.n) return { state: "bad", msg: `数えたのは ${c.n}日（この日を含む${item === "rain" ? "、1mm以上の雨の日" : ""}）` };
-  if (side.rank !== +n) return { state: "bad", msg: `1978年からの同じ時季の${NAME[item]}は、${word}方から ${side.rank}番目（この日 ${c.v}）` };
+  if (side.rank !== +n) return { state: "bad", msg: `1978年からの前後7日の${NAME[item]}は、${word}方から ${side.rank}番目（この日 ${c.v}）` };
   const years = s.match(/年のうち(\d+)年/)?.[1];
   if (years && +years !== side.years) return { state: "bad", msg: `もっと${word}日があった年は ${side.years}年` };
   return c.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${c.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
 }
-/** 「最近5年のこの時季の雨の日39日のうち、多い方から3番目」を、材料の順位（claim.rank）で確かめる。順位の文でなければ null。 */
-function recentRankOf(s, rank, dir) {
+/** 「最近5年の前後30日の雨の日39日のうち、多い方から3番目」を、材料の順位（claim.rank）で確かめる。順位の文でなければ null。 */
+function recentRankOf(s, rank, dir, where) {
   const n = s.match(/(\d+)番目/)?.[1];
   if (!n) return null;
-  if (!rank) return { state: "bad", msg: "この日には、最近5年のこの時季の順位が無い" };
+  if (!rank) return { state: "bad", msg: `この日には、${where}の順位が無い` };
   if (!dir) return { state: "unread", msg: "" };
   const all = s.match(/(\d+)日のうち/)?.[1];
   if (all && +all !== rank.n) return { state: "bad", msg: `数えたのは ${rank.n}日（この日を含む）` };
-  if (rank[dir] !== +n) return { state: "bad", msg: `最近5年のこの時季の${rank.n}日の中では ${rank[dir]}番目` };
+  if (rank[dir] !== +n) return { state: "bad", msg: `${where}の${rank.n}日の中では ${rank[dir]}番目` };
   if (+n > 10) return { state: "bad", msg: "何番目と言うのは10番目まで" };
   return rank.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${rank.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
 }
-/** 「最近5年のこの時季の雨の日の中では多い方の量」「この時季の雨の日はおよそ8日に1日」を、材料の事実で確かめる。 */
+/** 「最近5年の前後30日の雨の日の中では多い方の量」「最近5年の前後30日の雨の日はおよそ8日に1日」を、材料の事実で確かめる。 */
 export function rainRangeOf(s, data) {
-  if (!/最近(?:の)?5年/.test(s)) return { state: "bad", msg: "「最近5年のこの時季」と、いつの物かを書く" };
+  if (!/最近(?:の)?5年の前後30日/.test(s)) return { state: "bad", msg: "「最近5年の前後30日」と、いつの、どの幅の物かを書く（「この時季」は前後15日だけの呼び名）" };
   if (/ふつう|普通/.test(s)) return { state: "bad", msg: "雨の量や日数を「ふつう」と呼ばない（「真ん中あたり」と書く）" };
   const c = data.facts?.find((f) => f.type === "rainRangeOf" && f.ok)?.claim;
-  if (!c) return { state: "unread", msg: "材料に最近5年のこの時季の雨の位置が無い" };
+  if (!c) return { state: "unread", msg: "材料に最近5年の前後30日の雨の位置が無い" };
   if (/少ない方から/.test(s)) return { state: "bad", msg: "雨の順位は、多い方だけを言う" };
-  const nth = recentRankOf(s, c.rank, /多/.test(s) ? "high" : null);
+  const nth = recentRankOf(s, c.rank, /多/.test(s) ? "high" : null, "最近5年の前後30日");
   if (nth) return nth;
   const every = s.match(/(\d+)日に1日/)?.[1];
   if (every && +every !== c.every) return { state: "bad", msg: c.every ? `雨の日は、およそ${c.every}日に1日（${c.days}日のうち${c.wet}日）` : `「○日に1日」と言わない時季（${c.days}日のうち${c.wet}日）` };
@@ -110,7 +110,7 @@ export function rainRangeOf(s, data) {
   if (!said && !over) return every || of ? { state: "ok", msg: "" } : { state: "unread", msg: "" };
   if (!c.amount) return { state: "bad", msg: `この日の雨は ${c.v}mm で、雨の日（1mm以上）ではない` };
   const names = { most: "とくに多い方", more: "多い方", middle: "真ん中あたり", less: "少ない方" };
-  if (over && !c.amount.over) return { state: "bad", msg: "最近5年のこの時季に、もっと多いか同じ量の日がある" };
+  if (over && !c.amount.over) return { state: "bad", msg: "最近5年の前後30日に、もっと多いか同じ量の日がある" };
   // 「とくに多い方」の日を「多い方」と言うのは、間違いではない
   return !said || said === c.amount.step || (said === "more" && c.amount.step === "most") ? { state: "ok", msg: "" } : { state: "bad", msg: `雨の日の中では${names[c.amount.step]}（この日 ${c.v}mm、真ん中の半分は ${c.amount.middle.join("〜")}mm）` };
 }
@@ -136,7 +136,7 @@ export function seasonSpreadOf(s, data) {
     return every || n ? (ok ? { state: "ok", msg: "" } : { state: "bad", msg: `日照が0時間の日は、${c.days}日のうち${c.zero.n}日` }) : { state: "unread", msg: "" };
   }
   if (!c.place) return { state: "bad", msg: "日照が0時間の日は、位置でなく、0時間の日がどれくらいあるかで書く" };
-  const nth = recentRankOf(s, c.rank, low.test(s) === high.test(s) ? null : low.test(s) ? "low" : "high");
+  const nth = recentRankOf(s, c.rank, low.test(s) === high.test(s) ? null : low.test(s) ? "low" : "high", "最近5年のこの時季");
   if (nth) return nth;
   const { step, beyond, middle } = c.place;
   const why = `最近5年のこの時季の中では ${{ lowest: "下の1割", low: "下の4分の1", middle: "真ん中の半分", high: "上の4分の1", highest: "上の1割" }[step]}（この日 ${c.v}、真ん中の半分は ${middle.join("〜")}）`;

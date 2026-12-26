@@ -1,9 +1,10 @@
 // 項目の id（shared/ids/items.ts）と風向の id（shared/ids/windDir.ts）：取得する欄が、残らず id に結び付く。
 import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { HISTORY_ELEMENTS } from "../../shared/forecastHistory";
 import { dayColumnName, dayItemOf } from "../../shared/ids/dayItems";
-import { ELEMENT_NAMES, FEED_ITEMS, ITEMS, OTHER_ITEMS, ROW_ITEMS, ROW_NOTES } from "../../shared/ids/items";
+import { DERIVED_ITEMS, ELEMENT_NAMES, FEED_ITEMS, ITEMS, OTHER_ITEMS, ROW_ITEMS, ROW_NOTES } from "../../shared/ids/items";
 import { CALM_NAME, compassAt, WIND_DIR_IDS, windDirAt, windDirCode, windDirDeg, windDirName, windDirOfAmedas, windDirOfWord } from "../../shared/ids/windDir";
 import { weatherOf } from "../../shared/ids/weather";
 import { WEATHER_CODES, weatherCodeText } from "../../shared/weatherCode";
@@ -57,6 +58,13 @@ describe("取得する欄は、全部が項目の id に結び付く", () => {
         expect(words.filter((w) => (form === "weather" ? weatherOf(w) : windDirOfWord(w)) == null), `${feed}.${field}：id として読めない`).toEqual([]);
       }
     expect(windDirOfWord("南西の風　後　北の風")).toBeNull(); // 風の予報文は風向の id ではない（day.windText）
+  });
+  it("計算で作る項目：取得する項目と id が重ならず、計算の場所が今もある", () => {
+    for (const [id, item] of Object.entries(DERIVED_ITEMS)) {
+      expect(id in ITEMS, id).toBe(false);
+      const [file, name] = item.by.split("#") as [string, string];
+      expect(readFileSync(resolve(__dirname, "../..", file), "utf8"), item.by).toMatch(new RegExp(`export (function|const) ${name}\\b`));
+    }
   });
   it("要素と名前がある。使われない id は無い", () => {
     const used = new Set<string>([...VARS.map((v) => v.id), ...[OTHER_ITEMS, ROW_ITEMS, FEED_ITEMS].flatMap((t) => Object.values(t).flatMap((m) => Object.values(m as Record<string, string>)))]);

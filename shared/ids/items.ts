@@ -83,6 +83,12 @@ export const ITEMS = {
 } as const satisfies Record<string, Item>;
 export type ItemId = keyof typeof ITEMS;
 
+/** 取得した値から計算で作る日の項目（取得元の欄には結び付かない）。from は元の項目、by は計算の 1 か所。 */
+export const DERIVED_ITEMS = {
+  "day.range": { ...n("temp", "寒暖差"), from: ["day.max", "day.min"], by: "shared/claims/dayRange.ts#dayRangeOf" },
+  "day.dew": { ...n("humidity", "露点の一日の平均"), from: ["hour.dew"], by: "shared/claims/seasonSpread.ts#dewMeanOf" },
+} as const satisfies Record<string, Item & { from: readonly ItemId[]; by: string }>;
+
 /** 項目でない欄（値についての控え）。 */
 export const ROW_NOTES: readonly string[] = ["coverage", "observedAt", "visibilityFull", "sunrise", "sunset"];
 /** アプリの行の欄 → 項目の id。日の行と時の行で、同じ名前の欄が別の項目になる（wind は日の平均風速・その時刻の風速）。 */
