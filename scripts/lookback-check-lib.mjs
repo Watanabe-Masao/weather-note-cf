@@ -101,6 +101,34 @@ export const KINDS = ["時間", "速さ", "続き", "順序", "対照", "非対�
  * @param ledger 目線の台帳の行 [{date, kind}]（この日より前の日も入っていてよい）
  * @param data 材料の JSON（あれば、後の日・露点・欠け・対象時間を値で確かめる。無ければ、後の日と露点は言葉だけの印）
  */
+/** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
+export const SCREEN_LIMITS = { title: 60, pair: 60, line: 400, entry: 240, heading: 200, paragraph: 2000, paragraphs: 8, sections: 12, lead: 600, thinking: 6, after: 400 };
+
+/** 画面の形の上限を超える所（超えると、アプリが記事を受け取らない）。 */
+export function screenLimitsOf(a) {
+  const L = SCREEN_LIMITS, out = [];
+  const long = (where, text, max) => { if (typeof text === "string" && text.length > max) out.push({ where, msg: `${text.length} 字（画面の上限 ${max} 字）` }); };
+  const many = (where, list, max) => { if (Array.isArray(list) && list.length > max) out.push({ where, msg: `${list.length} 個（画面の上限 ${max} 個）` }); };
+  (a.k?.title ?? []).forEach((t, i) => long(`k.title[${i}]`, t, L.title));
+  (a.k?.pair ?? []).forEach((p, i) => (Array.isArray(p) ? p : []).forEach((t, j) => long(`k.pair[${i}][${j}]`, t, L.pair)));
+  long("k.line", a.k?.line, L.line);
+  const secs = (name, list) => {
+    many(name, list, L.sections);
+    (list ?? []).forEach((s, i) => {
+      long(`${name}[${i}].h`, s.h, L.heading);
+      many(`${name}[${i}].p`, s.p, L.paragraphs);
+      (s.p ?? []).forEach((t, j) => long(`${name}[${i}].p[${j}]`, t, L.paragraph));
+    });
+  };
+  secs("s", a.s);
+  secs("yo.s", a.yo?.s);
+  long("yo.lead", a.yo?.lead, L.entry);
+  many("sou", a.sou, L.thinking);
+  (a.sou ?? []).forEach((t, i) => long(`sou[${i}]`, t, L.paragraph));
+  long("end", a.end, L.after);
+  return out;
+}
+
 export function checkArticle(a, material, ledger = [], data = null) {
   const fail = [], warn = [];
   const F = (rule, where, msg) => fail.push({ rule, where, msg });
@@ -116,6 +144,7 @@ export function checkArticle(a, material, ledger = [], data = null) {
     if ((a.k.pair ?? []).length !== 2) F("形", "k.pair", "2つのはず");
     if (!a.k.line) F("形", "k.line", "1文が無い");
   }
+  for (const x of screenLimitsOf(a)) F("形", x.where, x.msg);
   // 天気図を載せるなら、時刻と、図を読んだ一文が要る。読んだ内容は材料の控えにも書く（数の照らしが見る）。
   if (a.chart != null) {
     if (!Array.isArray(a.chart.t) || !a.chart.t.length || a.chart.t.some((t) => !/^(03|06|09|12|15|18|21)$/.test(t))) F("形", "chart.t", "天気図の時刻は 03・06・09・12・15・18・21 のどれか");

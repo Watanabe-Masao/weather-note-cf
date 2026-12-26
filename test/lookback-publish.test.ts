@@ -1,7 +1,9 @@
 // きのうの振り返りの記事を、記事の置き場から入れる道（worker/src/lookbackPublish.ts）と、
 // 置き場の形を画面の形へ変える道具（scripts/lookback-wire-lib.mjs）。
 import { describe, expect, it } from "vitest";
-import { readLookbackArticle } from "../shared/lookback";
+import { LOOKBACK_LIMITS, readLookbackArticle } from "../shared/lookback";
+// @ts-expect-error 型の無い .mjs
+import { SCREEN_LIMITS, screenLimitsOf } from "../scripts/lookback-check-lib.mjs";
 import { readLookback } from "../worker/src/lookback";
 import { handleLookbackPublish } from "../worker/src/lookbackPublish";
 // @ts-expect-error 型の無い .mjs
@@ -122,5 +124,19 @@ describe("記事の置き場から入れる道（/api/lookback-publish）", () =
     expect(await st({ station: "47893", date: "2026-12-07", article: { ...wire(), form: 2 } })).toBe(400);
     expect(await st("{")).toBe(400);
     expect(await st("x".repeat(50_000))).toBe(400);
+  });
+});
+
+describe("画面の形の上限を、記事の検査でも見る", () => {
+  it("検査の数は、画面の形の正本（shared/lookback.ts）と同じ", () => {
+    expect(SCREEN_LIMITS).toEqual({ ...LOOKBACK_LIMITS });
+  });
+  it("上限を超えた見出し・段落を、どこかと一緒に返す。上限ちょうどは通す", () => {
+    const over = { ...source(), yo: { ...source().yo, s: [{ h: "あ".repeat(LOOKBACK_LIMITS.heading + 1), p: ["x"] }] }, sou: ["い".repeat(LOOKBACK_LIMITS.paragraph + 1)] };
+    expect(screenLimitsOf(over).map((x: { where: string }) => x.where)).toEqual(["yo.s[0].h", "sou[0]"]);
+    expect(readLookbackArticle(wireOf(over, material()).wire).ok).toBe(false);
+    const edge = { ...source(), yo: { ...source().yo, s: [{ h: "あ".repeat(LOOKBACK_LIMITS.heading), p: ["x"] }] }, sou: ["い".repeat(LOOKBACK_LIMITS.paragraph)] };
+    expect(screenLimitsOf(edge)).toEqual([]);
+    expect(readLookbackArticle(wireOf(edge, material()).wire).ok).toBe(true);
   });
 });

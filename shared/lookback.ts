@@ -62,6 +62,13 @@ export interface LookbackResponse {
   publishedAt: string | null;
 }
 
+/**
+ * 文の長さと個数の上限（文字・個）。記事の機械の検査（scripts/lookback-check-lib.mjs の SCREEN_LIMITS）も同じ数で見て、
+ * 書いた段で気づけるようにする（2 つが同じ数であることは、試験が見張る）。
+ */
+export const LOOKBACK_LIMITS = { title: 60, pair: 60, line: 400, entry: 240, heading: 200, paragraph: 2000, paragraphs: 8, sections: 12, lead: 600, thinking: 6, after: 400 } as const;
+const L = LOOKBACK_LIMITS;
+
 /** 記事 1 本の大きさの上限（文字）。入れる前に確かめる。 */
 export const LOOKBACK_MAX_CHARS = 20_000;
 
@@ -79,8 +86,8 @@ function isTable(v: unknown): v is LookbackTable {
 }
 const isSections = (v: unknown): v is LookbackSection[] =>
   Array.isArray(v) &&
-  v.length <= 12 &&
-  v.every((s) => s && typeof s === "object" && isText((s as { h: unknown }).h, 120) && isTexts((s as { p: unknown }).p, 8, 1200) && ((s as { table?: unknown }).table === undefined || isTable((s as { table: unknown }).table)));
+  v.length <= L.sections &&
+  v.every((s) => s && typeof s === "object" && isText((s as { h: unknown }).h, L.heading) && isTexts((s as { p: unknown }).p, L.paragraphs, L.paragraph) && ((s as { table?: unknown }).table === undefined || isTable((s as { table: unknown }).table)));
 const is24 = (v: unknown, ok: (x: unknown) => boolean): boolean => Array.isArray(v) && v.length === 24 && v.every((x) => x === null || ok(x));
 const isNum = (x: unknown) => typeof x === "number" && Number.isFinite(x);
 /** 図の段：決まった 5 つから、同じ物は 1 回まで。向きは風だけ。 */
@@ -109,17 +116,17 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!v || typeof v !== "object") return no("形が違います");
   const a = v as Record<string, unknown>;
   if (a.form !== 1) return no("form が 1 ではありません");
-  if (!isTexts(a.title, 2, 60) || a.title.length < 1) return no("title");
-  if (!Array.isArray(a.pair) || a.pair.length > 2 || !a.pair.every((p) => isTexts(p, 3, 60) && p.length === 3)) return no("pair");
-  if (!isText(a.line, 400)) return no("line");
-  if (a.entry !== undefined && !isText(a.entry, 200)) return no("entry");
+  if (!isTexts(a.title, 2, L.title) || a.title.length < 1) return no("title");
+  if (!Array.isArray(a.pair) || a.pair.length > 2 || !a.pair.every((p) => isTexts(p, 3, L.pair) && p.length === 3)) return no("pair");
+  if (!isText(a.line, L.line)) return no("line");
+  if (a.entry !== undefined && !isText(a.entry, L.entry)) return no("entry");
   if (!isSections(a.sections)) return no("sections");
   if (a.forecast !== undefined) {
     const f = a.forecast as Record<string, unknown> | null;
-    if (!f || typeof f !== "object" || !isText(f.lead, 600) || !isSections(f.sections)) return no("forecast");
+    if (!f || typeof f !== "object" || !isText(f.lead, L.lead) || !isSections(f.sections)) return no("forecast");
   }
-  if (a.thinking !== undefined && !isTexts(a.thinking, 6, 1200)) return no("thinking");
-  if (a.after !== undefined && !isText(a.after, 400)) return no("after");
+  if (a.thinking !== undefined && !isTexts(a.thinking, L.thinking, L.paragraph)) return no("thinking");
+  if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
   const d = a.day as Record<string, unknown> | null;
   if (!d || typeof d !== "object") return no("day");
   if (!is24(d.sky, (x) => (LOOKBACK_SKIES as readonly unknown[]).includes(x))) return no("day.sky");
