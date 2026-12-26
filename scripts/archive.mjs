@@ -129,6 +129,21 @@ export function githubSource(call = gh, repo = REPO()) {
       const r = (await pages(`repos/${repo}/releases`)).find((x) => x.tag_name === tag);
       return r ? tars(await pages(`repos/${repo}/releases/${r.id}/assets`)) : null;
     },
+    /** リリースに置いたばかりの1つ（count は、それを入れた数）。一覧は置いた順なので、最後の頁だけを読む（途中で切れた物で1頁ずれることがあり、無ければ次の頁も見る）。見つからなければ null。 */
+    async added(tag, name, count) {
+      const { id } = JSON.parse(String(await call([`repos/${repo}/releases/tags/${tag}`])));
+      const last = Math.ceil(count / 100);
+      for (const page of [last, last + 1]) {
+        const hit = tars(JSON.parse(String(await call([`repos/${repo}/releases/${id}/assets?per_page=100&page=${page}`])))).find((a) => a.name === name);
+        if (hit) return hit;
+      }
+      return null;
+    },
+    /** 送る途中で切れて、中身の無いまま名前だけ残った物（GitHub の state が uploaded でない）。リリースが無ければ空。 */
+    async halves(tag) {
+      const r = (await pages(`repos/${repo}/releases`)).find((x) => x.tag_name === tag);
+      return r ? (await pages(`repos/${repo}/releases/${r.id}/assets`)).filter((a) => a.state !== "uploaded").map((a) => ({ id: a.id, name: a.name })) : [];
+    },
     head: (a, n) => call([...octet, "-H", `Range: bytes=0-${n - 1}`, at(a.id)]),
     whole: (a) => call([...octet, at(a.id)]),
   };
