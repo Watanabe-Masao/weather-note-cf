@@ -1441,6 +1441,61 @@
       "expect": "SP2"
     },
     {
+      "id": "SA-1",
+      "kind": "期間に値の無い日があっても「はじめて」と言う",
+      "file": "shared/claims/seasonFirst.ts",
+      "from": "const first = had ? false : known ? true : null;",
+      "to": "const first = !had;",
+      "tests": [
+        "test/data/season-first.test.ts"
+      ],
+      "expect": "SA4"
+    },
+    {
+      "id": "SA-2",
+      "kind": "寒い側も 1/1 から数える",
+      "file": "shared/claims/seasonFirst.ts",
+      "from": "side === \"warm\" ? `${date.slice(0, 4)}-01-01`",
+      "to": "side ? `${date.slice(0, 4)}-01-01`",
+      "tests": [
+        "test/data/season-first.test.ts"
+      ],
+      "expect": "SA1"
+    },
+    {
+      "id": "SA-3",
+      "kind": "前に 3 日続いたことがあっても「はじめて 3 日続いた」と言う",
+      "file": "shared/claims/seasonFirst.ts",
+      "from": "firstRun: ran || run + 1 < FIRST_RUN ? false",
+      "to": "firstRun: run + 1 < FIRST_RUN ? false",
+      "tests": [
+        "test/data/season-first.test.ts"
+      ],
+      "expect": "SA2"
+    },
+    {
+      "id": "SA-4",
+      "kind": "起きなかった年を、比べる年から外す",
+      "file": "shared/claims/seasonFirst.ts",
+      "from": "else if (!got) n.later++;",
+      "to": "else if (!got) n.left++;",
+      "tests": [
+        "test/data/season-first.test.ts"
+      ],
+      "expect": "SA5"
+    },
+    {
+      "id": "SA-5",
+      "kind": "年をまたいだ 1〜7 月を、8〜12 月より早いと数える",
+      "file": "shared/claims/seasonFirst.ts",
+      "from": "side === \"cold\" && date.slice(5) < \"08-01\" ? 1 : 0",
+      "to": "side === \"cold\" ? 0 : 0",
+      "tests": [
+        "test/data/season-first.test.ts"
+      ],
+      "expect": "SA5"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",

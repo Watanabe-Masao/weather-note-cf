@@ -107,6 +107,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/sameSeason.ts#sameSeasonOf", label: "1978 年からの同じ時季（同じ月日の前後 7 日）の中の順位と、もっと高い・低い日のあった年の数（12/26、毎日の記事の材料のため。最近 5 年の幅は usualOf）", kinds: ["rank", "count"], els: ["temp"], role: "source" },
   { at: "shared/claims/rainRange.ts#rainRangeOf", label: "最近 5 年のこの時季（同じ月日の前後 30 日）の、雨の日の割合と、雨の日の中での量の位置（12/26、毎日の記事の材料のため）", kinds: ["place", "count"], els: ["rain"], role: "source" },
   { at: "shared/claims/seasonSpread.ts#seasonSpreadOf", label: "最近 5 年のこの時季（同じ月日の前後 15 日）の中の、寒暖差・日照・露点の一日の平均の位置と、日照が 0 時間の日の割合（12/26、毎日の記事の材料のため）", kinds: ["place", "count"], els: ["temp", "sun", "air"], role: "source" },
+  { at: "shared/claims/seasonFirst.ts#seasonFirstOf", label: "季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため）", kinds: ["event", "streak", "rank"], els: ["temp"], role: "source" },
   { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
   { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
   { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
