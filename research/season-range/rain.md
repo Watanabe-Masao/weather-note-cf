@@ -1,4 +1,4 @@
-# 雨の「この時季の幅」：作り方と、比べた結果（2026-12-26）
+# 雨の、前後 30 日の幅：作り方と、比べた結果（2026-12-26）
 
 毎日の記事の材料が使う表 `shared/rainRange.ts` の作り方です。作るのは `build_rain.py`、入口は `shared/claims/rainRange.ts` の `rainRangeOf`。
 

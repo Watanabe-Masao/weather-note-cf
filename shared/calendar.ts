@@ -41,7 +41,7 @@ export const CALENDAR_REGISTRY: readonly CalendarEntry[] = [
   { what: "比べる画面の前年の同じ日付・同じ曜日", kind: "dayPairs", where: "shared/prevYear.ts（prevYearCompare）", leapNow: "同じ日付は 2/29 に相手なし（見ている側の値は出す）。同じ曜日は 364 日前", stage: null },
   { what: "平年の幅・立ち位置", kind: "seasonLine", where: "shared/normalSpread.ts・shared/wpe/ops/standing.ts・shared/normals.ts", leapNow: "366 日。2/29 は気象庁の表の 2/29 の行と、自分の 31 日窓", stage: null },
   { what: "似た条件の日", kind: "seasonLine", where: "shared/conditions.ts（sameDateBack → foldLeapDayYearsBack）", leapNow: "2/29 の中心は前の年の 2/28 に寄せる（半日のずれ）", stage: null },
-  { what: "1978年からの同じ時季の順位", kind: "seasonLine", where: "shared/claims/sameSeason.ts（foldLeapDayYearsBack）", leapNow: "2/29 の中心は、その年に無ければ 2/28 に寄せる。窓の中の 2/29 は値があれば数える", stage: null },
+  { what: "1978年からの前後7日の順位", kind: "seasonLine", where: "shared/claims/sameSeason.ts（foldLeapDayYearsBack）", leapNow: "2/29 の中心は、その年に無ければ 2/28 に寄せる。窓の中の 2/29 は値があれば数える", stage: null },
   { what: "立ち位置の 1 か月・3 か月の順位、比べの「1年」（365 日）、肌感の 30 日平均", kind: "outside", where: "TempStanding・HistoryCompareBoard・肌感", leapNow: "日数で数える", stage: null },
 ];
 

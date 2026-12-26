@@ -1,4 +1,4 @@
-# 雨の「この時季の幅」の表を作る（道B 季節の物差し 順2、2026-12-26）。作り方と比べた結果は rain.md。
+# 雨の、前後 30 日の幅の表を作る（道B 季節の物差し 順2、2026-12-26）。作り方と比べた結果は rain.md。
 #
 # 暦の日ごとに、最近 5 年の同じ月日の前後 30 日を集めて、日数・雨の日（1mm 以上）の日数と、雨の日だけの日降水量の 25・50・75・90% 点・いちばん多い量を出す。
 # 入力：倉庫の棚から取り出した 1 時間ごとの観測（リポジトリには入れない）。
@@ -38,7 +38,7 @@ for i in range(366):
 first, last = min(hours), max(hours)
 with open(out, "w", encoding="utf-8") as f:
     f.write("// 自動で作った表（research/season-range/build_rain.py）。手で直さない。\n")
-    f.write(f"// 雨の「この時季の幅」：{first}〜{last}（使えた日 {len(day)}・欠けのある日 {len(hours) - len(day)}）の日降水量（1 時間ごとの値の合計）から。\n")
+    f.write(f"// 雨の、前後 30 日の幅：{first}〜{last}（使えた日 {len(day)}・欠けのある日 {len(hours) - len(day)}）の日降水量（1 時間ごとの値の合計）から。\n")
     f.write("// 出典：気象庁 過去の気象データ（高知 47893、1 時間ごとの値）を加工。\n\n")
     f.write("/** 暦の日の前後 30 日：[日数, 雨の日（1mm 以上）の日数, 雨の日の量の 25%, 50%, 75%, 90%, いちばん多い量]（mm）。 */\n")
     f.write("export type RainBand = readonly [number, number, number, number, number, number, number];\n\n")

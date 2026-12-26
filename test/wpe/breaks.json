@@ -1132,6 +1132,39 @@
       "expect": "使っている番号を指す"
     },
     {
+      "id": "K-T8",
+      "kind": "幅の違う範囲を同じ呼び名にする",
+      "file": "shared/wpe/typeIds.ts",
+      "from": "recent5d30: \"最近5年の前後30日\"",
+      "to": "recent5d30: \"最近5年のこの時季\"",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "1 つの呼び名が指す物は 1 つ"
+    },
+    {
+      "id": "K-T9",
+      "kind": "型番の並べた id を消す",
+      "file": "shared/wpe/typeIds.ts",
+      "from": "  ...each(\"値-02\", \"value\", [\"hour.*\"], \"sameHours\", [\"median\"]),\n",
+      "to": "",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "作ってある型番には必ずあり"
+    },
+    {
+      "id": "K-T10",
+      "kind": "知らない演算の意味を黙って通す",
+      "file": "shared/wpe/typeIds.ts",
+      "from": "    case \"day.delta\":\n",
+      "to": "    case \"day.deltaGone\":\n",
+      "tests": [
+        "test/wpe/kinds.test.ts"
+      ],
+      "expect": "残らず並べた id になる"
+    },
+    {
       "id": "RUN-1",
       "kind": "差 0 の日で続きを切らない",
       "file": "shared/wpe/ops/dayRun.ts",
