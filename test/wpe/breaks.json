@@ -1518,6 +1518,50 @@
       "expect": "MD4"
     },
     {
+      "id": "ND-1",
+      "kind": "前の日から北寄りでも「変わった」と言う",
+      "file": "shared/claims/northDry.ts",
+      "from": "isNorth(w1) && !isNorth(w0)",
+      "to": "isNorth(w1)",
+      "tests": [
+        "test/data/north-dry.test.ts"
+      ],
+      "expect": "ND2"
+    },
+    {
+      "id": "ND-2",
+      "kind": "風速の重みを付けずに昼の風の向きを決める",
+      "file": "shared/claims/northDry.ts",
+      "from": "e += speed * Math.sin",
+      "to": "e += Math.sin",
+      "tests": [
+        "test/data/north-dry.test.ts"
+      ],
+      "expect": "ND3"
+    },
+    {
+      "id": "ND-3",
+      "kind": "雨の量が分からない日を、雨の無い日と数える",
+      "file": "shared/claims/northDry.ts",
+      "from": "if (rain.includes(null) || ",
+      "to": "if (",
+      "tests": [
+        "test/data/north-dry.test.ts"
+      ],
+      "expect": "ND5"
+    },
+    {
+      "id": "ND-4",
+      "kind": "前の日が晴れでなくても、晴れの続きと言う",
+      "file": "shared/claims/northDry.ts",
+      "from": "const sun = [sunny(prev), sunny(x.date)];",
+      "to": "const sun = [sunny(x.date)];",
+      "tests": [
+        "test/data/north-dry.test.ts"
+      ],
+      "expect": "ND4"
+    },
+    {
       "id": "SA-1",
       "kind": "期間に値の無い日があっても「はじめて」と言う",
       "file": "shared/claims/seasonFirst.ts",
