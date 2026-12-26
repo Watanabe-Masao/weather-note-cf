@@ -13,7 +13,7 @@ const hour = (n: number, rain: number | null): WeatherRow => ({ date: D, n, type
 const bars = (rain: (number | null)[]) => {
   const rows = Array.from({ length: 24 }, (_, i) => hour(i + 1, rain[i] === undefined ? 0 : rain[i]));
   const store = fakeStore({ days: { [D]: null }, other: "ready", kind: "fixed", fetchedAt: null, hours: { [D]: rows } });
-  const html = renderToStaticMarkup(createElement(DayFlow, { store, station: "47893", date: D }));
+  const html = renderToStaticMarkup(createElement(DayFlow, { store, station: "47893", date: D, today: "2026-12-26" }));
   return [...html.matchAll(/<rect data-rain="true"[^>]*? height="([\d.]+)"/g)].map((m) => Number(m[1]));
 };
 

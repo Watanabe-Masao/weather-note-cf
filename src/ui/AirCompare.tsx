@@ -16,6 +16,7 @@ import { PM25_STANDARD } from "../airSummary";
 import { hourlyExtreme } from "../chartMetrics";
 import { useAir, useAirDays, useMeasured } from "../data/air";
 import type { WeatherStore } from "../data/store";
+import type { NowPoint } from "../nowPoint";
 import { DATA, lineLook, RADIUS } from "../design/tokens";
 import { ForecastHatch, InfoNote } from "./kit";
 
@@ -239,7 +240,7 @@ export function AirCompareDays({
 }
 
 /** 時間帯：2つの日の PM2.5・黄砂の24時間（視程はその下のいつものグラフ）。 */
-export function AirCompareHours({ station, target, other, today }: { station: string; target: string; other: string | null; today: string }) {
+export function AirCompareHours({ station, target, other, today, now }: { station: string; target: string; other: string | null; today: string; now: NowPoint | null }) {
   const a = useAir(station, target);
   const b = useAir(station, other ?? target, !!other);
   const ma = useMeasured(station, target, target <= today);
@@ -258,7 +259,6 @@ export function AirCompareHours({ station, target, other, today }: { station: st
     { key: "dust", label: "黄砂 µg/m³", color: DATA.dust, digits: 0, top: nice(Math.max(0, ...[...duA, ...duB].filter((v): v is number => v != null)), 10), a: duA, b: duB },
   ];
   const fx = (h: number) => LEFT + ((W - LEFT - RIGHT) * h) / 24;
-  const nowH = target === today ? new Date(Date.now() + 9 * 3_600_000).getUTCHours() : null;
   if (!a.r?.hours.length && !b.r?.hours.length) return a.loading ? <p className="aq-note">PM2.5・黄砂を読み込み中…</p> : null;
   return (
     <div className="ac ac-hours">
@@ -277,7 +277,7 @@ export function AirCompareHours({ station, target, other, today }: { station: st
               {mA.map((m) => (
                 <rect key={`ma${m.hour}`} x={fx(m.hour - 0.5) - 2.5} y={y(m.pm2_5!) - 2.5} width={5} height={5} className="ac-meas-a" />
               ))}
-              {nowH != null && <line x1={fx(nowH)} x2={fx(nowH)} y1={0} y2={y(0)} className="aq-now" />}
+              {now && <line x1={fx(now.t)} x2={fx(now.t)} y1={0} y2={y(0)} className="aq-now" />}
             </>
           ) : null
         }

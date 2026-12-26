@@ -6,6 +6,7 @@ import { type ReactNode, useContext, useEffect, useState } from "react";
 import type { ChartMetricId } from "../chartMetrics";
 import type { WeatherStore } from "../data/store";
 import { initialDetailMetric } from "../dayDetail";
+import { nowOf } from "../nowPoint";
 import { FeelContext } from "./FeelBar";
 import type { CalendarSide } from "./CalendarModal";
 import { CompareSummary } from "./CompareSummary";
@@ -66,7 +67,7 @@ export function HourFace({ store, station, target, compareDate, metric, today, h
       </SectionHead>
       {top}
       {/* 空気（11/25）：比較では PM2.5・黄砂の24時間を視程の上に（1日の空気は AirQualityCard）。 */}
-      {id === "visibility" && summary && <AirCompareHours station={station} target={target} other={compareDate} today={today} />}
+      {id === "visibility" && summary && <AirCompareHours station={station} target={target} other={compareDate} today={today} now={nowOf({ latest: store?.getLatest(station), date: target, today, item: "air", points: [] })} />}
       <HourCompare store={store} station={station} date={target} other={compareDate} metricId={id} today={today} height={height} />
       {id === "visibility" && <VisibilityBars store={store} station={station} date={target} other={compareDate} />}
       {id === "wind" && <WindRose store={store} station={station} date={target} other={compareDate} />}

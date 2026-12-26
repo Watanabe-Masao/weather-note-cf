@@ -14,7 +14,7 @@ const DATE = "2026-11-10";
 const row = (o: Record<string, unknown>) => ({ date: DATE, n: 10, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 20, min: 10, temp: 15, rain: 0, humidity: 60, sun: 3, wind: 3.2, ...o }) as unknown as WeatherRow;
 
 function html(r: WeatherRow): string {
-  const store = { getDay: () => ({ state: "ready", row: r }), getHours: () => ({ state: "ready", rows: [] }), hoursComing: () => false, rawDay: () => ({ state: "ready", rec: null, liveAt: null }), officialDay: () => null, hoursAskedBy: () => false, wantHours: () => {}, subscribe: () => () => {} } as unknown as Parameters<typeof DayGlance>[0]["store"];
+  const store = { getDay: () => ({ state: "ready", row: r }), getLatest: () => null, getHours: () => ({ state: "ready", rows: [] }), hoursComing: () => false, rawDay: () => ({ state: "ready", rec: null, liveAt: null }), officialDay: () => null, hoursAskedBy: () => false, wantHours: () => {}, subscribe: () => () => {} } as unknown as Parameters<typeof DayGlance>[0]["store"];
   return renderToStaticMarkup(createElement(DayGlance, { store, station: "47893", date: DATE, kind: "fixed" }));
 }
 /** 降水の札の名前の横の言葉（札の頭の tone-rain の欄）。 */

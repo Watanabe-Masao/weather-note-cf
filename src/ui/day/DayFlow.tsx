@@ -6,34 +6,36 @@
 import { DEFAULT_FEEL } from "../../../shared/feel";
 import type { WeatherStore } from "../../data/store";
 import { hourSeries } from "../../dayDetail";
+import { dayLine, nowOf } from "../../nowPoint";
 import { DATA } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { axisOf } from "../todayAnswer/tiles";
 import { DayCurve } from "./DayCurve";
-import { BASIS } from "../../partText";
+import { BASIS, flowHead } from "../../partText";
 
 /** 雨の棒の上の端（mm）の下限：弱い雨だけの日に、棒を大きく見せない。 */
 const RAIN_TOP = 5;
 const at = (i: number) => (i >= 0 ? i : null);
 
-export function DayFlow({ store, station, date }: { store: WeatherStore | null; station: string; date: string }) {
+export function DayFlow({ store, station, date, today }: { store: WeatherStore | null; station: string; date: string; today: string }) {
   const hv = store?.getHours(station, date);
   const rows = hv?.state === "ready" && hv.rows.length ? hv.rows : null;
   if (!rows) return null;
   const pts = hourSeries(rows, "temp", DEFAULT_FEEL);
-  const temp = pts.map((p) => p.v);
+  // 「いま」は最新の観測（src/nowPoint.ts）。縦の幅と、いちばん高い・低い印にも入れる（いまが今日の端なら、印もいまに）。
+  const now = nowOf({ latest: store?.getLatest(station), date, today, item: "temp", points: pts });
+  const { values: temp, forecastFrom } = dayLine(pts);
   const sun = hourSeries(rows, "sun", DEFAULT_FEEL).map((p) => p.v);
   const rain = hourSeries(rows, "rain", DEFAULT_FEEL).map((p) => p.v);
-  const span = axisOf(temp, 0);
+  const span = axisOf([...temp, now?.v ?? null], 0);
   if (!span) return null;
   const wet = axisOf(rain, 0);
-  const fcFrom = pts.findIndex((p) => p.forecast && p.v != null);
-  const nowAt = fcFrom > 0 ? pts.findLastIndex((p) => !p.forecast && p.v != null) : -1;
+  const end = (v: number) => (temp.includes(v) ? temp.indexOf(v) : "now");
   return (
     <FactCard
       wide
       tone={DATA.hot}
-      label="1 日の流れ（1時間ごと）"
+      label={flowHead(now?.at ?? null)}
       answer={null}
       figure={
         <DayCurve
@@ -42,16 +44,16 @@ export function DayFlow({ store, station, date }: { store: WeatherStore | null; 
           sun={sun}
           rain={rain}
           rainTop={wet && wet.hi > RAIN_TOP ? wet.hi : RAIN_TOP}
-          peak={at(temp.indexOf(span.hi))}
-          trough={span.lo === span.hi ? null : at(temp.indexOf(span.lo))}
+          peak={end(span.hi)}
+          trough={span.lo === span.hi ? null : end(span.lo)}
           rainPeak={wet && wet.hi > 0 ? at(rain.indexOf(wet.hi)) : null}
-          now={at(nowAt)}
-          forecastFrom={at(fcFrom)}
+          now={now}
+          forecastFrom={forecastFrom}
           label="1時間ごとの気温・日照・雨"
         />
       }
       basis="線＝気温　黄＝日照　棒＝雨"
-      note={fcFrom >= 0 ? BASIS.forecastMark : undefined}
+      note={forecastFrom != null ? BASIS.forecastMark : undefined}
     />
   );
 }

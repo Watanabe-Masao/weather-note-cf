@@ -18,6 +18,7 @@ import { isNightAt, shownSunHours } from "../data/sun";
 import { type DetailMetricId, detailMetric, formatDetail, type HourPoint, hourSeries, initialHour, lentMark, lentNote } from "../dayDetail";
 import { signedDiffText } from "./DiffText";
 import { averageWord, dayMaxPair, devPairDiff, fewDaysNote, hourDiff, hourValueWhy, jmaDiffCell, jmaSameHour, pairDiff } from "../hourCompareRead";
+import { nowOf } from "../nowPoint";
 import { DATA, lineLook } from "../design/tokens";
 import { NoValue } from "./NoValue";
 import { wxMissing, wxMissingDetail } from "./wxMissing";
@@ -223,14 +224,19 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const [scrubbing, setScrubbing] = useState(false);
   // The 10-minute step within the hour (空の色): set from the strip, cleared when the graph picks an hour.
   const [step, setStep] = useState<number | null>(null);
-  const shownHour = hour ?? initialHour(main, isToday, nowHour);
+  // 「いま」は最新の観測（src/nowPoint.ts、12/26 渡辺さん）。1 日だけを見ているときは、開いたときの読み取りもその値から。
+  // 比べる日があるとき・1 時間の量（降水・日照）・肌感は、今までどおり正時どうし。
+  const now = nowOf({ latest: store?.getLatest(station), date, today, item: metricId, points: main });
+  const canNow = !other && now?.v != null;
+  const atNow = hour == null && canNow;
+  const shownHour = hour ?? (atNow ? Math.max(1, now!.hour) : initialHour(main, isToday, nowHour));
   useEffect(() => {
     setHour(null);
     setStep(null);
   }, [date]);
   const skyStep = (list: (SkyColour[] | null)[] | null) => list?.[shownHour - 1]?.[step ?? 3] ?? null;
 
-  const at = (points: HourPoint[]) => points[shownHour - 1]?.v ?? null;
+  const at = (points: HourPoint[]) => (atNow && points === main ? now!.v : (points[shownHour - 1]?.v ?? null));
   const valueOrWhy = (v: number | null, p: HourPoint | undefined, hv: typeof hours, d: string) => {
     if (v != null) return formatDetail(v, metric) + lentMark(p);
     const why = hourValueWhy({ rows: hv?.state === "ready" ? hv.rows : [], hour: shownHour, id: metricId, date: d, today, station, dayState: store?.getDay(station, d).state ?? "empty", hoursState: hv?.state });
@@ -243,7 +249,10 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
   const [mxA, mxB] = [maxOf(date, hours), maxOf(other, otherHours)];
   // 片側だけ札が気象庁の予報のとき、もう片側は空白（値が無いのではなく、並べる物が無い。行の高さは保つ）。
   const mx = (p: typeof mxA, k: "tag" | "line") => (p ? formatNumber(p[k], 1) : "\u00a0");
-  const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(shownHour), jmaNear: jmaNear(shownHour), unit: metric.unit });
+  /** 読んでいる時刻（「いま」は 14:20 なら 14.33）と、正時の値を「いま」の横に置くときに添える時刻。 */
+  const readAt = atNow ? now!.t : shownHour;
+  const hourMark = atNow && now!.t !== shownHour ? `（${shownHour}時）` : "";
+  const jmaCell = jmaDiffCell({ observed: at(main), forecastHour: !atNow && !!main[shownHour - 1]?.forecast, jmaSame: jmaAt(readAt), jmaNear: jmaNear(readAt), unit: metric.unit });
   // Same month and day a year apart would read "11/10" twice: the comparison day keeps its year.
   const mainLabel = dateLabel(date, { weekday: false });
   // Another year as 'YY (as in the summary line), so the title fits beside the column heads.
@@ -259,7 +268,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
         single={!other}
         live={scrubbing}
         unit={metric.unit === "h" || metric.unit === "肌感" ? "" : metric.unit}
-        title={`${shownHour}時`}
+        title={atNow ? now!.at : `${shownHour}時`}
         dates={{ a: mainLabel, b: other ? otherLabel : undefined }}
         rows={[
           {
@@ -268,7 +277,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
             color,
             // 観測の時間で予報から借りた値（日射）は「＊」：測った値ではない（下の注記、12/4 潜在バグ監査 B）。
             // 値が無い時刻は「—」でなく無いわけの印（状態の見せ方 S9、正本 whyMissing、12/12）。
-            a: valueOrWhy(at(main), main[shownHour - 1], hours, date),
+            a: valueOrWhy(at(main), atNow ? undefined : main[shownHour - 1], hours, date),
             b: other ? valueOrWhy(at(second), second[shownHour - 1], otherHours ?? undefined, other) : "—",
             diff: signedDiffText(pairDiff(!!other, metricId, metric.unit, at(main), at(second))),
           },
@@ -276,7 +285,7 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
           // 時刻の違う値どうしは比べない。予報の時間どうしも比べない）。
           ...(jma?.slot
             ? [
-                { key: "jma", label: "気象庁の予報", color, a: jmaNear(shownHour), b: "—", diff: "" },
+                { key: "jma", label: "気象庁の予報", color, a: jmaNear(readAt), b: "—", diff: "" },
                 {
                   key: "jmaDiff",
                   label: "予報との差",
@@ -310,27 +319,28 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
                 {
                   key: "avg",
                   // 中央値のときは、その時刻の値があった日の数も（そろっていないときだけ、例「5日」）。
-                  label: `${other ? `手前${WINDOW_LABEL[avgWindow]}の` : WINDOW_LABEL[avgWindow]}${avgWord}${daysNote}`,
+                  label: `${other ? `手前${WINDOW_LABEL[avgWindow]}の` : WINDOW_LABEL[avgWindow]}${avgWord}${hourMark}${daysNote}`,
                   // Read as numbers: in the secondary ink (the reference line's own colour is drawn faint, #241).
                   color: "var(--ink-secondary)",
                   a: avgMain ? formatDetail(at(avgMain), metric) : "—",
                   b: avgOther ? formatDetail(at(avgOther), metric) : "—",
                   diff: avgMain && avgOther ? diffOf(at(avgMain), at(avgOther)) : "",
                 },
-                {
+                // 「いま」の値と正時の平均は時刻が違うので、差の欄は出さない（DS-05）。なぞって正時を選べば出る。
+                ...(hourMark ? [] : [{
                   key: "dev",
                   label: other ? `手前${WINDOW_LABEL[avgWindow]}との差` : `${WINDOW_LABEL[avgWindow]}${avgWord}との差`,
                   a: (avgMain && diffOf(at(main), at(avgMain))) || "—",
                   b: (avgOther && diffOf(at(second), at(avgOther))) || "—",
                   // 視程で 20（以上）がからむと、ずれの差は分からない。
                   diff: avgMain && avgOther ? signedDiffText(devPairDiff(metricId, metric.unit, at(main), at(avgMain), at(second), at(avgOther))) : "",
-                },
+                }]),
               ]
             : []),
           // The weather of the shown hour (#: 時間帯の天気), both days. Faint = estimated.
           {
             key: "wx",
-            label: "天気",
+            label: `天気${hourMark}`,
             // 理由の印は下の天気の行と同じ決め方（12/2：上が「欠測」・下が「まだ」と食い違った）。
             a: <HourWeather w={hourWx(hours?.rows ?? [], shownHour)} night={isNightAt(shownHour - 0.5, sunMain)} />,
             b: other ? <HourWeather w={hourWx(otherHours?.rows ?? [], shownHour)} night={!!sunOther && isNightAt(shownHour - 0.5, sunOther)} /> : "—",
@@ -377,7 +387,9 @@ export function HourCompare({ store, station, date, other, metricId, today, heig
         guides={bands === "you" ? dayFeel.thresholds : undefined}
         sun={sunMain}
         day={day}
-        nowHour={isToday ? nowHour : null}
+        now={now}
+        atNow={atNow}
+        canNow={canNow}
         hour={shownHour}
         onHour={(h) => {
           setHour(h);

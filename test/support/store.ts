@@ -32,6 +32,8 @@ export interface FakeStoreSpec {
   hoursAsked?: readonly string[];
   /** 今日の観測を取り直して成功した時刻（X1 の D1。無ければ null）。 */
   liveAt?: number | null;
+  /** いちばん新しい 10 分ごとの観測（store.getLatest）。無ければ null。 */
+  latest?: WeatherRow | null;
 }
 
 /** 偽物の保存の層を作る。getDay・getHours・hoursComing・rawDay・officialDay・hoursAskedBy と、何もしない wantDay・wantHours・subscribe を持つ。 */
@@ -62,6 +64,7 @@ export function fakeStore(spec: FakeStoreSpec): WeatherStore {
     },
     officialDay: (_station: string, date: string) => spec.official?.[date] ?? null,
     hoursAskedBy: (_prefix: string, _station: string, date: string) => (spec.hoursAsked ?? []).includes(date),
+    getLatest: () => spec.latest ?? null,
     wantDay: () => {},
     wantHours: () => {},
     subscribe: () => () => {},

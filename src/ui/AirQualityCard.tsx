@@ -15,6 +15,7 @@ import { airDay, latestMeasured, measuredLabel, measuredMean, measuredMissing, m
 import { airVerdict } from "../airVerdict";
 import { hourlyExtreme } from "../chartMetrics";
 import { airInRange, useAir, useMeasured } from "../data/air";
+import { type NowPoint, nowOf, withNow } from "../nowPoint";
 import type { AirHour, MeasuredHour } from "../../shared/airQuality";
 import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
@@ -60,7 +61,7 @@ interface Vis {
 const visOf = (rows: WeatherRow[] | null | undefined): Vis[] =>
   (rows ?? []).filter((r) => typeof r.visibility === "number" && Number.isFinite(r.visibility)).map((r) => ({ x: r.n, v: Math.min(20, r.visibility as number), actual: r.type === "actual" }));
 
-function Panels({ hours, measured, vis, usual, nowH, sel, onSel }: { hours: AirHour[]; measured: MeasuredHour[]; vis: Vis[]; usual: { pm: number | null; dust: number | null; pmMeasured: number | null }; nowH: number | null; sel: number | null; onSel: (h: number) => void }) {
+function Panels({ hours, measured, vis, usual, now, sel, onSel }: { hours: AirHour[]; measured: MeasuredHour[]; vis: Vis[]; usual: { pm: number | null; dust: number | null; pmMeasured: number | null }; now: NowPoint | null; sel: number | null; onSel: (h: number) => void }) {
   const box = useRef<SVGSVGElement>(null);
   const x = (h: number) => LEFT + ((W - LEFT - RIGHT) * h) / 24;
   const pmVals = [...hours.map((h) => h.pm2_5), ...measured.map((m) => m.pm2_5)].filter((v): v is number => v != null);
@@ -111,8 +112,10 @@ function Panels({ hours, measured, vis, usual, nowH, sel, onSel }: { hours: AirH
         </text>
       </g>
     );
-  const visA = vis.filter((p) => p.actual);
-  const visF = vis.filter((p) => !p.actual);
+  // 観測の線の先は最新の観測まで（src/nowPoint.ts）。予報の線は、最後の観測の点から引く。
+  const visNow = withNow(vis.map((p) => ({ hour: p.x, v: p.v, forecast: !p.actual })), now).flatMap((p) => (p.v == null ? [] : [{ x: p.hour, v: Math.min(20, p.v), actual: !p.forecast }]));
+  const visA = visNow.filter((p) => p.actual);
+  const visF = [...visA.slice(-1), ...visNow.filter((p) => !p.actual)];
   return (
     <svg
       ref={box}
@@ -153,7 +156,7 @@ function Panels({ hours, measured, vis, usual, nowH, sel, onSel }: { hours: AirH
           {h}
         </text>
       ))}
-      {nowH != null && <line x1={x(nowH)} x2={x(nowH)} y1={2} y2={H - AXIS} className="aq-now" />}
+      {now && <line x1={x(now.t)} x2={x(now.t)} y1={2} y2={H - AXIS} className="aq-now" />}
       {sel != null && <line x1={x(sel)} x2={x(sel)} y1={2} y2={H - AXIS} className="aq-sel" />}
     </svg>
   );
@@ -186,6 +189,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
   const ch = r?.hours ?? [];
   const mh = measured.r?.hours ?? [];
   const vis = visOf(hours);
+  const now = nowOf({ latest, date, today, item: "visibility", points: vis.map((p) => ({ hour: p.x, v: p.v, forecast: !p.actual })) });
   const verdict = airVerdict(r, measured.r, hours ?? null);
   const d = airDay(ch);
   const at = (h: number) => ch.find((x) => x.h === h) ?? null;
@@ -293,7 +297,7 @@ export function AirQualityCard({ station, date, today, hours, latest }: { statio
             </>
           )}
         </p>
-        <Panels hours={ch} measured={mh} vis={vis} usual={{ pm: r?.usual?.items?.pm2_5?.q[2] ?? null, dust: r?.usual?.items?.dust?.q[2] ?? null, pmMeasured: measured.r?.usual?.items?.pm2_5?.q[2] ?? null }} nowH={nowH} sel={sh} onSel={(h) => setSelFor({ date, h })} />
+        <Panels hours={ch} measured={mh} vis={vis} usual={{ pm: r?.usual?.items?.pm2_5?.q[2] ?? null, dust: r?.usual?.items?.dust?.q[2] ?? null, pmMeasured: measured.r?.usual?.items?.pm2_5?.q[2] ?? null }} now={now} sel={sh} onSel={(h) => setSelFor({ date, h })} />
         <p className="aq-legend">
           <span className="aq-key pm" />
           <span className="aq-key dust" />
