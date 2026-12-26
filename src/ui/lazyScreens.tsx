@@ -114,6 +114,8 @@ export const ReportSheet = suspended("今を記録 β", () => import("../beta/Re
 export const SunSheet = suspended("太陽と月", () => import("./SunSheet").then((m) => m.SunSheet));
 // 雨の見込みの板（12/25：今日の雨の棒を足した分、最初に読む JS を空ける。地図・再生・グラフは開いたときだけ使う）。
 export const RainNowBoard = suspended("雨の見込み", () => import("./rainNow/RainNowBoard").then((m) => m.RainNowBoard));
+// きのうの振り返りの記事の面（日ごとの「発表と実績」の札と、「まとめ」の面の行から開く）。
+export const LookbackSheet = suspended("この日の振り返り", () => import("./lookback/LookbackSheet").then((m) => m.LookbackSheet));
 export const AirBreakdownSheet = suspended("空気の質の内訳", () => import("./AirBreakdownSheet").then((m) => m.AirBreakdownSheet));
 // 実測が長く止まっているときの注意書き（12/25）。止まっているときだけ使う。
 export const SoramameStopNote = suspended("実測の止まり", () => import("./SoramameStopNote").then((m) => m.SoramameStopNote), true);

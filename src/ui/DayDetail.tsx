@@ -17,7 +17,7 @@ import { JmaForecastLink, OpenMeteoCredit } from "./SourceCredit";
 import { windDirName } from "../../shared/ids/windDir";
 import { windSummary } from "../../shared/windDirection";
 import { NowCard } from "./NowCard";
-import { Fragment, lazy, type ReactNode, Suspense, useContext, useEffect, useId, useMemo, useState } from "react";
+import { Fragment, type ReactNode, useContext, useEffect, useId, useMemo, useState } from "react";
 import { markFirstView } from "../startupTiming";
 import { clockOf, dayEdges } from "../../shared/dayParts";
 import { hoursOf, SUN_DAY } from "../../shared/timeBands";
@@ -41,7 +41,7 @@ import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { Button, Chip, Conf, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
-import { RainNowBoard, StatsFace } from "./lazyScreens";
+import { LookbackSheet, RainNowBoard, StatsFace } from "./lazyScreens";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays, jstHour } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
@@ -72,7 +72,6 @@ import { ModalSheet } from "./ModalSheet";
 import { useLookback } from "../data/lookback";
 import { LOOKBACK_WORDS } from "./lookback/words";
 
-const LookbackSheet = lazy(() => import("./lookback/LookbackSheet").then((m) => ({ default: m.LookbackSheet })));
 import { formatNumber } from "../../shared/numbers";
 import { useNearTime } from "./nearBars/nearPick";
 
@@ -445,9 +444,7 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
           )}
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
           {lookOpen && lookback && (
-            <Suspense fallback={null}>
-              <LookbackSheet article={lookback} dateLabel={dateLabel(date)} onClose={() => setLookOpen(false)} />
-            </Suspense>
+            <LookbackSheet article={lookback} dateLabel={dateLabel(date)} onClose={() => setLookOpen(false)} />
           )}
           </>
         ) : tab === "stats" ? (
