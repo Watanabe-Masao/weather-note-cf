@@ -14,6 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
+import { wrongRadar } from "./lookback-radar.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { safeOut } from "./archive.mjs";
 import { fetchPage, GAP_MS, load } from "./shelf.mjs";
@@ -324,10 +325,15 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     return body;
   };
   const pictures = {};
+  let radar = null;
   if (lookDir)
     for (const [id, what, f] of [
       ["chart", "実況の天気図の絵", () => chartsOf(date, lookDir, { p, appUrl, page, note: (why) => missing.push({ what: "天気図の印", why }) })],
-      ["radar", "雨雲レーダーの絵", () => radarOf(date, lookDir, { p, appUrl, page, coast: JSON.parse(readFileSync(new URL("../public/data/coast-japan.json", import.meta.url), "utf8")) })],
+      ["radar", "雨雲レーダーの絵", async () => {
+        const got = await radarOf(date, lookDir, { p, appUrl, page, coast: JSON.parse(readFileSync(new URL("../public/data/coast-japan.json", import.meta.url), "utf8")) });
+        radar = got.read;
+        return got.hours;
+      }],
     ]) {
       if (stateOf(id) === "none") continue;
       const hours = await look(id, what, f);
@@ -370,6 +376,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     aloft,
     issues,
     pictures,
+    radar,
     data,
     missing,
     sources,
@@ -472,8 +479,8 @@ export async function main(args, { env = process.env, log = console.log, ...rest
   const look = safeOut(opt("--look") || join(tmpdir(), "lookback-look", date));
   const { raw, ...m } = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), lookDir: look, ...rest });
   const kept = chartOf(had);
-  const wrong = wrongCopies(kept, raw);
-  if (wrong.length) throw new Error(`書き写した行が、取った物と合わない（材料は前のまま）：\n  ${wrong.join("\n  ")}`);
+  const wrong = [...wrongCopies(kept, raw), ...wrongRadar(kept, m.radar)];
+  if (wrong.length) throw new Error(`人か AI が書いた行が、取った物と合わない（材料は前のまま）：\n  ${wrong.join("\n  ")}`);
   mkdirSync(dirname(base), { recursive: true });
   writeFileSync(`${base}.json`, `${JSON.stringify(m, null, 1)}\n`);
   writeFileSync(`${base}.txt`, textOf(m, kept));
