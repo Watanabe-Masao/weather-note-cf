@@ -47,6 +47,7 @@ flowchart LR
   m_day_max --> standing_rank_3
   m_day_min --> standing_rank_3
   m_day_temp --> standing_rank_3
+  m_day_sun --> standing_rank_3
   m_hour__ --> hour_mean_4
   m_hour__ --> hour_median_4
   m_hour__ --> series_features_4
@@ -84,7 +85,7 @@ flowchart LR
 | 演算 | 何を出すか | 段 | 細かさ | 材料 | 使う演算 | 使っている所 |
 |---|---|---|---|---|---|---|
 | `standing.stats@2` | 範囲の統計値 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | `src/ui/TempStanding.tsx` |
-| `standing.rank@3` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp` | — | （まだ無い） |
+| `standing.rank@3` | 範囲の中の順位 | 1 | 1d | `day.max`・`day.min`・`day.temp`・`day.sun` | — | （まだ無い） |
 | `hour.mean@4` | 時刻ごとの平均（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `hour.median@4` | 時刻ごとの中央値（何日分か） | 1 | 1h | `hour.*` | — | `src/hourAverage.ts` |
 | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） | 2 | 1h | `hour.*` | — | （まだ無い） |

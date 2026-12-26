@@ -256,15 +256,18 @@ export function factsOf(x: FactsInput): Fact[] {
   agg("period.lowestMax", "この月のここまででいちばん低い最高気温", month);
   agg("period.lowestMin", "この月のここまででいちばん低い最低気温", month);
   out.push(...monthSharesOf(station, date, daysFrom(month), now));
-  for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
+  // この月のここまでの中の順位（日照は 0.1 時間の刻みで、同じ値の日が並びやすい）
+  for (const [k, name, unit, high, low] of [["max", "最高気温", "℃", "高い", "低い"], ["min", "最低気温", "℃", "高い", "低い"], ["sun", "日照時間", "時間", "長い", "短い"]] as const) {
     const rows = daysFrom(month).map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, fetchedAt: now }));
-    const rank = factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝高い方から・low＝低い方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month);
+    const rank = factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝${high}方から・low＝${low}方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month);
     if (rank.ok) {
       const c = rank.claim as { high: number; low: number };
       const top = topOf(rows.flatMap((r): DayValue[] => (typeof r.row?.[k] === "number" && r.row.quality[k] !== "insufficient" ? [[r.date, r1(r.row[k] as number)]] : [])));
-      rank.claim = { ...c, ...topLines({ ...c, top }, date, "℃", [["high", "高い"], ["low", "低い"]], MONTH_LIST_TOP) };
+      rank.claim = { ...c, ...topLines({ ...c, top }, date, unit, [["high", high], ["low", low]], MONTH_LIST_TOP) };
     }
     out.push(rank);
+  }
+  for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
     // 上がり下がりの流れ
     const flow = (d: string): FlowDay | undefined => {
       const r = byDate.get(d);
@@ -336,7 +339,9 @@ export function factsOf(x: FactsInput): Fact[] {
     const num = (v: unknown) => (typeof v === "number" ? v : null);
     const range = dayRangeOf(num(row.max), num(row.min));
     out.push(range == null ? { type: "dayRangeOf", of: "一日の寒暖差", ok: false, why: "最高か最低が無い" } : { type: "dayRangeOf", of: "一日の寒暖差", ok: true, claim: { d: range } });
-    const dew = dewMeanOf(x.hours.filter((r) => r.date === date).map((r) => num(r.dew)));
+    const dewOf = (d: string) => dewMeanOf(x.hours.filter((r) => r.date === d).map((r) => num(r.dew)));
+    const dew = dewOf(date);
+    const dewBefore = dewOf(addDays(date, -1));
     for (const [item, v] of [["range", range], ["sun", num(row.sun)], ["dew", dew]] as const) {
       const c = seasonSpreadOf({ station, date, item, v });
       const { unit, low, high } = SPREAD_NAME[item];
@@ -344,6 +349,8 @@ export function factsOf(x: FactsInput): Fact[] {
       const head = { type: "seasonSpreadOf", of: `${SPREAD_NAME[item].name}の、最近5年のこの時季（同じ月日の前後15日）の中の位置` };
       out.push(c.kind === "ok" ? { ...head, ok: true, claim: { ...c, 位置: spreadLine(c), ...(c.rank ? { 順位: recentRankLines(c.rank, SEASON_WHERE, "", sides), ...topLines(c.rank, date, unit, sides) } : {}) } } : { ...head, ok: false, why: { ...RAIN_RANGE_WHY, noValue: "その日の値が無いか、欠けた時刻がある" }[c.why] });
     }
+    const dewHead = { type: "dewMeanOf", of: "空気の湿り（露点の一日の平均、℃）と、前の日との差" };
+    out.push(dew === null || dewBefore === null ? { ...dewHead, ok: false, why: "その日か前の日に、露点の欠けた時刻がある" } : { ...dewHead, ok: true, claim: { v: dew, before: dewBefore, d: r1(dew - dewBefore) } });
   } else out.push({ type: "usualOf", of: "この時季の中の段", ok: false, why: "その日の行が無い" });
 
   // 晴れの続きの中で、昼の風が北寄りに変わったか（前の日の行も使う）

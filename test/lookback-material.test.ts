@@ -361,6 +361,16 @@ describe("型の事実", () => {
     expect(text).toMatch(/（streak\.dryDays、[^）]*）：\{"n":0/);
     expect(text).not.toMatch(/（streak\.dryDays、[^）]*）：\{[^}]*"most"/);
   });
+  it("この月のここまでの日照の順位（same はこの日を入れた数）と、露点の一日の平均の前の日との差", () => {
+    const base = (date: string, n: number, v: object) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, ...v }) as unknown as WeatherRow;
+    const suns = [5, 2.1, 0, 7, 2.1, 2.1];
+    const at = (dew: (h: number) => number | null) => factsOf({ station: "47893", date: DATE, days: suns.map((sun, i) => base(`2026-12-0${i + 1}`, i + 1, { max: 15, min: 5, rain: 0, sun })), hours: ["2026-12-05", DATE].flatMap((d, k) => Array.from({ length: 24 }, (_, i) => base(d, i + 1, { dew: k ? dew(i + 1) : 4 }))), fetchedAt: NOW, normals: null });
+    const facts = at((h) => (h <= 12 ? 1 : 2));
+    const sun = facts.find((f) => f.of.startsWith("日照時間の、この月")) as unknown as { claim: object };
+    expect(sun.claim).toMatchObject({ n: 6, high: 3, low: 2, same: 3, 上位: ["長い方から：2026/12/04 7.0時間、2026/12/01 5.0時間、2026/12/02 2.1時間、2026/12/05 2.1時間、2026/12/06 2.1時間（この日）、2026/12/03 0.0時間", "短い方から：2026/12/03 0.0時間、2026/12/02 2.1時間、2026/12/05 2.1時間、2026/12/06 2.1時間（この日）、2026/12/01 5.0時間、2026/12/04 7.0時間"] });
+    expect(facts.find((f) => f.type === "dewMeanOf")).toMatchObject({ ok: true, claim: { v: 1.5, before: 4, d: -2.5 } });
+    expect(at((h) => (h === 3 ? null : 1)).find((f) => f.type === "dewMeanOf")).toMatchObject({ ok: false });
+  });
   it("月の初めからの日数：材料の文と、記事の検査", () => {
     // 1978 年から、ふだんの日は最高 20・最低 10・雨 0。2026 年の 12/2・5・9 と、1990 年の 12/1〜3 だけ雨の日。12 月の表はこの年を持たない月もあるので、行は表から渡す
     const wet = new Set(["2026-12-02", "2026-12-05", "2026-12-09", "1990-12-01", "1990-12-02", "1990-12-03"]);

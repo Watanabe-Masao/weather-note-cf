@@ -101,7 +101,7 @@ const SEASON_SPREAD = "shared/claims/seasonSpread.ts#seasonSpreadOf";
 
 /** 意味の台帳に無い「型-対象」。 */
 const OTHERS: readonly TypeId[] = [
-  ...each("standing.rank", "rank", TEMPS, "period", ...BOTH),
+  ...each("standing.rank", "rank", [...TEMPS, "day.sun"], "period", ...BOTH),
   ...each(SAME_SEASON, "rank", MAX_MIN, "since1978d7", ...BOTH),
   ...each(SAME_SEASON, "rank", ["day.rain"], "since1978d7", ["rainDay", "high"]),
   ...each(MONTH_DAYS, "rank", ["day.rain"], "since1978month", ["rainDay", "high"], ["rainDay", "low"]),
