@@ -798,6 +798,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `docs/design-system.md` | 画面の決まり（色・数値・部品・操作・β の表示） |
 | `docs/data-holdings.md` | 高知のデータの一覧：何を、いつからいつまで、どこに持っているか（`shared/dataHoldings.ts` から作る） |
 | `docs/data-map.md` | 外から取るデータと自前で貯めるデータの一覧・有効区間の地図 |
+| `docs/screen-shots.md` | 画面を写して確かめる道具（`npm run shot`）の使い方 |
 | `docs/time-bands.md` | 一日の中の区切りの定義書（時刻基準と太陽基準、気象庁の時間細分、1時間の値の入れ方。表は `shared/timeBands.ts` から作る） |
 | `docs/thread-rules.md` | 作業の進め方（スレッドの役割、PR とコメントでの報告） |
 | `src/ui/forecastHistory/` | 1日モード③「この日の予報の移り変わり」（上の枠・グラフ・発表した日ごとの一覧）。何を出すかは `shared/forecastHistoryModel.ts` |
@@ -830,6 +831,8 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 pip install playwright && python -m playwright install chromium
 npm run e2e                # ビルドして 390px で（幅を変えるときは python3 e2e/e2e.py 360）
 ```
+
+**画面を写して目で確かめる**：`npm run shot`（画面・幅・明るい／暗いを選んで PNG に撮る。使い方は `docs/screen-shots.md`）。
 
 ## 14. 開発と公開
 
