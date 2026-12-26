@@ -25,6 +25,12 @@ const DAY = ["日", "気圧 海面(hPa)", "降水量 合計(mm)", "気温 平均
 /** 月の全部の日（後の日の最高は 99.9：混ざれば分かる）。 */
 const dayPage = (y: number, m: number) =>
   `${y}年${m}月` + table(DAY, Array.from({ length: 30 }, (_, i) => i + 1).map((d) => [d, "1010.0", d === 6 ? "6.0" : "--", "12.0", y === 2026 && m === 12 && d > 6 ? "99.9" : (15 + d / 10).toFixed(1), "5.0", "6.0", "東", "10.9", "西", "5.0", "雨時々曇", "曇"]));
+/** 観測史上1〜10位の値（12月）。後の日（12/7 の 99.9）が入っている。 */
+const rankPage = () => {
+  const names = ["日最高気温の高い方から(℃)", "日最高気温の低い方から(℃)", "日最低気温の高い方から(℃)", "日最低気温の低い方から(℃)", "日降水量(mm)", "日最大風速・風向(m/s)", "日最大瞬間風速・風向(m/s)"];
+  const low = (n: string) => n.includes("低い方");
+  return `<table>${names.map((n, r) => `<tr>${cell("th", [n])}${cell("td", Array.from({ length: 10 }, (_, i) => (r === 0 && i === 0 ? "99.9(2026/12/7)" : r === 0 && i === 1 ? "15.6(2026/12/6)" : `${low(n) ? -9 + i / 10 : (r === 0 ? 15 : 60) - i / 10}${n.includes("風向") ? "西北西" : ""}(${1900 + i}/12/3)`)))}<td>1886/12 2026/12</td></tr>`).join("")}</table>`;
+};
 const IDS = ["shiromatz:x", "20261205073228_0_VPFD51_390000"];
 const entry = (issue_id: string, element: string, hour: number, value: string, period = "PT3H", place = "390010") => ({ issue_id, element, place, period, value, valid_from: `${DATE}T${String(hour).padStart(2, "0")}:00:00+09:00` });
 const eight = [0, 3, 6, 9, 12, 15, 18, 21];
@@ -55,6 +61,7 @@ function web(change: (u: URL) => Response | null = () => null) {
     const other = change(u);
     if (other) return other;
     if (u.host.endsWith("jma.go.jp")) {
+      if (u.pathname.endsWith("rank_s.php")) return new Response(rankPage());
       const [y, m, d] = ["year", "month", "day"].map((k) => +u.searchParams.get(k)!);
       return new Response(d ? hourPage(y, m, d) : dayPage(y, m));
     }
@@ -108,6 +115,13 @@ describe("観測", () => {
     expect(m.prevHours.temp.length).toBe(24);
     expect(text).toContain("\n- 気温：10.1 10.2 10.3 ");
     expect(m.sameSpan).toEqual({ max9to18: 11.8, min0to9: 10.1 });
+  });
+  it("その月としての観測史上の順位は、後の日を外した順位。頁が取れなければ欠け（材料は作る）", async () => {
+    expect(m.records).toMatchObject({ month: 12, unread: [], items: [{ key: "max", dir: "high", rank: 1, v: 15.6 }] });
+    expect(text).toContain("12月としての観測史上の順位");
+    const none = await go(web((u) => (u.pathname.endsWith("rank_s.php") ? new Response("", { status: 404 }) : null)));
+    expect(none.records).toBeNull();
+    expect(none.missing).toContainEqual({ what: "その月としての観測史上の順位", why: expect.stringContaining("404") });
   });
   it("概況がまだ載っていなければ、欠けに書く", async () => {
     const x = await go(web((u) => (u.host.endsWith("jma.go.jp") && u.searchParams.get("month") === "12" && !u.searchParams.get("day") ? new Response(dayPage(2026, 12).replaceAll("雨時々曇", "")) : null)));

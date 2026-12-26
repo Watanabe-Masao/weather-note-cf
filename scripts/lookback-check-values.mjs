@@ -2,6 +2,8 @@
 // 読める形の文だけを値で確かめる。合えば何も出さず、食い違えば「落ち」。読めない形は、今までどおり「要確認」でレビュー役へ回す。
 
 const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|秋|\d+月)(?:に入って|で)|今季|この冬いちばん)/;
+/** 「観測史上」の順位。この月の中だけの順位（claimOf）とは別の物なので、材料の records で見る。 */
+const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|観測|統計)/;
 const SINCE_RECORD = /\d+月\d+日から(?:この日まで)?の記録/;
 const DRY = /(乾いた|乾き|乾燥|湿った空気|湿りが)/;
 const pad = (n) => String(n).padStart(2, "0");
@@ -42,10 +44,27 @@ function lineOf(s) {
  * 返すのは { state: "ok" | "bad" | "gap" | "unread", msg }。gap は、期間に欠けた日がある。
  */
 export function laterOf(s, data) {
+  if (HISTORY.test(s)) return historyOf(s, data);
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
   const part = s.split("、").filter((x) => LATER.test(x));
   const alone = part.length === 1 && part[0] !== s ? claimOf(part[0], data) : null;
   return alone && alone.state !== "unread" ? alone : claimOf(s, data);
+}
+/** 「12月として観測史上1位」「2位に並ぶ」を、材料の records（その日までの順位）で確かめる。 */
+export function historyOf(s, data) {
+  if (!data.records) return { state: "unread", msg: "材料に観測史上の順位が無い" };
+  const item = itemOf(s);
+  // 「記録に並びました」は 1 位の話。高い方か低い方かが文に無ければ、その日に当てはまる側が 1 つだけのときに読む
+  const sides = data.records.items.filter((x) => x.key === item).map((x) => x.dir);
+  const dir = dirOf(s) ?? (item === "rain" ? "high" : sides.length === 1 ? sides[0] : null);
+  const n = s.match(/(\d+)(?:位|番目)/)?.[1] ?? (/いちばん|最も|記録に並/.test(s) ? 1 : null);
+  const month = s.match(/(\d+)月(?:として|の|で)/)?.[1];
+  if (!item || item === "sun" || !dir || !n || !month) return { state: "unread", msg: "" };
+  if (+month !== data.records.month) return { state: "bad", msg: `順位は ${data.records.month}月としての物` };
+  const got = data.records.items.find((x) => x.key === item && x.dir === dir);
+  if (!got) return { state: "bad", msg: `${data.records.month}月としての10位までに、この日の${NAME[item]}は確かめられていない` };
+  if (got.rank !== +n) return { state: "bad", msg: `${got.name}から ${got.rank}位（この日 ${got.v}）` };
+  return got.same.length && !/並|同じ|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がある（${got.same.join("・")}）。「並ぶ」と書く` } : { state: "ok", msg: "" };
 }
 function claimOf(s, data) {
   const { date, days } = data;
@@ -143,7 +162,7 @@ export function checkValues(a, data, texts) {
   };
   for (const t of texts)
     for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
-      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
       if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
     }
 

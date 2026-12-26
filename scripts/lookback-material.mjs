@@ -11,6 +11,7 @@ import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { fetchPage, GAP_MS, load } from "./shelf.mjs";
 
 const STATION = "47893";
@@ -203,6 +204,14 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     if (marks.length) missing.push({ what: k === "hour" ? "1時間ごとの観測の印" : "日の値の印", why: marks.join("・") });
   }
 
+  // その月としての観測史上の順位（表は毎日変わるので、残した物も「何日の分のために取ったか」まで名前に入れる）
+  const records = await maybe("その月としての観測史上の順位", async () => {
+    const x = await take(`観測史上1〜10位の値 ${+month.slice(5)}月`, `records/${STATION}/${month.slice(5)}/${date}`, recordsUrl(STATION, station.precNo, +month.slice(5)), JMA);
+    const got = recordsOf(x.body, day, days);
+    if (got.unread.length) missing.push({ what: "その月としての観測史上の順位", why: `読めない：${got.unread.join("・")}` });
+    return got;
+  });
+
   // アプリが持っている物：前の日 17 時の予報・平年値
   const app = async (what, key, path) => {
     if (!cache.get(key) && !appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
@@ -256,6 +265,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", now = Date.
     days,
     forecast,
     facts,
+    records,
     models,
     after,
     missing,
@@ -312,6 +322,7 @@ export function textOf(m, chart = "") {
     "前の日の毎時（1〜24時。前の日と比べて書くときは、同じ時刻の値をここで確かめる）",
     ...[["天気", b.weather.map((v) => at(v))], ["気温", b.temp.map((v) => at(v, 1))], ["雨mm", b.rain.map((v, i) => rainText(v, b.rainMark[i]))], ["風向", b.direction.map((v) => at(v))], ["風速", b.wind.map((v) => at(v, 1))], ["気圧", b.pressure.map((v) => at(v, 1))], ["湿度", b.humidity.map((v) => at(v))], ["露点", b.dew.map((v) => at(v, 1))]].map(([name, xs]) => `- ${name}：${line(xs)}`),
     `日ごと（日 最高/最低/雨/日照、その日まで）：${line(m.days.map((x) => `${mdOf(x.date)}:${at(x.max, 1)}/${at(x.min, 1)}/${rainText(x.rain, x.rainMark)}/${at(x.sun, 1)}`))}`,
+    recordsText(m.records),
     "アプリの型が出した事実（WPE の型と言葉。値はその日までの観測。lower＝少なくとも・upper＝多くても。言葉の「今日」はこの日のこと。ok でない物は、分からないので言わない）",
     ...m.facts.map((x) => {
       const head = `- ${x.of}（${x.type}${x.from ? `、${mdOf(x.from)}から` : ""}）：`;
