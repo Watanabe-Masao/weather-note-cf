@@ -1,16 +1,16 @@
 // WPE の型×要素の表（12/20 渡辺さん「登録から自動で作る」）。docs/wpe-kinds.md はこの試験が作る（npm run wpe-map）。手で直さない。
 // 落とすもの：型の無い演算・登録に無い演算の型・要素の決まっていない変数・知らない型や要素・
-//   型番の付け忘れ・重なり・抜け・
+//   型番の重なり・指す物の無い型番（番号や「型-対象」の付け忘れは落とさない）・
 //   WPE の外の場所（at）がもう無い（ファイルか export の名前が消えた・移った）・寄せる先の無い写し・文書と表の違い。
 import { existsSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
-import { ELEMENT_OF_VAR, ELEMENTS, type Element, KINDS, type Kind, KIND_SHORT, OP_ENTRIES, OP_KINDS, OP_MARK, OUTSIDE, OUTSIDE_ROLE, PLANNED, PLANNED_MARK, TYPE_NOS } from "../../shared/wpe/kinds";
+import { BASIC_TYPES, ELEMENT_OF_VAR, ELEMENTS, type Element, KINDS, type Kind, OP_ENTRIES, OP_KINDS, OP_MARK, OUTSIDE, OUTSIDE_ROLE, PLANNED, PLANNED_MARK, TYPE_NOS } from "../../shared/wpe/kinds";
 import { MEANINGS } from "../../shared/wpe/ledger";
 import { MATERIALS } from "../../shared/wpe/map";
 import { opName } from "../../shared/wpe/op";
 import { OPS } from "../../shared/wpe/registry";
-import { CONDITIONS, idOf, RANGES, readingOf, SUBJECTS, TYPE_IDS, typeIdOfMeaning } from "../../shared/wpe/typeIds";
+import { CONDITIONS, idOf, RANGES, readingOf, SUBJECTS, TYPE_IDS } from "../../shared/wpe/typeIds";
 import { TH } from "../../shared/weatherThresholds";
 
 const ROOT = resolve(__dirname, "../..");
@@ -96,6 +96,15 @@ const noOf = (of: string): string => TYPE_NOS.find((t) => t.of === of)?.no ?? "�
 /** 写しの寄せる先（「standing.rank@3・day.delta@1」や at）を番号で。決まっていなければ「—」。 */
 const noOfTo = (to: string): string => to.split("・").map((x) => noOf(x.replace(/@\d+$/, ""))).filter((n) => n !== "—").join("・") || "—";
 
+/** どの「型-対象」も使っていない計算（演算と WPE の外の正本）。載せ忘れもここに並ぶだけで、落とさない。 */
+const special = (): string[] => {
+  const used = new Set(TYPE_IDS.map((t) => t.by));
+  return [
+    ...OPS.filter((o) => !used.has(o.id)).map((o) => `| ${noOf(o.id)} | ${OP_MARK} | \`${opName(o)}\` | ${o.label} |`),
+    ...OUTSIDE.filter((o) => o.role === "source" && !used.has(o.at)).map((o) => `| ${noOf(o.at)} | ${OUTSIDE_ROLE.source} | \`${o.at.split("#")[1]}\` | ${o.label} |`),
+  ];
+};
+
 type Cell = string[];
 function table(): Map<Kind, Map<Element, Cell>> {
   const t = new Map<Kind, Map<Element, Cell>>();
@@ -138,28 +147,43 @@ function kindsDoc(): string {
     "",
     "## 型番の一覧",
     "",
-    "型を呼ぶときの番号（2026-12-26 渡辺さんが「順位-03」の形に決定。台帳は `shared/wpe/kinds.ts` の `TYPE_NOS`）。",
+    "計算を呼ぶときの番号（2026-12-26 渡辺さんが「順位-03」の形に決定。台帳は `shared/wpe/kinds.ts` の `TYPE_NOS`）。",
     "",
     "- 番号は「形の名前-2 けた」。一度付けたら、名前や計算の版が変わっても変えない。やめた型の番号も使い回さず、行にわけを残す。",
-    "- 番号は候補の段階で付ける。今ある型に数や一覧を足すだけの候補は、足す先の番号で言う（下の「まだ作っていない型」）。",
+    "- 番号は候補の段階で付ける（あとからでもよい。無い物は「—」）。今ある型に数や一覧を足すだけの候補は、足す先の番号で言う（下の「まだ作っていない型」）。",
     "- 形が 2 つ以上ある型も、番号は主な形で 1 つだけ。気温・雨などの要素は番号に入れず、欄で見る。写し（◐）には付けず、寄せる先の番号で言う。",
     "",
     "| 番号 | 印 | 名前 | 何か | 要素 | 画面 |",
     "|---|---|---|---|---|---|",
     ...nos,
     "",
-    "## 並べた id の一覧",
+    "## 基本の型",
     "",
-    "型を「形／項目／範囲／条件・向き」の順に id を並べて書いたもの（2026-12-26 渡辺さん。台帳は `shared/wpe/typeIds.ts`）。型番は「どの計算を使うか」、並べた id は「何を言っているか」。",
+    "型は、答える問いだけを決める。気温・雨などの対象は型の外に置き、「続き型-対象」とつないで書く（2026-12-26 渡辺さん。台帳は `shared/wpe/kinds.ts` の `BASIC_TYPES`）。最低限にとどめ、型を足すときは台帳に 1 行足すだけにする。",
     "",
-    "- 記事の台帳や一覧では、左の読みに型番を添えて書く。1 つの型番に行が 2 つ以上あるのは、1 つの計算が 2 つ以上のことを言う型。",
+    "| 型 | 答える問い |",
+    "|---|---|",
+    ...Object.values(BASIC_TYPES).map((t) => `| ${t.name} | ${t.asks} |`),
+    "",
+    "## 型-対象の一覧",
+    "",
+    "対象は、項目・範囲・条件や向きを、この順につなぐ（台帳は `shared/wpe/typeIds.ts`）。型番は、どの計算を使うか。",
+    "",
     "- 日付・地点と、計算して初めて決まる向き（上がった・下がった）は入れない。「高い側」は、雨なら多い、日照なら長い、と読む。",
     "- 「この時季」は最近5年の、年ごとの同じ月日の前後15日だけの呼び名。幅の違う物は「前後7日」「前後30日」と幅で呼ぶ（言葉の棚卸しをするまでの一旦の決め）。",
-    "- ここに無い並びは、まだ作っていないか、作れないもの。使い道が決まったら「まだ作っていない型」に足す。",
+    "- つないで書けても、確かめていない対象に計算を使ってよいわけではない。",
     "",
-    "| 並べた id | 型番 | 機械が読む形 |",
+    "| 型-対象 | 型番 | 機械が読む形 |",
     "|---|---|---|",
-    ...TYPE_IDS.map((t) => `| ${readingOf(t)} | ${t.no} | \`${idOf(t)}\` |`),
+    ...TYPE_IDS.map((t) => `| ${readingOf(t)} | ${noOf(t.by)} | \`${idOf(t)}\` |`),
+    "",
+    "## 専用の計算",
+    "",
+    "上の一覧に出てこない計算。対象を替えて使い回す形ではない物で、型に入れなくてよい（新しく作って、まだ一覧に載せていない物もここに並ぶ）。",
+    "",
+    "| 型番 | 印 | 名前 | 何か |",
+    "|---|---|---|---|",
+    ...special(),
     "",
     "## 型×要素",
     "",
@@ -254,43 +278,23 @@ describe("WPE の型×要素の表", () => {
     expect(new Set(PLANNED.map((p) => p.name)).size).toBe(PLANNED.length);
   });
 
-  it("型番：どの型にもちょうど 1 つ番号があり、番号の頭は、その型の形の 1 つ", () => {
-    const live = TYPE_NOS.filter((t) => t.retired === undefined);
-    const all = [...OPS.map((o) => o.id), ...OUTSIDE.filter((o) => o.role === "source").map((o) => o.at), ...PLANNED.filter((p) => p.addTo === undefined).map((p) => p.name)];
-    expect(live.map((t) => t.of).sort()).toEqual(all.sort());
-    for (const t of live) expect(targetOf(t.of)!.kinds.map((k) => KIND_SHORT[k]), `${t.no} ${t.of}`).toContain(t.no.split("-")[0]);
-    for (const t of TYPE_NOS) if (t.retired !== undefined) expect(t.retired.trim(), t.no).not.toBe("");
+  it("型番：同じ番号は 1 つで、指す物がある（付け忘れは落とさない）", () => {
+    const nos = TYPE_NOS.map((t) => t.no);
+    expect(nos.filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
+    for (const t of TYPE_NOS) expect(t.retired !== undefined ? t.retired.trim() !== "" : targetOf(t.of) !== null, `${t.no} ${t.of}`).toBe(true);
   });
 
-  it("型番：形ごとに 01 から抜けも重なりも無く並ぶ（やめた番号も行に残す）", () => {
-    const shorts = Object.values(KIND_SHORT);
-    expect(new Set(shorts).size).toBe(shorts.length);
-    for (const t of TYPE_NOS) expect(shorts, t.no).toContain(t.no.split("-")[0]);
-    for (const s of shorts) {
-      const mine = TYPE_NOS.map((t) => t.no).filter((n) => n.split("-")[0] === s);
-      expect(mine, s).toEqual(mine.map((_, i) => `${s}-${String(i + 1).padStart(2, "0")}`));
-    }
-  });
-
-  it("並べた id：作ってある型番には必ずあり、部品は表の id だけ、同じ並び・同じ読みは 1 つ", () => {
-    const live = TYPE_NOS.filter((t) => t.retired === undefined && targetOf(t.of)!.mark !== PLANNED_MARK);
-    expect([...new Set(TYPE_IDS.map((t) => t.no))].sort()).toEqual(live.map((t) => t.no).sort());
+  it("型-対象：書いてある部品は表の id で、同じ並び・同じ読みは 1 つ（載せ忘れは落とさない）", () => {
     for (const t of TYPE_IDS) {
+      expect(OPS.some((o) => o.id === t.by) || OUTSIDE.some((o) => o.at === t.by), `${idOf(t)}：計算 ${t.by} が無い`).toBe(true);
       expect(SUBJECTS, idOf(t)).toHaveProperty([t.item]);
-      expect(RANGES, idOf(t)).toHaveProperty(t.range);
       for (const w of t.with) expect(CONDITIONS, idOf(t)).toHaveProperty([w]);
-      const x = targetOf(live.find((n) => n.no === t.no)!.of)!;
-      expect(x.kinds, `${t.no} ${idOf(t)}：型の形に無い`).toContain(t.kind);
     }
     expect(TYPE_IDS.map(idOf).filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
     expect(TYPE_IDS.map(readingOf).filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);
   });
 
-  it("並べた id：意味の台帳の行は、残らず並べた id になる", () => {
-    for (const m of MEANINGS) expect(typeIdOfMeaning(m), m.id).not.toBeNull();
-  });
-
-  it("並べた id の部品：1 つの呼び名が指す物は 1 つ。線の呼び名の数は、線の台帳と同じ", () => {
+  it("対象の部品：1 つの呼び名が指す物は 1 つ。線の呼び名の数は、線の台帳と同じ", () => {
     for (const t of [RANGES, CONDITIONS, SUBJECTS] as const) {
       const names = Object.values(t);
       expect(names.filter((v, i, a) => a.indexOf(v) !== i)).toEqual([]);

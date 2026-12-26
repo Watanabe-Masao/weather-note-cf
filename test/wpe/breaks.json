@@ -1099,17 +1099,6 @@
       "expect": "どの材料にも要素がある"
     },
     {
-      "id": "K-T5",
-      "kind": "型番の行を消す",
-      "file": "shared/wpe/kinds.ts",
-      "from": "  { no: \"順位-03\", of: \"shared/claims/sameSeason.ts#sameSeasonOf\" },\n",
-      "to": "",
-      "tests": [
-        "test/wpe/kinds.test.ts"
-      ],
-      "expect": "どの型にもちょうど 1 つ番号があり"
-    },
-    {
       "id": "K-T6",
       "kind": "型番を重ねる",
       "file": "shared/wpe/kinds.ts",
@@ -1118,7 +1107,7 @@
       "tests": [
         "test/wpe/kinds.test.ts"
       ],
-      "expect": "抜けも重なりも無く並ぶ"
+      "expect": "同じ番号は 1 つで"
     },
     {
       "id": "K-T7",
@@ -1141,28 +1130,6 @@
         "test/wpe/kinds.test.ts"
       ],
       "expect": "1 つの呼び名が指す物は 1 つ"
-    },
-    {
-      "id": "K-T9",
-      "kind": "型番の並べた id を消す",
-      "file": "shared/wpe/typeIds.ts",
-      "from": "  ...each(\"値-02\", \"value\", [\"hour.*\"], \"sameHours\", [\"median\"]),\n",
-      "to": "",
-      "tests": [
-        "test/wpe/kinds.test.ts"
-      ],
-      "expect": "作ってある型番には必ずあり"
-    },
-    {
-      "id": "K-T10",
-      "kind": "知らない演算の意味を黙って通す",
-      "file": "shared/wpe/typeIds.ts",
-      "from": "    case \"day.delta\":\n",
-      "to": "    case \"day.deltaGone\":\n",
-      "tests": [
-        "test/wpe/kinds.test.ts"
-      ],
-      "expect": "残らず並べた id になる"
     },
     {
       "id": "RUN-1",

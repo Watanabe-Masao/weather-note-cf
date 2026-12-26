@@ -9,10 +9,10 @@
 
 ## 型番の一覧
 
-型を呼ぶときの番号（2026-12-26 渡辺さんが「順位-03」の形に決定。台帳は `shared/wpe/kinds.ts` の `TYPE_NOS`）。
+計算を呼ぶときの番号（2026-12-26 渡辺さんが「順位-03」の形に決定。台帳は `shared/wpe/kinds.ts` の `TYPE_NOS`）。
 
 - 番号は「形の名前-2 けた」。一度付けたら、名前や計算の版が変わっても変えない。やめた型の番号も使い回さず、行にわけを残す。
-- 番号は候補の段階で付ける。今ある型に数や一覧を足すだけの候補は、足す先の番号で言う（下の「まだ作っていない型」）。
+- 番号は候補の段階で付ける（あとからでもよい。無い物は「—」）。今ある型に数や一覧を足すだけの候補は、足す先の番号で言う（下の「まだ作っていない型」）。
 - 形が 2 つ以上ある型も、番号は主な形で 1 つだけ。気温・雨などの要素は番号に入れず、欄で見る。写し（◐）には付けず、寄せる先の番号で言う。
 
 | 番号 | 印 | 名前 | 何か | 要素 | 画面 |
@@ -55,92 +55,109 @@
 | 値-05 | ● | `agg.sum@1` | 期間の合計 | 雨・雪・日照・日射 | あり |
 | 値-06 | ○ | day.range | 日の寒暖差（最高と最低の日・時間帯・品質・出どころがそろう日だけ） | 気温 | — |
 
-## 並べた id の一覧
+## 基本の型
 
-型を「形／項目／範囲／条件・向き」の順に id を並べて書いたもの（2026-12-26 渡辺さん。台帳は `shared/wpe/typeIds.ts`）。型番は「どの計算を使うか」、並べた id は「何を言っているか」。
+型は、答える問いだけを決める。気温・雨などの対象は型の外に置き、「続き型-対象」とつないで書く（2026-12-26 渡辺さん。台帳は `shared/wpe/kinds.ts` の `BASIC_TYPES`）。最低限にとどめ、型を足すときは台帳に 1 行足すだけにする。
 
-- 記事の台帳や一覧では、左の読みに型番を添えて書く。1 つの型番に行が 2 つ以上あるのは、1 つの計算が 2 つ以上のことを言う型。
+| 型 | 答える問い |
+|---|---|
+| 続き型 | 何日続いているか |
+| 順位型 | 何番目か |
+| 数え型 | 何日あるか（割合も） |
+| 差型 | どれだけ違うか |
+| 位置型 | どのあたりか |
+| 値型 | いくつか（平均・合計・いちばんの値など） |
+
+## 型-対象の一覧
+
+対象は、項目・範囲・条件や向きを、この順につなぐ（台帳は `shared/wpe/typeIds.ts`）。型番は、どの計算を使うか。
+
 - 日付・地点と、計算して初めて決まる向き（上がった・下がった）は入れない。「高い側」は、雨なら多い、日照なら長い、と読む。
 - 「この時季」は最近5年の、年ごとの同じ月日の前後15日だけの呼び名。幅の違う物は「前後7日」「前後30日」と幅で呼ぶ（言葉の棚卸しをするまでの一旦の決め）。
-- ここに無い並びは、まだ作っていないか、作れないもの。使い道が決まったら「まだ作っていない型」に足す。
+- つないで書けても、確かめていない対象に計算を使ってよいわけではない。
 
-| 並べた id | 型番 | 機械が読む形 |
+| 型-対象 | 型番 | 機械が読む形 |
 |---|---|---|
-| 続き／降水量／この日まで／1mm以上でない | 続き-01 | `streak/day.rain/untilDay/not.rainDay` |
-| 続き／最高気温／この日まで／前の日より下がる | 続き-02 | `streak/day.max/untilDay/down` |
-| 続き／最高気温／この日まで／前の日より上がる | 続き-02 | `streak/day.max/untilDay/up` |
-| 続き／最高気温／7日前から先の予報の日まで | 続き-03 | `streak/day.max/flowDays` |
-| 続き／最低気温／7日前から先の予報の日まで | 続き-03 | `streak/day.min/flowDays` |
-| 出来事／1時間ごとの値／この日 | 出来事-01 | `event/hour.*/thisDay` |
-| 出来事／降水量（1時間ごと）／この日 | 出来事-02 | `event/hour.rain/thisDay` |
-| 出来事／天気（1時間ごと）／この日 | 出来事-03 | `event/hour.weather/thisDay` |
-| 出来事／最高気温／寒い側は8月1日・暖かい側は1月1日から／季節の7つの線 | 出来事-04 | `event/day.max/sinceSeasonStart/seasonLines` |
-| 出来事／最低気温／寒い側は8月1日・暖かい側は1月1日から／季節の7つの線 | 出来事-04 | `event/day.min/sinceSeasonStart/seasonLines` |
-| 順位／最高気温／選んだ期間／高い側 | 順位-01 | `rank/day.max/period/high` |
-| 順位／最高気温／選んだ期間／低い側 | 順位-01 | `rank/day.max/period/low` |
-| 順位／最低気温／選んだ期間／高い側 | 順位-01 | `rank/day.min/period/high` |
-| 順位／最低気温／選んだ期間／低い側 | 順位-01 | `rank/day.min/period/low` |
-| 順位／平均気温／選んだ期間／高い側 | 順位-01 | `rank/day.temp/period/high` |
-| 順位／平均気温／選んだ期間／低い側 | 順位-01 | `rank/day.temp/period/low` |
-| 順位／最低気温／選んだ期間／いちばんの値／低い側 | 順位-02 | `rank/day.min/period/edge/low` |
-| 順位／最高気温／選んだ期間／いちばんの値／低い側 | 順位-02 | `rank/day.max/period/edge/low` |
-| 順位／最高気温／選んだ期間／いちばんの値／高い側 | 順位-02 | `rank/day.max/period/edge/high` |
-| 順位／最高気温／1978年からの前後7日／高い側 | 順位-03 | `rank/day.max/since1978d7/high` |
-| 順位／最高気温／1978年からの前後7日／低い側 | 順位-03 | `rank/day.max/since1978d7/low` |
-| 順位／最低気温／1978年からの前後7日／高い側 | 順位-03 | `rank/day.min/since1978d7/high` |
-| 順位／最低気温／1978年からの前後7日／低い側 | 順位-03 | `rank/day.min/since1978d7/low` |
-| 順位／降水量／1978年からの前後7日／1mm以上／高い側 | 順位-03 | `rank/day.rain/since1978d7/rainDay/high` |
-| 数え／降水量／選んだ期間／1mm以上 | 数え-01 | `count/day.rain/period/rainDay` |
-| 数え／降水量／選んだ期間／10mm以上 | 数え-01 | `count/day.rain/period/rain10Day` |
-| 数え／最高気温／選んだ期間／30℃以上 | 数え-01 | `count/day.max/period/midsummerDay` |
-| 数え／最高気温／選んだ期間／25℃以上 | 数え-01 | `count/day.max/period/summerDay` |
-| 数え／最低気温／選んだ期間／0℃未満 | 数え-01 | `count/day.min/period/winterDay` |
-| 数え／日照時間／選んだ期間／6時間以上 | 数え-01 | `count/day.sun/period/sunnyDay` |
-| 数え／降水量／選んだ期間／10mm以上／割合 | 数え-02 | `count/day.rain/period/rain10Day/share` |
-| 数え／天気概況（昼）／選んだ期間／種類ごと | 数え-03 | `count/day.weather/period/mostKind` |
-| 差／気温（1時間ごと）／この日 | 差-01 | `diff/hour.temp/thisDay` |
-| 差／最高気温／前の日と | 差-02 | `diff/day.max/prevDay` |
-| 差／最低気温／前の日と | 差-02 | `diff/day.min/prevDay` |
-| 差／平均気温／前の日と | 差-02 | `diff/day.temp/prevDay` |
-| 差／最高気温／比べる期間の同じ日と | 差-03 | `diff/day.max/pairedPeriod` |
-| 差／最低気温／比べる期間の同じ日と | 差-03 | `diff/day.min/pairedPeriod` |
-| 差／平均気温／比べる期間の同じ日と | 差-03 | `diff/day.temp/pairedPeriod` |
-| 差／降水量／比べる期間の同じ日と | 差-03 | `diff/day.rain/pairedPeriod` |
-| 差／日照時間／比べる期間の同じ日と | 差-03 | `diff/day.sun/pairedPeriod` |
-| 差／最高気温／1日前・7日前・1日後・7日後の日と | 差-04 | `diff/day.max/nearDays` |
-| 位置／最高気温／選んだ期間 | 位置-01 | `place/day.max/period` |
-| 位置／最低気温／選んだ期間 | 位置-01 | `place/day.min/period` |
-| 位置／平均気温／選んだ期間 | 位置-01 | `place/day.temp/period` |
-| 位置／最高気温／最近5年のこの時季 | 位置-02 | `place/day.max/recent5d15` |
-| 位置／最低気温／最近5年のこの時季 | 位置-02 | `place/day.min/recent5d15` |
-| 位置／最高気温／この日の平年 | 位置-03 | `place/day.max/normalDay` |
-| 位置／最低気温／この日の平年 | 位置-03 | `place/day.min/normalDay` |
-| 位置／平均気温／この日の平年 | 位置-03 | `place/day.temp/normalDay` |
-| 位置／最高気温／平年の一年 | 位置-04 | `place/day.max/normalYear` |
-| 位置／降水量／最近5年の前後30日／1mm以上 | 位置-05 | `place/day.rain/recent5d30/rainDay` |
-| 数え／降水量／最近5年の前後30日／1mm以上／割合 | 位置-05 | `count/day.rain/recent5d30/rainDay/share` |
-| 順位／降水量／最近5年の前後30日／1mm以上／高い側 | 位置-05 | `rank/day.rain/recent5d30/rainDay/high` |
-| 位置／寒暖差／最近5年のこの時季 | 位置-06 | `place/day.range/recent5d15` |
-| 位置／日照時間／最近5年のこの時季 | 位置-06 | `place/day.sun/recent5d15` |
-| 位置／露点の一日の平均／最近5年のこの時季 | 位置-06 | `place/day.dew/recent5d15` |
-| 数え／日照時間／最近5年のこの時季／0時間／割合 | 位置-06 | `count/day.sun/recent5d15/zeroHours/share` |
-| 順位／寒暖差／最近5年のこの時季／高い側 | 位置-06 | `rank/day.range/recent5d15/high` |
-| 順位／寒暖差／最近5年のこの時季／低い側 | 位置-06 | `rank/day.range/recent5d15/low` |
-| 順位／日照時間／最近5年のこの時季／高い側 | 位置-06 | `rank/day.sun/recent5d15/high` |
-| 順位／日照時間／最近5年のこの時季／低い側 | 位置-06 | `rank/day.sun/recent5d15/low` |
-| 順位／露点の一日の平均／最近5年のこの時季／高い側 | 位置-06 | `rank/day.dew/recent5d15/high` |
-| 順位／露点の一日の平均／最近5年のこの時季／低い側 | 位置-06 | `rank/day.dew/recent5d15/low` |
-| 暦／日の出・日の入り／この日 | 暦-01 | `calendar/calendar.sunTimes/thisDay` |
-| 暦／日付／この日／二十四節気の季節 | 暦-02 | `calendar/calendar.date/thisDay/solarTerms` |
-| 暦／日付／この日／3か月ごとの季節 | 暦-03 | `calendar/calendar.date/thisDay/threeMonths` |
-| 値／1時間ごとの値／選んだ期間の同じ時刻／平均 | 値-01 | `value/hour.*/sameHours/mean` |
-| 値／1時間ごとの値／選んだ期間の同じ時刻／中央値 | 値-02 | `value/hour.*/sameHours/median` |
-| 値／全天日射量（1時間ごと）／この日／平均 | 値-03 | `value/hour.radiation/thisDay/mean` |
-| 値／平均気温／選んだ期間／平均 | 値-04 | `value/day.temp/period/mean` |
-| 値／最高気温／選んだ期間／平均 | 値-04 | `value/day.max/period/mean` |
-| 値／最低気温／選んだ期間／平均 | 値-04 | `value/day.min/period/mean` |
-| 値／降水量／選んだ期間／合計 | 値-05 | `value/day.rain/period/sum` |
-| 値／日照時間／選んだ期間／合計 | 値-05 | `value/day.sun/period/sum` |
+| 続き型-降水量-1mm以上でない | 続き-01 | `streak/day.rain/untilDay/not.rainDay` |
+| 続き型-最高気温-前の日より下がる | 続き-02 | `streak/day.max/untilDay/down` |
+| 続き型-最高気温-前の日より上がる | 続き-02 | `streak/day.max/untilDay/up` |
+| 順位型-最高気温-選んだ期間-高い側 | 順位-01 | `rank/day.max/period/high` |
+| 順位型-最高気温-選んだ期間-低い側 | 順位-01 | `rank/day.max/period/low` |
+| 順位型-最低気温-選んだ期間-高い側 | 順位-01 | `rank/day.min/period/high` |
+| 順位型-最低気温-選んだ期間-低い側 | 順位-01 | `rank/day.min/period/low` |
+| 順位型-平均気温-選んだ期間-高い側 | 順位-01 | `rank/day.temp/period/high` |
+| 順位型-平均気温-選んだ期間-低い側 | 順位-01 | `rank/day.temp/period/low` |
+| 順位型-最高気温-1978年からの前後7日-高い側 | 順位-03 | `rank/day.max/since1978d7/high` |
+| 順位型-最高気温-1978年からの前後7日-低い側 | 順位-03 | `rank/day.max/since1978d7/low` |
+| 順位型-最低気温-1978年からの前後7日-高い側 | 順位-03 | `rank/day.min/since1978d7/high` |
+| 順位型-最低気温-1978年からの前後7日-低い側 | 順位-03 | `rank/day.min/since1978d7/low` |
+| 順位型-降水量-1978年からの前後7日-1mm以上-高い側 | 順位-03 | `rank/day.rain/since1978d7/rainDay/high` |
+| 順位型-降水量-最近5年の前後30日-1mm以上-高い側 | 位置-05 | `rank/day.rain/recent5d30/rainDay/high` |
+| 順位型-寒暖差-最近5年のこの時季-高い側 | 位置-06 | `rank/day.range/recent5d15/high` |
+| 順位型-寒暖差-最近5年のこの時季-低い側 | 位置-06 | `rank/day.range/recent5d15/low` |
+| 順位型-日照時間-最近5年のこの時季-高い側 | 位置-06 | `rank/day.sun/recent5d15/high` |
+| 順位型-日照時間-最近5年のこの時季-低い側 | 位置-06 | `rank/day.sun/recent5d15/low` |
+| 順位型-露点の一日の平均-最近5年のこの時季-高い側 | 位置-06 | `rank/day.dew/recent5d15/high` |
+| 順位型-露点の一日の平均-最近5年のこの時季-低い側 | 位置-06 | `rank/day.dew/recent5d15/low` |
+| 数え型-降水量-選んだ期間-1mm以上 | 数え-01 | `count/day.rain/period/rainDay` |
+| 数え型-降水量-選んだ期間-10mm以上 | 数え-01 | `count/day.rain/period/rain10Day` |
+| 数え型-最高気温-選んだ期間-30℃以上 | 数え-01 | `count/day.max/period/midsummerDay` |
+| 数え型-最高気温-選んだ期間-25℃以上 | 数え-01 | `count/day.max/period/summerDay` |
+| 数え型-最低気温-選んだ期間-0℃未満 | 数え-01 | `count/day.min/period/winterDay` |
+| 数え型-日照時間-選んだ期間-6時間以上 | 数え-01 | `count/day.sun/period/sunnyDay` |
+| 数え型-降水量-選んだ期間-10mm以上-割合 | 数え-02 | `count/day.rain/period/rain10Day/share` |
+| 数え型-天気概況（昼）-選んだ期間-種類ごと | 数え-03 | `count/day.weather/period/mostKind` |
+| 数え型-降水量-最近5年の前後30日-1mm以上-割合 | 位置-05 | `count/day.rain/recent5d30/rainDay/share` |
+| 数え型-日照時間-最近5年のこの時季-0時間-割合 | 位置-06 | `count/day.sun/recent5d15/zeroHours/share` |
+| 差型-最高気温-前の日と | 差-02 | `diff/day.max/prevDay` |
+| 差型-最低気温-前の日と | 差-02 | `diff/day.min/prevDay` |
+| 差型-平均気温-前の日と | 差-02 | `diff/day.temp/prevDay` |
+| 差型-気温（1時間ごと）-この日 | 差-01 | `diff/hour.temp/thisDay` |
+| 差型-最高気温-比べる期間の同じ日と | 差-03 | `diff/day.max/pairedPeriod` |
+| 差型-最低気温-比べる期間の同じ日と | 差-03 | `diff/day.min/pairedPeriod` |
+| 差型-平均気温-比べる期間の同じ日と | 差-03 | `diff/day.temp/pairedPeriod` |
+| 差型-降水量-比べる期間の同じ日と | 差-03 | `diff/day.rain/pairedPeriod` |
+| 差型-日照時間-比べる期間の同じ日と | 差-03 | `diff/day.sun/pairedPeriod` |
+| 差型-最高気温-1日前・7日前・1日後・7日後の日と | 差-04 | `diff/day.max/nearDays` |
+| 位置型-最高気温-最近5年のこの時季 | 位置-02 | `place/day.max/recent5d15` |
+| 位置型-最低気温-最近5年のこの時季 | 位置-02 | `place/day.min/recent5d15` |
+| 位置型-最高気温-この日の平年 | 位置-03 | `place/day.max/normalDay` |
+| 位置型-最低気温-この日の平年 | 位置-03 | `place/day.min/normalDay` |
+| 位置型-平均気温-この日の平年 | 位置-03 | `place/day.temp/normalDay` |
+| 位置型-降水量-最近5年の前後30日-1mm以上 | 位置-05 | `place/day.rain/recent5d30/rainDay` |
+| 位置型-寒暖差-最近5年のこの時季 | 位置-06 | `place/day.range/recent5d15` |
+| 位置型-日照時間-最近5年のこの時季 | 位置-06 | `place/day.sun/recent5d15` |
+| 位置型-露点の一日の平均-最近5年のこの時季 | 位置-06 | `place/day.dew/recent5d15` |
+| 値型-平均気温-選んだ期間-平均 | 値-04 | `value/day.temp/period/mean` |
+| 値型-最高気温-選んだ期間-平均 | 値-04 | `value/day.max/period/mean` |
+| 値型-最低気温-選んだ期間-平均 | 値-04 | `value/day.min/period/mean` |
+| 値型-降水量-選んだ期間-合計 | 値-05 | `value/day.rain/period/sum` |
+| 値型-日照時間-選んだ期間-合計 | 値-05 | `value/day.sun/period/sum` |
+| 値型-最低気温-選んだ期間-いちばんの値-低い側 | 順位-02 | `value/day.min/period/edge/low` |
+| 値型-最高気温-選んだ期間-いちばんの値-低い側 | 順位-02 | `value/day.max/period/edge/low` |
+| 値型-最高気温-選んだ期間-いちばんの値-高い側 | 順位-02 | `value/day.max/period/edge/high` |
+| 値型-最高気温-選んだ期間-統計値の組 | 位置-01 | `value/day.max/period/stats` |
+| 値型-最低気温-選んだ期間-統計値の組 | 位置-01 | `value/day.min/period/stats` |
+| 値型-平均気温-選んだ期間-統計値の組 | 位置-01 | `value/day.temp/period/stats` |
+| 値型-1時間ごとの値-選んだ期間の同じ時刻-平均 | 値-01 | `value/hour.*/sameHours/mean` |
+| 値型-1時間ごとの値-選んだ期間の同じ時刻-中央値 | 値-02 | `value/hour.*/sameHours/median` |
+| 値型-全天日射量（1時間ごと）-この日の10〜14時-平均 | 値-03 | `value/hour.radiation/midday/mean` |
+
+## 専用の計算
+
+上の一覧に出てこない計算。対象を替えて使い回す形ではない物で、型に入れなくてよい（新しく作って、まだ一覧に載せていない物もここに並ぶ）。
+
+| 型番 | 印 | 名前 | 何か |
+|---|---|---|---|
+| 出来事-01 | ● | `series.features@4` | 時系列の共通の特徴量（時間の格子の上で：出来事の幅・確かめた時間・連続・回数、ピーク・変動性・傾き・前後の差・変化量・集中度） |
+| 位置-04 | ◆ | `seasonTempClaimOf` | 季節の中の暖かさ（同じ平年の日を逆に引く） |
+| 続き-03 | ◆ | `flowStateOf` | 流れの状態（隣り合う日の上がり下がり 3 つから 続く・変わる・繰り返す・動き出す・横ばい・分からない。予報の日も含む。表は docs/day-flow.md） |
+| 暦-01 | ◆ | `solsticeClaimOf` | 朝と夕方の折り返し（冬至のころ） |
+| 暦-02 | ◆ | `koyomiSeasonOf` | 暦の季節（二十四節気） |
+| 暦-03 | ◆ | `seasonOf` | 気象の季節（3 か月） |
+| 出来事-02 | ◆ | `rainShapeOf` | 雨の降り方（1 時間ごとの雨の並びから、時間の形 9 つのどれか 1 つと、集中・ピークなどの寄り方。12/23、言い方は RAIN_SHAPE_WORDS。表は docs/rain-shape.md） |
+| 出来事-03 | ◆ | `skyFlowOf` | 一日の中の天気の移り変わり（1 時間ごとの天気の記録から、同じ空が 3 時間以上続いた塊と、一日の形 7 つのどれか 1 つ。12/26、毎日の記事の材料のため。雨の時刻と量は rainShapeOf が言う） |
+| 出来事-04 | ◆ | `seasonFirstOf` | 季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため） |
 
 ## 型×要素
 
