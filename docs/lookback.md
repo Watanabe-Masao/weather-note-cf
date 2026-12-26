@@ -84,10 +84,11 @@ AI は数を書き写しません。本文に出す数は、材料の1枚にあ�
 
 記事の置き場（`weather-note-articles`）の形と、アプリの画面に出す形（`shared/lookback.ts`）は別です。変える道具は `scripts/lookback-wire-lib.mjs`（文は 1 字も変えず、決まった場所へ移すだけ。一日の空と気温の図は、材料の `.json` の毎時から作る）。
 
-`node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--out <置く場所>]`
+`node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--ok-only] [--out <置く場所>]`
 
 - `--send` を付けなければ、変えて確かめるだけで、何も送りません。
 - 日付を書かなければ、状態の台帳（`ledger/status.csv`）で state が `ok` の日を全部。**`ok` は、渡辺さんが OK を出した日にだけ付けます**（書く役・レビュー役・検査が通っただけでは付けない）。
+- `--ok-only` を付けると、書いた日付のうち `ok` の日だけにします（記事の置き場の Actions は、変わった日をこの形で渡します。OK の無い日は送られません）。
 - 送る先は `/api/lookback-publish`（`worker/src/lookbackPublish.ts`）。鍵は Cloudflare の秘密の値 `LOOKBACK_PUBLISH_KEY` で、同じ値を記事の置き場の Actions の秘密の値にも入れます。鍵が入っていなければ、この道は閉じています。
 - アプリの場所（`WN_APP_URL`）と鍵は、環境変数でだけ渡します。出力・記録・リポジトリには書きません。
 - アプリは、形（字数・個数・24 時間分の図）をもう一度確かめ、合わなければ入れません。同じ日を送り直すと、入れ替わります。画面に出るまで、長くて 10 分かかります。

@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 // きのうの振り返り：記事の置き場の記事を、アプリの画面に出す形へ変えて、アプリへ送る（docs/lookback.md 2-3章）。
 //
-//   node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--out <置く場所>]
+//   node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--ok-only] [--out <置く場所>]
 //
 // 日付を書かなければ、状態の台帳（ledger/status.csv）で state が ok の日を全部。
+// --ok-only を付けると、書いた日付のうち、状態の台帳で ok の日だけにする（置き場の Actions が使う）。
 // --send を付けなければ、変えて確かめるだけ（何も送らない）。--out を付けると、変えた物を <置く場所>/<日付>.json に置く。
 // --send のときは、環境変数 WN_APP_URL（アプリの場所）と LOOKBACK_PUBLISH_KEY（鍵）を読む。
 // どちらも出力には書かない（このリポジトリは公開。Actions の記録にも残さない）。
@@ -13,9 +14,10 @@ import { daysInState, wireOf } from "./lookback-wire-lib.mjs";
 
 const args = process.argv.slice(2);
 const send = args.includes("--send");
+const okOnly = args.includes("--ok-only");
 const outAt = args.indexOf("--out");
 const out = outAt >= 0 ? args[outAt + 1] : null;
-const rest = args.filter((a, i) => a !== "--send" && a !== "--out" && (outAt < 0 || i !== outAt + 1));
+const rest = args.filter((a, i) => a !== "--send" && a !== "--ok-only" && a !== "--out" && (outAt < 0 || i !== outAt + 1));
 const root = rest[0];
 if (!root) {
   console.error("使い方：node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--out <置く場所>]");
@@ -26,12 +28,12 @@ if (days.some((d) => !/^\d{4}-\d{2}-\d{2}$/.test(d))) {
   console.error("日付は 2026-12-07 の形で書いてください。");
   process.exit(2);
 }
+const ledger = join(root, "ledger", "status.csv");
+const okDays = existsSync(ledger) ? daysInState(readFileSync(ledger, "utf8"), "ok") : [];
+if (okOnly) days = days.filter((d) => okDays.includes(d));
+else if (days.length === 0) days = okDays;
 if (days.length === 0) {
-  const ledger = join(root, "ledger", "status.csv");
-  days = existsSync(ledger) ? daysInState(readFileSync(ledger, "utf8"), "ok") : [];
-}
-if (days.length === 0) {
-  console.log("送る日はありません（状態の台帳に ok の日が無い）。");
+  console.log("送る日はありません（状態の台帳で ok の日が無い）。");
   process.exit(0);
 }
 
