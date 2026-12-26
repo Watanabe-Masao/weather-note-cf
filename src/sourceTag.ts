@@ -83,7 +83,7 @@ export function valueSourceOf(row: WeatherRow | null | undefined, field: keyof J
   const s = sourcesOf(row);
   const fields = JMA_FIELDS[field] ?? (field === "dayWeather" || field === "confidence" ? [field as keyof JmaSources] : null);
   const split = field === "rain" || field === "sun" ? splitOf(row, field) : null;
-  if (split) return { kind: "split", upTo: split.upTo };
+  if (split) return { kind: "split", upTo: split.upTo, ...(split.at ? { at: split.at } : {}) };
   const obs = observedOf(row);
   if (fields?.some((f) => f in obs) && fields.every((f) => f in obs || s?.[f])) return { kind: "jma", parts: partsOf(fields.map((f) => ((f === "max" || f === "min") && obs[f] ? seenOf(obs[f]!, obs) : issuePart(s![f]!)))), made: null };
   const from = fields?.map((f) => s?.[f]).filter((x): x is JmaSource => !!x) ?? [];

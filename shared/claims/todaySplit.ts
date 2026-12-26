@@ -6,6 +6,7 @@ import { roundJma } from "../numbers";
 import { digitsOf } from "../shownDigits";
 import type { WeatherRow } from "../types";
 import { type Extreme, observedExtremes } from "./observedSoFar";
+import { leftHours, sinceHour } from "../daySplit";
 import { meets, TH } from "../weatherThresholds";
 
 const num = (v: unknown): number | null => (typeof v === "number" && Number.isFinite(v) ? v : null);
@@ -18,12 +19,14 @@ export interface Part {
   min: Extreme | null;
   /** 気温の「ここまで」の終わり：気象庁のその時点の最高・最低を使ったときの、観測の時刻（"14:20"）。 */
   tempUpTo?: string;
+  /** 雨・風の「ここまで」の終わり：正時のあとの 10 分ごとの観測も入れたときの、観測の時刻。 */
+  rainUpTo?: string;
   rain: number | null;
   /** 雨の値がそろった時刻（1〜24）。「このあと 0.5mm 以上の雨の予報はありません」は、このあとの時刻が全部そろったときだけ（12/12 渡辺さん、言い方は 12/13 J3）。 */
   rainHours?: number[];
   /** 気温の値がある時刻（1〜24）。「このあと」の気温の幅が、予報のある時間の分だけかを言うため（12/16 B02）。 */
   tempHours?: number[];
-  wind: { v: number; n: number } | null;
+  wind: Extreme | null;
 }
 
 function part(rows: WeatherRow[]): Part | null {
@@ -59,11 +62,20 @@ function part(rows: WeatherRow[]): Part | null {
  */
 export function splitToday(rows: WeatherRow[] | null, hourNow?: number, latest: Readonly<Record<string, unknown>> | null = null) {
   if (!rows?.length) return null;
-  const sorted = [...rows].sort((a, b) => a.n - b.n);
+  const sorted = leftHours(rows, latest).sort((a, b) => a.n - b.n);
   const seen = sorted.filter((r) => r.type !== "forecast");
   const past = part(seen);
   const ends = observedExtremes(seen, latest);
-  const obs = past && { ...past, max: ends.max ?? null, min: ends.min ?? null, ...(ends.upToAt ? { tempUpTo: ends.upToAt } : {}) };
+  const rain = past && sinceHour(latest, sorted[0].date, past.to, "rain");
+  const windNow = rain ? num(latest?.wind) : null;
+  const obs: Part | null = past && {
+    ...past,
+    max: ends.max ?? null,
+    min: ends.min ?? null,
+    ...(ends.upToAt ? { tempUpTo: ends.upToAt } : {}),
+    // 雨は正時のあとの 10 分ごとの量も足し、風は最新の 10 分の値も比べに入れる（範囲は「0:00〜14:20」）。
+    ...(rain && past.rain != null ? { rain: past.rain + rain.v, rainUpTo: rain.at, ...(windNow != null && (!past.wind || windNow > past.wind.v) ? { wind: { v: windNow, n: past.to, at: rain.at } } : {}) } : {}),
+  };
   const fc = part(sorted.filter((r) => r.type === "forecast" && (hourNow == null || r.n > hourNow)));
   if (!obs || !fc) return null;
   const pick = (a: Part["max"], b: Part["max"], hi: boolean) => (!a ? b : !b ? a : (hi ? a.v >= b.v : a.v <= b.v) ? a : b);

@@ -32,7 +32,7 @@ import { useRadarSay } from "../rainNow/RainNowCard";
 import { SaidText } from "../SaidText";
 import { axisOf } from "../todayAnswer/tiles";
 import { mainWindSaid, monthSpanSaid, plainWhy, rainSeen, rangeText, sunShareOf, sunShareSaid, tempHead, tempText, visibilityMinSaid } from "./tileWords";
-import { BASIS, pmBasisText, pmPairLabel, upToText, usualBandLabel, windFrameText, windPairLabel } from "../../partText";
+import { BASIS, pmBasisText, pmPairLabel, splitEndText, usualBandLabel, windFrameText, windPairLabel } from "../../partText";
 
 const f1 = (v: number) => formatNumber(v, 1);
 const ruled = (s: { lo: number; hi: number } | null, count: number, marks = count) => (s ? niceScale(s.lo, s.hi, count, marks) : null);
@@ -105,7 +105,7 @@ export function DayTiles({ store, row, station, date, today, item, onPick }: { s
     <div className="dg-tiles day-tiles">
       {tempCard("max")}
       {tempCard("min")}
-      <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={rainParts ? <SoFarBar color={DATA.rain} seen={rainParts.seen} rest={rainParts.rest} start={upToText(rainParts.upTo)} end="このあと" label="今日の雨の、観測した分とこのあとの予報" /> : <AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={rainParts ? <b>{f1(rainParts.seen)}</b> : radarSay ?? BASIS.hourly} note={rainParts ? <b>{f1(rainParts.rest)}</b> : radarSay ? undefined : rainSeen(rainC) ?? ""} {...press("rain")}>
+      <FactCard tone={DATA.rain} label="降水" answer={claimValueText(rainC, 1)} unit={UNIT.rain} figure={rainParts ? <SoFarBar color={DATA.rain} seen={rainParts.seen} rest={rainParts.rest} start={splitEndText(rainParts)} end="このあと" label="今日の雨の、観測した分とこのあとの予報" /> : <AmountBars size="m" color={DATA.rain} max={rainRule?.scale.hi ?? 1} ticks={rainRule ? [0, rainRule.scale.hi] : undefined} values={rainHours} start="1時" end="24時" label="1時間ごとの雨" />} basis={rainParts ? <b>{f1(rainParts.seen)}</b> : radarSay ?? BASIS.hourly} note={rainParts ? <b>{f1(rainParts.rest)}</b> : radarSay ? undefined : rainSeen(rainC) ?? ""} {...press("rain")}>
         {rainParts && radarSay && <div className="fact-basis">{radarSay}</div>}
       </FactCard>
       <FactCard tone={DATA.sun} label="日照" answer={sun == null ? NO_VALUE : v("sun", UNIT.hours)} unit={UNIT.hours} none={sun == null} figure={<AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={usable("sun")} label="日照時間と昼の長さ" />} basis={short("sun") ?? (sunShare != null ? <SaidText said={sunShareSaid(sunShare)} /> : undefined)} note="右端＝昼の長さ" {...press("sun")} />

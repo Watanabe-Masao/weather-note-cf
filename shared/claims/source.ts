@@ -30,7 +30,7 @@ export interface SeenOf {
 export type SourcePart = IssueOf | SeenOf;
 
 /** 1 つの値の出どころ：観測と予報の合計・気象庁の値（made は Weather Note が手を入れた物）・Open-Meteo（jmaDay はほかの項目に気象庁の予報がある日）。 */
-export type ValueSource = { kind: "split"; upTo: number } | { kind: "jma"; parts: readonly SourcePart[]; made: "topPop6" | "range" | null } | { kind: "filled"; jmaDay: boolean };
+export type ValueSource = { kind: "split"; upTo: number; at?: string } | { kind: "jma"; parts: readonly SourcePart[]; made: "topPop6" | "range" | null } | { kind: "filled"; jmaDay: boolean };
 
 export function issueOf(kind: string, issuedAt: string, place: string): IssueOf {
   return { issue: kind === "VPFD51" ? "pref" : "weekly", month: +issuedAt.slice(5, 7), day: +issuedAt.slice(8, 10), hour: +issuedAt.slice(11, 13), place };

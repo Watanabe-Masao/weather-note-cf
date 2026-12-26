@@ -138,8 +138,8 @@ function nextMorningWords(s: Of<"nextMorning">): FoundText {
 }
 
 /** 今日の雨：降った分と、このあとの分。このあとの予報が 0.0mm なら、降った分だけを言う。 */
-function rainSoFarText(size: Of<"rain">["size"], sunBreak: boolean, { upTo, seen, rest }: NonNullable<Of<"rain">["soFar"]>): string {
-  const past = `${upTo}時までに${size === "heavy" ? "" : "雨"} ${f1(seen)}mm`;
+function rainSoFarText(size: Of<"rain">["size"], sunBreak: boolean, { upTo, at, seen, rest }: NonNullable<Of<"rain">["soFar"]>): string {
+  const past = `${at ?? `${upTo}時`}までに${size === "heavy" ? "" : "雨"} ${f1(seen)}mm`;
   const text = rest === null ? past : `${past}、このあと ${f1(rest)}mm の見込み`;
   return size === "heavy" ? `まとまった雨。${text}。` : `${text}${sunBreak ? "、晴れ間もあり" : ""}。`;
 }

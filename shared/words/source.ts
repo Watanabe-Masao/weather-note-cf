@@ -33,7 +33,7 @@ const MADE = { topPop6: "の6時間降水確率から、いちばん高い区切
 
 /** 1 つの値の出どころの 1 行（ⓘ の中）。 */
 export function valueSourceText(s: ValueSource): string {
-  if (s.kind === "split") return `気象庁 アメダスの観測（今日 ${s.upTo}時まで）と、そのあとの Open-Meteo の1時間ごとの予報の合計`;
+  if (s.kind === "split") return `気象庁 アメダスの観測（今日 ${s.at ?? `${s.upTo}時`}まで）と、そのあとの Open-Meteo の1時間ごとの予報の合計`;
   if (s.kind === "filled") return s.jmaDay ? "Open-Meteo（気象庁の予報に無い値）" : "Open-Meteo（気象庁の予報がまだ無い日）";
   return `${s.parts.map(partText).join("／")}${s.made ? MADE[s.made] : ""}`;
 }
