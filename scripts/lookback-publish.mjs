@@ -57,11 +57,12 @@ const readJson = (p) => {
     return null;
   }
 };
+const readText = (p) => (existsSync(p) ? readFileSync(p, "utf8") : "");
 
 let failed = 0;
 for (const date of days) {
   const [y, m] = date.split("-");
-  const r = wireOf(readJson(join(root, "articles", y, m, `${date}.json`)), readJson(join(root, "materials", y, m, `${date}.json`)));
+  const r = wireOf(readJson(join(root, "articles", y, m, `${date}.json`)), readJson(join(root, "materials", y, m, `${date}.json`)), readText(join(root, "materials", y, m, `${date}.txt`)));
   if (!r.ok) {
     failed++;
     console.log(`${date}  変えられません：${r.why}`);

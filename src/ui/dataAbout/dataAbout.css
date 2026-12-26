@@ -1,0 +1,8 @@
+/* 「データについて」の一覧：名前と、いつから。罫線で区切るだけの静かな表。 */
+.data-lead { margin: 0; font-size: var(--size-sm); line-height: 1.6; color: var(--ink-tertiary); }
+.data-sheet section h3 { margin: var(--space-6) 0 var(--space-2); font-size: var(--size-base); color: var(--ink-primary); }
+.data-rows { margin: 0; }
+.data-rows > div { padding: var(--space-4) 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.data-rows dt { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-4); font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.data-rows .data-from { flex: none; font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.data-rows dd { margin: var(--space-1) 0 0; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-tertiary); }

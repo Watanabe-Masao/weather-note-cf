@@ -54,6 +54,17 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(r.wire.day.temp[3]).toBeNull();
     expect(readLookbackArticle(r.wire).ok).toBe(true);
   });
+  it("この記事で見たデータ：絵は見て書いた行があれば「見た」。かならず見る物が残っていれば、送らない", () => {
+    const row = (id: string, state: string, o: object = {}) => ({ id, name: id, words: [], state, ...o });
+    const data = [row("obs-hourly", "used"), row("chart", "unseen"), row("typhoon", "unseen", { when: "台風のとき" }), row("upper-air", "fetch", { why: "HTTP 503" }), row("wind", "none", { why: "貯め始める前" })];
+    expect(wireOf(source(), { ...material(), data }, "データ「天気図（09時）：…」")).toEqual({ ok: false, why: "手元にあるのに見ていない物があります：chart" });
+    const r = wireOf(source(), { ...material(), data }, "x\n天気図（09時）：前線は南。");
+    expect(r.wire.data).toEqual({ used: ["obs-hourly", "chart"], unused: ["typhoon"], failed: ["upper-air"], none: ["wind"] });
+    const read = readLookbackArticle(r.wire);
+    expect(read.ok && read.article.data).toEqual(r.wire.data);
+    expect(readLookbackArticle({ ...r.wire, data: { used: [1] } })).toEqual({ ok: false, why: "data" });
+    expect("data" in wireOf(source(), material()).wire, "前の材料には欄が無い").toBe(false);
+  });
   it("足りない物があれば、作らずにわけを返す", () => {
     expect(wireOf(source(), { ...material(), date: "2026-12-08" })).toMatchObject({ ok: false });
     expect(wireOf({ ...source(), k: undefined }, material())).toMatchObject({ ok: false });

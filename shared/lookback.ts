@@ -27,7 +27,12 @@ export interface LookbackArticle {
   after?: string;
   /** 一日の空と気温の図：1 時から 24 時。 */
   day: { sky: (LookbackSky | null)[]; temp: (number | null)[]; rain: (number | null)[] };
+  /** この記事で見たデータ：物の id（shared/dataHoldings.ts）を、状態ごとに。前の材料で書いた記事には無い。 */
+  data?: LookbackData;
 }
+/** used … 見た／unused … 持っているが、この日の話に関わらず使っていない／failed … 取りに行ったが取れなかった／none … 取れない。 */
+export const LOOKBACK_DATA_STATES = ["used", "unused", "failed", "none"] as const;
+export type LookbackData = Record<(typeof LOOKBACK_DATA_STATES)[number], string[]>;
 
 export interface LookbackResponse {
   v: 1;
@@ -71,6 +76,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!d || typeof d !== "object") return no("day");
   if (!is24(d.sky, (x) => (LOOKBACK_SKIES as readonly unknown[]).includes(x))) return no("day.sky");
   if (!is24(d.temp, isNum) || !is24(d.rain, (x) => isNum(x) && (x as number) >= 0)) return no("day.temp・day.rain");
+  const got = a.data as Record<string, unknown> | null | undefined;
+  if (got !== undefined && (!got || typeof got !== "object" || !LOOKBACK_DATA_STATES.every((k) => isTexts(got[k], 60, 40)))) return no("data");
   if (JSON.stringify(v).length > LOOKBACK_MAX_CHARS) return no("大きすぎます");
   const f = a.forecast as LookbackArticle["forecast"];
   // 知らない項目は捨てる（保存するのは、ここで決めた形だけ）。
@@ -87,6 +94,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       ...(a.thinking !== undefined ? { thinking: a.thinking as string[] } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
       day: { sky: d.sky as (LookbackSky | null)[], temp: d.temp as (number | null)[], rain: d.rain as (number | null)[] },
+      ...(got ? { data: Object.fromEntries(LOOKBACK_DATA_STATES.map((k) => [k, got[k]])) as LookbackData } : {}),
     },
   };
 }

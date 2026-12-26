@@ -43,3 +43,17 @@
 .lb-sheet .lb-sec p { margin: 0 0 var(--space-2); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
 .lb-sheet .lb-after { margin: var(--space-5) 0 0; padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
 .lb-sheet .lb-note { margin: var(--space-5) 0 var(--space-6); font-size: var(--size-xs); color: var(--ink-tertiary); line-height: 1.6; }
+
+/* この記事で見たデータ（畳んでおく）。 */
+.lb-data { margin: var(--space-5) 0 0; padding: 0 var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
+.lb-data[open] { padding-bottom: var(--space-4); }
+.lb-data summary { display: flex; align-items: center; gap: var(--space-3); min-height: 44px; list-style: none; cursor: pointer; font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-data summary::-webkit-details-marker { display: none; }
+.lb-data summary small { margin-left: auto; font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.lb-data summary::after { content: ""; flex: none; width: 0.42em; height: 0.42em; border-right: var(--stroke-select) solid var(--ink-tertiary); border-bottom: var(--stroke-select) solid var(--ink-tertiary); transform: translateY(-0.1em) rotate(45deg); }
+.lb-data[open] summary::after { transform: translateY(0.1em) rotate(-135deg); }
+.lb-data h4 { margin: var(--space-4) 0 var(--space-1); font-size: var(--size-sm); color: var(--ink-primary); }
+.lb-data h5 { margin: var(--space-2) 0 0; font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.lb-data p { margin: 0; }
+.lb-data ul { margin: 0; padding-left: 1.2em; }
+.lb-data .btn { margin-top: var(--space-4); }

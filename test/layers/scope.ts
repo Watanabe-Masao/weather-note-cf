@@ -52,7 +52,8 @@ export const PAGES: readonly Page[] = [
     ],
     by: "12/24 3:56 渡辺さん",
   },
-  { name: "設定・管理・カレンダー", area: "outside", entries: ["src/ui/Settings.tsx", "src/account/AdminPage.tsx", "src/ui/CalendarModal.tsx"], by: "12/24 3:56 渡辺さん" },
+  // DataSheet（データについて、12/26）は、設定から開く「何をいつから持っているか」の一覧。その日の天気は語らないので、設定と同じ扱い。
+  { name: "設定・管理・カレンダー", area: "outside", entries: ["src/ui/Settings.tsx", "src/ui/dataAbout/DataSheet.tsx", "src/account/AdminPage.tsx", "src/ui/CalendarModal.tsx"], by: "12/24 3:56 渡辺さん" },
 ];
 
 /** 区分がまだ決まっていない入口の数の上限。新しい画面を「未定」で足して通さない。区分が決まったら下げる（12/24 に 13 → 0）。 */

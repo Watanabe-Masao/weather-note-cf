@@ -4,7 +4,7 @@
 
 import { showAs } from "../design/format";
 import { currentVersionLine } from "../appVersion";
-import { AdminPage, BasisSheet } from "./lazyScreens";
+import { AdminPage, BasisSheet, DataSheet } from "./lazyScreens";
 import { type ThemeChoice, useThemeChoice } from "../design/theme";
 import { ModalSheet, useSheetClose } from "./ModalSheet";
 import { EventPreviewSheet } from "./EventPreviewSheet";
@@ -17,6 +17,7 @@ import { formatNumber } from "../../shared/numbers";
 import { AccountSection } from "../account/AccountSection";
 import { useAccount } from "../account/account";
 import { centreUnknown, LEARNING_LABELS } from "../beta/comfort";
+import { DATA_WORDS } from "./dataAbout/words";
 import { useContext, useEffect, useRef, useState, Suspense } from "react";
 
 /** A number field that commits when editing ends (blur or Enter), so half-typed values never apply. */
@@ -461,6 +462,8 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
       </section>
       )}
 
+      <DataAbout />
+
       <details className="set-group set-data">
         <summary>
           <h3>保存データ</h3>
@@ -511,6 +514,20 @@ function SettingsBody({ store, station, onStation, feel, sun, onSun, onClose: _d
           <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>）。降水確率の選び・寒暖差・信頼度（補完の日）など一部は、気象庁・Open-Meteo の値を Weather Note が加工しています。
         </p>
     </>
+  );
+}
+
+/** 何のデータを、いつから持っているか（12/26 渡辺さん）。 */
+function DataAbout() {
+  const [open, setOpen] = useState(false);
+  return (
+    <section className="set-group" aria-labelledby="set-about">
+      <h3 id="set-about">{DATA_WORDS.title}</h3>
+      <Button block onClick={() => setOpen(true)}>
+        {DATA_WORDS.open}
+      </Button>
+      {open && <DataSheet onClose={() => setOpen(false)} />}
+    </section>
   );
 }
 
