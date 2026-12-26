@@ -23,6 +23,8 @@ export const RANGES = {
   recent5d15: "最近5年のこの時季",
   recent5d30: "最近5年の前後30日",
   since1978d7: "1978年からの前後7日",
+  monthToDay: "月の初めからこの日まで",
+  since1978month: "1978年からの同じ月の同じ日数",
   normalDay: "この日の平年",
 } as const;
 export type RangeId = keyof typeof RANGES;
@@ -93,6 +95,7 @@ const MAX_MIN = ["day.max", "day.min"] as const;
 const BOTH = [["high"], ["low"]] as const;
 const SPREAD = ["day.range", "day.sun", "day.dew"] as const;
 const SAME_SEASON = "shared/claims/sameSeason.ts#sameSeasonOf";
+const MONTH_DAYS = "shared/claims/monthDays.ts#monthDaysOf";
 const RAIN_RANGE = "shared/claims/rainRange.ts#rainRangeOf";
 const SEASON_SPREAD = "shared/claims/seasonSpread.ts#seasonSpreadOf";
 
@@ -101,9 +104,13 @@ const OTHERS: readonly TypeId[] = [
   ...each("standing.rank", "rank", TEMPS, "period", ...BOTH),
   ...each(SAME_SEASON, "rank", MAX_MIN, "since1978d7", ...BOTH),
   ...each(SAME_SEASON, "rank", ["day.rain"], "since1978d7", ["rainDay", "high"]),
+  ...each(MONTH_DAYS, "rank", ["day.rain"], "since1978month", ["rainDay", "high"], ["rainDay", "low"]),
   ...each(RAIN_RANGE, "rank", ["day.rain"], "recent5d30", ["rainDay", "high"]),
   ...each(SEASON_SPREAD, "rank", SPREAD, "recent5d15", ...BOTH),
   ...each("shared/claims/share.ts#shareOf", "count", ["day.rain"], "period", ["rain10Day", "share"]),
+  ...each(MONTH_DAYS, "count", ["day.rain"], "monthToDay", ["rainDay"]),
+  ...each(MONTH_DAYS, "count", ["day.max"], "monthToDay", ["summerDay"], ["midsummerDay"]),
+  ...each(MONTH_DAYS, "count", ["day.min"], "monthToDay", ["winterDay"]),
   ...each("shared/dayKinds.ts#tallyKinds", "count", ["day.weather"], "period", ["mostKind"]),
   ...each(RAIN_RANGE, "count", ["day.rain"], "recent5d30", ["rainDay", "share"]),
   ...each(SEASON_SPREAD, "count", ["day.sun"], "recent5d15", ["zeroHours", "share"]),

@@ -1113,8 +1113,8 @@
       "id": "K-T7",
       "kind": "足す先の無い番号",
       "file": "shared/wpe/kinds.ts",
-      "from": "addTo: \"位置-06\"",
-      "to": "addTo: \"位置-99\"",
+      "from": "{ name: \"似た日\",",
+      "to": "{ name: \"似た日\", addTo: \"位置-99\",",
       "tests": [
         "test/wpe/kinds.test.ts"
       ],
@@ -1472,6 +1472,50 @@
         "test/data/season-spread.test.ts"
       ],
       "expect": "SP2"
+    },
+    {
+      "id": "MD-1",
+      "kind": "月の初めの数日でも、年どうしの順位を言う",
+      "file": "shared/claims/monthDays.ts",
+      "from": "of >= MONTH_DAYS_MIN && ",
+      "to": "",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MD3"
+    },
+    {
+      "id": "MD-2",
+      "kind": "値の無い日のある年を、0 日として比べる",
+      "file": "shared/claims/monthDays.ts",
+      "from": "if (v == null) known = false;",
+      "to": "if (v == null) continue;",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MD4"
+    },
+    {
+      "id": "MD-3",
+      "kind": "同じ数の年がたくさんあっても順位を言う",
+      "file": "shared/claims/monthDays.ts",
+      "from": " && same <= MONTH_DAYS_SAME",
+      "to": "",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MD3"
+    },
+    {
+      "id": "MD-4",
+      "kind": "2/29 の無い年を、3/1 を足して比べる",
+      "file": "shared/claims/monthDays.ts",
+      "from": "if (d.slice(5, 7) !== month) return null;",
+      "to": "",
+      "tests": [
+        "test/data/month-days.test.ts"
+      ],
+      "expect": "MD4"
     },
     {
       "id": "SA-1",

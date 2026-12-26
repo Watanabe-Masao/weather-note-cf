@@ -54,6 +54,8 @@ export function laterOf(s, data) {
   if (RAIN_RANGE.test(s)) return rainRangeOf(s, data);
   if (SPREAD.test(s)) return seasonSpreadOf(s, data);
   if (HISTORY.test(s)) return historyOf(s, data);
+  const month = monthDaysOf(s, data);
+  if (month) return month;
   const start = seasonFirstOf(s, data);
   if (start) return start;
   // 「朝の冷えこみがゆるみ、昼は3日ぶりに20℃をこえた」のように話が並ぶ文は、その言葉のある区切りだけで読めればそこだけを見る
@@ -174,6 +176,27 @@ const FIRST_NAMES = [
   ["hotDay", /猛暑日|最高[^。]*?35℃(?:以上|に達)/],
   ["min25", /最低[^。]*?25℃(?:以上|を下回らな)/],
 ];
+/** 「12月1日から13日までの13日間で、1mm以上の雨の日は5日。1978年からの49年の中で多い方から1番目に並ぶ」を、材料の事実（monthDaysOf）で確かめる。年どうしの順位の文でなければ null。 */
+export function monthDaysOf(s, data) {
+  if (!/1978年(?:から|以来)の\d+年/.test(s) || !/(?:多い|少ない)方から|いちばん(?:多|少)/.test(s)) return null;
+  const ids = [["rainDay", /雨の日/], ...FIRST_NAMES].filter(([, re]) => re.test(s)).map(([id]) => id);
+  const m = s.match(/(\d+)月/)?.[1] ?? String(+data.date.slice(5, 7));
+  const c = data.facts?.find((f) => f.type === "monthDaysOf" && f.ok && +f.claim.date.slice(5, 7) === +m)?.claim;
+  const l = ids.length === 1 ? c?.lines.find((x) => x.id === ids[0]) : null;
+  if (!l) return { state: "unread", msg: "" };
+  const bad = (msg) => ({ state: "bad", msg });
+  if (!l.rank) return { state: "gap", msg: "この月に値の無い日がある" };
+  const side = /少な/.test(s) ? "low" : "high";
+  if (l.say !== side) return bad("年どうしの順位は、10日目から3番目までで、同じ数の年が2つ以下のときだけ言う");
+  const span = s.match(/(\d+)日間/)?.[1];
+  if (span && +span !== c.of) return bad(`数えたのは月の初めから${c.of}日間`);
+  const n = s.replace(/\d+月\d+日(?:から|まで)|\d+日(?:から|まで|間|目)/g, "").match(/(\d+)日/)?.[1];
+  if (n && +n !== l.days.length) return bad(`当てはまった日は${l.days.length}日`);
+  if (+s.match(/の(\d+)年/)[1] !== l.rank.years) return bad(`比べたのは、この年を入れて${l.rank.years}年`);
+  const nth = +(s.match(/(\d+)番目/)?.[1] ?? 1);
+  if (nth !== l.rank[side]) return bad(`${side === "low" ? "少ない" : "多い"}方から ${l.rank[side]}番目`);
+  return l.rank.same && !/並|同じ数|タイ/.test(s) ? bad(`同じ数の年がほかに ${l.rank.same}年ある。「並ぶ」と書く`) : { state: "ok", msg: "" };
+}
 /** 「この冬はじめての冬日」「今季はじめて3日続いた」「42日ぶりの夏日」を、材料の事実（seasonFirstOf）で確かめる。読めない文は null（ほかの読み方へ）。 */
 export function seasonFirstOf(s, data) {
   const ids = FIRST_NAMES.filter(([, re]) => re.test(s)).map(([id]) => id);

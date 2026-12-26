@@ -110,6 +110,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/rainRange.ts#rainRangeOf", label: "最近 5 年の前後 30 日（年ごとの同じ月日の前後）の、雨の日の割合と、雨の日の中での量の位置と順位（12/26、毎日の記事の材料のため）", kinds: ["place", "count", "rank"], els: ["rain"], role: "source" },
   { at: "shared/claims/seasonSpread.ts#seasonSpreadOf", label: "最近 5 年のこの時季（同じ月日の前後 15 日）の中の、寒暖差・日照・露点の一日の平均の位置と順位、日照が 0 時間の日の割合（12/26、毎日の記事の材料のため）", kinds: ["place", "count", "rank"], els: ["temp", "sun", "air"], role: "source" },
   { at: "shared/claims/seasonFirst.ts#seasonFirstOf", label: "季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため）", kinds: ["event", "streak", "rank"], els: ["temp"], role: "source" },
+  { at: "shared/claims/monthDays.ts#monthDaysOf", label: "月の初めからの日数（雨の日・最低 5℃ 未満など 8 つの線）と日付、1978 年からの同じ月・同じ日数の中の順位（12/26、記事から出た型の候補。毎日の記事の材料のため）", kinds: ["count", "rank"], els: ["temp", "rain"], role: "source" },
   { at: "shared/seasonHistory.ts#seasonMonths", label: "季節の月（seasonOf と同じことをもう一度書いている：K9）", kinds: ["calendar"], els: ["calendar"], role: "copy", to: "shared/seasonCalendar.ts#seasonOf" },
   { at: "shared/insights/month.ts#trendOf", label: "最近の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
   { at: "shared/insights/month.ts#aheadOf", label: "この先の気温の傾向", kinds: ["trend"], els: ["temp"], role: "copy", to: "未定（傾向の型 A24 を調べてから）" },
@@ -156,9 +157,6 @@ export interface Planned {
 }
 
 export const PLANNED: readonly Planned[] = [
-  { name: "月の中の順位の並び", label: "月の中の順位（standing.rank）の、並べた日付と値の一覧", kinds: ["rank"], els: ["temp", "rain"], use: "毎日の記事の図と表（「この月でいちばん低い」に添える）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（記事はそれまで手で数える）", addTo: "順位-01" },
-  { name: "この時季の段の数", label: "「この時季としては高め・低め」（usualOf）の中心と幅の数", kinds: ["place"], els: ["temp"], use: "毎日の記事の物差しの図", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る", addTo: "位置-02" },
-  { name: "この時季の幅の両端", label: "寒暖差・日照・湿り（seasonSpreadOf）の 8 割の幅と、いちばん小さい・大きい値", kinds: ["place"], els: ["temp", "sun", "air"], use: "毎日の記事の物差しの図（帯の外の目盛り）", decided: "12/26 渡辺さん：まず候補として書き、検証してから作る（順位と日付の並びは同じ日に作った）", addTo: "位置-06" },
   { name: "今日の雨", label: "今日の雨の出来事（降った時間・量）", kinds: ["event"], els: ["rain"], use: "今日の札「今日の目立つこと」の出来事", decided: "12/22 今日の札の決まり（渡辺さん「おすすめで」）：あとで作る" },
   { name: "このあと", label: "今日の残りの時間で知っておくこと（雨の降り始め・晴れ間）", kinds: ["event"], els: ["hour"], use: "今日の札「このあと」", decided: "12/22 渡辺さん「おすすめで」：最初の版に入れず、あとで作る" },
   { name: "雨と風のこの時季の幅", label: "最近 5 年のこの時季の雨・風の幅（気温の usualOf と同じ作り方）", kinds: ["place"], els: ["rain", "air"], use: "何もない日の一言に雨と風を入れる", decided: "12/22 渡辺さん「おすすめで」：今は気温だけ。最近 5 年の日ごとの記録を取り込んでから（雨は 12/26 に記事の材料として rainRangeOf を作った。残りは札の言葉と、計器の高さがそろう 2028-03 からの風）" },
@@ -228,6 +226,7 @@ export const TYPE_NOS: readonly TypeNo[] = [
   { no: "数え-01", of: "agg.count" },
   { no: "数え-02", of: "shared/claims/share.ts#shareOf" },
   { no: "数え-03", of: "shared/dayKinds.ts#tallyKinds" },
+  { no: "数え-04", of: "shared/claims/monthDays.ts#monthDaysOf" },
   { no: "差-01", of: "temp.change" },
   { no: "差-02", of: "day.delta" },
   { no: "差-03", of: "shared/wpe/publicPeriod.ts#pairDiffOf" },
