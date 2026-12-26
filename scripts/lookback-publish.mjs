@@ -10,7 +10,8 @@
 // どちらも出力には書かない（このリポジトリは公開。Actions の記録にも残さない）。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { daysInState, wireOf } from "./lookback-wire-lib.mjs";
+import { sizeOf, wireFromRoot } from "./lookback-files.mjs";
+import { daysInState } from "./lookback-wire-lib.mjs";
 
 const args = process.argv.slice(2);
 const send = args.includes("--send");
@@ -50,21 +51,9 @@ const hide = (s) => {
   return t.slice(0, 200);
 };
 
-const readText = (p) => (existsSync(p) ? readFileSync(p, "utf8") : "");
-const readJson = (p) => {
-  try {
-    return JSON.parse(readFileSync(p, "utf8"));
-  } catch {
-    return null;
-  }
-};
-
 let failed = 0;
 for (const date of days) {
-  const [y, m] = date.split("-");
-  // 役の返し（runs/<年>/<月>/<日付>.json）があれば、作った AI のモデルの名前を移す。
-  const runPath = join(root, "runs", y, m, `${date}.json`);
-  const r = wireOf(readJson(join(root, "articles", y, m, `${date}.json`)), readJson(join(root, "materials", y, m, `${date}.json`)), readText(join(root, "materials", y, m, `${date}.txt`)), existsSync(runPath) ? readJson(runPath) : null);
+  const r = wireFromRoot(root, date);
   if (!r.ok) {
     failed++;
     console.log(`${date}  変えられません：${r.why}`);
@@ -75,7 +64,7 @@ for (const date of days) {
     writeFileSync(join(out, `${date}.json`), JSON.stringify(r.wire));
   }
   if (!send) {
-    console.log(`${date}  変えた（送っていない）：節 ${r.wire.sections.length}・予報の節 ${r.wire.forecast?.sections.length ?? 0}・仮説 ${r.wire.thinking?.length ?? 0}・${JSON.stringify(r.wire).length} 字`);
+    console.log(`${date}  変えた（送っていない）：${sizeOf(r.wire)}`);
     continue;
   }
   try {

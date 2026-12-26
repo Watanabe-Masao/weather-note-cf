@@ -19,6 +19,7 @@
 - 予報の履歴（発表ごとの予報の残し方・見せ方・比べ方）で決めたこと：`docs/forecast-history.md`
 - 原本の控えと、何度も読む過去のデータの棚（倉庫、`weather-note-archive`）：何がいつからあるか・取り出し方・してはいけないこと・戻す手順 `docs/archive.md`
 - WPE（解析エンジン）の基本理念：`docs/wpe-principles.md`
+- 画面を写して確かめる道具（幅・明るい／暗い・記事の面、`npm run shot`）：`docs/screen-shots.md`
 - 試験の質（大事な決まりの台帳・壊して確かめる手順・チェックリスト）：`docs/test-quality.md`
 - 計算の決まり：`docs/engineering-principles.md`／WPE の型の研究の手順と基準：`docs/wpe-research-rules.md`（進め方と雛形：`docs/wpe-research-guide.md`）
 - 満月の物語：作り方 `docs/moon-story.md`、合否 `docs/moon-story-quality-standard.md`、手順 `docs/moon-story-quality-process.md`
