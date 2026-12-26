@@ -91,6 +91,7 @@ export function wireOf(article, material, notes = "", run = null) {
     flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
     ...(forecast ? { forecast } : {}),
     ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
+    ...(article.ahead && typeof article.ahead === "object" ? { ahead: article.ahead } : {}),
     ...(text(article.end) ? { after: article.end } : {}),
     memo: article.memo,
     ...(data ? { data: data.data } : {}),

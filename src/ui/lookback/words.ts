@@ -52,6 +52,13 @@ export const LOOKBACK_WORDS = {
   idea: "ひとつの見方",
   against: "それだけでは合わない事実",
   unknown: "まだ分からないこと",
+  ahead: "これからへ",
+  aheadWrote: (when: string) => `${when}に書きました`,
+  aheadNote: "書き手の所感",
+  aheadNoteTag: "記録から感じたことです",
+  /** 予報は 1 つ引くだけ。独自の予報は出さない（気象業務法の線。docs/lookback.md 3 章）。 */
+  aheadFc: (issued: string, text: string) => `${issued}の気象庁の予報（高知県中部）：${text}`,
+  aheadSrc: "予報は気象庁の発表をそのまま引いたものです。Weather Note は、独自の予報を出しません。",
   after: "あとから足した一行",
   memo: "根拠の控え（数の出どころ）",
   source: "予報は高知県中部に向けた物で、記録は高知の観測所1地点の値です。予報の最高は9〜18時、最低は0〜9時が対象です。出典：気象庁ホームページの観測と予報を加工して作成。",

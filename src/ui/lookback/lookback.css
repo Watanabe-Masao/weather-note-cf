@@ -94,6 +94,12 @@
 .lb-think dl { margin: 0; }
 .lb-think dt { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .lb-think dd { margin: 0; font-size: var(--size-sm); line-height: 1.75; color: var(--ink-secondary); }
+.lb-ahead dl { margin: 0; }
+.lb-ahead dt { margin: var(--space-3) 0 var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.lb-ahead dd { margin: 0; font-size: var(--size-xs); line-height: 1.7; color: var(--ink-secondary); }
+.lb-ahead dd > b { display: block; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); }
+.lb-ahead-note { margin: var(--space-4) 0 var(--space-3); padding-left: var(--space-3); border-left: var(--stroke-select) solid var(--line-soft); }
+.lb-ahead-note h4 > span { margin-left: var(--space-2); font-size: var(--size-xs); }
 .lb-sheet .lb-after { margin: var(--space-5) 0 var(--space-4); padding-top: var(--space-3); border-top: var(--stroke-hair) solid var(--line-soft); font-size: var(--size-sm); line-height: 1.7; color: var(--ink-secondary); }
 .lb-sheet .lb-after > span { display: block; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .lb-list { margin: 0 0 var(--space-3); padding-left: 1.1em; font-size: var(--size-xs); line-height: 1.7; color: var(--ink-secondary); }

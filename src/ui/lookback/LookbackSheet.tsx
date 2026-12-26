@@ -1,6 +1,6 @@
 // きのうの振り返りの記事の面（2026-12-26 渡辺さん：新しい構成）。順は docs/lookback.md 3 章：
 // 題と書き出し → 4 つの数とこの日の位置 → 一日の空 → この日の発見 → 一日の流れ → 前の日の予報と比べると →
-// 考えられること（仮説）→ あとから足した一行 → 根拠の控え・見た記録（畳む）→ 出典と、作った AI。
+// 考えられること（仮説）→ これからへ → あとから足した一行 → 根拠の控え・見た記録（畳む）→ 出典と、作った AI。
 // 文は記事のまま出す。数と図は、送る道具が材料から移した値で描く（ここでは計算し直さない。比べるだけ）。
 import type { ReactNode } from "react";
 import type { LookbackArticle } from "../../../shared/lookback";
@@ -128,6 +128,36 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               <dt>{W.unknown}</dt>
               <dd>{th.unknown}</dd>
             </dl>
+          </div>
+        </FactCard>
+      )}
+      {a.ahead && (
+        <FactCard wide label={W.ahead} tag={<span className="lb-kind">{W.aheadWrote(a.ahead.wrote)}</span>} answer={null}>
+          <div className="lb-sec lb-ahead">
+            <dl>
+              {a.ahead.facts.map((f, i) => (
+                <div key={i}>
+                  <dt>{f.k}</dt>
+                  <dd>
+                    <b>{f.w}</b>
+                    {f.p}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+            <div className="lb-ahead-note">
+              <h4>
+                {W.aheadNote}
+                <span className="lb-kind">{W.aheadNoteTag}</span>
+              </h4>
+              <p>{a.ahead.note}</p>
+            </div>
+            {a.ahead.fc && (
+              <>
+                <p>{W.aheadFc(a.ahead.fc.issued, a.ahead.fc.text)}</p>
+                <p className="lb-fig-note">{W.aheadSrc}</p>
+              </>
+            )}
           </div>
         </FactCard>
       )}
