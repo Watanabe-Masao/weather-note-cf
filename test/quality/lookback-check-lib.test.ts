@@ -35,6 +35,15 @@ describe("式の検算", () => {
 
 describe("記事 1 本の検査", () => {
   it("決まりどおりの記事は落ちない", () => expect(checkArticle(base(), material).fail).toEqual([]));
+  it("周りの地点・上空の数は、その名前を書いた段落だけが使える。データの行の数は使えない", () => {
+    const m = `${material}\n周り 安芸（高知の東の海沿い）：1時間ごとの値の最高24.7\n上空 高知の真上（ウィンドプロファイラの観測）：9時 876m:南西8.8m/s\nデータ 取れない：衛星（約48時間分）`;
+    const r = (lead: string) => rules(checkArticle({ ...base(), lead }, m));
+    expect(r("雨は朝まで。安芸は24.7℃まで上がりました。")).toEqual([]);
+    expect(r("雨は朝まで。24.7℃まで上がりました。")).toEqual(["数"]);
+    expect(r("雨は朝まで。上空876mの風は8.8m/sでした。")).toEqual([]);
+    expect(r("雨は朝まで。風は8.8m/sでした。")).toEqual(["数"]);
+    expect(r("雨は朝まで。48時間でした。")).toEqual(["数"]);
+  });
   it("材料にも式にも無い数は落ちる", () => {
     const a = base(); a.lead = "雨は朝までで、昼は23.1℃まで上がりました。";
     expect(rules(checkArticle(a, material))).toEqual(["数"]);
