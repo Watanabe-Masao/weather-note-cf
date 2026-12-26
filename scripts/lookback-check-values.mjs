@@ -76,6 +76,7 @@ export function sameSeasonOf(s, data) {
   const all = s.match(/(\d+)日のうち/)?.[1];
   if (all && +all !== c.n) return { state: "bad", msg: `数えたのは ${c.n}日（この日を含む${item === "rain" ? "、1mm以上の雨の日" : ""}）` };
   if (side.rank !== +n) return { state: "bad", msg: `1978年からの前後7日の${NAME[item]}は、${word}方から ${side.rank}番目（この日 ${c.v}）` };
+  if (+n > 10) return { state: "bad", msg: "何番目と言うのは10番目まで" };
   const years = s.match(/年のうち(\d+)年/)?.[1];
   if (years && +years !== side.years) return { state: "bad", msg: `もっと${word}日があった年は ${side.years}年` };
   return c.same && !/並|同じ値|タイ/.test(s) ? { state: "bad", msg: `同じ値の日がほかに ${c.same}日ある。「並ぶ」と書く` } : { state: "ok", msg: "" };
