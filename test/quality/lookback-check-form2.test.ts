@@ -140,4 +140,23 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(rules(check({ pos, posFig: fig(8.8) }, days)).filter((r) => r.startsWith("図"))).toEqual([]);
     expect(rules(check({ pos, posFig: fig(9.8) }, days))).toContain("図:posFig.graph");
   });
+  it("これからへ：位置と所感は記録で言えることだけ。先の天気を自分の言葉で言うと落ちる。予報の引用は印", () => {
+    const ahead = { wrote: "12月14日の朝", facts: [{ k: "日照", w: "短い方", p: "12月13日は0.3時間。" }], note: "雨の日が続いています。晴れる日がいつ戻るのかが、気になっています。" };
+    expect(check({ ahead })).toEqual({ date: "2026-12-13", fail: [], warn: [] });
+    expect(rules(check({ ahead: { ...ahead, note: "12月14日は晴れて気温が上がりそうです。" } }))).toEqual(["予報:ahead.note"]);
+    expect(rules(check({ ahead: { ...ahead, facts: [{ k: "雨", w: "続く見込み", p: "12月13日は32.5mm。" }] } }))).toEqual(["予報:ahead.facts[0]"]);
+    expect(rules(check({ ahead: { ...ahead, wrote: "次の日の朝" } }))).toEqual(["日付:ahead.wrote"]);
+    expect(rules(check({ ahead: { ...ahead, facts: [{ k: "日照", w: "短い方", p: "12月13日は0.7時間。" }] } }))).toEqual(["数:ahead.facts[0]"]);
+    expect(rules(check({ ahead: { wrote: "12月14日の朝", note: "x" } }))).toEqual(["形:ahead"]);
+    const fc = check({ ahead: { ...ahead, fc: { issued: "12月14日5時", text: "晴れ 時々 くもり 最高 22℃" } } });
+    expect(fc.fail).toEqual([]);
+    expect(warns(fc)).toEqual(["引用:ahead.fc"]);
+    expect(rules(check({ ahead: { ...ahead, fc: { issued: "けさ", text: "晴れ" } } }))).toEqual(["形:ahead.fc"]);
+    const quote = { issued: "12月14日5時", text: "晴れ 時々 くもり。日中の最高22℃" };
+    const same = check({ ahead: { ...ahead, fc: quote } }, { nextForecast: quote });
+    // 材料の JSON がこの欄だけなので、ほかの検査の落ちは見ない（引用の所だけ）。
+    expect([...rules(same), ...warns(same)]).not.toContain("引用:ahead.fc");
+    expect(rules(check({ ahead: { ...ahead, fc: { ...quote, text: "晴れ。日中の最高22℃" } } }, { nextForecast: quote }))).toContain("引用:ahead.fc");
+    expect(bodyOf({ ...base(), ahead }).join("")).toContain("気になっています");
+  });
 });

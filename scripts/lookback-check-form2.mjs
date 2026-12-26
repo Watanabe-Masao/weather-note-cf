@@ -12,18 +12,20 @@ export const SCREEN_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
+  aheadWrote: 20, aheadK: 12, aheadW: 20, aheadP: 90, aheadFacts: 4, aheadNote: 260,
   after: 200, memo: 200, memos: 16, model: 40,
 };
 
-/** 本文全体の字数の線（題・見出し・根拠の控えは数えない）。仮の数：4 本の見本が 1,080〜1,220 字。 */
-export const BODY_MAX = 1300;
+/** 本文全体の字数の線（題・見出し・根拠の控えは数えない）。仮の数：4 本の見本が 1,080〜1,220 字、「これからへ」（所感と位置）で 300 字ほど。 */
+export const BODY_MAX = 1600;
 /** 欄ごとの目安（書くときの線。超えても落とさず、まとめて 1 行の印）。 */
-export const GUIDE = { view: 40, title: 22, lead: 90, pos: 60, findH: 24, findP: 120, note: 90, flowH: 16, flowP: 150, yoP: 160, souQ: 30, sou: 150, memo: 110, end: 110 };
+export const GUIDE = { view: 40, title: 22, lead: 90, pos: 60, findH: 24, findP: 120, note: 90, flowH: 16, flowP: 150, yoP: 160, souQ: 30, sou: 150, memo: 110, end: 110, aheadP: 60, aheadNote: 160 };
 
 /** 本文（読者がふつうに読む所）。根拠の控え（memo）と view は入れない。 */
 export function bodyOf(a) {
   const sou = a.sou && typeof a.sou === "object" ? [a.sou.idea, a.sou.against, a.sou.unknown] : [];
-  return [a.lead, a.pos, ...(a.find?.p ?? []), a.find?.note, ...(a.flow ?? []).map((f) => f.p), a.yo?.p, ...sou, a.end].filter((t) => typeof t === "string");
+  const ahead = a.ahead && typeof a.ahead === "object" ? [...(Array.isArray(a.ahead.facts) ? a.ahead.facts.map((f) => f?.p) : []), a.ahead.note] : [];
+  return [a.lead, a.pos, ...(a.find?.p ?? []), a.find?.note, ...(a.flow ?? []).map((f) => f.p), a.yo?.p, ...sou, ...ahead, a.end].filter((t) => typeof t === "string");
 }
 
 /** 記事の文を、所ごとに取り出す（画面に出ない view は入れない）。 */
@@ -45,6 +47,12 @@ export function textsOf2(a) {
   push("yo.p", a.yo?.p);
   if (a.sou && typeof a.sou === "object") for (const k of ["q", "idea", "against", "unknown"]) push(`sou.${k}`, a.sou[k]);
   (a.memo ?? []).forEach((t, i) => push(`memo[${i}]`, t));
+  // 気象庁の予報の引用（ahead.fc）は発表の言葉なので、ここには入れない（数の照らし・言葉の検査の外。発表との照らしはレビュー役）。
+  if (a.ahead && typeof a.ahead === "object") {
+    push("ahead.wrote", a.ahead.wrote);
+    (Array.isArray(a.ahead.facts) ? a.ahead.facts : []).forEach((f, i) => push(`ahead.facts[${i}]`, [f?.k, f?.w, f?.p].filter((x) => typeof x === "string").join(" ")));
+    push("ahead.note", a.ahead.note);
+  }
   push("end", a.end);
   return out;
 }
@@ -66,6 +74,11 @@ export function screenLimitsOf2(a) {
   (a.flow ?? []).forEach((f, i) => { long(`flow[${i}].h`, f.h, L.flowH); long(`flow[${i}].p`, f.p, L.flowP); });
   long("yo.p", a.yo?.p, L.forecastP);
   if (a.sou && typeof a.sou === "object") { long("sou.q", a.sou.q, L.thinkingQ); for (const k of ["idea", "against", "unknown"]) long(`sou.${k}`, a.sou[k], L.thinking); }
+  if (a.ahead && typeof a.ahead === "object") {
+    long("ahead.wrote", a.ahead.wrote, L.aheadWrote); long("ahead.note", a.ahead.note, L.aheadNote); many("ahead.facts", a.ahead.facts, L.aheadFacts);
+    (Array.isArray(a.ahead.facts) ? a.ahead.facts : []).forEach((f, i) => { long(`ahead.facts[${i}].k`, f?.k, L.aheadK); long(`ahead.facts[${i}].w`, f?.w, L.aheadW); long(`ahead.facts[${i}].p`, f?.p, L.aheadP); });
+    long("ahead.fc.text", a.ahead.fc?.text, L.forecastText);
+  }
   long("end", a.end, L.after);
   many("memo", a.memo, L.memos);
   (a.memo ?? []).forEach((t, i) => long(`memo[${i}]`, t, L.memo));
@@ -82,11 +95,13 @@ export function overGuideOf(a) {
   (a.flow ?? []).forEach((f, i) => { over(`flow[${i}].h`, len(f.h), GUIDE.flowH); over(`flow[${i}].p`, len(f.p), GUIDE.flowP); });
   over("yo.p", len(a.yo?.p), GUIDE.yoP);
   if (a.sou && typeof a.sou === "object") { over("sou.q", len(a.sou.q), GUIDE.souQ); for (const k of ["idea", "against", "unknown"]) over(`sou.${k}`, len(a.sou[k]), GUIDE.sou); }
-  (a.memo ?? []).forEach((t, i) => over(`memo[${i}]`, len(t), GUIDE.memo));
+  if (a.ahead && typeof a.ahead === "object") { (Array.isArray(a.ahead.facts) ? a.ahead.facts : []).forEach((f, i) => over(`ahead.facts[${i}].p`, len(f?.p), GUIDE.aheadP)); over("ahead.note", len(a.ahead.note), GUIDE.aheadNote); }
   over("end", len(a.end), GUIDE.end);
   return out;
 }
 
+/** 先の天気を言う言葉（独自の予報になる）。「気になっています」「見ておきたい」は所感なので落とさない。 */
+export const AHEAD_FORECAST = /でしょう|見込み|なりそう|降りそう|晴れそう|上がりそう|下がりそう|続きそう|予想され|と予想|おそれがあ|可能性が高/;
 const FIG_KINDS = ["none", "table", "split", "points"];
 // 本文で使わない言葉（form 2 で足した物）。「手元に無い・見ていない」は、記事の置き場の検査（持っている記録の一覧と照らす）が見る。
 const BANNED2 = [
@@ -136,6 +151,23 @@ export function checkArticle2(a, material, ledger = [], data = null) {
   if (a.yo != null && (typeof a.yo.p !== "string" || !a.yo.p)) F("形", "yo.p", "予報との比べの文が無い");
   if (Array.isArray(a.memo)) { if (a.memo.length < 3 || a.memo.length > 12) W("形", "memo", `根拠の控えが ${a.memo.length} 行（3〜12）`); }
   else if (a.memo != null) F("形", "memo", "行の並びのはず");
+  // これからへ：位置（1〜4 つ）と所感。所感と位置に、先の天気を言う言葉（独自の予報）を書かない。予報は気象庁の発表を 1 つ引くだけ。
+  if (a.ahead != null) {
+    const h = a.ahead, isText = (x) => typeof x === "string" && x.length > 0;
+    if (typeof h !== "object" || Array.isArray(h) || !isText(h.wrote) || !isText(h.note) || !Array.isArray(h.facts) || h.facts.length < 1 || !h.facts.every((f) => f && isText(f.k) && isText(f.w) && isText(f.p))) F("形", "ahead", "wrote・facts（k・w・p）・note が要る");
+    else {
+      if (!/\d+月\d+日/.test(h.wrote)) F("日付", "ahead.wrote", "いつ書いたかは日付で（「12月25日の朝」）");
+      if (h.fc != null && !(isText(h.fc.issued) && /\d+月\d+日\d+時/.test(h.fc.issued) && isText(h.fc.text))) F("形", "ahead.fc", "予報の引用は、発表の日時（「12月25日5時」）と発表の言葉");
+      // 予報の引用：材料に次の朝の発表（nextForecast）があれば、日時と言葉が同じかを比べる。前の材料（無い）なら印のまま。
+      const nf = data?.nextForecast;
+      if (h.fc != null && nf && typeof nf === "object") { if (h.fc.issued !== nf.issued || h.fc.text !== nf.text) F("引用", "ahead.fc", `材料の発表（${nf.issued}「${nf.text}」）と違う`); }
+      else if (h.fc != null) W("引用", "ahead.fc", "気象庁の予報の引用は、発表の言葉と日時をレビュー役が照らす");
+      for (const [where, t] of [["ahead.note", h.note], ...h.facts.map((f, i) => [`ahead.facts[${i}]`, `${f.w}${f.p}`])]) {
+        const m = AHEAD_FORECAST.exec(t);
+        if (m) F("予報", where, `「${m[0]}」：先の天気を自分の言葉で言わない（予報は気象庁の発表を引くだけ）`);
+      }
+    }
+  }
   if (a.end == null) W("形", "end", "あとから足す一行がまだ無い（次の日の記録が出たら足す）");
   for (const x of screenLimitsOf2(a)) F("形", x.where, x.msg);
 
@@ -207,7 +239,7 @@ export function checkArticle2(a, material, ledger = [], data = null) {
       if (near(got, n) || near(got * 100, n) || (/割/.test(m[2]) && Math.abs(got * 10 - n) < 1)) haveBody.add(n), haveAll.add(n);
       else F("式", t.where, `計算し直すと ${Math.round(got * 1000) / 1000}：${m[0]}`);
     }
-    for (const t of texts.filter((x) => isBody(x.where))) {
+    for (const t of texts.filter((x) => isBody(x.where) && x.where !== "ahead.wrote")) {
       const have = t.where === "end" ? haveAll : haveBody, text = plain(t.text);
       for (const m of text.match(NUM) ?? []) { const n = Number(m); if (!known(n, m, text, have) && !memoNums.has(n) && !(t.where === "pos" && posNums.has(n))) F("数", t.where, `${m} が、材料にも根拠の控えにも無い`); }
     }

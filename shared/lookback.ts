@@ -61,6 +61,19 @@ export interface LookbackForecast {
 export const LOOKBACK_DATA_STATES = ["used", "unused", "failed", "none"] as const;
 export type LookbackData = Record<(typeof LOOKBACK_DATA_STATES)[number], string[]>;
 
+/**
+ * 最後の節「これからへ」（12/26 渡辺さん「昨日の天気から導ける今後の所感程度に」「形としてはオッケーです」）。
+ * facts＝この時季の流れの中の位置（何の・どちら寄り・根拠の数）／note＝書き手の所感（事実と分けた札で出す）／
+ * fc＝気象庁の予報を 1 つ引くだけ（発表の日時つき。Weather Note は独自の予報を出さない）。
+ */
+export interface LookbackAhead {
+  /** いつの時点の記録で書いたか（「12月25日の朝」。日付で出す。画面は「〜の時点で」と出す）。 */
+  wrote: string;
+  facts: { k: string; w: string; p: string }[];
+  note: string;
+  fc?: { issued: string; text: string };
+}
+
 export interface LookbackArticle {
   /** 形の版。読めない版は、画面に出さない。 */
   form: 2;
@@ -82,7 +95,8 @@ export interface LookbackArticle {
   forecast?: LookbackForecast;
   /** 考えられること（仮説。言える日だけ）。 */
   thinking?: { q: string; idea: string; against: string; unknown: string };
-  /** あとから足した一行。 */
+  ahead?: LookbackAhead;
+  /** あとから足した一行（次の日の記録が出てから足す）。 */
   after?: string;
   /** 根拠の控え（開いて読む欄）。 */
   memo: string[];
@@ -113,6 +127,7 @@ export const LOOKBACK_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
+  aheadWrote: 20, aheadK: 12, aheadW: 20, aheadP: 90, aheadFacts: 4, aheadNote: 260,
   after: 200, memo: 200, memos: 16, model: 40,
 } as const;
 const L = LOOKBACK_LIMITS;
@@ -220,6 +235,20 @@ function readForecast(v: unknown): LookbackForecast | null {
   return { issued: v.issued, text: v.text, p: v.p, max: v.max as number | null, min: v.min as number | null, sameMax: v.sameMax as number | null, sameMin: v.sameMin as number | null, three };
 }
 
+function readAhead(v: unknown): LookbackAhead | null {
+  if (!isObj(v) || !isText(v.wrote, L.aheadWrote) || !isText(v.note, L.aheadNote)) return null;
+  const facts = v.facts;
+  if (!Array.isArray(facts) || facts.length < 1 || facts.length > L.aheadFacts) return null;
+  const out: LookbackAhead["facts"] = [];
+  for (const f of facts) {
+    if (!isObj(f) || !isText(f.k, L.aheadK) || !isText(f.w, L.aheadW) || !isText(f.p, L.aheadP)) return null;
+    out.push({ k: f.k, w: f.w, p: f.p });
+  }
+  const fc = v.fc;
+  if (fc !== undefined && !(isObj(fc) && isText(fc.issued, 20) && isText(fc.text, L.forecastText))) return null;
+  return { wrote: v.wrote, facts: out, note: v.note, ...(isObj(fc) ? { fc: { issued: fc.issued as string, text: fc.text as string } } : {}) };
+}
+
 /** 形を確かめる。合えばその記事、合わなければ、どこが合わないかの一言。 */
 export function readLookbackArticle(v: unknown): { ok: true; article: LookbackArticle } | { ok: false; why: string } {
   const no = (why: string) => ({ ok: false as const, why });
@@ -248,6 +277,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (forecast === null) return no("forecast");
   const t = a.thinking;
   if (t !== undefined && !(isObj(t) && isText(t.q, L.thinkingQ) && [t.idea, t.against, t.unknown].every((x) => isText(x, L.thinking)))) return no("thinking");
+  const ahead = a.ahead === undefined ? undefined : readAhead(a.ahead);
+  if (ahead === null) return no("ahead");
   if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
   if (!isTexts(a.memo, L.memos, L.memo)) return no("memo");
   const got = a.data as Record<string, unknown> | null | undefined;
@@ -271,6 +302,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       flow: (a.flow as { h: string; p: string }[]).map((s) => ({ h: s.h, p: s.p })),
       ...(forecast ? { forecast } : {}),
       ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown } } : {}),
+      ...(ahead ? { ahead } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
       memo: a.memo,
       ...(got ? { data: Object.fromEntries(LOOKBACK_DATA_STATES.map((k) => [k, got[k]])) as LookbackData } : {}),

@@ -16,6 +16,7 @@ const article = (): LookbackArticle => ({
   flow: [{ h: "晴れの多くは、まだ夜のうち", p: "8時までの天気の記録は晴れが多いものの、大半は夜のあいだです。" }],
   forecast: { issued: "12月12日17時", text: "くもり 夕方 から 雨", p: "夕方から雨という予報とおおむね重なります。", max: 18, min: 10, sameMax: 13.2, sameMin: 8.9, three: [{ h: 15, sky: "雨", wind: "北東" }] },
   thinking: { q: "雨が夜遅くに強まったわけは？", idea: "低気圧が近づいたのかもしれません。", against: "風は西寄りのままでした。", unknown: "真上の気温の観測が無いため、確かめられていません。" },
+  ahead: { wrote: "12月14日の朝", facts: [{ k: "日照", w: "短い方", p: "12月13日は0.3時間。" }], note: "くもりと雨の日が続いています。晴れる日がいつ戻るのかが、気になっています。", fc: { issued: "12月14日5時", text: "晴れ 時々 くもり" } },
   after: "次の日は22.0℃まで上がりました。",
   memo: ["一日の値：最高13.4℃、最低8.8℃。"],
   data: { used: ["obs-hourly"], unused: [], failed: [], none: ["satellite"] },
@@ -27,8 +28,8 @@ describe("記事の形（shared/lookback.ts）", () => {
     const r = readLookbackArticle({ ...article(), secret: "x", find: { ...article().find, secret: "x" }, by: { ...article().by, secret: "x" } });
     expect(r).toEqual({ ok: true, article: article() });
   });
-  it("無くてよい欄（この日の位置・予報・仮説・あとから足した一行・見た記録・作った AI）が無くても通る", () => {
-    const { pos: _p, forecast: _f, thinking: _t, after: _a, data: _l, by: _b, ...rest } = article();
+  it("無くてよい欄（この日の位置・予報・仮説・これからへ・あとから足した一行・見た記録・作った AI）が無くても通る", () => {
+    const { pos: _p, forecast: _f, thinking: _t, ahead: _h, after: _a, data: _l, by: _b, ...rest } = article();
     expect(readLookbackArticle(rest)).toEqual({ ok: true, article: rest });
   });
   it("合わない形は、どこが合わないかを返す", () => {
@@ -48,6 +49,9 @@ describe("記事の形（shared/lookback.ts）", () => {
     expect(bad({ flow: [{ h: "x", p: ["y"] }] })).toEqual({ ok: false, why: "flow" });
     expect(bad({ forecast: { ...article().forecast, three: [{ h: 22, sky: "雨", wind: "北" }] } })).toEqual({ ok: false, why: "forecast" });
     expect(bad({ thinking: { q: "x", idea: "y", against: "z" } })).toEqual({ ok: false, why: "thinking" });
+    expect(bad({ ahead: { ...article().ahead, facts: [] } })).toEqual({ ok: false, why: "ahead" });
+    expect(bad({ ahead: { ...article().ahead, note: "" } })).toEqual({ ok: false, why: "ahead" });
+    expect(bad({ ahead: { ...article().ahead, fc: { text: "晴れ" } } })).toEqual({ ok: false, why: "ahead" });
     expect(bad({ memo: "x" })).toEqual({ ok: false, why: "memo" });
     expect(bad({ data: { used: ["a"] } })).toEqual({ ok: false, why: "data" });
     expect(bad({ by: { write: "Claude Fable 5.2" } })).toEqual({ ok: false, why: "by" });
