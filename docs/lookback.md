@@ -291,7 +291,7 @@ AI は数を書き写しません。本文に出す数は、材料の1枚にあ�
 | 前の日との差 | `day.delta@1` |
 | 何日続けて（雨なし・上がる・下がる） | `agg.streak@1`・`day.run@1`・`flowStateOf` |
 | この月・この冬で何番目、いちばん | `standing.rank@3`・`agg.extreme@2` |
-| 何日あった、何割 | `agg.count@2`・`shareOf`・`tallyKinds` |
+| 何日あった、何割 | `agg.count@2`・`shareOf`・`tallyKinds`（材料に入るのは、月の初めの日からその日までの、10mm以上の雨の日の割合と、いちばん多かった天気。文が付いていない日は、割合やいちばんを言わない） |
 | この時季として高い・低い | `usualOf`（最近5年の幅）・`seasonTempClaimOf`（「春のような暖かさ」） |
 | 時刻ごとの出来事（急に下がった、など） | `series.features@4`・`temp.change@2` |
 
