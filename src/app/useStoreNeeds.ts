@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { addDays } from "../../shared/dates";
 import { COMPARE_MODES, matchDate } from "../compare";
 import type { WeatherStore } from "../data/store";
-import type { Metric } from "../metrics";
+import type { MetricHead } from "../metricNames";
 import { noteCompareStartup } from "../startupTiming";
 import type { ViewState } from "../state";
 import type { Detent } from "../ui/GraphSheet";
@@ -17,7 +17,7 @@ export function useStoreNeeds({ store, view, compareDate, direction, metric, par
   view: ViewState;
   compareDate: string | null;
   direction: -1 | 0 | 1;
-  metric: Metric;
+  metric: MetricHead;
   /** その日と組になる日（比べ方のとおり）。 */
   partner: (d: string) => string | null;
   face: SheetFace;

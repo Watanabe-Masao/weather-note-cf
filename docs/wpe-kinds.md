@@ -64,7 +64,7 @@
 | ● | `hour.median@4` | `src/hourAverage.ts` |
 | ● | `series.features@4` | `src/ui/rainCool.ts` |
 | ● | `temp.change@2` | `src/ui/rainCool.ts`<br>`src/ui/tempFall.ts` |
-| ● | `radiation.midday@1` | `src/chartMetrics.ts` |
+| ● | `radiation.midday@1` | `src/metrics.ts` |
 | ● | `agg.mean@1` | `src/monthStats.ts`<br>`src/monthWeek.ts` |
 | ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthStats.ts`<br>ほか 1 |
 | ● | `agg.count@2` | `shared/claims/monthRain.ts`<br>`shared/words/monthRainDays.ts`<br>`src/monthStats.ts`<br>ほか 1 |

@@ -357,7 +357,7 @@
     {
      "id": "D4-i",
      "why": "視程の幅の上の端（最大）を、最小の計算で呼ぶ（12/13 試験の在り方の外の審査 T1-03、P1）",
-     "file": "src/chartMetrics.ts",
+     "file": "src/metrics.ts",
      "find": "(_r, h) => hourlyExtreme(h, \"visibility\", \"max\"), graphOnly",
      "replace": "(_r, h) => hourlyExtreme(h, \"visibility\", \"min\"), graphOnly",
      "catch": [

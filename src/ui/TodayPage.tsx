@@ -51,7 +51,7 @@ export function TodayPage({ store, station, today, mode, partnerOf, onMonth, onY
   }, [store, station, today, other]);
   return (
     <section className="today-page" aria-label="今日">
-      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" noTiles pick={() => setCalendar(true)} pickSides={["compare"]} top={<TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={
+      <CompareSummary store={store} station={station} target={today} other={other} today={today} all face="overview" pick={() => setCalendar(true)} pickSides={["compare"]} top={<TodayBoard store={store} station={station} today={today} mode={mode} partnerOf={partnerOf} />} bottom={
           <>
             <Suspense fallback={null}><NearWords store={store} station={station} today={today} /></Suspense>
             <LookBack today={today} onMonth={onMonth} onYear={onYear} />

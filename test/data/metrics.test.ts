@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { chartMetricById, hourlyExtreme, tableSeries } from "../../src/chartMetrics";
+import { hourlyExtreme, tableSeries } from "../../src/chartMetrics";
 import type { WeatherRow } from "../../shared/types";
-import { knownMetric } from "../../src/metrics";
+import { knownMetric } from "../../src/metricNames";
+import { metricById } from "../../src/metrics";
 
 describe("items", () => {
   it("maps items that were folded into others", () => {
@@ -19,13 +20,13 @@ describe("items", () => {
   });
 
   it("gives the comparison side no forecast-only rows", () => {
-    const rain = chartMetricById("rain");
+    const rain = metricById("rain");
     expect(tableSeries(rain).map((s) => s.key)).toEqual(["rain", "snow", "probability"]);
     expect(tableSeries(rain, true).map((s) => s.key)).toEqual(["rain", "snow"]);
-    expect(tableSeries(chartMetricById("radiation")).map((s) => s.key)).toEqual(["radiation", "radiationMidday"]); // 日差し: the day's total and the 10–14 mean (12/6)
-    expect(tableSeries(chartMetricById("light")).map((s) => s.key)).toEqual(["sun", "brightHours"]); // 日照時間と明るさ
-    expect(tableSeries(chartMetricById("wind")).map((s) => s.key)).toEqual(["wind", "gust"]);
-    expect(tableSeries(chartMetricById("temp")).map((s) => s.key)).toEqual(["max", "min", "temp", "range"]);
+    expect(tableSeries(metricById("radiation")).map((s) => s.key)).toEqual(["radiation", "radiationMidday"]); // 日差し: the day's total and the 10–14 mean (12/6)
+    expect(tableSeries(metricById("light")).map((s) => s.key)).toEqual(["sun", "brightHours"]); // 日照時間と明るさ
+    expect(tableSeries(metricById("wind")).map((s) => s.key)).toEqual(["wind", "gust"]);
+    expect(tableSeries(metricById("temp")).map((s) => s.key)).toEqual(["max", "min", "temp", "range"]);
   });
 });
 
@@ -45,6 +46,6 @@ describe("hourly extremes (daily pressure range)", () => {
   });
 
   it("puts the pressure range in the table (mean as a small row)", () => {
-    expect(tableSeries(chartMetricById("pressure")).map((s) => s.key)).toEqual(["pressureMax", "pressureMin", "pressure"]);
+    expect(tableSeries(metricById("pressure")).map((s) => s.key)).toEqual(["pressureMax", "pressureMin", "pressure"]);
   });
 });
