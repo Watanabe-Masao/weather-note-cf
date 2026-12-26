@@ -383,6 +383,8 @@ const mdOf = (d) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 const rainText = (v, mark) => ({ none: "--", trace: "0.0", unknown: "欠" })[mark] ?? v.toFixed(1);
 const pick = (...keys) => (c) => Object.fromEntries(keys.filter((k) => c[k] !== undefined).map((k) => [k, c[k]]));
 /** .txt に出す事実の欄（全部は JSON にある）。途中の計算の数まで出すと、検査の「数の照らし」が何でも通すようになる。 */
+/** 続きの日数。most は上限（欠けのあるときだけ n と違う）なので、同じなら出さない。 */
+const runOf = (c) => (c.most === c.n ? { n: c.n } : { n: c.n, most: c.most });
 const BRIEF = {
   rainShapeOf: pick("state", "total", "wet", "runs"),
   skyFlowOf: pick("形", "並び"),
@@ -390,13 +392,14 @@ const BRIEF = {
   rainRangeOf: pick("位置", "順位", "上位"),
   seasonSpreadOf: pick("位置", "順位", "上位"),
   seasonFirstOf: pick("言えること"),
-  "run.": pick("n", "most"),
-  "streak.": pick("n", "most", "edge"),
+  monthDaysOf: pick("言えること"),
+  "run.": runOf,
+  "streak.": (c) => ({ ...runOf(c), edge: c.edge }),
   "period.": pick("v", "t", "same", "unknownDays"),
   shareOf: pick("n", "expected", "unknownDays"),
-  "standing.rank": pick("n", "high", "low", "same"),
+  "standing.rank": pick("n", "high", "low", "same", "上位"),
   flowStateOf: (c) => c.state,
-  usualOf: pick("word", "step"),
+  usualOf: (c) => ({ word: c.word, step: c.step, 中心: c.scale.mid, ふつうの幅: c.scale.usual }),
   seasonTempClaimOf: pick("normal", "gap", "step", "like", "pick"),
   "series.features": pick("events", "hitH", "longest", "peak", "peakAt", "total", "maxRise", "maxRiseStart", "maxRiseEnd"),
   "temp.change": pick("maxRise", "maxRiseStart", "maxRiseEnd", "maxFall", "maxFallStart", "maxFallEnd"),

@@ -30,7 +30,7 @@ export type SeasonSpreadClaim =
       to: string;
       days: number;
       /** 位置。日照が 0 時間の日は null（zero で言う）。 */
-      place: { step: SpreadStep; middle: readonly [number, number]; /** 表のどの日より小さい（大きい）か。 */ beyond: boolean } | null;
+      place: { step: SpreadStep; middle: readonly [number, number]; /** 8 割の日が入る幅（両端の 1 割ずつを除く）。 */ eight: readonly [number, number]; /** 表のいちばん小さい値と大きい値。 */ ends: readonly [number, number]; /** 表のどの日より小さい（大きい）か。 */ beyond: boolean } | null;
       /** 日照が 0 時間の日だけ：この時季の 0 時間の日数と、「およそ k 日に 1 日」の k（言えなければ null）。 */
       zero: { n: number; every: number | null } | null;
       /** 何番目か。日照が 0 時間の日は null（同じ 0 の日が並ぶので、順位では言わない）。 */
@@ -60,5 +60,5 @@ export function seasonSpreadOf(x: { station: string; date: string; item: SpreadI
     return { ...head, place: null, zero: { n: zeros, every: share.rate === "rare" ? share.every!.k : null }, rank: null };
   }
   const step: SpreadStep = v < q10 ? "lowest" : v < q25 ? "low" : v > q90 ? "highest" : v > q75 ? "high" : "middle";
-  return { ...head, place: { step, middle: [q25, q75], beyond: v < min || v > max }, zero: null, rank: recentRankOf({ station: x.station, date: x.date, item: x.item, v, half: SPREAD_HALF }) };
+  return { ...head, place: { step, middle: [q25, q75], eight: [q10, q90], ends: [min, max], beyond: v < min || v > max }, zero: null, rank: recentRankOf({ station: x.station, date: x.date, item: x.item, v, half: SPREAD_HALF }) };
 }

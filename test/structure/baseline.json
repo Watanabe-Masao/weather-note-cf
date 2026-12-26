@@ -80,6 +80,7 @@
  "layerCrossings": [],
  "unusedFiles": {
   "onlyOutside": [
+   "shared/claims/monthDays.ts",
    "shared/claims/mostKind.ts",
    "shared/claims/questions.ts",
    "shared/claims/rainRange.ts",

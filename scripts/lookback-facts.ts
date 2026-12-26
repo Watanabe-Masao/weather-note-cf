@@ -7,7 +7,8 @@ import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
-import { type DayValue, RANK_TOP, type RankList } from "../shared/claims/recentRank";
+import { monthDaysOf, type MonthDaysLine, type MonthLineId } from "../shared/claims/monthDays";
+import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
 import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, sameSeasonOf } from "../shared/claims/sameSeason";
@@ -120,10 +121,24 @@ function firstLinesOf(date: string, l: FirstLineClaim): string[] {
   if (l.first === null) out.push(`${name}が${season}はじめてかどうかは分からない（期間に値の無い日がある）`);
   return out;
 }
+/** 月の初めからの日数の線の呼び名（書く役が読む材料の印）。 */
+const MONTH_LINE_NAME: Record<MonthLineId, string> = { ...FIRST_NAME, rainDay: "1mm以上の雨の日" };
+/** 月の初めからの日数を、書く役が読む形に。1 日も無く、年どうしでも言えない線は出さない。 */
+function monthLineOf(date: string, of: number, l: MonthDaysLine): string[] {
+  const m = +date.slice(5, 7);
+  if (!l.days) return [`${MONTH_LINE_NAME[l.id]}の数は分からない（${m}月に値の無い日がある）`];
+  if (!l.days.length && !l.say) return [];
+  const count = `${MONTH_LINE_NAME[l.id]}は、${m}月1日から${of}日までの${of}日間で${l.days.length}日${l.days.length ? `（${l.days.map((d) => +d.slice(8)).join("・")}日）` : ""}`;
+  if (!l.say) return [count];
+  const { same, years, left } = l.rank!;
+  return [`${count}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${of}日間の中で、${l.say === "high" ? "多い" : "少ない"}方から${l.rank![l.say]}番目${same ? `に並ぶ（同じ数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`];
+}
+/** 月の中の順位に、上位の日付と値を添えるのは、この順位まで。 */
+const MONTH_LIST_TOP = 3;
 /** 表の元：言う側の上位の日付と値（この日には印）。言わない側は出さない（全部は JSON の top にある）。 */
 const topLine = (word: string, days: readonly DayValue[], date: string, unit: string): string => `${word}方から：${days.map(([d, v]) => `${d.replaceAll("-", "/")} ${v.toFixed(1)}${unit}${d === date ? "（この日）" : ""}`).join("、")}`;
-const topLines = (c: RankList, date: string, unit: string, sides: readonly (readonly ["high" | "low", string])[]): { 上位?: string[] } => {
-  const said = sides.filter(([k]) => c[k] <= RANK_TOP).map(([k, word]) => topLine(word, c.top[k], date, unit));
+const topLines = (c: Pick<RankList, "high" | "low" | "top">, date: string, unit: string, sides: readonly (readonly ["high" | "low", string])[], top = RANK_TOP): { 上位?: string[] } => {
+  const said = sides.filter(([k]) => c[k] <= top).map(([k, word]) => topLine(word, c.top[k], date, unit));
   return said.length ? { 上位: said } : {};
 };
 /** 最近 5 年の中の順位（where＝相手の日の呼び名）。どちらの側も線（RANK_TOP）に入らなければ、言わないと書く。 */
@@ -155,10 +170,10 @@ const SPREAD_NAME: Record<SpreadItem, { name: string; unit: string; low: string;
 function spreadLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
   const { unit, low, high } = SPREAD_NAME[c.item];
   if (c.zero) return `${SEASON_WHERE}の、日照が0時間の日は${c.zero.every ? `およそ${c.zero.every}日に1日（${c.days}日のうち${c.zero.n}日）` : `、${c.days}日のうち${c.zero.n}日`}`;
-  const { step, middle, beyond } = c.place!;
+  const { step, middle, eight, ends, beyond } = c.place!;
   const word: Record<SpreadStep, string> = { lowest: `とくに${low}`, low, middle: "真ん中あたり", high, highest: `とくに${high}` };
   const edge = beyond ? `（${c.days}日のどの日よりも${(step === "lowest" ? low : high).slice(0, -1)}）` : "";
-  return `${SEASON_WHERE}の中では、${word[step]}${edge}。この日 ${c.v.toFixed(1)}${unit}、真ん中の半分は${r1(middle[0]).toFixed(1)}〜${r1(middle[1]).toFixed(1)}${unit}`;
+  return `${SEASON_WHERE}の中では、${word[step]}${edge}。この日 ${c.v.toFixed(1)}${unit}、真ん中の半分は${r1(middle[0]).toFixed(1)}〜${r1(middle[1]).toFixed(1)}${unit}、8割の日は${r1(eight[0]).toFixed(1)}〜${r1(eight[1]).toFixed(1)}${unit}、${c.days}日の端は${ends[0].toFixed(1)}と${ends[1].toFixed(1)}${unit}`;
 }
 const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の中の日（自分や後の日が混ざる）" } as const;
 
@@ -229,7 +244,13 @@ export function factsOf(x: FactsInput): Fact[] {
   out.push(...monthSharesOf(station, date, daysFrom(month), now));
   for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
     const rows = daysFrom(month).map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, fetchedAt: now }));
-    out.push(factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝高い方から・low＝低い方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month));
+    const rank = factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝高い方から・low＝低い方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month);
+    if (rank.ok) {
+      const c = rank.claim as { high: number; low: number };
+      const top = topOf(rows.flatMap((r): DayValue[] => (typeof r.row?.[k] === "number" && r.row.quality[k] !== "insufficient" ? [[r.date, r1(r.row[k] as number)]] : [])));
+      rank.claim = { ...c, ...topLines({ ...c, top }, date, "℃", [["high", "高い"], ["low", "低い"]], MONTH_LIST_TOP) };
+    }
+    out.push(rank);
     // 上がり下がりの流れ
     const flow = (d: string): FlowDay | undefined => {
       const r = byDate.get(d);
@@ -266,6 +287,18 @@ export function factsOf(x: FactsInput): Fact[] {
   else {
     const lines = f.lines.flatMap((l) => firstLinesOf(date, l));
     out.push({ ...firstHead, ok: true, claim: { lines: f.lines, 言えること: lines.length ? lines : "この日に当たる物は無い" } });
+  }
+
+  // 月の初めからの日数と、1978 年からの同じ日数の中の順位（この月のここまでと、前の月の全部）
+  for (const [d, what] of [[date, "この月のここまで"], [addDays(month, -1), "前の月の全部"]] as const) {
+    const head = { type: "monthDaysOf", of: `${what}の、雨の日や冷えた日などの日数と、${SAME_SEASON_FROM}年からの同じ期間の中の順位` };
+    const c = x.history ? monthDaysOf({ station, date: d, past: (p, k) => (p > date ? undefined : past.get(p)?.[k]) }) : null;
+    if (!c) out.push({ ...head, ok: false, why: "1978年からの表が取れていない" });
+    else if (c.kind === "none") out.push({ ...head, ok: false, why: SAME_SEASON_WHY[c.why] });
+    else {
+      const lines = c.lines.flatMap((l) => monthLineOf(d, c.of, l));
+      out.push({ ...head, ok: true, claim: { ...c, 言えること: lines.length ? lines : "当てはまる日は無い" } });
+    }
   }
 
   // この時季としての段・季節の中の位置・寒暖差

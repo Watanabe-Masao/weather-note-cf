@@ -289,9 +289,9 @@ describe("型の事実", () => {
   it("寒暖差・日照・湿りの、最近5年のこの時季の中の位置を材料に入れる（湿りは 24 時間の露点から）", async () => {
     const spread = m.facts.filter((f: Fact) => f.type === "seasonSpreadOf");
     expect(spread.map((f: { claim: { item: string; v: number; 位置: string } }) => [f.claim.item, f.claim.v, f.claim.位置])).toEqual([
-      ["range", 10.6, "最近5年のこの時季の中では、真ん中あたり。この日 10.6℃、真ん中の半分は9.4〜12.3℃"],
-      ["sun", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0時間、真ん中の半分は4.9〜9.0時間"],
-      ["dew", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0℃、真ん中の半分は0.9〜6.6℃"],
+      ["range", 10.6, "最近5年のこの時季の中では、真ん中あたり。この日 10.6℃、真ん中の半分は9.4〜12.3℃、8割の日は7.0〜12.8℃、155日の端は3.4と14.5℃"],
+      ["sun", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0時間、真ん中の半分は4.9〜9.0時間、8割の日は1.6〜9.6時間、155日の端は0.0と10.0時間"],
+      ["dew", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0℃、真ん中の半分は0.9〜6.6℃、8割の日は-1.0〜10.3℃、153日の端は-5.8と16.8℃"],
     ]);
     expect(text).toContain("空気の湿り（露点の一日の平均）の、最近5年のこの時季（同じ月日の前後15日）の中の位置（seasonSpreadOf）：");
   });
@@ -352,6 +352,30 @@ describe("型の事実", () => {
     const warm = at("2026-12-08", line("summerDay", "warm", { ago: { days: 42, last: "2026-10-27" } }));
     expect(warm("42日ぶりの夏日です")).toBe("ok");
     expect(warm("30日ぶりの夏日です")).toBe("bad");
+  });
+  it("月の中の順位に、3番目までなら上位の日付と値を添える。この時季の段には中心とふつうの幅を添え、続きの上限は同じ数なら出さない", () => {
+    expect((fact("standing.rank@3") as unknown as { claim: { 上位: string[] } }).claim.上位[0]).toMatch(/^高い方から：2026\/12\/06 .*（この日）/);
+    expect(text).toMatch(/（usualOf）：.*"中心":[-\d.]+,"ふつうの幅":\[/);
+    expect(text).toMatch(/（streak\.dryDays、[^）]*）：\{"n":0/);
+    expect(text).not.toMatch(/（streak\.dryDays、[^）]*）：\{[^}]*"most"/);
+  });
+  it("月の初めからの日数：材料の文と、記事の検査", () => {
+    // 1978 年から、ふだんの日は最高 20・最低 10・雨 0。2026 年の 12/2・5・9 と、1990 年の 12/1〜3 だけ雨の日。12 月の表はこの年を持たない月もあるので、行は表から渡す
+    const wet = new Set(["2026-12-02", "2026-12-05", "2026-12-09", "1990-12-01", "1990-12-02", "1990-12-03"]);
+    const history = ([12, 3, 6, 9] as const).map((start) => ({ start, years: Array.from({ length: 50 }, (_, i) => 1977 + i).map((year) => ({ year, days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => [md, 20, 10, 15, 0, wet.has(dateIn(year, start, md)!) ? 5 : 0]) })) }));
+    const at = (date: string) => factsOf({ station: "47893", date, days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).filter((x) => x.type === "monthDaysOf") as unknown as { claim: { 言えること: unknown } }[];
+    const facts = at("2026-12-10");
+    expect(facts[0].claim.言えること).toEqual(["1mm以上の雨の日は、12月1日から10日までの10日間で3日（2・5・9日）。1978年からの49年の、12月1日からの10日間の中で、多い方から1番目に並ぶ（同じ数の年がほかに1年）"]);
+    expect(facts[1].claim.言えること, "11 月は 1 日も無い").toBe("当てはまる日は無い");
+    expect(at("2026-12-09")[0].claim.言えること, "9 日目は年どうしで言わない").toEqual(["1mm以上の雨の日は、12月1日から9日までの9日間で3日（2・5・9日）"]);
+    const state = (s: string, f: unknown = facts) => laterOf(s, { ...m, date: "2026-12-10", facts: f }).state;
+    expect(state("12月は10日までの10日間に、1mm以上の雨の日が3日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("ok");
+    expect(state("12月は10日までの10日間に、1mm以上の雨の日が4日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("bad");
+    expect(state("12月の雨の日は、1978年からの49年の同じ期間で多い方から2番目に並びます")).toBe("bad");
+    expect(state("12月の雨の日は、1978年からの49年の同じ期間でいちばん多くなりました"), "同じ数の年を書いていない").toBe("bad");
+    expect(state("12月の雨の日は、1978年からの48年の同じ期間で多い方から1番目に並びます")).toBe("bad");
+    expect(state("12月の雨の日は、1978年からの49年の同じ期間で少ない方から1番目です")).toBe("bad");
+    expect(state("12月の雨の日は、1978年からの49年の同じ期間で多い方から1番目に並びます", at("2026-12-09")), "言う条件に届かない日").toBe("bad");
   });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */

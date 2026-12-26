@@ -59,6 +59,7 @@ const KNOWN = [
   "shared/seasonCalendar.ts", // 季節の暦の正本（R7-01 で seasonWalk から分けた）：月日の並びの 2/29 の枠と、無い年の 2/29
   "shared/claims/seasonTemp.ts", // 季節の中の最高気温：平年値を実際の日付の月日で引く（2/29 はうるう年の窓にだけ出る。T-ST05）
   "shared/claims/lastYearMax.ts", // 去年のこの時期：今日が 2/29 なら去年の 2/28 を中心に（窓は実際の日付で 31 日）
+  "shared/claims/monthDays.ts", // 月の初めからの日数：2/29 の無い年は比べない（12/26）
   "shared/claims/dayRef.ts", // 比べる日が無いわけの名前（前年に 2/29 が無い）
   "shared/words/dayRef.ts", // その文
   "shared/words/shownDiff.ts", // 組の差に 2/29 を足して比べたことを添える文
