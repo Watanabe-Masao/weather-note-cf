@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 54,
+ "max": 55,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -271,6 +271,11 @@
    "area": "画面の文",
    "when": "月の概要の文を主張へ移すとき（分ける前は MonthReview.tsx まるごとが登録済みの扱いで、見えていなかった所）",
    "why": "曜日のページの注（晴れの日は日照 N時間以上。数は決めた線 TH）。12/25 に MonthReview から移しただけ"
+  },
+  "src/ui/lookback/DaySkyFigure.tsx": {
+   "area": "文でない",
+   "when": "登録しない（経過時間・名前・札・読み上げ。値から言う主張ではない）",
+   "why": "一日の空と気温の図の読み上げと、線の端の数（記事に入れた毎時の値そのもの）"
   }
  }
 }

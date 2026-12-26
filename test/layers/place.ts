@@ -36,7 +36,7 @@ const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing",
   "conditions", "confidence", "corrections", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "forecastModels", "frost",
-  "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "monthForecast",
+  "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "longestRun", "lookback", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
   "rainAsOf", "rainNow", "recent", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonWalk", "shownDigits", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
@@ -49,7 +49,7 @@ const SERVER = new Set([
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
   "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Files", "r2Tables", "radarArchive", "rainForecastArchive", "rainNow",
-  "refetch", "retry", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
+  "refetch", "retry", "lookback", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));
 

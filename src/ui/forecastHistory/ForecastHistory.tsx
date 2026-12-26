@@ -34,6 +34,8 @@ import { PointPicker } from "./PointPicker";
 import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
 import { rainReceivedAt, useRainAsOf } from "../../data/rainAsOf";
+import { LookbackEntry } from "../lookback/LookbackEntry";
+import { dateLabel } from "../../design/format";
 import "./forecastHistory.css";
 
 /** ふだんの動きの札は、あとから読む（日数の表と言葉の分。最初に読む JS の上限）。読めないときは、この札だけ出さない。 */
@@ -151,6 +153,8 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   return (
     <div className="fh">
       <InsightList picked={say} today={when === "today"} className="fh-say" label="発表と実績のまとめ" compact />
+      {/* きのうの振り返り（12/26 渡辺さん「上に置く」）：記事がある過ぎた日だけ。無い日は何も出さない。 */}
+      <LookbackEntry station={station} date={date} dateLabel={dateLabel(date)} />
       {/* 主役の図（12/19）：予報が実績へ近づく線。伝えることだけを描き、発表を選ぶ・細かい値は下の階段のグラフに。 */}
       <FactCard
         wide

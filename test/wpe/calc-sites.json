@@ -416,6 +416,14 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:Math.max": {
+    "n": 2,
+    "cls": "draw"
+  },
+  "src/ui/lookback/DaySkyFigure.tsx#DaySkyFigure:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/month/FeelMonth.tsx#FeelMonth.bar:reduce": {
     "n": 1,
     "cls": "weather"

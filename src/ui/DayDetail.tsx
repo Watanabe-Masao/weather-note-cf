@@ -41,7 +41,7 @@ import { FeelContext, levelColor, levelName } from "./FeelBar";
 import { HourFace } from "./HourFace";
 import { shownClock, shownDayLength, shownSun } from "../data/sun";
 import { Button, Chip, Conf, confidenceOfRow, Fold, Glyph, Segmented } from "./kit";
-import { RainNowBoard, StatsFace } from "./lazyScreens";
+import { LookbackSheet, RainNowBoard, StatsFace } from "./lazyScreens";
 import { ITEM_GROUPS } from "./ItemBar";
 import { addDays, jstHour } from "../../shared/dates";
 import { useX1Hours } from "../data/x1/input";
@@ -69,6 +69,9 @@ import { SummaryText } from "./SummaryText";
 import { DayGlance } from "./DayGlance";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
+import { useLookback } from "../data/lookback";
+import { LOOKBACK_WORDS } from "./lookback/words";
+
 import { formatNumber } from "../../shared/numbers";
 import { useNearTime } from "./nearBars/nearPick";
 
@@ -133,6 +136,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
   const [rainOpen, setRainOpen] = useState(false);
   // 文字のまとめ（今までの概要）のシート（12/1）。
   const [textOpen, setTextOpen] = useState(false);
+  // きのうの振り返り（12/26）：公開した記事がある日だけ、まとめの最初の行から開ける。
+  const lookback = useLookback(station, date);
+  const [lookOpen, setLookOpen] = useState(false);
   // 出どころ（予報の出典、2026-11-23）：予報の日は項目ごとに（気象庁のどの発表か、Open-Meteo か）。実績の日は札の説明。
   const tag = day?.state === "ready" ? sourceTag(row, day.kind) : "";
   // 気象庁の値に手を入れた所（降水確率の選び・寒暖差）は「Weather Note が…」と分けて書く。Open-Meteo はリンクとライセンス（FS-02）。
@@ -361,6 +367,18 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
 
             {/* 仲間ごとに1行。押すとその仲間の画面へ。今日の雨の行には雨雲レーダー。 */}
             <div className="dd-sum" role="list" aria-label="項目ごとのまとめ">
+              {/* きのうの振り返り（12/26 渡辺さん）：記事がある日だけ、最初の行に。押すと記事の面。 */}
+              {lookback && (
+                <div className="dd-sum-row" role="listitem">
+                  <Button kind="quiet" className="dd-sum-line" onClick={() => (setTextOpen(false), setLookOpen(true))}>
+                    <span className="dd-sum-label">{LOOKBACK_WORDS.label}</span>
+                    <Glyph name="next" />
+                    <span className="dd-sum-body">
+                      <span className="dd-sum-text">{lookback.title.join("")}</span>
+                    </span>
+                  </Button>
+                </div>
+              )}
               {ordered.map((l) => (
                 <div key={l.label} className="dd-sum-row" role="listitem">
                   {/* ボタンの読み上げの名前。文は描く部品だけが文字にできるので、aria-label でなく、見せない字を指す。 */}
@@ -425,6 +443,9 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
             </ModalSheet>
           )}
           {rainOpen && <RainNowBoard station={station} onClose={() => setRainOpen(false)} />}
+          {lookOpen && lookback && (
+            <LookbackSheet article={lookback} dateLabel={dateLabel(date)} onClose={() => setLookOpen(false)} />
+          )}
           </>
         ) : tab === "stats" ? (
           // 統計（12/1 渡辺さん）：気温の立ち位置（直近1週間・1か月・3か月の中でどこか）。

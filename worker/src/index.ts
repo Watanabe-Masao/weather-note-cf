@@ -26,6 +26,7 @@ import { collectWarnings } from "./warningArchive";
 import { collectWarningOutlook } from "./warningOutlook";
 import { parseForecasts } from "./forecastParse";
 import { forecastHistory, forecastIssue, forecastOfficial } from "./forecastHistory";
+import { readLookback } from "./lookback";
 import { runForecastTypes } from "./forecastTypeWatch";
 import { runForecastMoves } from "./records/forecastMove";
 import { watchForecastArchive } from "./forecastWatch";
@@ -257,6 +258,15 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       return cachedFor(url.origin, `${CACHE_VERSION}/forecast-history/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () =>
         forecastHistory(db, station.blockNo, day),
       );
+    }
+    case "/api/lookback": {
+      // きのうの振り返り（毎日の読み物、12/26）：公開した記事を 1 日分。過ぎた日だけ。無い日は article: null。端に 10 分置く
+      // （入れた・下げた直後は、長くて 10 分、前の答えが出る）。
+      const station = findStation(q.get("station"));
+      const day = q.get("date");
+      if (!isDay(day) || day < FIRST_DAY || day >= today) throw new BadRequest("日付を確認してください。");
+      if (!db) return jsonResponse({ v: 1, station: station.blockNo, date: day, supported: false, article: null, publishedAt: null });
+      return cachedFor(url.origin, `${CACHE_VERSION}/lookback/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () => readLookback(db, station.blockNo, day));
     }
     case "/api/month-forecast": {
       // 向こう1か月の見通し（11/30）：残してある地方１か月予報（気象庁、週1回）のいちばん新しい発表。端に30分置く。
