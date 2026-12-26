@@ -3,7 +3,7 @@
 // 名前だけ（横に送らずに1行に収まる）。仲間を押すとその最初の項目になる。選んだ項目はテーマの色で塗る
 // （項目ごとの色はグラフの線に使う。帯は「いまどこか」を示す操作の部品なので1色、どのテーマにもなじむ）。
 import { type Ref, useEffect, useState } from "react";
-import { METRICS } from "../metrics";
+import { METRIC_HEADS } from "../metricNames";
 import { ItemIcon } from "./icons";
 import { AIR_SHORT } from "../partText";
 
@@ -52,7 +52,7 @@ export function ItemBar({
   /** 1日だけ：先頭の「まとめ」（2026-11-24 渡辺さん）。on のあいだは、どの仲間も開かない。 */
   summary?: { on: boolean; onPick: () => void };
 }) {
-  const label = (id: string) => BAR_LABEL[id] ?? METRICS.find((m) => m.id === id)?.label ?? id;
+  const label = (id: string) => BAR_LABEL[id] ?? METRIC_HEADS.find((m) => m.id === id)?.label ?? id;
   const groups = ITEM_GROUPS;
   const current = metric;
   const active = summary?.on ? null : (groups.find((g) => g.items.includes(current)) ?? groups[0]);

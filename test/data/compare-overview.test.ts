@@ -4,6 +4,7 @@
 // 同じ差（気温・降水）の札を出さない（同じ差を 2 か所で言わない）。
 import { describe, expect, it, vi } from "vitest";
 import { CompareSummary } from "../../src/ui/CompareSummary";
+import { GlanceTiles } from "../../src/ui/DayGlance";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
 import { FIXED, storeWith } from "../support/store";
@@ -14,7 +15,7 @@ const A = "2026-11-03";
 const B = "2025-11-03";
 const store = storeWith(FIXED, { [A]: day(A, "actual", 20.0, 10.0, 0, { sun: 0.5, humidity: 62, wind: 2.9 }), [B]: day(B, "actual", 23.8, 13.9, 5.1, { sun: 3.3, humidity: 56, wind: 1.9 }) });
 const draw = (face: "overview" | "table", top: unknown = null) =>
-  renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: "2026-11-10", all: true, face, top } as never, null, (b) => (b.querySelector(face === "overview" ? ".cs-overview" : ".compare-summary") as HTMLElement | null)?.textContent ?? "");
+  renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: "2026-11-10", all: true, face, top, tiles: GlanceTiles } as never, null, (b) => (b.querySelector(face === "overview" ? ".cs-overview" : ".compare-summary") as HTMLElement | null)?.textContent ?? "");
 
 describe("比較のまとめの概要：表と同じ数と差を矢印で", () => {
   it("気温・降水・日照・湿度・風速の札：数は対象日、下に比較日と矢印の差（表の差と同じ）", () => {
@@ -30,6 +31,6 @@ describe("比較のまとめの概要：表と同じ数と差を矢印で", () =
     expect(t.includes("比較日 3.3")).toBe(true);
   });
   it("表の面は今までの表（概要の札は無い）", () => {
-    expect(renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: "2026-11-10", all: true, face: "table" } as never, null, (b) => String(b.querySelectorAll(".cs-overview").length))).toBe("0");
+    expect(renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: "2026-11-10", all: true, face: "table", tiles: GlanceTiles } as never, null, (b) => String(b.querySelectorAll(".cs-overview").length))).toBe("0");
   });
 });

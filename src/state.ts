@@ -10,7 +10,7 @@ import { addDays, FIRST_DAY, isDay, jstToday } from "../shared/dates";
 import { sameWeekdayBack } from "../shared/prevYear";
 import { clampDay, compareGap, type CompareMode, matchDate, offsetOf, presetOf, switchMode } from "./compare";
 import { lastDay } from "./data/plan";
-import { knownMetric, type MetricId } from "./metrics";
+import { knownMetric, type MetricId } from "./metricNames";
 
 /**
  * 個別: the days move on their own, so the rule shown is whatever the pair now is — its preset's

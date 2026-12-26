@@ -23,7 +23,9 @@ export interface Page {
 }
 
 export const PAGES: readonly Page[] = [
-  { name: "今日", area: "target", entries: ["src/ui/TodayPage.tsx"], by: "12/23 22:02 渡辺さん" },
+  // DayGlance（日ごとの概要の札）と metrics（項目の表）は、12/26 に最初に読む JS を減らすため今日のページからの読み込みを外した。
+  // 違反 0 にした部品なので、決まりが黙って緩まないように「対象」のまま残す（区分は前と同じ）。
+  { name: "今日", area: "target", entries: ["src/ui/TodayPage.tsx", "src/ui/DayGlance.tsx", "src/metrics.ts"], by: "12/23 22:02 渡辺さん" },
   { name: "比べる", area: "later", entries: ["src/ui/CompareBoard.tsx", "src/ui/CompareSummary.tsx", "src/ui/HourFace.tsx", "src/ui/AirCompare.tsx", "src/ui/LightTrend.tsx", "src/ui/Chart.tsx"], by: "12/23 22:02 渡辺さん" },
   // StatsFace（統計の面）は 1 日の画面の中の面（12/25 に後から読む形にした。区分は前のまま）。RainNowBoard（雨の見込みの板）は 1 日の画面から開くシート（12/25 に後から読む形にした。区分は前のまま）。SeasonWalk（この季節の歩み）は、日ごとの統計の気温の立ち位置（TempStanding）の中の欄。暦ではない。
   { name: "日ごと", area: "later", entries: ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/SeasonWalk.tsx", "src/ui/StatsFace.tsx", "src/ui/rainNow/RainNowBoard.tsx"], by: "12/23 22:02 渡辺さん" },

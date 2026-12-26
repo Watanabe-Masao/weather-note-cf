@@ -6,18 +6,24 @@ import { dayValueClaim } from "../shared/claims/day";
 import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
+import { mostKindStateOf } from "../shared/claims/mostKind";
 import { rainShapeOf } from "../shared/claims/rainShape";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
+import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
+import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
+import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
 import { isFixedDay } from "../shared/fixed";
 import type { NormalsResponse } from "../shared/normals";
 import type { WeatherRow } from "../shared/types";
 import { seasonWeightOf } from "../shared/weight/seasonTemp";
 import { usualWeightOf } from "../shared/weight/usualTemp";
+import { MOST_KIND_BY_ID, MOST_KIND_MAIN } from "../shared/words/mostKind";
 import { RAIN_LEAN_BY_ID, RAIN_LEAN_ORDER, RAIN_SHAPE_BY_ID } from "../shared/words/rainShape";
 import { sayOneOf, type WordResult } from "../shared/words/rule";
 import { SEASON_TEMP_BY_ID, SEASON_TEMP_MAIN } from "../shared/words/seasonTemp";
+import { SHARE_BY_ID, SHARE_MAIN } from "../shared/words/share";
 import { USUAL_TEMP_BY_ID, USUAL_TEMP_MAIN } from "../shared/words/usualTemp";
 import { opName, run } from "../shared/wpe/op";
 import { seriesFeatures } from "../shared/wpe/ops/features";
@@ -54,6 +60,46 @@ function factOf(type: string, of: string, o: Outcome, from?: string): Fact {
   return { ...head, ok: true, claim: f.claim, ...(f.lower?.length ? { lower: f.lower } : {}), ...(f.upper?.length ? { upper: f.upper } : {}), ...(f.unknown && Object.keys(f.unknown).length ? { unknown: f.unknown } : {}) };
 }
 
+/** 一日の形の呼び名（書く役が読む材料の印。画面の言葉ではない）。 */
+const SKY_FORM_NAME: Record<SkyForm, string> = { same: "一日同じ", once: "一度変わる", back: "いったん変わって戻る", order: "順に変わる", many: "何度も変わる", unsettled: "定まらない", unknown: "分からない（記録の無い時刻がある）" };
+const SKY_WHY = { station: "天気の記録の決まり方を確かめていない地点", forecast: "予報の行が混ざっている", noValue: "天気の記録が無い" } as const;
+/**
+ * 天気の移り変わりを、時刻の順の並びに。塊の中の短い変化は必ず添える
+ * （夏の夕立は塊を切らずにここへ入る。高知の 5 年で 1mm 以上が 15 回、最大は 2025-09-10 の 2 時間 16.5mm）。
+ */
+function skyLineOf(c: Extract<SkyFlowClaim, { kind: "ok" }>): string[] {
+  const hours = (p: { from: number; to: number }) => (p.from === p.to ? `${p.from}時` : `${p.from}〜${p.to}時`);
+  const name = (k: (typeof c.parts)[number]["kind"]) => (k === "mixed" ? "入れ替わり" : DAY_KIND_NAME[k]);
+  const weak = (p: { weak?: boolean | null }) => (p.weak ? ["0.5mm以上の1時間は無い"] : p.weak === null ? ["雨の量が分からない時間がある"] : []);
+  const thunder = (p: { thunder: number[] }) => (p.thunder.length ? [`雷の記録${p.thunder.map((h) => `${h}時`).join("・")}`] : []);
+  const noted = (head: string, notes: string[]) => (notes.length ? `${head}（${notes.join("、")}）` : head);
+  const parts = c.parts.map((p) => ({ from: p.from, text: noted(`${name(p.kind)}${hours(p)}`, [...p.shorts.map((r) => `間に${name(r.kind)}${hours(r)}${weak(r).map((w) => `・${w}`).join("")}`), ...thunder(p), ...weak(p)]) }));
+  const turns = c.turns.map((t) => ({ from: t.from, text: noted(`変わり目の${name(t.kind)}${hours(t)}`, [...thunder(t), ...weak(t)]) }));
+  const missing = c.missing.map((h) => ({ from: h, text: `記録なし${h}時` }));
+  return [...parts, ...turns, ...missing].sort((a, b) => a.from - b.from).map((x) => x.text);
+}
+
+/** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
+function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
+  const from = days[0]!.date;
+  const span = { where: station, from, to: date };
+  const meaning = "period.rain10Days";
+  const share = { type: "shareOf", of: "この月のここまでの、10mm以上の雨の日の割合", from };
+  const r = aggregateOf(meaning, station, days, { from, to: addDays(date, 1) }, { now });
+  const f = r.result && "finding" in r.result ? r.result.finding : null;
+  const count = f?.claim as CountClaim | undefined;
+  const most = mostKindStateOf({ ...span, tally: tallyKinds(dayKindsOf(days)) });
+  const { counts, unknownDays, expected } = most.tally;
+  const kind = saidOf(sayOneOf(MOST_KIND_MAIN, MOST_KIND_BY_ID, most, { baseDate: date }));
+  return [
+    count
+      ? { ...share, ok: true, claim: { ...count, ...shareOf(count) }, ...(from < date ? saidOf(sayOneOf(SHARE_MAIN, SHARE_BY_ID, shareStateOf({ ...span, meaning, count, provisional: r.facts?.provisional ?? [] }), { baseDate: date })) : {}) }
+      : { ...share, ok: false, why: "why" in r.answer ? r.answer.why : "断られた" },
+    // いちばんは、言葉の層が言えるときだけ文に出る。言えない日（7 日より短い・分からない日で決まらない）も、日数は出す
+    { type: "tallyKinds", of: "この月のここまでの、昼の概況の初めの言葉で分けた天気の日数（文の無い日は、いちばんを言わない）", from, ok: true, claim: { ...Object.fromEntries(DAY_KINDS.map((k) => [DAY_KIND_NAME[k], counts[k]])), unknownDays, expected }, ...kind },
+  ];
+}
+
 export function factsOf(x: FactsInput): Fact[] {
   const { station, date } = x;
   const late = [...x.days, ...x.hours].find((r) => r.date > date);
@@ -76,6 +122,11 @@ export function factsOf(x: FactsInput): Fact[] {
       : { type: "rainShapeOf", of: "雨の降り方", ok: false, why: rain.why },
   );
 
+  // 一日の中の天気の移り変わり（前の日の行は渡さない）
+  const sky = skyFlowOf({ station, date, rows: x.hours.filter((r) => r.date === date) });
+  const skyHead = { type: "skyFlowOf", of: "一日の中の天気の移り変わり（同じ空が3時間以上続いた所。時刻は1時間ごとの天気の記録の時刻で、一日の初めと終わりの空が前の日から・次の日へ続くかは見ていない。雨の降った時刻と量は、上の雨の降り方で書く）" };
+  out.push(sky.kind === "ok" ? { ...skyHead, ok: true, claim: { ...sky, 形: SKY_FORM_NAME[sky.form], 並び: skyLineOf(sky) } } : { ...skyHead, ok: false, why: SKY_WHY[sky.why] });
+
   // 台帳の意味（shared/wpe/ledger.ts）で数える物
   const agg = (meaning: string, of: string, from: string) => {
     const r = aggregateOf(meaning, station, daysFrom(from), { from, to: next }, { now });
@@ -92,6 +143,7 @@ export function factsOf(x: FactsInput): Fact[] {
   agg("period.highestMax", "この月のここまででいちばん高い最高気温", month);
   agg("period.lowestMax", "この月のここまででいちばん低い最高気温", month);
   agg("period.lowestMin", "この月のここまででいちばん低い最低気温", month);
+  out.push(...monthSharesOf(station, date, daysFrom(month), now));
   for (const [k, name] of [["max", "最高気温"], ["min", "最低気温"]] as const) {
     const rows = daysFrom(month).map((d) => ({ date: d.date, row: d.row, fixed: d.fixed, fetchedAt: now }));
     out.push(factOf(opName(standingRank), `${name}の、この月のここまでの中の順位（high＝高い方から・low＝低い方から）`, run(standingRank, seriesOfDayRows(`day.${k}`, rows, { from: month, to: next }, { where: station }).series), month));

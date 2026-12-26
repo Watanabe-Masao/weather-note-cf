@@ -1243,6 +1243,83 @@
       "expect": "RS13"
     },
     {
+      "id": "SF-1",
+      "kind": "欠けた時刻があっても一日の形を言う",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "form: missing.length ? \"unknown\" : formOf",
+      "to": "form: false ? \"unknown\" : formOf",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF6"
+    },
+    {
+      "id": "SF-2",
+      "kind": "塊が欠けた時刻をまたぐ",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "!long(gap) && known(gap)) last.to",
+      "to": "!long(gap)) last.to",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF6"
+    },
+    {
+      "id": "SF-3",
+      "kind": "2 時間の変化で塊を切る",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "minH: 3",
+      "to": "minH: 2",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF3"
+    },
+    {
+      "id": "SF-4",
+      "kind": "塊の外の雨の量で、弱い雨の印を消す",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "const mm = hours.map((h) => at.get(h)?.rain)",
+      "to": "const mm = hours.map((h) => at.get(h + 1)?.rain)",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF7"
+    },
+    {
+      "id": "SF-5",
+      "kind": "予報の行を混ぜる",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "if (x.rows.some((r) => r.type !== \"actual\"))",
+      "to": "if (false)",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF9"
+    },
+    {
+      "id": "SF-6",
+      "kind": "一日の端の塊に印を付けない",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "...(span.to === HOURS ?",
+      "to": "...(false ?",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF8"
+    },
+    {
+      "id": "SF-7",
+      "kind": "塊の中の短い雨に、弱い雨の印を付けない（0.0mm の「雨」と夕立の区別が消える）",
+      "file": "shared/claims/skyFlow.ts",
+      "from": "({ ...r, ...marksOf(r.kind, r) })",
+      "to": "({ ...r, thunder: [] })",
+      "tests": [
+        "test/data/sky-flow.test.ts"
+      ],
+      "expect": "SF7"
+    },
+    {
       "id": "LS-1",
       "kind": "今日のページが読む部品（札のフォルダの外）が、台帳に無い言葉を読む（TS11。前はフォルダで見ていて抜けた）",
       "file": "src/aheadAnswer.ts",
