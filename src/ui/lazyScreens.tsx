@@ -116,6 +116,8 @@ export const SunSheet = suspended("太陽と月", () => import("./SunSheet").the
 export const RainNowBoard = suspended("雨の見込み", () => import("./rainNow/RainNowBoard").then((m) => m.RainNowBoard));
 // きのうの振り返りの記事の面（日ごとの「発表と実績」の札と、「まとめ」の面の行から開く）。
 export const LookbackSheet = suspended("この日の振り返り", () => import("./lookback/LookbackSheet").then((m) => m.LookbackSheet));
+// 「データについて」の一覧（12/26、設定と振り返りの記事の末尾から）。開いたときだけ読む。
+export const DataSheet = suspended("データについて", () => import("./dataAbout/DataSheet").then((m) => m.DataSheet));
 export const AirBreakdownSheet = suspended("空気の質の内訳", () => import("./AirBreakdownSheet").then((m) => m.AirBreakdownSheet));
 // 実測が長く止まっているときの注意書き（12/25）。止まっているときだけ使う。
 export const SoramameStopNote = suspended("実測の止まり", () => import("./SoramameStopNote").then((m) => m.SoramameStopNote), true);

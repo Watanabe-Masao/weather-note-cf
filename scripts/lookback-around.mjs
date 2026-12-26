@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { run as archiveRun } from "./archive.mjs";
+import { withNotes } from "./lookback-wire-lib.mjs";
 import { markedChart, radarSheet } from "./lookback-pictures.mjs";
 import { tenMinutes } from "./shelf.mjs";
 
@@ -215,10 +216,6 @@ export function dataOf(date, today, got, failed, { HOLDINGS, holdingOn }) {
     return { ...row, state: s.state === "held" ? "unseen" : "fetch", ...(why ? { why } : {}) };
   });
 }
-/** 人か AI が絵を見て書いた行（.txt）があれば、その絵は「使った」。 */
-const NOTE = { chart: /^天気図（/m, radar: /^雨雲（/m };
-export const withNotes = (data, notes) => data.map((d) => (NOTE[d.id]?.test(notes) ? { id: d.id, name: d.name, words: d.words, state: "used" } : d));
-
 const at = (v, digits) => (v == null ? "欠" : digits == null ? String(v) : v.toFixed(digits));
 const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" : "");
 /**

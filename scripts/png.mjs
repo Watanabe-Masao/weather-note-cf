@@ -36,17 +36,28 @@ export function decodePng(buf) {
     const filter = raw[y * (stride + 1)];
     const line = Buffer.from(raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1)));
     for (let i = 0; i < stride; i++) {
-      const [a, b, c] = [i >= bpp ? line[i - bpp] : 0, prev[i], i >= bpp ? prev[i - bpp] : 0];
-      const p = a + b - c;
-      const [pa, pb, pc] = [Math.abs(p - a), Math.abs(p - b), Math.abs(p - c)];
-      line[i] += [0, a, b, (a + b) >> 1, pa <= pb && pa <= pc ? a : pb <= pc ? b : c][filter];
+      const a = i >= bpp ? line[i - bpp] : 0;
+      const b = prev[i];
+      if (filter === 1) line[i] += a;
+      else if (filter === 2) line[i] += b;
+      else if (filter === 3) line[i] += (a + b) >> 1;
+      else if (filter === 4) {
+        const c = i >= bpp ? prev[i - bpp] : 0;
+        const [pa, pb, pc] = [Math.abs(b - c), Math.abs(a - c), Math.abs(a + b - 2 * c)];
+        line[i] += pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      }
     }
     for (let x = 0; x < w; x++) {
       const o = (y * w + x) * 4;
       const v = depth < 8 ? (line[(x * depth) >> 3] >> (8 - depth - ((x * depth) & 7))) & ((1 << depth) - 1) : line[x * ch];
       if (color === 3) px.set([palette[v * 3], palette[v * 3 + 1], palette[v * 3 + 2], alpha?.[v] ?? 255], o);
       else if (color === 0) { const g = Math.round((v * 255) / ((1 << depth) - 1)); px.set([g, g, g, 255], o); }
-      else px.set([v, line[x * ch + 1], line[x * ch + 2], ch === 4 ? line[x * ch + 3] : 255], o);
+      else {
+        px[o] = v;
+        px[o + 1] = line[x * ch + 1];
+        px[o + 2] = line[x * ch + 2];
+        px[o + 3] = ch === 4 ? line[x * ch + 3] : 255;
+      }
     }
     prev = line;
   }

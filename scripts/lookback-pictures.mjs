@@ -26,7 +26,13 @@ const blank = (w, h, rgb) => { const px = Buffer.alloc(w * h * 4); for (let i = 
 const dot = (im, x, y, rgb, size = 1) => {
   for (let dy = 0; dy < size; dy++) for (let dx = 0; dx < size; dx++) {
     const [X, Y] = [Math.round(x) + dx, Math.round(y) + dy];
-    if (X >= 0 && Y >= 0 && X < im.w && Y < im.h) im.px.set([...rgb, 255], (Y * im.w + X) * 4);
+    if (X < 0 || Y < 0 || X >= im.w || Y >= im.h) continue;
+    // 1 画素ごとに並びを作らない（雨雲の並べ絵は 1 枚で数百万画素を描く）
+    const i = (Y * im.w + X) * 4;
+    im.px[i] = rgb[0];
+    im.px[i + 1] = rgb[1];
+    im.px[i + 2] = rgb[2];
+    im.px[i + 3] = 255;
   }
 };
 const line = (im, a, b, rgb, size = 1) => { const n = Math.ceil(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]), 1)); for (let i = 0; i <= n; i++) dot(im, a[0] + ((b[0] - a[0]) * i) / n, a[1] + ((b[1] - a[1]) * i) / n, rgb, size); };
@@ -106,7 +112,7 @@ export function radarSheet(frames, tiles, coast) {
       const im = decodePng(t.body);
       for (let y = 0; y < 256 * S; y++) for (let x = 0; x < 256 * S; x++) {
         const i = (Math.floor(y / S) * im.w + Math.floor(x / S)) * 4;
-        if (im.px[i + 3] > 0) dot(one, (t.x - x0) * 256 * S + x, (t.y - y0) * 256 * S + y, [...im.px.subarray(i, i + 3)]);
+        if (im.px[i + 3] > 0) im.px.copy(one.px, (((t.y - y0) * 256 * S + y) * W + (t.x - x0) * 256 * S + x) * 4, i, i + 3);
       }
     }
     for (const r of coast.rings) for (let i = 0; i + 3 < r.length; i += 2) {

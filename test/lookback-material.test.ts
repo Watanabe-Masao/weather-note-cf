@@ -8,7 +8,9 @@ import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
-import { issuesOf, timesOf, withNotes } from "../scripts/lookback-around.mjs";
+import { issuesOf, timesOf } from "../scripts/lookback-around.mjs";
+// @ts-expect-error 型の無い .mjs
+import { withNotes } from "../scripts/lookback-wire-lib.mjs";
 // @ts-expect-error 型の無い .mjs
 import { chartFit, chartXY, markedChart, radarSheet } from "../scripts/lookback-pictures.mjs";
 // @ts-expect-error 型の無い .mjs

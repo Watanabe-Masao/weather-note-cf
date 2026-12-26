@@ -3,6 +3,7 @@
 import type { LookbackArticle } from "../../../shared/lookback";
 import { ModalSheet } from "../ModalSheet";
 import { FactCard } from "../figures/FactCard";
+import { ArticleData } from "./ArticleData";
 import { DaySkyFigure, SkyKey } from "./DaySkyFigure";
 import { LOOKBACK_WORDS as W } from "./words";
 import "./lookback.css";
@@ -69,6 +70,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
         </FactCard>
       )}
       {a.after && <p className="lb-after">{a.after}</p>}
+      {a.data && <ArticleData data={a.data} />}
       <p className="lb-note">{W.source}</p>
     </ModalSheet>
   );
