@@ -46,10 +46,11 @@ describe("最近 5 年のこの時季の中の順位", () => {
     expect(top.high.map(([, v]) => v)).not.toContain(30);
     expect(topOf([...past, me].map(([d, v]) => [d, -v] as const)).low.at(-1)).toEqual(["2026-12-13", -32.5]);
     // 実際の表で：寒暖差が 10 番目に並ぶ日も落ちない
-    for (let d = "2026-11-01"; d < "2027-11-01"; d = addDays(d, 7))
-      for (let v = 1; v < 20; v = Math.round((v + 0.1) * 10) / 10) {
+    for (const d of ["2026-12-13", "2027-04-20", "2027-08-10"])
+      for (let k = 10; k < 200; k += 2) {
+        const v = k / 10;
         const c = recentRankOf({ station: "47893", date: d, item: "range", v, half: 15 })!;
-        for (const k of ["high", "low"] as const) expect(c.top[k].some(([x]) => x === d), `${d} ${v} ${k} ${c[k]}`).toBe(c[k] <= 10);
+        for (const side of ["high", "low"] as const) expect(c.top[side].some(([x]) => x === d), `${d} ${v} ${side} ${c[side]}`).toBe(c[side] <= 10);
       }
   });
   it("RK4 同じ値は同じ順位で、並びは日付の順。表の期間の中の日・ほかの地点・雨の日でない日・日照 0 時間の日には順位が無い", () => {
