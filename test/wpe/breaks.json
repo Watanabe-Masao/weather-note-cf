@@ -1532,8 +1532,8 @@
       "id": "ND-2",
       "kind": "風速の重みを付けずに昼の風の向きを決める",
       "file": "shared/claims/northDry.ts",
-      "from": "e += speed * Math.sin",
-      "to": "e += Math.sin",
+      "from": "const speed = num(d, h, \"wind\");",
+      "to": "const speed = num(d, h, \"wind\") && 1;",
       "tests": [
         "test/data/north-dry.test.ts"
       ],
