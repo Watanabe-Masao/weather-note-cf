@@ -62,7 +62,7 @@ export function northDryOf(x: { station: string; date: string; rows: readonly We
   /** 12〜15 時の露点の合計を、0.1℃ の刻みの整数で（小数の誤差で、ちょうど 3℃ が外れないように）。 */
   const dewAt = (d: string): number | null => {
     const v = DEW_HOURS.map((h) => num(d, h, "dew"));
-    return v.includes(null) ? null : v.reduce<number>((a, b) => a + Math.round(b! * 10), 0);
+    return v.includes(null) ? null : v.reduce<number>((a, b) => a + r1(b! * 10), 0);
   };
   const prev = addDays(x.date, -1);
   const sun = [sunny(prev), sunny(x.date)];
