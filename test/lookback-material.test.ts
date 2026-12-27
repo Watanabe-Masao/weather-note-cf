@@ -10,7 +10,7 @@ import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
-import { issuesOf, timesOf, wrongCopies } from "../scripts/lookback-around.mjs";
+import { issuesOf, radarOf, timesOf, wrongCopies } from "../scripts/lookback-around.mjs";
 // @ts-expect-error 型の無い .mjs
 import { withNotes } from "../scripts/lookback-wire-lib.mjs";
 // @ts-expect-error 型の無い .mjs
@@ -618,6 +618,26 @@ describe("高知の外と上空、手元にある物の欄", () => {
     const sheet = (body: Buffer | null) => radarSheet([{ hour: 1, tiles: body ? [{ ...tiles[0], body }] : [] }], tiles, { rings: [] });
     const dry = encodePng({ w: 256, h: 256, px: Buffer.alloc(256 * 256 * 4, 250) });
     expect(sheet(null).equals(sheet(dry))).toBe(false);
+  });
+});
+
+describe("雨雲の絵の置き場", () => {
+  it("月の変わり目でも、貯めた側と同じ名前で探す（12/1 の 1〜8 時と、11/30 の 24 時は、世界時ではまだ 11 月）", async () => {
+    const asked: string[] = [];
+    const page = async (u: string) => (asked.push(new URL(u).pathname), TILE_PNG);
+    const opt = { p: await load(new URL("../scripts/lookback-material-parts.mjs", import.meta.url)), appUrl: APP, page, coast: JSON.parse(readFileSync("public/data/coast-japan.json", "utf8")), note: () => {} };
+    for (const d of ["2026-12-01", "2026-11-30"]) await radarOf(d, mkdtempSync(join(tmpdir(), "radar-")), opt);
+    expect(asked).toContain("/api/radar-file/radar/hrpns/2026-12/20261130160000/8/222/102.png");
+    expect(asked).toContain("/api/radar-file/radar/hrpns/2026-12/20261130150000/8/222/102.png");
+    expect(asked).toContain("/api/radar-file/radar/hrpns/2026-11/20261130140000/8/222/102.png");
+  });
+  it("壊れた時刻だけを「絵が無い」にし、わけを残す", async () => {
+    const notes: string[] = [];
+    const page = async (u: string) => (u.includes("20261205160000") ? Buffer.from("x") : TILE_PNG);
+    const got = await radarOf(DATE, mkdtempSync(join(tmpdir(), "radar-")), { p: await load(new URL("../scripts/lookback-material-parts.mjs", import.meta.url)), appUrl: APP, page, coast: JSON.parse(readFileSync("public/data/coast-japan.json", "utf8")), note: (s: string) => notes.push(s) });
+    expect(got.hours).toHaveLength(23);
+    expect(got.read.hours[0]).toEqual({ hour: 1, none: true });
+    expect(notes).toEqual(["1時：PNG ではない"]);
   });
 });
 
