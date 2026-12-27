@@ -117,9 +117,11 @@ export function radarSheet(frames, tiles, coast) {
     const at = (lat, lon) => { const [x, y] = mapXY(lat, lon); return [(x - x0 * 256) * S, (y - y0 * 256) * S]; };
     for (const t of f.tiles) {
       const im = decodePng(t.body);
-      for (let y = 0; y < 256 * S; y++) for (let x = 0; x < 256 * S; x++) {
-        const i = (Math.floor(y / S) * im.w + Math.floor(x / S)) * 4;
-        if (im.px[i + 3] > 0) im.px.copy(one.px, (((t.y - y0) * 256 * S + y) * W + (t.x - x0) * 256 * S + x) * 4, i, i + 3);
+      // 縮めて重なる画素は、いちばん弱い段でない方を残す。元の絵の画素の側から描くので、1 画素の域も消えない
+      for (const weak of [true, false]) for (let i = 0; i < im.px.length; i += 4) {
+        if (im.px[i + 3] === 0 || (Math.min(im.px[i], im.px[i + 1], im.px[i + 2]) > 235) !== weak) continue;
+        const [x, y] = [Math.floor(((i / 4) % im.w) * S), Math.floor(Math.floor(i / 4 / im.w) * S)];
+        im.px.copy(one.px, (((t.y - y0) * 256 * S + y) * W + (t.x - x0) * 256 * S + x) * 4, i, i + 3);
       }
     }
     for (const r of coast.rings) for (let i = 0; i + 3 < r.length; i += 2) {

@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { run as archiveRun } from "./archive.mjs";
 import { withNotes } from "./lookback-wire-lib.mjs";
+import { decodePng } from "./png.mjs";
 import { markedChart, radarSheet } from "./lookback-pictures.mjs";
 import { radarText, readRadar } from "./lookback-radar.mjs";
 import { tenMinutes } from "./shelf.mjs";
@@ -170,20 +171,21 @@ export async function chartsOf(date, dir, { p, appUrl, page, note }) {
   return hours;
 }
 
-/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻と、機械の読み（read）。 */
-export async function radarOf(date, dir, { p, appUrl, page, coast }) {
+/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻と、機械の読み（read）。取れない・読めない時刻のわけは note に。 */
+export async function radarOf(date, dir, { p, appUrl, page, coast, note }) {
   if (!appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
   const tiles = p.radarTiles();
   const frames = [];
-  let why = "";
+  const lost = [];
   for (let hour = 1; hour <= 24; hour++) {
     const t = new Date(Date.parse(`${date}T00:00:00+09:00`) + hour * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14);
     // 1 枚でも欠けた時刻は、雨が無いのと見分けられないので、全部を「絵が無い」にする
-    const got = await Promise.all(tiles.map(async (c) => ({ ...c, body: await page(new URL(`/api/radar-file/radar/hrpns/${t.slice(0, 4)}-${t.slice(4, 6)}/${t}/${c.z}/${c.x}/${c.y}.png`, appUrl).href) }))).catch((e) => ((why = e.message), []));
+    const got = await Promise.all(tiles.map(async (c) => ({ ...c, body: await page(new URL(`/api/radar-file/${p.radarKey(t, c.z, c.x, c.y)}`, appUrl).href) }))).then((xs) => (xs.forEach((x) => decodePng(x.body)), xs)).catch((e) => (lost.push(`${hour}時：${e.message}`), []));
     frames.push({ hour, tiles: got });
   }
   const hours = frames.filter((f) => f.tiles.length).map((f) => f.hour);
-  if (!hours.length) throw new Error(why);
+  if (!hours.length) throw new Error(lost[0]);
+  if (lost.length) note(lost.join("、"));
   mkdirSync(dir, { recursive: true });
   for (const from of [0, 8, 16]) writeFileSync(join(dir, `amagumo-${pad(from + 1)}-${pad(from + 8)}.png`), radarSheet(frames.slice(from, from + 8), tiles, coast));
   return { hours, read: readRadar(frames, tiles, coast, p) };

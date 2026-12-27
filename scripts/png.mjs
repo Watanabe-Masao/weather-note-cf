@@ -17,6 +17,9 @@ export function decodePng(buf) {
     const n = buf.readUInt32BE(at);
     const type = buf.toString("latin1", at + 4, at + 8);
     const data = buf.subarray(at + 8, at + 8 + n);
+    // 届く途中で壊れた絵を、雨や雨なしとして読まない
+    if (at + 12 + n > buf.length) throw new Error("PNG が途中で切れている");
+    if (crc(buf.subarray(at + 4, at + 8 + n)) !== buf.readUInt32BE(at + 8 + n)) throw new Error("PNG が壊れている（CRC が合わない）");
     if (type === "IHDR") head = { w: data.readUInt32BE(0), h: data.readUInt32BE(4), depth: data[8], color: data[9], interlace: data[12] };
     else if (type === "PLTE") palette = data;
     else if (type === "tRNS") alpha = data;

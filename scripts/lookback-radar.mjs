@@ -7,7 +7,7 @@ import { mapPlace, mapXY, MARKS } from "./lookback-pictures.mjs";
 const KOCHI = MARKS[0];
 /** 印の絵の赤い輪の半径（km）。輪の線が半径 11 画素で、1 画素が約 0.68km（radarSheet の縮め方）。目で「印にかかる」と読むのは、この輪にかかる所まで。 */
 export const RING_KM = 7.5;
-/** この広さ（km²）に満たない四国の中の域は、場所を並べず数だけ言う（1〜数画素の点を、域として並べない）。 */
+/** この広さ（km²）に満たない四国の中の域は、場所を並べず数だけ言う（1〜数画素の点を、域として並べない）。並べないだけで、「四国に無い」とは言わない。 */
 const SMALL_KM2 = 20;
 /** 域をまとめる升（画素）。2 つ隣の升までを同じ域とするので、すき間がおよそ 2〜4km までの物は 1 つになる。 */
 const CELL = 3;
@@ -47,19 +47,19 @@ function radarGrid(tiles, coast, { distanceBearing, compassAt }) {
   return { w, h, x0, y0, lats, lons, km, land, landCount: land.reduce((a, b) => a + b, 0), dirOf, area: px * px, here: Math.floor(ky - y0 * TILE) * w + Math.floor(kx - x0 * TILE) };
 }
 
-/** 1 こまの絵 → 画素ごとの段（-1 雨なし、0〜7 段、-2 色が読めない）。 */
-function levelsOf(frame, g, levelOfPixel) {
+/**
+ * 1 こまの絵 → 画素ごとの段（-1 雨なし、0〜7 段、-2 色が読めない）。段の色とぴったり同じ、透けていない色だけを段とする
+ * （本物の絵 4,356 枚を数え、色は 8 段のどれかとぴったり、透けは全部か無しかだけだった。違う色が出たら、絵の作りが変わった合図）。
+ */
+function levelsOf(frame, g, steps) {
   const out = new Int8Array(g.w * g.h).fill(-1);
-  const known = new Map(); // 色 → 段（絵の色は 10 色ほど。画素ごとに近い色を探さない）
   for (const t of frame.tiles) {
     const im = decodePng(t.body);
     if (im.w !== TILE || im.h !== TILE) throw new Error("雨雲の絵の大きさが違う");
     for (let y = 0; y < TILE; y++) for (let x = 0; x < TILE; x++) {
       const i = (y * TILE + x) * 4;
       if (im.px[i + 3] === 0) continue;
-      const color = im.px.readUInt32BE(i);
-      if (!known.has(color)) known.set(color, levelOfPixel(im.px[i], im.px[i + 1], im.px[i + 2], im.px[i + 3]) ?? -2);
-      out[((t.y - g.y0) * TILE + y) * g.w + (t.x - g.x0) * TILE + x] = known.get(color);
+      out[((t.y - g.y0) * TILE + y) * g.w + (t.x - g.x0) * TILE + x] = steps.get(im.px.readUInt32BE(i)) ?? -2;
     }
   }
   return out;
@@ -96,24 +96,28 @@ function groupsOf(on, g) {
 }
 
 const r1 = (v) => Number(v.toFixed(1));
+/** 地点からの km は 1m まで残す（輪や近くの線を、丸めた値で決めない）。 */
+const r3 = (v) => Number(v.toFixed(3));
 /**
- * 1 こまを読む。at：高知の地点の画素の段（-1 雨なし・null 読めない）。near：いちばん近い色のある画素の km・向き・段（絵の中に無ければ null）。near1 は、その 1mm/h 以上だけの物。share：四国の中で色のある所の割合（%）。
+ * 1 こまを読む。at：高知の地点の画素の段（-1 雨なし・null 読めない）。near：いちばん近い色のある画素の km・向き・段（絵の中に無ければ null）。色の読めない画素は、雨に数えず unread に数だけ出す。near1 は、その 1mm/h 以上だけの物。share：四国の中で色のある所の割合（%）。
  * shikoku：四国の中の域（広い順）の、向き・高知からの km の幅・緯度経度の幅・いちばん強い段・広さ。small：小さくて並べない域の数。
  */
-function readFrame(frame, g, levelOfPixel) {
-  if (!frame.tiles.length) return { hour: frame.hour, none: true };
-  const lv = levelsOf(frame, g, levelOfPixel);
+function readFrame(frame, g, steps) {
+  // 1 枚でも足りないこまは読まない（足りない所を雨なしと取り違える）
+  if (new Set(frame.tiles.map((t) => `${t.x}/${t.y}`)).size * TILE * TILE !== g.w * g.h) return { hour: frame.hour, none: true };
+  const lv = levelsOf(frame, g, steps);
   let [near, near1] = [-1, -1];
   const on = [];
+  let unread = 0;
   for (let i = 0; i < lv.length; i++) {
-    if (lv[i] === -1) continue;
+    if (lv[i] === -2) unread++;
+    if (lv[i] < 0) continue;
     if (near < 0 || g.km[i] < g.km[near]) near = i;
     // 1mm/h 以上（段 1 から）だけの、いちばん近い所：いちばん弱い段の縁と分ける
     if (lv[i] > 0 && (near1 < 0 || g.km[i] < g.km[near1])) near1 = i;
     if (g.land[i]) on.push(i);
   }
-  const levelAt = (i) => (lv[i] === -2 ? null : lv[i]);
-  const place = (i) => (i < 0 ? null : { km: r1(g.km[i]), dir: g.dirOf(i), level: levelAt(i) });
+  const place = (i) => (i < 0 ? null : { km: r3(g.km[i]), dir: g.dirOf(i), level: lv[i] });
   const all = groupsOf(on, g).map((xs) => {
     // 向きは、域の画素の場所の平均から（広い帯では、いちばん近い所の向きと違うことがある。それは near が言う）
     let [y, x, top, lo, hi, n, s, e, w] = [0, 0, -1, Infinity, 0, -90, 90, -180, 180];
@@ -123,21 +127,22 @@ function readFrame(frame, g, levelOfPixel) {
       lo = Math.min(lo, g.km[i]); hi = Math.max(hi, g.km[i]);
       n = Math.max(n, g.lats[a]); s = Math.min(s, g.lats[a]); e = Math.max(e, g.lons[b]); w = Math.min(w, g.lons[b]);
     }
-    return { dir: g.dirOf(Math.floor(y / xs.length) * g.w + Math.floor(x / xs.length)), km: [r1(lo), r1(hi)], lat: [r1(s), r1(n)], lon: [r1(w), r1(e)], level: top < 0 ? null : top, area: r1(xs.length * g.area) };
+    return { dir: g.dirOf(Math.floor(y / xs.length) * g.w + Math.floor(x / xs.length)), km: [r1(lo), r1(hi)], lat: [r1(s), r1(n)], lon: [r1(w), r1(e)], level: top, area: r1(xs.length * g.area) };
   });
   const shikoku = all.filter((a) => a.area >= SMALL_KM2);
-  return { hour: frame.hour, at: levelAt(g.here), near: place(near), near1: place(near1), share: Math.round((100 * on.length) / g.landCount), shikoku, small: all.length - shikoku.length };
+  return { hour: frame.hour, at: lv[g.here] === -2 ? null : lv[g.here], unread, near: place(near), near1: place(near1), share: Math.round((100 * on.length) / g.landCount), shikoku, small: all.length - shikoku.length };
 }
 /** 1 日の読み（材料の JSON の radar）。bands は段の幅（mm/h）の名前で、at・level の番号で引く。 */
 export function readRadar(frames, tiles, coast, p) {
   const g = radarGrid(tiles, coast, p);
-  return { bands: p.RAIN_LEVELS.map((l) => l.label), hours: frames.map((f) => readFrame(f, g, p.levelOfPixel)) };
+  const steps = new Map(p.RAIN_LEVELS.map((l, i) => [Buffer.from([...l.rgb, 255]).readUInt32BE(0), i]));
+  return { bands: p.RAIN_LEVELS.map((l) => l.label), hours: frames.map((f) => readFrame(f, g, steps)) };
 }
 
 // ── .txt の行
 const pad = (n) => String(n).padStart(2, "0");
 /** 段の字：「1未満」→「1mm/h未満」、「1〜5」→「1〜5mm/h」。 */
-const strong = (l, bands) => (l == null ? "色が読めない" : bands[l].replace(/\d(?=\D*$)/, "$&mm/h"));
+const strong = (l, bands) => bands[l].replace(/\d(?=\D*$)/, "$&mm/h");
 const span = ([a, b]) => (a === b ? `${a}` : `${a}〜${b}`);
 const far = (km) => (km < 10 ? km.toFixed(1) : km.toFixed(0));
 /** .txt に並べる、四国の中の域の数（広い順）。全部は JSON にある。 */
@@ -155,7 +160,7 @@ export function radarText(radar) {
       const list = r.shikoku.slice(0, LIST).map((a) => `${a.dir}に${far(a.km[0])}〜${far(a.km[1])}km（北緯${span(a.lat)}度・東経${span(a.lon)}度、いちばん強い所${strong(a.level, bands)}）`);
       const rest = r.shikoku.length - LIST;
       const more = [rest > 0 && `ほかに${rest}つ`, r.small && `小さな域${r.small}つ`].filter(Boolean).join("と");
-      return `雨雲の機械の読み ${pad(r.hour)}時：高知の地点に${here}${near}。四国の中${r.shikoku.length ? `（広さの約${r.share}%）` : ""}：${[...list, more].filter(Boolean).join("、") || "雨の域が無い"}`;
+      return `雨雲の機械の読み ${pad(r.hour)}時：高知の地点に${here}${near}。四国の中${r.shikoku.length ? `（広さの${r.share ? `約${r.share}%` : "1%未満"}）` : ""}：${[...list, more].filter(Boolean).join("、") || "雨の域が無い"}${r.unread ? `。色の読めない画素が${r.unread}（そこは雨か分からない）` : ""}`;
     }),
   ];
 }
@@ -171,16 +176,19 @@ function hoursIn(s) {
   return [...out];
 }
 /**
- * 合わない所とわけを返す（合えば空）。読むのは、高知の印にかかる・かからない、高知の近くに無い、四国に無い、の4つの言い方だけ。
- * ほかの言い方は照らさない。輪にかかる時刻が、どの行にも「かかる」と書かれていなければ、それも言う（読み落とし）。
+ * 「雨雲（」の行を機械の読みと照らす。wrong：合わない所とわけ。unchecked：高知にかかるか・かからないかを、どの行からも読めなかった時刻。
+ * 読む言い方は 5 つ：高知の地点にかかる・かからない（真上の 1 画素）、高知の印（輪）にかかる・かからない、高知の近くに無い、四国に無い。
+ * ほかの言い方は照らさない（合っているとも言わない）。絵の無い時刻と、色の読めない画素のある時刻に「無い」と書いていれば、それも合わない。
  */
-export function wrongRadar(notes, radar) {
+export function checkRadar(notes, radar) {
   const lines = notes.split("\n").filter((l) => l.startsWith("雨雲（"));
-  if (!radar || !lines.length) return [];
-  const at = new Map(radar.hours.filter((r) => !r.none).map((r) => [r.hour, r]));
-  const touch = (r) => r.at !== -1 || (r.near != null && r.near.km <= RING_KM);
-  const told = (r) => (r.at === -1 ? (r.near ? `いちばん近い域は${r.near.dir}へ${far(r.near.km)}km` : "絵の中に雨の域が無い") : "高知の地点にかかる");
-  const [out, covered] = [[], new Set()];
+  if (!radar || !lines.length) return { wrong: [], unchecked: [] };
+  const at = new Map(radar.hours.map((r) => [r.hour, r]));
+  const point = (r) => r.at != null && r.at >= 0;
+  const inRing = (r) => r.near != null && r.near.km <= RING_KM;
+  const told = (r) => (point(r) ? "高知の地点にかかる" : r.near ? `いちばん近い域は${r.near.dir}へ${far(r.near.km)}km` : "絵の中に雨の域が無い");
+  const land = (r) => (r.shikoku.length ? `四国の中の${r.shikoku[0].dir}に域がある` : `四国の中に小さな域が${r.small}つある`);
+  const [wrong, checked, covered] = [[], new Set(), new Set()];
   for (const line of lines) {
     const [head, ...rest] = line.normalize("NFKC").split(/\)\s*:/);
     let before = hoursIn(head);
@@ -188,24 +196,32 @@ export function wrongRadar(notes, radar) {
       const whole = hoursIn(s);
       let hours = before;
       for (const c of s.split("、")) {
-        const own = hoursIn(c);
-        if (timed(c)) hours = own;
+        if (timed(c)) hours = hoursIn(c);
+        else if (/ほかの|それ以外|残りの/.test(c)) hours = []; // どの時刻かを数えられない
         const seen = (/どちらも|いずれも|どれも/.test(c) && whole.length ? whole : hours).map((h) => at.get(h)).filter(Boolean);
         const no = NOT.test(c);
-        const bad = (f, what) => { for (const r of seen.filter(f)) covered.add(r.hour), out.push(`「${c}」：${r.hour}時は${what(r)}（機械の読み）`); };
-        const kochi = /高知/.test(c) || /印/.test(c);
-        if (kochi && no && /印|地点|高知の(?:真?上|所)|かか/.test(c)) bad(touch, told);
-        else if (kochi && no && /近く|まわり|周り/.test(c)) bad((r) => r.at !== -1 || (r.near != null && r.near.km <= NEAR_KM), told);
-        else if (no && /四国(?:の(?:真?上|中))?に/.test(c)) bad((r) => r.shikoku.length > 0, (r) => `四国の中の${r.shikoku[0].dir}に域がある`);
-        else if (kochi && !no && /かか|覆|おお/.test(c)) {
-          for (const r of seen) covered.add(r.hour);
-          bad((r) => !touch(r), told);
-        }
+        const say = (r, why) => wrong.push(`「${c}」：${r.hour}時は${why}（機械の読み）`);
+        /** 「ある」と書いた：機械の読みにも無ければ合わない。「無い」と書いた：あるか、読めない所があれば合わない。 */
+        const claim = (has, what, here) => {
+          for (const r of seen) {
+            if (here) checked.add(r.hour);
+            if (here && has !== point) covered.add(r.hour);
+            if (r.none) say(r, "絵が無く、言えない");
+            else if (has(r) === no) say(r, what(r));
+            else if (no && r.unread) say(r, "色の読めない画素があり、無いとは言えない");
+          }
+        };
+        const kochi = /高知|印|輪/.test(c);
+        if (/絵が無い/.test(c)) { for (const r of seen) if (!r.none) say(r, "絵がある"); }
+        else if (kochi && /地点|真上/.test(c) && /かか|無/.test(c)) claim(point, told, true);
+        else if (kochi && (no ? /かか|(?:印|輪|上|所|輪の中)に/ : /かか|覆|おお/).test(c)) claim(inRing, told, true);
+        else if (kochi && no && /近く|まわり|周り/.test(c)) claim((r) => r.near != null && r.near.km <= NEAR_KM, told, true);
+        else if (no && /四国(?:の(?:真?上|中))?に/.test(c)) claim((r) => r.shikoku.length + r.small > 0, land, false);
       }
       if (timed(s)) before = whole;
     }
   }
-  const left = [...at.values()].filter((r) => touch(r) && !covered.has(r.hour));
-  if (left.length) out.push(`${left.map((r) => r.hour).join("・")}時は、高知の印の輪に雨の域がかかる（機械の読み）のに、「雨雲（」の行に「かかる」と書いていない`);
-  return out;
+  const left = [...at.values()].filter((r) => !r.none && inRing(r) && !covered.has(r.hour)).map((r) => r.hour);
+  if (left.length) wrong.push(`${left.join("・")}時は、高知の印の輪に雨の域がかかる（機械の読み）のに、「雨雲（」の行に「印にかかる」と書いていない`);
+  return { wrong, unchecked: [...at.values()].filter((r) => !r.none && !checked.has(r.hour) && !left.includes(r.hour)).map((r) => r.hour) };
 }
