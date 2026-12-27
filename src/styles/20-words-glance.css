@@ -244,6 +244,8 @@
 .dg-pages::-webkit-scrollbar { display: none; }
 .dg-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--space-2); }
 .dg-chart { display: block; width: 100%; height: auto; }
+/* 補助線の名前：線の上に描くので、字のふちを面の色で抜く。 */
+.dg-guide { font-weight: var(--weight-bold); paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linejoin: round; }
 .dg-self { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .dg-self.fc { stroke-dasharray: 1.5 3.5; }
 .dg-other { stroke-width: var(--stroke-select); stroke-dasharray: 5 4; opacity: 0.6; }
