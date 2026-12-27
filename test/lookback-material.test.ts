@@ -667,7 +667,7 @@ describe("書き出す", () => {
     await main(args, o);
     expect(logs.join()).toContain("日ごとの平年値：取れない（HTTP 404）");
     for (const s of [...files(out), ...files(cache), ...files(look), ...logs]) expect(s).not.toContain("himitsu");
-    expect(readdirSync(look).filter((f) => f.endsWith(".png")).length, "天気図 7 枚と印つき 7 枚、雨雲 3 枚").toBe(17);
+    expect(readdirSync(look).filter((f) => f.endsWith(".png")).length, "天気図 7 枚と印つき 7 枚、雨雲 3 枚、雨の量 3 枚").toBe(20);
     // 気象庁の原本の文は、役に見せる 1 枚だけ。リポジトリに入る材料には入れない
     const sheet = readFileSync(join(look, "miru.md"), "utf8");
     expect(sheet.indexOf("一つ目")).toBeLessThan(sheet.indexOf("二つ目"));

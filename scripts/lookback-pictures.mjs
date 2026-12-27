@@ -1,6 +1,7 @@
 // 振り返りで見る絵に、経緯線と場所の印を重ねる（天気図・雨雲）。目だけで読むと、前線や雨の場所を取り違えるため
 // （2026-12-26、12月の4本で実際に起きた）。元の絵の線や色は変えず、切り出して大きくし、上に印を描くだけ。
 // 出来た絵は、役が見るための物。記事・画面・リポジトリには入れない。
+import { decodeJpeg } from "./jpeg.mjs";
 import { decodePng, encodePng } from "./png.mjs";
 
 const RAD = Math.PI / 180;
@@ -134,6 +135,41 @@ export function radarSheet(frames, tiles, coast) {
     markPlaces(one, MARKS, at);
     write(one, `${f.hour}:00`, 8, 8, [0, 0, 0], 4);
     for (let y = 0; y < W; y++) one.px.copy(out.px, ((oy + y) * out.w + ox) * 4, y * W * 4, (y + 1) * W * 4);
+  });
+  return encodePng(out);
+}
+
+/**
+ * ひまわりの雲の画像を、時刻の順に 1 枚に並べる（横 3 つ）。frames・coast は radarSheet と同じ形で、tiles の中身は JPEG。
+ * 海岸線（黄色）・2° ごとの経緯線・場所の印を重ねる。絵が無い時刻は × にする。
+ */
+export function cloudSheet(frames, tiles, coast) {
+  const [x0, y0] = [Math.min(...tiles.map((t) => t.x)), Math.min(...tiles.map((t) => t.y))];
+  const S = 2 / 3;
+  const [W, H] = [tiles.map((t) => t.x - x0), tiles.map((t) => t.y - y0)].map((n) => Math.floor((Math.max(...n) + 1) * 256 * S));
+  const far = 2 ** (Z - tiles[0].z); // mapXY は段階 Z の画素
+  const at = (lat, lon) => { const [x, y] = mapXY(lat, lon); return [(x / far - x0 * 256) * S, (y / far - y0 * 256) * S]; };
+  const cols = 3;
+  const out = blank(cols * (W + 8), Math.ceil(frames.length / cols) * (H + 8), [90, 90, 90]);
+  frames.forEach((f, k) => {
+    const [ox, oy] = [(k % cols) * (W + 8), Math.floor(k / cols) * (H + 8)];
+    const one = blank(W, H, [40, 40, 40]);
+    const ims = new Map(f.tiles.map((t) => [`${t.x}/${t.y}`, decodeJpeg(t.body)]));
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const [X, Y] = [Math.floor(x / S), Math.floor(y / S)];
+      const im = ims.get(`${x0 + (X >> 8)}/${y0 + (Y >> 8)}`);
+      if (im) im.px.copy(one.px, (y * W + x) * 4, ((Y & 255) * im.w + (X & 255)) * 4, ((Y & 255) * im.w + (X & 255)) * 4 + 3);
+    }
+    for (const r of coast.rings) for (let i = 0; i + 3 < r.length; i += 2) {
+      const [a, b] = [at(r[i + 1] / 100, r[i] / 100), at(r[i + 3] / 100, r[i + 2] / 100)];
+      if ([a, b].some(([x, y]) => x >= 0 && y >= 0 && x < W && y < H)) line(one, a, b, [235, 200, 0]);
+    }
+    for (let lat = 28; lat <= 36; lat += 2) for (let x = 0; x < W; x += 6) dot(one, x, at(lat, 133)[1], [0, 190, 220]);
+    for (let lon = 124; lon <= 140; lon += 2) for (let y = 0; y < H; y += 6) dot(one, at(33, lon)[0], y, [0, 190, 220]);
+    if (!f.tiles.length) line(one, [0, 0], [W, H], [150, 150, 150], 3), line(one, [W, 0], [0, H], [150, 150, 150], 3);
+    markPlaces(one, MARKS, at);
+    write(one, `${f.hour}:00`, 8, 8, [0, 0, 0], 4);
+    for (let y = 0; y < H; y++) one.px.copy(out.px, ((oy + y) * out.w + ox) * 4, y * W * 4, (y + 1) * W * 4);
   });
   return encodePng(out);
 }

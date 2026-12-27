@@ -100,6 +100,7 @@ const r1 = (v) => Number(v.toFixed(1));
 const r3 = (v) => Number(v.toFixed(3));
 /**
  * 1 こまを読む。at：高知の地点の画素の段（-1 雨なし・null 読めない）。near：いちばん近い色のある画素の km・向き・段（絵の中に無ければ null）。色の読めない画素は、雨に数えず unread に数だけ出す。near1 は、その 1mm/h 以上だけの物。share：四国の中で色のある所の割合（%）。
+ * top：四国の中でいちばん強い段の所（同じ段なら、高知にいちばん近い画素）。
  * shikoku：四国の中の域（広い順）の、向き・高知からの km の幅・緯度経度の幅・いちばん強い段・広さ。small：小さくて並べない域の数。
  */
 function readFrame(frame, g, steps) {
@@ -108,14 +109,16 @@ function readFrame(frame, g, steps) {
   const lv = levelsOf(frame, g, steps);
   let [near, near1] = [-1, -1];
   const on = [];
-  let unread = 0;
+  let [unread, top] = [0, -1];
   for (let i = 0; i < lv.length; i++) {
     if (lv[i] === -2) unread++;
     if (lv[i] < 0) continue;
     if (near < 0 || g.km[i] < g.km[near]) near = i;
     // 1mm/h 以上（段 1 から）だけの、いちばん近い所：いちばん弱い段の縁と分ける
     if (lv[i] > 0 && (near1 < 0 || g.km[i] < g.km[near1])) near1 = i;
-    if (g.land[i]) on.push(i);
+    if (!g.land[i]) continue;
+    on.push(i);
+    if (top < 0 || lv[i] > lv[top] || (lv[i] === lv[top] && g.km[i] < g.km[top])) top = i;
   }
   const place = (i) => (i < 0 ? null : { km: r3(g.km[i]), dir: g.dirOf(i), level: lv[i] });
   const all = groupsOf(on, g).map((xs) => {
@@ -130,7 +133,7 @@ function readFrame(frame, g, steps) {
     return { dir: g.dirOf(Math.floor(y / xs.length) * g.w + Math.floor(x / xs.length)), km: [r1(lo), r1(hi)], lat: [r1(s), r1(n)], lon: [r1(w), r1(e)], level: top, area: r1(xs.length * g.area) };
   });
   const shikoku = all.filter((a) => a.area >= SMALL_KM2);
-  return { hour: frame.hour, at: lv[g.here] === -2 ? null : lv[g.here], unread, near: place(near), near1: place(near1), share: Math.round((100 * on.length) / g.landCount), shikoku, small: all.length - shikoku.length };
+  return { hour: frame.hour, at: lv[g.here] === -2 ? null : lv[g.here], unread, near: place(near), near1: place(near1), top: place(top), share: Math.round((100 * on.length) / g.landCount), shikoku, small: all.length - shikoku.length };
 }
 /** 1 日の読み（材料の JSON の radar）。bands は段の幅（mm/h）の名前で、at・level の番号で引く。 */
 export function readRadar(frames, tiles, coast, p) {
@@ -162,6 +165,21 @@ export function radarText(radar) {
       const more = [rest > 0 && `ほかに${rest}つ`, r.small && `小さな域${r.small}つ`].filter(Boolean).join("と");
       return `雨雲の機械の読み ${pad(r.hour)}時：高知の地点に${here}${near}。四国の中${r.shikoku.length ? `（広さの${r.share ? `約${r.share}%` : "1%未満"}）` : ""}：${[...list, more].filter(Boolean).join("、") || "雨の域が無い"}${r.unread ? `。色の読めない画素が${r.unread}（そこは雨か分からない）` : ""}`;
     }),
+  ];
+}
+
+/** 解析雨量の絵（1 時間の雨の量）を同じ読み方で読んだ物の行。段は量（mm）で、雨雲の強さ（mm/h）とは別の物。「雨の量の機械の読み」の始まりは、検査が見る。 */
+export function amountText(rain) {
+  if (!rain) return [];
+  const { bands, hours } = rain;
+  const mm = (l) => bands[l].replace(/\d(?=\D*$)/, "$&mm");
+  const seen = hours.filter((r) => !r.none);
+  const none = hours.filter((r) => r.none).map((r) => r.hour);
+  const most = Math.max(-1, ...seen.map((r) => r.top?.level ?? -1));
+  const at = seen.filter((r) => r.top?.level === most);
+  return [
+    `雨の量の機械の読み（解析雨量：雨量計で直した、その時刻までの1時間の雨の量の段。高知の地点の画素）：${seen.map((r) => `${r.hour}時 ${r.at == null ? "読めない" : r.at < 0 ? "無し" : mm(r.at)}`).join("／")}${none.length ? `。絵が無い時刻 ${none.join("・")}時` : ""}`,
+    `雨の量の機械の読み 四国の中：${most < 0 ? "雨の量が出た所は無い" : `いちばん多い段は${mm(most)}で、${at.map((r) => `${r.hour}時（高知から${r.top.dir}へ${far(r.top.km)}km）`).join("・")}`}`,
   ];
 }
 

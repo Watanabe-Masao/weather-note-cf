@@ -71,7 +71,7 @@ function forecastOf(article, material) {
 }
 
 /** 人か AI が絵を見て書いた行（材料の .txt）があれば、その絵は「使った」。 */
-const NOTE = { chart: /^天気図（/m, radar: /^雨雲（/m };
+const NOTE = { chart: /^天気図（/m, radar: /^雨雲（/m, satellite: /^雲の画像（/m };
 const sawNote = (notes, name) => notes.split("\n").some((l) => l.startsWith(`見た（${name}）：`) && l.trim().length > `見た（${name}）：`.length);
 /**
  * 絵のほかの物は「見た（〈名前〉）：…」の行で「使った」になる。出たときだけの物が出ていた日（out）は、出ていた名前の全部が、

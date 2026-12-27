@@ -8,8 +8,8 @@ import { gunzipSync } from "node:zlib";
 import { run as archiveRun } from "./archive.mjs";
 import { withNotes } from "./lookback-wire-lib.mjs";
 import { decodePng } from "./png.mjs";
-import { markedChart, radarSheet } from "./lookback-pictures.mjs";
-import { radarText, readRadar } from "./lookback-radar.mjs";
+import { cloudSheet, markedChart, radarSheet } from "./lookback-pictures.mjs";
+import { amountText, radarText, readRadar } from "./lookback-radar.mjs";
 import { tenMinutes } from "./shelf.mjs";
 import { warningText } from "./lookback-warnings.mjs";
 
@@ -172,23 +172,47 @@ export async function chartsOf(date, dir, { p, appUrl, page, note }) {
   return hours;
 }
 
-/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。返すのは、絵のある時刻と、機械の読み（read）。取れない・読めない時刻のわけは note に。 */
-export async function radarOf(date, dir, { p, appUrl, page, coast, note }) {
+const hourName = (date, hour) => new Date(Date.parse(`${date}T00:00:00+09:00`) + hour * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14);
+/**
+ * その日のひまわりの雲の画像（倉庫の控え files から）を並べて dir に置く。赤外は毎正時の 0〜23 時（kumo-00-07.png など 3 枚）、色つきは 8〜16 時（kumo-iro.png）。
+ * 24 時の分は次の日の控えにあるので、使わない。返すのは、赤外の絵のある時刻。
+ */
+export function cloudsOf(files, date, dir, { p, coast, note }) {
+  const frame = (product) => (hour) => {
+    const tiles = p.SAT_TILES.map((c) => ({ ...c, body: files.get(p.satKey({ ms: Date.parse(`${date}T00:00:00+09:00`) + hour * 3_600_000, product }, c.z, c.x, c.y)) }));
+    // 1 枚でも欠けた時刻は、雲が無いのと見分けられないので、全部を「絵が無い」にする
+    return { hour, tiles: tiles.every((t) => t.body) ? tiles : [] };
+  };
+  const ir = Array.from({ length: 24 }, (_, h) => frame("ir")(h));
+  const color = Array.from({ length: 9 }, (_, i) => frame("color")(8 + i));
+  const hours = ir.filter((f) => f.tiles.length).map((f) => f.hour);
+  if (!hours.length) throw new Error("控えに、そろった時刻が無い");
+  const lost = [["赤外", ir], ["色つき", color]].map(([name, fs]) => [name, fs.filter((f) => !f.tiles.length).map((f) => f.hour)]).filter(([, hs]) => hs.length);
+  if (lost.length) note(lost.map(([name, hs]) => `${name} ${hs.join("・")}時`).join("、"));
+  mkdirSync(dir, { recursive: true });
+  for (const from of [0, 8, 16]) writeFileSync(join(dir, `kumo-${pad(from)}-${pad(from + 7)}.png`), cloudSheet(ir.slice(from, from + 8), p.SAT_TILES, coast));
+  writeFileSync(join(dir, "kumo-iro.png"), cloudSheet(color, p.SAT_TILES, coast));
+  return hours;
+}
+
+/** その日の雨雲の絵（毎正時、1〜24 時）を、8 こまずつ 3 枚に並べて dir に置く。kind が rain なら、解析雨量の絵（その時刻までの1時間の量）。返すのは、絵のある時刻と、機械の読み（read）。取れない・読めない時刻のわけは note に。 */
+export async function radarOf(date, dir, { p, appUrl, page, coast, note, kind = "radar" }) {
+  const [keyOf, name] = kind === "rain" ? [(t, c) => p.rasrfKey(t, "none", c.z, c.x, c.y), "uryo"] : [(t, c) => p.radarKey(t, c.z, c.x, c.y), "amagumo"];
   if (!appUrl) throw new Error("アプリの場所（WN_APP_URL）を渡していない");
   const tiles = p.radarTiles();
   const frames = [];
   const lost = [];
   for (let hour = 1; hour <= 24; hour++) {
-    const t = new Date(Date.parse(`${date}T00:00:00+09:00`) + hour * 3_600_000).toISOString().replace(/\D/g, "").slice(0, 14);
+    const t = hourName(date, hour);
     // 1 枚でも欠けた時刻は、雨が無いのと見分けられないので、全部を「絵が無い」にする
-    const got = await Promise.all(tiles.map(async (c) => ({ ...c, body: await page(new URL(`/api/radar-file/${p.radarKey(t, c.z, c.x, c.y)}`, appUrl).href) }))).then((xs) => (xs.forEach((x) => decodePng(x.body)), xs)).catch((e) => (lost.push(`${hour}時：${e.message}`), []));
+    const got = await Promise.all(tiles.map(async (c) => ({ ...c, body: await page(new URL(`/api/radar-file/${keyOf(t, c)}`, appUrl).href) }))).then((xs) => (xs.forEach((x) => decodePng(x.body)), xs)).catch((e) => (lost.push(`${hour}時：${e.message}`), []));
     frames.push({ hour, tiles: got });
   }
   const hours = frames.filter((f) => f.tiles.length).map((f) => f.hour);
   if (!hours.length) throw new Error(lost[0]);
   if (lost.length) note(lost.join("、"));
   mkdirSync(dir, { recursive: true });
-  for (const from of [0, 8, 16]) writeFileSync(join(dir, `amagumo-${pad(from + 1)}-${pad(from + 8)}.png`), radarSheet(frames.slice(from, from + 8), tiles, coast));
+  for (const from of [0, 8, 16]) writeFileSync(join(dir, `${name}-${pad(from + 1)}-${pad(from + 8)}.png`), radarSheet(frames.slice(from, from + 8), tiles, coast));
   return { hours, read: readRadar(frames, tiles, coast, p) };
 }
 
@@ -228,12 +252,14 @@ const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" :
  * .txt の行。「周り 〈地点〉：」「上空 〈地点〉：」「データ 〈状態〉：」の始まりは、検査（lookback-check-lib.mjs placedNumbers）が見る：
  * ここの数は、その場所の名前を書いた文だけが使える（高知の数の確かめを、何でも通す物にしないため）。
  */
-export function aroundText({ warnings, outlook, typhoons, ten, times, neighbors, upper, aloft, issues, pictures, radar, data: rows }, notes) {
+/** 絵を見て書く行の見本。 */
+const PICTURE_LINE = { chart: "天気図（09時）", radar: "雨雲（12時）", satellite: "雲の画像（12時）" };
+export function aroundText({ rain, warnings, outlook, typhoons, ten, times, neighbors, upper, aloft, issues, pictures, radar, data: rows }, notes) {
   const data = withNotes(rows, notes);
   const line = (xs) => xs.join(" ");
   const list = (state, f) => data.filter((d) => d.state === state).map(f).join("／") || "なし";
   const sum = (xs, digits, unit) => (xs.some((v) => v == null) ? "欠" : `${xs.reduce((a, b) => a + b, 0).toFixed(digits)}${unit}`);
-  const todo = (d) => (d.out ? `この日に出ていた：${d.out.join("・")}。記事に書くか、書かないわけを「見た（${d.out[0]}）：…」の行で足す` : pictures?.[d.id]?.length ? `絵を出した。見て「${d.id === "chart" ? "天気図（09時）" : "雨雲（12時）"}：…」の行を足す` : d.why ? `取り出せなかった：${d.why}` : d.when ? `見るのは：${d.when}。見たら「見た（${d.name}）：…」の行を足す` : "毎日かならず見る物");
+  const todo = (d) => (d.out ? `この日に出ていた：${d.out.join("・")}。記事に書くか、書かないわけを「見た（${d.out[0]}）：…」の行で足す` : pictures?.[d.id]?.length ? `絵を出した。見て「${PICTURE_LINE[d.id]}：…」の行を足す` : d.why ? `取り出せなかった：${d.why}` : d.when ? `見るのは：${d.when}。見たら「見た（${d.name}）：…」の行を足す` : "毎日かならず見る物");
   return [
     ...(times ? [`日の極値の時刻（分まで）：${[["最高", times.max], ["最低", times.min], ["最大瞬間", times.gust]].filter(([, x]) => x).map(([n, x]) => `${n}${at(x.v, 1)}は${x.at}`).join("、")}`] : []),
     ten
@@ -244,6 +270,7 @@ export function aroundText({ warnings, outlook, typhoons, ten, times, neighbors,
     ...upper.map((u) => `上空 ${u.name} ${u.hour}時（高層の観測。高知の真上ではない）：${line(u.levels.map((l) => `${l.hPa}hPa(約${l.height}m):${at(l.temp, 1)}℃・湿度${at(l.humidity)}%・${l.direction ?? "風向なし"}${at(l.wind, 1)}m/s`))}`),
     ...(aloft ? [`上空 高知の真上（ウィンドプロファイラの観測）：${aloft.map((a) => `${a.hour}時 ${line(a.layers.map((l) => `${l.height}m:${l.direction}${at(l.wind, 1)}m/s`))}`).join("／")}`] : []),
     ...radarText(radar),
+    ...amountText(rain),
     ...warningText({ warnings, outlook, typhoons }),
     `データ 使った：${list("used", (d) => d.name)}`,
     `データ あるが見ていない：${list("unseen", (d) => `${d.name}（${todo(d)}）`)}`,
@@ -289,9 +316,11 @@ export function sheetOf(m, raw) {
     "",
     "この日に持っている記録を、1回で取り出した物です。気象庁の原本の文と絵を含むので、リポジトリに入れません。絵は同じ所にあります。",
     "",
-    "## 1. 天気図・雨雲の絵",
+    "## 1. 天気図・雨雲・雨の量・雲の絵",
     m.pictures?.chart?.length ? `- 天気図：\`tenkizu-<時>.png\`（元の絵）と \`tenkizu-<時>-shirushi.png\`（日本のまわりを大きくし、5度ごとの経緯線と印を重ねた物）。${m.pictures.chart.join("・")}時。印は K 高知（赤い丸）・M 室戸岬・A 足摺岬・F 福岡・S 潮岬・T 東京。**前線や低気圧の場所は、印の絵で緯度と経度を読んでから書く。**` : "- 天気図：取れていない",
     m.pictures?.radar?.length ? `- 雨雲：\`amagumo-01-08.png\`・\`amagumo-09-16.png\`・\`amagumo-17-24.png\`（毎正時、その瞬間の雨の強さ。海岸線・1度ごとの線・印つき）。× のこまは絵が無い時刻で、雨が無いという意味ではない。` : "- 雨雲：取れていない",
+    ...(m.pictures?.rain?.length ? ["- 雨の量（解析雨量）：`uryo-01-08.png`・`uryo-09-16.png`・`uryo-17-24.png`（毎正時、その時刻までの1時間の雨の量。雨雲の絵の強さとは別の物）。"] : []),
+    ...(m.pictures?.satellite?.length ? ["- 雲の画像（ひまわり）：`kumo-00-07.png`・`kumo-08-15.png`・`kumo-16-23.png`（赤外。高い雲ほど白い。低い雲や霧は、海や地面と見分けにくい）と `kumo-iro.png`（色つき、8〜16時）。黄色は海岸線、線は2度ごと。左上の角の三角は、写っていない所。出典：気象庁「気象衛星ひまわり」、色つきは気象庁・NOAA/NESDIS・CSU/CIRA。"] : []),
     "",
     "## 2. 天気概況の文（高知地方気象台の発表、そのまま。記事に引く所だけ、.txt に「天気概況（04:40）：「…」」の行で書き写す）",
     ...(raw.overviews?.length ? raw.overviews.map((o) => `- ${o.at.replace("T", " ")}：${o.text}`) : ["取れていない"]),

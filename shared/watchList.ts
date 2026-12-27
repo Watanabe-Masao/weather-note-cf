@@ -45,8 +45,8 @@ export const WATCH: Readonly<Record<string, Watch>> = {
   // ── 天気図・絵
   chart: { look: "daily" },
   radar: { look: "daily" },
-  rain: { look: "topic", when: "雨の量の場所ごとの違いを語るとき" },
-  satellite: { look: "topic", when: "高知のまわりの雲の広がりを語るとき" },
+  rain: { look: "daily" },
+  satellite: { look: "daily" },
   "chart-forecast": { look: "topic", when: "予報がどんな気圧配置を見込んでいたかを語るとき" },
   // ── 気象庁の予報・発表
   forecast: { look: "daily" },

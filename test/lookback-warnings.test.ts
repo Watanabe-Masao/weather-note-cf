@@ -85,9 +85,9 @@ describe("出ていたのに見ていない記事は、送らない", () => {
     expect(dataOfWire(data, "x\n見た（雷注意報）：本文に書かない。雷は記録に無い", "竜巻注意情報")).toMatchObject({ ok: true, data: { used: ["warning"] } });
   });
   it("その話の日に見る物も「見た」の行で使ったになる。行は、作り直しても残る", () => {
-    const sat = [{ id: "satellite", name: "衛星の雲の画像", words: [], state: "unseen", when: "雲の広がりを語るとき" }];
+    const sat = [{ id: "air", name: "空気の計算", words: [], state: "unseen", when: "かすみを語るとき" }];
     expect(withNotes(sat, "")[0].state).toBe("unseen");
-    expect(withNotes(sat, "見た（衛星の雲の画像）：9時に太平洋側に雲")[0].state).toBe("used");
+    expect(withNotes(sat, "見た（空気の計算）：黄砂は少ない")[0].state).toBe("used");
     expect(chartOf("a\n見た（雷注意報）：書かない\nb")).toBe("見た（雷注意報）：書かない");
   });
   it("警報の行の時刻は、警報や注意報を書いた文だけが使える", () => {
