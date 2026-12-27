@@ -3,8 +3,9 @@
 import { describe, expect, it } from "vitest";
 import { rainForecastKey, rainForecastPicks, rainForecastTile, saveRainForecast } from "../worker/src/rainForecastArchive";
 import { d1 } from "./d1";
+import { pngBytes } from "./support/pngBytes";
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(80).fill(1)]);
+const PNG = pngBytes(80);
 function bucket() {
   const files = new Map<string, Uint8Array>();
   return { files, async put(key: string, value: ArrayBuffer | Uint8Array) { files.set(key, new Uint8Array(value as ArrayBuffer)); }, async get() { return null; } };

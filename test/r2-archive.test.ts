@@ -9,6 +9,7 @@ import { type Bucket, copyTelegrams, dueQuickCharts, r2Summary, saveCharts, tele
 import { gunzip } from "../worker/src/r2Files";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
 import { d1 } from "./d1";
+import { pngBytes } from "./support/pngBytes";
 
 const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 
@@ -80,7 +81,7 @@ describe("R2：電文の写し", () => {
   });
 });
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(200).fill(1)]);
+const PNG = pngBytes(200);
 const FT24 = "20261116185331_0_Z__C_010000_20261116120000_MET_CHT_JCIfsas24_Rjp_JCP600x581_JRcolor_Tjmahp_image.png";
 const FT48 = "20261116185331_0_Z__C_010000_20261116120000_MET_CHT_JCIfsas48_Rjp_JCP600x581_JRcolor_Tjmahp_image.png";
 

@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { tileOf } from "../shared/radar";
 import { buildFrames, isAllowedTile, type JmaListItem, levelOfPixel, pixelOf, RAIN_LEVELS, RAIN_LISTS } from "../shared/rainNow";
 import { rainNow, rainTile } from "../worker/src/rainNow";
+import { pngBytes } from "./support/pngBytes";
 
 // UTC の名前：2026-11-18 06:00Z ＝ 15:00 JST を「今」に
 const t = (min: number) => {
@@ -112,7 +113,7 @@ describe("画素の色から段", () => {
   });
 });
 
-const png = () => new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(80).fill(0)]);
+const png = () => pngBytes(80, 0);
 function memCache() {
   const m = new Map<string, Response>();
   const c = {

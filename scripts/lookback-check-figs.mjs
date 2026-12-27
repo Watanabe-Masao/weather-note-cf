@@ -3,6 +3,9 @@
 // 読める形だけを照らし、違えば「落ち」。読めない値（10 分ごとの観測、ほかの日の表など）は落とさず、数を返す（1 記事 1 行の印にする）。
 
 const ITEMS = { 気温: "temp", 湿度: "humidity", 露点: "dew", 風速: "wind", 風向: "direction", 風: "windBoth", 日照: "sun", 日射: "radiation", 天気: "weather", 天気の記録: "weather", 雨: "rain", 雨量: "rain" };
+/** 項目の単位。列の名前や値に別の単位が書いてあれば落とす（「気温(%)」は、数が合っていても読む人には誤り）。 */
+const UNITS = { temp: "℃", dew: "℃", humidity: "%", wind: "m/s", radiation: "W/㎡", rain: "mm", sun: "時間" };
+const unitsIn = (t) => String(t).replace(/％/g, "%").match(/℃|m\/s|%|hPa|W\/㎡|mm/g) ?? [];
 const near = (a, b) => Math.abs(a - b) < 0.051;
 const num = (v) => typeof v === "number" && Number.isFinite(v);
 const numIn = (t) => { const m = String(t).replace(/−/g, "-").match(/-?\d+(?:\.\d+)?/); return m ? Number(m[0]) : null; };
@@ -52,9 +55,15 @@ export function checkFigs(a, data) {
         const h = hoursOf(head?.[1] ? isoOf(head[1], a.date) : null);
         const names = col.slice(head?.[0].length ?? 0).split("/"), cells = names.length > 1 ? String(r[i]).split("/") : [r[i]];
         if (!h || cells.length !== names.length || !names.every((n) => ITEMS[n])) { unread++; continue; }
+        if (names.length === 1) unit(what, ITEMS[names[0]], cols[i]);
         names.forEach((n, k) => cell(what, ITEMS[n], String(cells[k]), h, hour - 1));
       }
     }
+  }
+  function unit(what, item, text) {
+    const want = UNITS[item === "windBoth" ? "wind" : item];
+    const odd = want && unitsIn(text).find((u) => u !== want);
+    if (odd) F("find.fig", `${what}の単位が「${odd}」（この項目は ${want}）`);
   }
   function cell(what, item, text, h, i) {
     if (item === "windBoth") {
@@ -77,6 +86,7 @@ export function checkFigs(a, data) {
       else if (mark !== want) F("find.fig", `${what}は「${text}」（材料は ${mark === "trace" ? "0.5mm未満の雨" : mark === "none" ? "雨の記録なし" : `${got}mm`}）`);
       return;
     }
+    unit(what, item, text);
     same("find.fig", what, numIn(text), got);
   }
   function points(p, unit) {
