@@ -94,16 +94,19 @@ describe("外れた理由を調べる材料：保存", () => {
     expect(u.searchParams.get("hourly")?.split(",")).toEqual([...MISS_FIELDS]);
   });
 
-  it("一部の項目が無い返事は1つだけ残して失敗と記録し、30分後にそろえば別に残す", async () => {
+  it("一部の項目が無い返事は、同じ値なら1つだけ残して失敗と記録し、30分後にそろえば別に残す", async () => {
     const w = world({ model: { body: MODELS(["cloud_cover_gfs_global"]) } });
     expect((await w.run(at("18:00"))).model).toEqual({ ok: false, saved: 1 });
     expect(w.db.raw.prepare("SELECT error FROM miss_fetch_log WHERE kind = 'model'").get()).toEqual({ error: "値の無い項目：cloud_cover_gfs_global" });
     await w.run(at("18:15"));
     expect(w.asked).not.toContain("model");
     expect((await w.run(at("18:30"))).model).toEqual({ ok: false, saved: 0 });
+    // 値が同じで、作るのにかかった時間だけ違う返事は、前と同じ物として数える。
+    w.now.model = { body: JSON.stringify({ generationtime_ms: 1.5, ...JSON.parse(MODELS(["cloud_cover_gfs_global"])) }) };
+    expect((await w.run(at("18:59"))).model).toEqual({ ok: false, saved: 0 });
     w.now.model = { body: MODELS() };
-    expect((await w.run(at("19:00"))).model).toEqual({ ok: true, saved: 1 });
-    expect((await w.run(at("19:30"))).model).toBeUndefined();
+    expect((await w.run(at("19:28"))).model).toEqual({ ok: true, saved: 1 });
+    expect((await w.run(at("19:58"))).model).toBeUndefined();
     expect((await w.run(at("18:00", "2026-12-26"))).model).toEqual({ ok: true, saved: 1 });
   });
 
@@ -146,6 +149,19 @@ describe("外れた理由を調べる材料：保存", () => {
     expect((await w.run(at("18:00"))).ensemble).toEqual({ ok: false, saved: 1 });
     w.now.ensemble = { body: ENS() };
     expect((await w.run(at("18:30"))).ensemble).toEqual({ ok: true, saved: 1 });
+  });
+
+  it("欠けた所が前と違う返事は、まだそろっていなくても残す（19時に気温だけがそろっていた回を、後から使える）", async () => {
+    const wind = "wind_speed_10m_member03_icon_global_eps";
+    const temp = "temperature_2m_member50_ecmwf_ifs025_ensemble";
+    const w = world({ ensemble: { body: ENS([], { [temp]: 80 }) } });
+    expect((await w.run(at("18:00"))).ensemble).toEqual({ ok: false, saved: 1 });
+    w.now.ensemble = { body: ENS([], { [wind]: 80 }) };
+    expect((await w.run(at("18:30"))).ensemble).toEqual({ ok: false, saved: 1 });
+    w.now.ensemble = { body: ENS() };
+    expect((await w.run(at("19:00"))).ensemble).toEqual({ ok: true, saved: 1 });
+    const kept = await Promise.all(["1800", "1830", "1900"].map(async (t) => JSON.parse(await read(w.files.get(`miss/ensemble/2026-12/20261225T${t}.json.gz`)!)).hourly));
+    expect(kept.map((h) => [h[temp][80], h[wind][80]])).toEqual([[null, 1], [1, null], [1, 1]]);
   });
 
   it("受け取り終えた時刻を、定時処理の始まりの時刻とは別に残す", async () => {
@@ -253,6 +269,8 @@ describe("外れた理由を調べる材料：見張りと控え", () => {
     const total = [...w.files.values()].reduce((n, f) => n + f.length, 0);
     expect((await health(w.db, at("18:05"))).room.r2.bytes).toBe(total);
     expect((await filesOfDay(w.db, "2026-12-25")).map((f) => f.key).sort()).toEqual([...w.files.keys()].sort());
+    // 控えの目録に、受け取り終えた時刻も載る。
+    expect((await filesOfDay(w.db, "2026-12-25")).every((f) => /^\d{4}-.*Z$/.test(f.receivedAt ?? ""))).toBe(true);
     for (const f of [ensureAmedasSchema, ensureRadarSchema, ensureR2Schema, ensureLongRangeSchema]) await f(w.db);
     const r = await runWeeklyAudit(w.db, w.bucket, at("23:00"));
     expect(r.series.filter((s) => s.id === "miss").map((s) => [s.part, s.have, s.fresh, s.gapCount])).toEqual([["ensemble", 1, true, 0], ["model", 1, true, 0], ["shukan", 1, true, 0], ["tanki", 1, true, 0], ["wind", 2, true, 0]]);

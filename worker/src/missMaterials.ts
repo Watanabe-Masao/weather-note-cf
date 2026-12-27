@@ -52,7 +52,11 @@ export const ensureMissSchema = (db: Db): Promise<void> =>
   doneOnce(done, db, async () => {
     for (const q of MISS_SCHEMA) await db.prepare(q).run();
     // v1 受け取り終えた時刻（2026-12-27）。fetched_at は定時処理の始まりの時刻なので、「その時に手元にあったか」はこちらで見る。
-    await migrate(db, "miss_materials", [["ALTER TABLE miss_saved ADD COLUMN received_at TEXT"]]);
+    await migrate(db, "miss_materials", [
+      ["ALTER TABLE miss_saved ADD COLUMN received_at TEXT"],
+      // v2 モデルとアンサンブルの返事の、値の部分だけの sha256（2026-12-27）。返事には作るのにかかった時間が入り、値が同じでもファイルの sha256 は変わるため。
+      ["ALTER TABLE miss_saved ADD COLUMN content_sha256 TEXT"],
+    ]);
   });
 
 /** 今は高知だけ（ウィンドプロファイラの番号も同じ 47893）。 */
@@ -86,7 +90,8 @@ const RETRY_MS = 30 * MIN;
 const DOC_EVERY_MS = 60 * MIN;
 /** 定時処理の起動の時刻のずれで1回分遅れないための余り。 */
 const SLACK_MS = MIN;
-const LOG_DAYS = 400;
+/** 試した回の記録を残す日数。2027年1月からのアンサンブルの調べを、2028年夏の採点まで見直せるように。 */
+const LOG_DAYS = 1000;
 
 export type MissFetch = (url: string, init?: RequestInit) => Promise<Pick<Response, "ok" | "status" | "headers" | "arrayBuffer">>;
 
@@ -156,6 +161,7 @@ interface Item {
   body: Uint8Array<ArrayBuffer>;
   n?: number;
   lastModified?: string | null;
+  contentSha?: string;
 }
 
 /** 定時処理：種類ごとに、取りに行く時なら取って残す。1つの種類の失敗は、ほかを止めない。 */
@@ -176,8 +182,8 @@ export async function saveMissMaterials(
     const receivedAt = new Date(clock()).toISOString(); // ここに来た時には、返事は全部届いている
     await bucket.put(i.key, i.body, { httpMetadata: { contentType: i.type }, customMetadata: { source: i.url, valid: i.validAt } });
     await db
-      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at, receivedAt)
+      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at, received_at, content_sha256) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at, receivedAt, i.contentSha ?? null)
       .run();
   };
   const ask = async (url: string, init?: RequestInit) => {
@@ -203,7 +209,8 @@ export async function saveMissMaterials(
     out[kind] = { ok: !r.error, saved: r.saved };
   };
 
-  // モデルの中身とアンサンブル：0・6・12・18時から、その6時間のうちにそろって取れるまで。一部だけ足りない返事も6時間に1つは残し、そろった返事が来れば別に残す。
+  // モデルの中身とアンサンブル：0・6・12・18時から、その6時間のうちにそろって取れるまで。一部だけ足りない返事も、値が前に残した物と違えば全部残す
+  // （1回目は気温、2回目は風が欠けた、のように欠けた所が違うと、使いたい項目は2回目にだけそろっていることがある）。
   const station = stations.find((s) => s.blockNo === STATION);
   const slot = `${today}T${String(Math.floor(Number(jstMinute(now).slice(11, 13)) / MODEL_EVERY_H) * MODEL_EVERY_H).padStart(2, "0")}:00`;
   const fromSlot = Date.parse(`${slot}:00+09:00`);
@@ -216,10 +223,11 @@ export async function saveMissMaterials(
         const { missing, empty } = check(body);
         const error = missing.length ? `値の無い項目：${missing.join("・")}` : undefined;
         if (empty) return { saved: 0, error: "どのモデルの値も無い返事です。" };
-        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = ? AND valid_at >= ? LIMIT 1").bind(kind, slot).first();
-        if (error && had) return { saved: 0, error };
+        const contentSha = await sha256(JSON.stringify({ ...(JSON.parse(body) as object), generationtime_ms: undefined }));
+        const same = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = ? AND valid_at >= ? AND content_sha256 = ? LIMIT 1").bind(kind, slot, contentSha).first();
+        if (error && same) return { saved: 0, error };
         const validAt = jstMinute(now);
-        await put({ key: `miss/${kind}/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind, validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)) });
+        await put({ key: `miss/${kind}/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind, validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)), contentSha });
         return { saved: 1, error };
       },
     );
