@@ -1,0 +1,99 @@
+# 研究の行き先の一覧
+
+`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。書き方は [research/README.md](../research/README.md) にあります。
+
+フォルダ 41個、問い 64個（使った 38・やめた 9・待つ 17）。
+
+## 次に見る日のある物（近い順）
+
+| 次に見る日 | 研究 | 問い | その日に決めること |
+|---|---|---|---|
+| 2026-12-28 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 11月分と本番の保存を照らすか |
+| 2027-01-04 | [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が外れるか | 段2を始めるか |
+| 2027-01-09 | [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 「様子を見る」の型と、古くなった注の値を見直す |
+| 2027-01-15 | [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 毎年の確かめ：2年続けて3%以上悪ければ見直す |
+| 2027-01-17 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 本番の記録を数えて、待つ時間を決める（SQL は渡辺さんに頼む） |
+| 2027-01-31 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数を数え直し、検証を始められるか |
+| 2027-01-31 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 採用の基準を決める |
+| 2027-01-31 | [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | 写真が足りるか。照合するか、やめるか |
+| 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。増えていなければやめるか |
+| 2027-03-01 | [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 4月に値が戻る前に、送るか閉じるか。取り続けるか |
+| 2027-03-01 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 高知のほかの地点でも合うか（PR #734） | 続けるか、PR を閉じるか |
+| 2027-03-01 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 3か月分で 2℃ の線を数え、場面ごとの重さを入れるか |
+| 2027-03-01 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | それまでに記事で言いたい日があったか。無ければやめる |
+| 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
+| 2027-03-31 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 春の霞んだ日に見比べられたか。無ければやめる |
+| 2027-06-25 | [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 段2の結果と一緒に、続けるかやめるか |
+| 2027-11-15 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 黒球温度を推定できるか | 9項目を1回だけ判定する |
+| 2027-12-27 | [article-hypotheses](../research/article-hypotheses/README.md) | K-01 南風の予報が西風のまま早く雨になると、最高が低く外れるか | 1年で何日増えたか。確かめられる数に届く見込みが無ければやめる |
+| 2027-12-31 | [wpe-phase3](../research/wpe-phase3/README.md) | 気温の急な下がり・上がり、風向の変化を型にできるか | 使っていない2027年の値で、3つの型を1回だけ答え合わせする |
+| 2028-03-01 | [season-range](../research/season-range/README.md) | 風の幅を作れるか | 5年そろったか。作るか |
+
+## 全部
+
+| 研究 | 問い | 今の答え | 行き先 |
+|---|---|---|---|
+| [air-usual](../research/air-usual/README.md) | PM2.5・黄砂の「多い」を、何と比べて言うか | 同じ季節の過去の年と比べる | 使った：`shared/airUsual.ts`・`src/airVerdict.ts` |
+| [article-hypotheses](../research/article-hypotheses/README.md) | K-04 晴れの続きに昼の風が北寄りへ変わると、露点が3℃以上下がるか | 2016〜2021年で確かめ、合格 | 使った：`shared/claims/northDry.ts` |
+| [article-hypotheses](../research/article-hypotheses/README.md) | K-03 雨のあと間をあけて北寄りの風に変わるか／K-05 晴れて風の弱い夜は予報より低いか | 成り立たなかった | やめた：成り立たなかった。記事で「よくあること」と書かない |
+| [article-hypotheses](../research/article-hypotheses/README.md) | K-02 降水確率50%以上でモデルも昼の雨を見込む日は、最高が低く外れるか | 線に届かない（差が10ポイントに足りない） | やめた：先に決めた線に届かなかった。手がかりとしてだけ残す |
+| [article-hypotheses](../research/article-hypotheses/README.md) | K-01 南風の予報が西風のまま早く雨になると、最高が低く外れるか | まだ言えない（5年で11日） | 待つ：当てはまる日が増えるのを待つ。合えば記事で使う型の候補にし、合わなければやめる |
+| [black-globe](../research/black-globe/README.md) | 高知の黒球温度は取れるか。日なたの体感の確かめに使えるか | 4〜10月だけ取れる（黒球で測った値は2020年から）。冬の値は無い | 使った：`research/black-globe-estimate/analyze.ts` |
+| [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 文案はあるが送っていない。待っていた「M2 で要ると決まる」合図は、M2 が終わったので来ない | 待つ：渡辺さんの返事を待つ。送るなら答えを推定の式の見直しに使い、送らないならここで閉じる |
+| [black-globe-estimate](../research/black-globe-estimate/README.md) | 測る高さの違う昔の風と今の風を、そろえて使えるか | 旧観測地点の 15.5m 相当へ、統計で換算する | 使った：`shared/availability.ts` |
+| [black-globe-estimate](../research/black-globe-estimate/README.md) | 照り返しを太陽の高さで変える式（R3）の方が良いか | 2026年の比べで満たさなかった | やめた：採用の条件を満たさなかった。C0 を使い続ける |
+| [black-globe-estimate](../research/black-globe-estimate/README.md) | 黒球温度を推定できるか | 高知の4〜10月は、先に決めた9項目を満たした（C0）。使っていない年ではまだ。固定した物は `まとめ.md` 7章 | 待つ：2027年4〜10月の値を待つ。合えば C0 を続け、合わなければ原因を分けられる観測から見直す |
+| [black-globe-estimate](../research/black-globe-estimate/README.md) | 高知のほかの地点でも合うか（PR #734） | 決まりの文書まで。12/3 から止まっている | 待つ：渡辺さんの返事を待つ。続けるなら46地点で1回だけ数え、続けないなら PR を閉じる |
+| [brightness](../research/brightness/README.md) | 日照から明るさをどう出すか | 日照時間と太陽の高さから出す | 使った：`shared/brightness.ts`・`src/core/estimate/sun/formula.ts` |
+| [comfort-model](../research/comfort-model/README.md) | 体感のモデルをどう作るか | 数学的正本と合成データで確かめた | 使った：`src/beta` |
+| [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数が足りない | 待つ：記録がたまるのを待つ。足りれば境目を直し、合わなければ日なたの足し分を見直す |
+| [data](../research/data/README.md) | 同意した人の記録を、安全に取り出して分析できるか | できる（ふだんはアプリの中で分析する） | 使った：`src/research/analysis.ts` |
+| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が外れるか | 段1は見込みあり（秋〜冬の92日、探索） | 待つ：段2（決まりを作る）の返事を待つ。合えば段3で確かめて画面の候補にし、合わなければ画面には出さない（貯めるのは続ける） |
+| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 決められない（92日では弱い関係を見つけられない） | 待つ：見るだけ。段2の材料で一緒に数える |
+| [flood-forecast](../research/flood-forecast/README.md) | 仁淀川・物部川の洪水予報は、どの形で配信されるか | 形は他県の実物で確かめた。高知の実物はまだ見ていない | 使った：`worker/src/warningArchive.ts` |
+| [flow-trend](../research/flow-trend/README.md) | 「傾向」を、何日・何度で言うか | 仮置きの線。根拠は足りず、「傾向」とは言わず事実の数で言う（12/24 渡辺さん。`research/trend-line`） | 使った：`shared/claims/dayFlow.ts`・`shared/claims/grounds.ts` |
+| [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 画面に出さずに記録している | 待つ：影の記録がたまるのを待つ。基準に届けば画面の候補にし、届かなければ出さない |
+| [forecast-move](../research/forecast-move/README.md) | ふだん予報はどのくらい動くか（FM-02） | 動いた大きさで並べる | 使った：`shared/claims/moveUsual.ts` |
+| [forecast-source](../research/forecast-source/README.md) | 予報の出どころを何にするか（FS-01・02） | 気象庁を正、Open-Meteo を補完 | 使った：`docs/forecast-history.md` |
+| [forecast-source](../research/forecast-source/README.md) | 予報の誤差の範囲・当たり具合をどう出すか（FS-03・04） | 求め方と線を決めた | 使った：`docs/forecast-history.md` |
+| [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 型を選び、影で記録している | 使った：`shared/forecastTypes.ts` |
+| [forecast-source](../research/forecast-source/README.md) | 同じ降水確率でも、そこへ至る経路で降る割合が違うか（FS-07） | 11/25 に閉じた | やめた：渡辺さんの判断で閉じた（わけは FS-07 の結論） |
+| [forecast-source](../research/forecast-source/README.md) | 雨が外れた日の気温の外れ方・雨の日のずれ（FS-10・11） | 空振りの日に気温が外れやすいとは言えない。ずれを前もって見分ける特徴も無かった | やめた：先に決めた線に届かなかった。切り口は広げない（11/25 の判断） |
+| [keep-candidates](../research/keep-candidates/README.md) | 後から取れない気象庁のデータのうち、何を貯めるか | 候補を選び、保存を始めた | 使った：`worker/src/longRangeArchive.ts`・`worker/src/warningArchive.ts`・`docs/data-map.md` |
+| [last-year-max](../research/last-year-max/README.md) | 「去年のこの時期」を何日の幅で比べるか | 前後15日 | 使った：`shared/claims/lastYearMax.ts` |
+| [moon-appearance](../research/moon-appearance/README.md) | 月の色・傾き・大きさと、端末の傾きをどう計算するか | 式と根拠を決めた | 使った：`shared/moonLook.ts`・`shared/skyLook.ts`・`shared/moon.ts` |
+| [one-degree](../research/one-degree/README.md) | 予報と観測を、同じ量として比べてよいか | 丸めだけで向きが食い違う。観測は丸めない | 使った：`shared/claims/flowInput.ts`・`shared/claims/grounds.ts` |
+| [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 勧めはあるが決めていない | 待つ：2026年12月からの予報がたまるのを待つ。合えば札の言い方の線にし、合わなければ今の線のままにする |
+| [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 4・4・3・2・2 | 使った：`shared/recent.ts`・`docs/data-selection.md` |
+| [road-b](../research/road-b/README.md) | 1978年からの記録を、季節の物差しに使えるか | 区切りを原本で確かめて使う（`research/station-history`） | 使った：`shared/availability.ts` |
+| [season-range](../research/season-range/README.md) | 寒暖差・日照・湿り・雨の幅をどう作るか | 最近5年の前後15日。雨は別に作る | 使った：`shared/seasonSpread.ts`・`shared/rainRange.ts` |
+| [season-range](../research/season-range/README.md) | 風の幅を作れるか | まだ。風速計が 2023-03 に移り、5年分がそろわない | 待つ：移ったあとの5年分を待つ。そろえば同じ作り方で足し、待つ間は風の「この時季」を言わない |
+| [season-words](../research/season-words/README.md) | 「春のような暖かさ」などを、いつ言うか | 線を数えて決めた | 使った：`shared/claims/seasonTemp.ts` |
+| [sky](../research/sky/README.md) | 空の色をどう描くか | 太陽の高さ・日照・雨から作る | 使った：`shared/sky.ts` |
+| [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | まだ | 待つ：写真との照合（#565）を待つ。合えばそのまま、合わなければ色を直す |
+| [standing-normal](../research/standing-normal/README.md) | 「ふつう」を何で決めるか | 最近5年のこの時季の、実際の値の真ん中の半分 | 使った：`shared/usual.ts`・`shared/usualRange.ts` |
+| [station-check](../research/station-check/README.md) | 地点の一覧は、気象庁の頁と合っているか | 合わない所を直した | 使った：`shared/stations.json` |
+| [station-history](../research/station-history/README.md) | 高知の観測は、いつ・何が変わったか | 原本で確かめた | 使った：`shared/availability.ts` |
+| [sun](../research/sun/README.md) | 日の出・日の入り・南中の計算は正しいか | 国立天文台の表と合う（95%点で約0.5分） | 使った：`shared/sunTimes.ts`・`src/data/sun.ts` |
+| [trend-line](../research/trend-line/README.md) | 「傾向」は、何日で・何度なら言えるか | 言える線は見つからなかった。「傾向」と言わず、観測の数で言う（12/24 渡辺さん） | 使った：`shared/claims/grounds.ts` |
+| [types](../research/types/README.md) | ひと月の天気を、似た日の集まりに分けて見せるか | 仕組みと見本は作った（#222） | やめた：製品には入れない。雨の日の数で足りる（11/16 の判断）。仕組みと見本は残す |
+| [typhoon](../research/typhoon/README.md) | 台風が近づいた日を、どう決めるか（TY-01） | 気象庁の強風域の、ずれた円で決める | 使った：`shared/typhoon.ts` |
+| [typhoon](../research/typhoon/README.md) | 過去の台風の発表は、どこで読めるか（TY-02） | 電文の形を読み、発表ごとの保存に使った | 使った：`shared/typhoonXml.ts` |
+| [views](../research/views/README.md) | 予報士の見方は、高知の記録でも合うか（7つ） | 合った物・合わない物・届かない物に分かれた（上の表）。見方の蓄えの「確かめたか」の欄に書いた | 使った：`docs/lookback.md` |
+| [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 見本だけ。霞んだ日には差が出るが、澄んだ日は見分けられない | 待つ：実際の空と見比べるのを待つ。合えば霞んだ日だけ月の色に使い、見比べる機会が無ければやめる |
+| [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 高知地方気象台の月ごとの PDF で照らせる | 待つ：11月分の PDF を待つ。照らせれば月に1回の点検にし、読み取れなければやめる |
+| [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 台風の発表も照らせるか | 発表1回ずつの別の記録は見つからなかった | やめた：台風は年に数個で、今の見張りで足りる |
+| [warnings](../research/warnings/README.md) | 警報・注意報の履歴を、どう保存し読むか | 電文を発表ごとに保存する | 使った：`worker/src/warningArchive.ts` |
+| [warnings-timeseries](../research/warnings-timeseries/README.md) | 警報の時系列と早期注意情報を保存できるか | できる | 使った：`worker/src/warningOutlook.ts` |
+| [weather-map-radar](../research/weather-map-radar/README.md) | 雨雲レーダーを使ってよいか・どう取るか | 使ってよい。取り方を決めた | 使った：`shared/radar.ts` |
+| [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 今の式では、記録のある5日を分けられない | 待つ：凍った朝と、凍らず濡れていた朝の記録を待つ（記録の画面 `src/account/FrostSurvey.tsx`）。分けられれば知らせの候補にし、分けられなければやめる |
+| [wpe-common](../research/wpe-common/README.md) | 使ってよい期間を、研究の中で守れるか | 承認した設定からだけ読む道具にした | 使った：`test/research/wpe-common-access.test.ts`・`docs/wpe-research-rules.md` |
+| [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | 意味の案と観測の点検まで。急変の線は決めていない | 待つ：記事か画面で「湿度の急変」を言いたい日が出るのを待つ。出れば線を決めて数え、出なければやめる |
+| [wpe-phase3](../research/wpe-phase3/README.md) | 気温の急な下がり・上がり、風向の変化を型にできるか | 3つとも評価の期間で合格 | 使った：`shared/wpe/patterns.ts` |
+| [wpe-phase3](../research/wpe-phase3/README.md) | 風の急な強まりを型にできるか | 採用できる候補が無かった | やめた：調整の期間で、採用できる候補が無かった |
+| [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 調整の期間だけ。待っていた M2 の合図は来ない | 待つ：記事か画面で、今の風向の型では足りない日が出るのを待つ。出れば確かめ、出なければやめる |
+| [wpe-prep](../research/wpe-prep/README.md) | WPE を作る前に確かめたいこと（R1〜R16） | 項目ごとに調べた | 使った：`docs/time-bands.md`・`worker/src/warningRead.ts` |
+| [wpe-stage5](../research/wpe-stage5/README.md) | 雨の降り方を4つの型に分けられるか | 出る割合は評価の期間でも保たれた。断続は、気象庁の「時々雨」とは別の物（合わせる線は不合格） | 使った：`shared/wpe/patterns.ts` |
+| [x1-remaining](../research/x1-remaining/README.md) | 予報の最高と、毎正時の最大を、同じ量としてよいか（U6） | 別の量のまま（90%点で1.10℃ 違う） | 使った：`shared/x1/types.ts` |
+| [x1-remaining](../research/x1-remaining/README.md) | 正時の観測が欠けて、今日の比べができない日はあるか（U11） | 過ぎた1年は欠け0。見つけた16の欠けは、あとからの書き直しで消えた物で、今日の値には当たらない | やめた：直す必要が無いと分かった |
+| [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 届いた時刻を記録している | 待つ：1か月分の記録を待つ。足りれば待つ時間の線を直し、足りなければ今の線を続ける |
