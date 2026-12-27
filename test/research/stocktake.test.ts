@@ -12,7 +12,7 @@ const read = (row: string) => readStock("docs/a.md", `${HEAD}${row}\n\n## 次の
 describe("作った物の棚卸し", () => {
   const all = readStocks();
   it("大きい手書きの文書と仕組みは、どれも棚卸しの日を持つ", () => {
-    expect(all.targets.big.length).toBeGreaterThan(10);
+    expect(all.targets.big.length).toBeGreaterThan(8);
     expect(all.targets.gear.length).toBeGreaterThan(5);
     expect(all.problems).toEqual([]);
   });
@@ -49,8 +49,8 @@ describe("落とす物と、落とさない物", () => {
 
   it("対象の線：手書きで長い文書だけが対象。短い物と、道具が作る物は外れる", () => {
     const long = "あ".repeat(BIG);
-    const t = sortTargets({ "docs/a.md": long, "docs/s.md": long.slice(1), "docs/g.md": `手で直さない\n${long}` }, ["test/x", "test/support"]);
-    expect(t).toEqual({ made: ["docs/g.md"], big: ["docs/a.md"], small: ["docs/s.md"], gear: ["test/x"], out: ["test/support"] });
+    const t = sortTargets({ "docs/a.md": long, "docs/s.md": long.slice(1), "docs/g.md": `手で直さない\n${long}`, "docs/archive.md": long }, ["test/x", "test/support"]);
+    expect(t).toEqual({ made: ["docs/g.md"], big: ["docs/a.md"], small: ["docs/s.md"], gear: ["test/x"], out: ["docs/archive.md", "test/support"] });
     expect(missing(t, [])).toEqual([expect.stringContaining("docs/a.md"), expect.stringContaining("test/x")]);
     expect(missing(t, [...read("| この文書 | まだ見ていない | 2027-02-01 | 問い |").rows, ...read("| 仕組み `test/x` | まだ見ていない | 2027-02-01 | 問い |").rows])).toEqual([]);
   });

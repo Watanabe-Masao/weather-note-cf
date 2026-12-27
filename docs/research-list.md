@@ -99,7 +99,7 @@
 
 ## 作った物の棚卸し（近い順）
 
-正本の文書と仕組みの「棚卸し」の表から集めました。22行（まだ見ていない 21・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
+正本の文書と仕組みの「棚卸し」の表から集めました。16行（まだ見ていない 15・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
 
 | 次に見る日 | 見る物 | 書いてある文書 | 今の区分 | その日の問い |
 |---|---|---|---|---|
@@ -116,20 +116,16 @@
 | 2027-03-29 | この文書 | [thread-rules.md](thread-rules.md) | まだ見ていない | 守られていない文はどれか。証拠のある文と、無い文はいくつずつか |
 | 2027-04-05 | この文書 | [data-selection.md](data-selection.md) | まだ見ていない | 番号の付いた項目のうち、コードか試験が指している物はいくつか。指されていない物は要るか |
 | 2027-04-12 | この文書と、外からの見張り `.github/workflows/health.yml` | [runbook.md](runbook.md) | まだ見ていない | 届いた知らせは何件で、手順どおりに片づいた物は何件か。一度も使っていない手順はどれか |
-| 2027-04-19 | この文書 | [data-map.md](data-map.md) | まだ見ていない | `docs/data-holdings.md` と重なる行はどれか。片方で足りないか |
-| 2027-04-26 | この文書 | [archive.md](archive.md) | まだ見ていない | 戻す手順を、実際に試したのはいつか。使われていない棚はどれか |
-| 2027-05-10 | この文書 | [README.md](../README.md) | まだ見ていない | 今のコードと食い違う節はどれか。`docs/` の文書と重なる節はどれか |
-| 2027-05-17 | この文書 | [model-map.md](model-map.md) | まだ見ていない | 載っている計算式のうち、今も動いている物はどれか。`docs/core-map.md` で代われるか |
-| 2027-05-24 | この文書 | [koyomi.md](koyomi.md) | まだ見ていない | 暦の仕事を再開したか。再開していれば、書き手が使った節はどれか |
-| 2027-05-31 | この文書 | [moon-story.md](moon-story.md) | まだ見ていない | 1月から後の満月の絵本は、この文書だけで作れたか。`docs/moon-story-quality-standard.md` と重なる所はどれか |
-| 2027-06-07 | この文書 | [event-banner.md](event-banner.md) | まだ見ていない | 1月から後の満月の日に、手順どおりに出たか。要らなくなった手順はどれか |
-| 2027-06-14 | この文書 | [forecast-history.md](forecast-history.md) | まだ見ていない | 「まだ決まっていないこと」は減ったか。今の画面と食い違う所はどれか |
-| 2027-06-21 | この文書 | [time-bands.md](time-bands.md) | まだ見ていない | 登録した区切りのうち、使われていない物はどれか。名前の取り違えが起きたか |
+| 2027-04-19 | この文書 | [koyomi.md](koyomi.md) | まだ見ていない | 暦の仕事を再開したか。再開していれば、書き手が使った節はどれか |
+| 2027-04-26 | この文書 | [time-bands.md](time-bands.md) | まだ見ていない | 登録した区切りのうち、使われていない物はどれか。名前の取り違えが起きたか |
+| 2027-05-10 | この文書 | [moon-story.md](moon-story.md) | まだ見ていない | 1月から後の満月の絵本は、この文書だけで作れたか。`docs/moon-story-quality-standard.md` と重なる所はどれか |
 
 棚卸しの日を持たない物：
 
 - 小さい文書（5000字より短い。超えたら日付が要る）：[ci-flakes.md](ci-flakes.md)・[data-fetching.md](data-fetching.md)・[moon-story-quality-process.md](moon-story-quality-process.md)・[moon-story-quality-standard.md](moon-story-quality-standard.md)・[screen-shots.md](screen-shots.md)・[wpe-principles.md](wpe-principles.md)
 - 道具が作る文書（元のほうを見る）：[core-map.md](core-map.md)・[data-holdings.md](data-holdings.md)・[day-flow-words.md](day-flow-words.md)・[day-flow.md](day-flow.md)・[rain-shape.md](rain-shape.md)・[research-list.md](research-list.md)・[watch-list.md](watch-list.md)・[wpe-kinds.md](wpe-kinds.md)・[wpe-map.md](wpe-map.md)
+- `README.md`・`docs/data-map.md`・`docs/model-map.md`：今の作りの説明。作りを変えるときに直す
+- `docs/archive.md`・`docs/event-banner.md`・`docs/forecast-history.md`：1つの道具・画面の使い方。その仕事をするときに直す
 - `.github/workflows/typhoon-tracks.yml`：月に1回データを取るだけで、作業を止めない
 - `test/__snapshots__`：試験が使う記録
 - `test/data`・`test/ids`・`test/insights`・`test/reading`・`test/ui`・`test/words`・`test/x1`：計算と画面の試験。確かめる相手と一緒に直す

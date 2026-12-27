@@ -23,8 +23,14 @@ const PROOF = /#\d+|決 \d{4}-\d\d-\d\d-\d{4}|`[^`]+`/;
 /** 文書そのものを指す行の名前。 */
 export const SELF = "この文書";
 
-/** 機械で拾うが、棚卸しの対象にしない仕組みと、そのわけ。 */
+/** 機械で拾うが、棚卸しの対象にしない物と、そのわけ。載せるのは、これから先の作業を縛り続ける物だけ。 */
 export const OUT = {
+  "README.md": "今の作りの説明。作りを変えるときに直す",
+  "docs/data-map.md": "今の作りの説明。作りを変えるときに直す",
+  "docs/model-map.md": "今の作りの説明。作りを変えるときに直す",
+  "docs/archive.md": "1つの道具・画面の使い方。その仕事をするときに直す",
+  "docs/event-banner.md": "1つの道具・画面の使い方。その仕事をするときに直す",
+  "docs/forecast-history.md": "1つの道具・画面の使い方。その仕事をするときに直す",
   "test/__snapshots__": "試験が使う記録",
   "test/fixtures": "試験が使う見本のデータ",
   "test/support": "試験が使う道具",
@@ -88,15 +94,16 @@ export function sortTargets(docs, gear) {
   const names = Object.keys(docs);
   const made = names.filter((d) => isGenerated(docs[d]));
   const hand = names.filter((d) => !made.includes(d));
-  const big = hand.filter((d) => [...docs[d]].length >= BIG);
-  return { made, big, small: hand.filter((d) => !big.includes(d)), gear: gear.filter((g) => !(g in OUT)), out: gear.filter((g) => g in OUT) };
+  const long = hand.filter((d) => [...docs[d]].length >= BIG);
+  const found = [...long, ...gear];
+  return { made, big: long.filter((d) => !(d in OUT)), small: hand.filter((d) => !long.includes(d)), gear: gear.filter((g) => !(g in OUT)), out: found.filter((g) => g in OUT) };
 }
 
 /** 表に載っていない対象。 */
 export function missing({ big, gear }, rows) {
   const covered = new Set(rows.flatMap((r) => r.covers));
   return [
-    ...big.filter((d) => !covered.has(d)).map((d) => `${d}：${BIG}字以上の手書きの文書なのに、「${HEADING}」の表に「${SELF}」の行が無い（書き方は docs/thread-rules.md「作った物の棚卸し」）`),
+    ...big.filter((d) => !covered.has(d)).map((d) => `${d}：${BIG}字以上の手書きの文書なのに、「${HEADING}」の表に「${SELF}」の行が無い。1行足すか、作業を縛らない文書なら、わけを scripts/stocktake.mjs の OUT に書く（docs/thread-rules.md「作った物の棚卸し」）`),
     ...gear.filter((g) => !covered.has(g)).map((g) => `${g}：どの文書の「${HEADING}」の表にも無い。説明のある文書の表に1行足すか、対象外のわけを scripts/stocktake.mjs の OUT に書く`),
   ];
 }
