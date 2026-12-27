@@ -51,6 +51,7 @@ import { DayBars, type Item, OFFSET, type TempKey, type Who } from "./DayBars";
 import { NearBars } from "./nearBars/NearBars";
 import { DayFlow } from "./day/DayFlow";
 import { DayTiles } from "./day/DayTiles";
+import { type TempGuide, TempGuideLine, tempGuidesOf } from "./day/TempGuide";
 import { dayStormOf, inMonthSpanSaid, mainWindSaid, plainWhy, rainSeen, rangeText, stormSaid, sunShareOf, sunShareSaid, tempHead as headOfTemp, tempNameText, tempText, visibilityMinSaid } from "./day/tileWords";
 import { DayDiffBars } from "./nearBars/DayDiffBars";
 import { AIR_SHORT, BASIS, GLANCE_TITLE, gustText, hoursChartLabel, hourTick, monthRangeLabel, pageLabel, pmLabel, pressureRangeLabel, windMaxLabel } from "../partText";
@@ -446,6 +447,7 @@ function Graph({
   }, [date, station]);
   const self = hoursOf(date);
   const stateOf = (d: string) => hoursStateOf(store, station, d);
+  const guides = tempGuidesOf(rowOf(date), station, date, today);
 
   return (
     <div className="dg-graph">
@@ -480,7 +482,7 @@ function Graph({
                   <>
                     {/* 気温は、0・6・12・18・24時の天気を、この日（大）と比べる日（小）で（12/1 渡辺さん「時間帯の名前は不要、時刻に絞る」）。 */}
                     {it === "temp" && <TickWeather self={self} other={hoursOf(other)} station={station} date={date} otherDate={other} selfState={stateOf(date)} otherState={stateOf(other)} />}
-                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={DATA[TONE[it]]} now={nowOf({ latest: store?.getLatest(station), date, today, item: it, points: self.map((r) => ({ hour: r.n, v: num(r[SERIES[it].key]), forecast: r.type === "forecast" })) })} night={it === "sun" ? night : null} />
+                    <HourChart item={it} selfState={it === "air" ? (air.failed ? "failed" : air.r ? "ready" : "loading") : stateOf(date)} future={date > today} self={self} other={hoursOf(other)} airSelf={airOf.self} airOther={airOf[w]} otherName={nameOf(w)} otherForecast={nameOf(w).endsWith("（予報）")} color={DATA[TONE[it]]} now={nowOf({ latest: store?.getLatest(station), date, today, item: it, points: self.map((r) => ({ hour: r.n, v: num(r[SERIES[it].key]), forecast: r.type === "forecast" })) })} night={it === "sun" ? night : null} guides={it === "temp" ? guides : []} guideKey={tk} />
                   </>
                 )}
               </section>
@@ -573,6 +575,8 @@ function HourChart({
   color,
   now,
   night,
+  guides,
+  guideKey,
 }: {
   item: Item;
   /** この日の時間ごとの記録の状態（空気は CAMS の状態）。値が無いときの文を分ける（R-01）。 */
@@ -588,6 +592,9 @@ function HourChart({
   /** 最新の観測（src/nowPoint.ts）。 */
   now: NowPoint | null;
   night: { rise: number; set: number } | null;
+  /** 気温の補助線（最高・最低・平均）。軸は 3 つとも入る幅にし、選び直しても動かさない。描くのは guideKey の 1 本。 */
+  guides: TempGuide[];
+  guideKey: TempKey;
 }) {
   const s = SERIES[item];
   type Pt = { n: number; v: number; fc: boolean };
@@ -596,7 +603,7 @@ function HourChart({
   const airPts = (hs: AirHour[]): Pt[] => hs.filter((x) => typeof x.pm2_5 === "number").map((x) => ({ n: x.h + 1, v: x.pm2_5 as number, fc: false }));
   const a = item === "air" ? airPts(airSelf) : withNow(pts(self).map((p) => ({ hour: p.n, v: p.v, forecast: p.fc })), now).flatMap((p) => (p.v == null ? [] : [{ n: p.hour, v: p.v, fc: p.forecast }]));
   const b = item === "air" ? airPts(airOther) : pts(other);
-  const all = [...a, ...b].map((p) => p.v);
+  const all = [...[...a, ...b].map((p) => p.v), ...guides.map((g) => g.v)];
   if (!a.length) {
     return <p className="ds-note dg-none"><SaidText said={chartEmptySaid(chartEmptyOf(selfState, future, item === "air"))} /></p>;
   }
@@ -616,6 +623,10 @@ function HourChart({
   const mid = (lo + hi) / 2;
   const ticks = [lo, Math.round(mid * 10) / 10, hi];
   const marks = (s.marks ?? []).filter((m) => m <= hi);
+  const guide = guides.find((g) => g.key === guideKey);
+  const xy = (p: Pt[]) => p.map((q) => ({ x: x(q.n), y: y(q.v) }));
+  // 補助線の名前は「いま」の字と縦の線も避ける。
+  const nowMark = now ? [[{ x: x(now.t) + (now.t > 21 ? -20 : 20), y: T + 4 }, { x: x(now.t), y: T + 4 }], Array.from({ length: 28 }, (_, i) => ({ x: x(now.t), y: T + i * 4 }))] : [];
   return (
     <svg className="dg-chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={hoursChartLabel(item === "air" ? "PM2.5" : SERIES[item].key, otherName)}>
       {night && night.rise > 0 && <rect x={x(0)} y={T} width={x(night.rise) - x(0)} height={H - T - B} className="chart-night" />}
@@ -642,6 +653,7 @@ function HourChart({
           </text>
         </g>
       )}
+      {guide && <TempGuideLine guide={guide} y={y(guide.v)} left={L} right={W - R} bottom={H - B + 4} lines={[xy(a), xy(b), ...nowMark]} />}
       {s.kind === "line" ? (
         <>
           <path d={path(b)} fill="none" stroke={color} className={otherForecast ? "dg-other fc" : "dg-other"} />
