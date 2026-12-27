@@ -82,8 +82,8 @@ const SEASON = (start: 12 | 3 | 6 | 9) => ({
   })),
 });
 /** 土佐湾の海面水温：12/4 は欠測、後の日（12/7）は 99.9。 */
-const SEA = "yyyy,mm,dd,area,flag,Temp.\n2025,12,06,516,R, 20.11\n2026,12,03,516,P, 22.84\n2026,12,04,516,P,-9999\n2026,12,06,516,P, 22.46\n2026,12,07,516,P, 99.90\n";
-const SEA_STAT = "yyyy,mm,dd,area,normal,ave,max,min\n0000,12,03,516,21.94,21.80,22.60,21.02\n0000,12,06,516,21.55,22.65,23.30,20.97\n";
+const SEA = `yyyy,mm,dd,area,flag,Temp.\n${[["2020", 40], ["2021", 22], ["2022", 23], ["2023", 22.6], ["2024", 23.3], ["2025", 22.4]].map(([y, v]) => `${y},12,06,516,R, ${v}\n${y},12,03,516,R, 21.00\n`).join("")}2026,12,03,516,P, 22.84\n2026,12,04,516,P,-9999\n2026,12,06,516,P, 22.46\n2026,12,07,516,P, 99.90\n`;
+const SEA_STAT = "yyyy,mm,dd,area,normal,ave,max,min\n0000,12,03,516,21.94,21.80,22.60,21.02\n0000,12,06,516,21.55,88.80,88.80,88.80\n";
 /** 高知の外と上空・10分ごと（値はどれも、ほかの頁と違う数にして、混ざれば分かるように）。 */
 const around = (u: URL): Response | null => {
   if (u.pathname.startsWith("/api/wxchart-file/")) return new Response(CHART_PNG);
@@ -571,8 +571,8 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(text).toContain("日照の合計2.7時間");
   });
   it("海面水温：その日の値と、最近5年・平年値との差（丸めた値どうし）。行は出すが、見た行を足すまで「使った」にしない", async () => {
-    expect(m.sea).toEqual({ area: "土佐湾", date: DATE, temp: 22.5, quick: true, normal: 21.6, gap: 0.9, recent: { mean: 22.7, max: 23.3, min: 21, gap: -0.2 } });
-    expect(text).toContain("\n海 土佐湾の海面水温（海域の平均で、1か所で測った値ではない。速報値）：12/6は22.5℃。最近5年の同じ日の平均22.7℃より0.2℃低い（5年の幅は21.0〜23.3℃）。平年値21.6℃より0.9℃高い\n");
+    expect(m.sea).toEqual({ area: "土佐湾", date: DATE, temp: 22.5, quick: true, normal: 21.6, gap: 0.9, recent: { from: 2021, to: 2025, mean: 22.7, max: 23.3, min: 22, gap: -0.2 } });
+    expect(text).toContain("\n海 土佐湾の海面水温（海域の平均で、1か所で測った値ではない。速報値）：12/6は22.5℃。その前の5年（2021〜2025年）の同じ日の平均22.7℃より0.2℃低い（5年の幅は22.0〜23.3℃）。平年値（1991〜2020年）21.6℃より0.9℃高い\n");
     expect(state(m, "sea-temp")).toMatchObject({ state: "unseen", when: expect.stringContaining("海の暖かさ") });
     expect(withNotes(m.data, "見た（高知の沖の海面水温）：12/6 は 22.5℃").find((d: { id: string }) => d.id === "sea-temp").state).toBe("used");
     // 気温の文と、「水温」と縮めた文に、海面水温の数は使えない
@@ -588,8 +588,21 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(seaOf(SEA, SEA_STAT, "2026-12-05", p)).toMatchObject({ date: "2026-12-03", temp: 22.8, gap: 0.9 });
     expect(() => seaOf(SEA, SEA_STAT, "2026-12-02", p)).toThrow("値が無い");
     expect(() => seaOf(SEA, "", DATE, p)).toThrow("平年値が無い");
-    // 2月29日は、最近5年の値が欠測（気象庁の解説の頁）
+    // 2月29日は、5年の同じ日がそろわない
     expect(seaOf("2028,02,29,516,P, 17.00", "0000,02,29,516,16.50,-9999,-9999,-9999", "2028-02-29", p)).toMatchObject({ gap: 0.5, recent: null });
+    expect(() => seaOf(SEA, SEA_STAT.replace("21.55", ""), DATE, p), "空欄を 0℃ と読まない").toThrow("平年値が無い");
+    expect(() => seaOf(`${SEA}2026,12,06,516,P, 10.00\n`, SEA_STAT, DATE, p)).toThrow("2つある");
+  });
+  it("海面水温の5年は、記事の日より前の5年。いまの統計の表や、その日・後の年は使わない。1年でも欠ければ比べない", async () => {
+    const p = await load(new URL("../scripts/lookback-material-parts.mjs", import.meta.url));
+    const at = (from: number, vs: number[]) => vs.map((v, i) => `${from + i},12,26,516,R, ${v}`);
+    const all = at(2017, [18, 18, 19, 19, 20, 21, 22, 23, 24]);
+    // 外部レビュー（2026-12-27）の反例：2021〜25年の平均 22.0 と比べると、向きが逆になる
+    const stat = "0000,12,26,516,19.00,22.00,24.00,20.00";
+    const want = { temp: 21, recent: { from: 2017, to: 2021, mean: 18.8, max: 20, min: 18, gap: 2.2 } };
+    expect(seaOf(all.join("\n"), stat, "2022-12-26", p)).toMatchObject(want);
+    expect(seaOf([...all].reverse().join("\n"), stat, "2022-12-26", p), "行の順に頼らない").toMatchObject(want);
+    expect(seaOf(all.slice(1).join("\n"), stat, "2022-12-26", p).recent).toBeNull();
   });
   it("極値の時刻は UTC から直し、日の値と違う物は出さない（夜の終わりのこまが控えに無い日）", () => {
     expect(timesOf(ARCHIVE, { max: 15.6, min: 5, gust: 10.9 })).toEqual({ max: { v: 15.6, at: "13:25" }, min: { v: 5, at: "07:38" }, gust: { v: 10.9, at: "14:18" } });
