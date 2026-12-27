@@ -37,7 +37,7 @@ jobs:
           TODAY: ${{ inputs.today }}
         run: |
           node scripts/stocktake.mjs "$TODAY" > notice.md
-          cat notice.md | tee -a "$GITHUB_STEP_SUMMARY"
+          cat notice.md >> "$GITHUB_STEP_SUMMARY"
           open=$(gh issue list --label stocktake --state open --json number --jq '.[0].number // empty')
           if [ -s notice.md ]; then
             if [ -z "$open" ]; then
