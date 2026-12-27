@@ -4,12 +4,16 @@
 // 図の中の数は、記事が持つ値をそのまま出す（ここで数え直さない）。ここで決めるのは座標と、最高の差の引き算 1 つだけ。
 import type { LookbackArticle, LookbackForecast, LookbackPrev } from "../../../shared/lookback";
 import { formatNumber } from "../../../shared/numbers";
+import { FIGURE } from "../../design/figure";
 import { tickWidth } from "../figures/figures";
 import { midWithin, pairAt, wordBox, wordsAt } from "../figures/scale";
 import { LOOKBACK_WORDS as W } from "./words";
 
 const WIDTH = 320;
-const CELL = WIDTH / 24;
+/** 気温の目盛りの字を置く、右の空き。線は 24 時までこの手前で終わるので、字と重ならない（2026-12-28）。 */
+const RIGHT = FIGURE.yAxis.width;
+const PLOT = WIDTH - RIGHT;
+const CELL = PLOT / 24;
 const BAND = 12;
 const f1 = (v: number) => formatNumber(v, 1);
 
@@ -42,16 +46,16 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
   // 縦の目盛り：5℃ごとの線（図の座標）。
   const marks: number[] = [];
   for (let t = Math.ceil(lo / 5) * 5; t <= hi; t += 5) marks.push(t);
-  // 予報と記録のいちばん高い所の字：2 本の線・目盛りの字・互いの字に重ならない所へ（予報は点の上、記録は点の下から探す）。
+  // 予報と記録のいちばん高い所の字：2 本の線・互いの字・目盛りの字のすぐ左に重ならない所へ（予報は点の上、記録は点の下から探す）。
   const HEAD = TEMP_TOP - 26;
-  const words = [wordBox(0, tickWidth(W.figTemp), HEAD), ...marks.map((t) => wordBox(WIDTH - tickWidth(`${t}℃`), tickWidth(`${t}℃`), y(t) - 3))];
+  const words = [wordBox(0, tickWidth(W.figTemp), HEAD), ...marks.map((t) => wordBox(PLOT - 8, RIGHT + 8, y(t) + 4))];
   const fcText = W.axisFcTop(top.h, top.temp), obsText = obsHi == null ? null : W.axisObsTop(iHi + 1, obsHi);
   const curves = [pts.map((t) => ({ x: X(t.h), y: y(t.temp) })), day.temp.flatMap((v, i) => (v == null ? [] : [{ x: X(i + 1), y: y(v) }]))];
   const [fcAt, obsAt] = wordsAt(
     [{ x: X(top.h), y: y(top.temp), width: tickWidth(fcText) }, ...(obsHi == null || obsText == null ? [] : [{ x: X(iHi + 1), y: y(obsHi), width: tickWidth(obsText), low: true }])],
     curves,
     words,
-    { x0: 0, x1: WIDTH, y0: ROW2 + 14 + BAND + 6, y1: TEMP_TOP + TEMP_H + 14 },
+    { x0: 0, x1: PLOT, y0: ROW2 + 14 + BAND + 6, y1: TEMP_TOP + TEMP_H + 14 },
   );
   return (
     <svg className="lb-fig" viewBox={`0 0 ${WIDTH} ${H}`} role="img" aria-label={W.axisLabel(top.h, top.temp, iHi + 1, obsHi)}>
@@ -72,7 +76,7 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
         {W.figTemp}
       </text>
       {marks.map((t) => (
-        <line key={t} className="lb-base" x1={0} x2={WIDTH} y1={y(t)} y2={y(t)} />
+        <line key={t} className="lb-base" x1={0} x2={PLOT} y1={y(t)} y2={y(t)} />
       ))}
       {lines.map((p, i) => (
         <polyline key={i} className="lb-temp" points={p} />
@@ -82,7 +86,7 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
         <circle key={t.h} className="lb-fc-dot" cx={X(t.h)} cy={y(t.temp)} r={3} />
       ))}
       {marks.map((t) => (
-        <text key={t} className="lb-axis over" x={WIDTH} y={y(t) - 3} textAnchor="end">{`${t}℃`}</text>
+        <text key={t} className="lb-axis" x={WIDTH} y={y(t) + 4} textAnchor="end">{`${t}℃`}</text>
       ))}
       <text className="lb-num fc over" x={fcAt!.x} y={fcAt!.y} textAnchor="middle">
         {fcText}
@@ -92,7 +96,7 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
           {obsText}
         </text>
       )}
-      <line className="lb-base" x1={0} x2={WIDTH} y1={H - 14.5} y2={H - 14.5} />
+      <line className="lb-base" x1={0} x2={PLOT} y1={H - 14.5} y2={H - 14.5} />
       {[0, 6, 12, 18, 24].map((t) => (
         <text key={t} className="lb-axis" x={X(t)} y={H - 2} textAnchor={t === 0 ? "start" : t === 24 ? "end" : "middle"}>{`${t}時`}</text>
       ))}

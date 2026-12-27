@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { type LookbackArticle, type LookbackPosGraph, readLookbackArticle } from "../../shared/lookback";
+import { LOOKBACK_LIMITS, type LookbackArticle, type LookbackPosGraph, readLookbackArticle } from "../../shared/lookback";
 import { tickWidth } from "../../src/ui/figures/figures";
 import { pairAt } from "../../src/ui/figures/scale";
 import { DaySkyFigure } from "../../src/ui/lookback/DaySkyFigure";
@@ -51,6 +51,26 @@ describe("記事の面の図の字の置き場", () => {
   it("位置の図：この日が何番目でも", () => {
     const vals = Array.from({ length: 38 }, (_, i) => r1(60 * 0.88 ** i));
     expect(vals.flatMap((v, i) => bad(pos({ kind: "rank", unit: "mm", vals, v, at: i, clip: 45 })))).toEqual([]);
+  });
+  it("位置の図：何本並べても棒が消えず、この日の棒は 3 より細くならない", () => {
+    for (let n = 1; n <= LOOKBACK_LIMITS.posRank; n++) {
+      const vals = Array.from({ length: n }, (_, i) => r1(9.7 * (1 - i / n)));
+      for (const at of new Set([0, Math.floor(n / 2), n])) {
+        const g = { kind: "rank" as const, unit: "時間", vals, v: at === n ? 0 : vals[at]!, at };
+        const bars = [...renderToStaticMarkup(pos(g)).matchAll(/<rect class="lb-pos-bar( me)?" x="([^"]*)" y="[^"]*" width="([^"]*)" height="([^"]*)"/g)].map(([, me, x, w, h]) => ({ me: !!me, x: Number(x), w: Number(w), h: Number(h) }));
+        expect(bars.length).toBe(n + 1);
+        expect(bars.filter((b) => !(b.w > 0.5 && b.h > 0 && b.x >= 0 && b.x + b.w <= WIDTH))).toEqual([]);
+        expect(bars.filter((b) => b.me).map((b) => b.w >= 3)).toEqual([true]);
+        expect(bad(pos(g))).toEqual([]);
+      }
+    }
+  });
+  it("予報と記録の図：線・点・帯は、右の目盛りの字の手前で終わる", () => {
+    const html = renderToStaticMarkup(createElement(ForecastAxisFig, { fc: made.article.forecast!, day: made.article.day }));
+    const xs = [...html.matchAll(/ points="([^"]*)"/g)].flatMap(([, p]) => p!.split(" ").map((q) => Number(q.split(",")[0])));
+    const ticks = [...html.matchAll(/<text class="lb-axis" x="320" [^>]*text-anchor="end">([^<]*)</g)].map(([, t]) => 320 - tickWidth(t!.replace(/\u200b/g, "")));
+    expect(ticks.length).toBeGreaterThan(0);
+    expect(Math.max(...xs)).toBeLessThan(Math.min(...ticks));
   });
   it("位置の図：印が 1〜4 つ、どの日にあっても", () => {
     const next = rand(7), out: string[] = [];

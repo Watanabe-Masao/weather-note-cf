@@ -16,7 +16,7 @@ export const POS_TONES = ["hot", "cold", "sun", "rain"];
 
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
 export const SCREEN_LIMITS = {
-  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
+  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posRank: 160, posMarks: 4,
   findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
@@ -274,6 +274,8 @@ export function checkArticle2(a, material, ledger = [], data = null) {
       if (!(typeof pf.cap === "string" && pf.cap && len(pf.cap) <= L.posCap)) F("形", "posFig.cap", `図の題は 1〜${L.posCap} 字`);
       if (!g || !["series", "rank", "ruler"].includes(g.kind)) F("形", "posFig.graph", "図は series・rank・ruler のどれか");
       if (g?.kind === "series" && g.tone !== undefined && !POS_TONES.includes(g.tone)) F("形", "posFig.graph", `線の色（tone）は ${POS_TONES.join("・")} のどれか。合う物が無ければ書かない（アプリが受け取らない）`);
+      const many = g?.kind === "rank" ? [g.vals, L.posRank] : g?.kind === "series" ? [g.s, L.posDays] : null;
+      if (many && Array.isArray(many[0]) && many[0].length > many[1]) F("形", "posFig.graph", `図に並べる日は ${many[1]} まで（${many[0].length} ある。アプリが受け取らない）`);
       if (!(Array.isArray(pf.cols) && pf.cols.length >= 2 && Array.isArray(pf.rows) && pf.rows.length >= 1 && pf.rows.every((r) => Array.isArray(r) && r.length === pf.cols.length))) F("形", "posFig.rows", "表は、2 列以上・1 行以上で、どの行も列の数が同じ");
       // 日ごとの線の値は、材料の日ごとの値と照らす（材料にある日だけ）。
       if (g?.kind === "series" && Array.isArray(g.s) && Array.isArray(data?.days)) {
