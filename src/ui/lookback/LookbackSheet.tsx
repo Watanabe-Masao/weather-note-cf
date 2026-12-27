@@ -13,6 +13,7 @@ import { PosFig } from "./PosFig";
 import { FindFig, LookbackTable } from "./FindFig";
 import { AxisKey, ForecastAxisFig, PrevFig } from "./SideFigs";
 import { SketchFig } from "./SketchFig";
+import { seaNotePlace } from "./seaNote";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
 import "./lookback.css";
 
@@ -38,6 +39,16 @@ const Fold = ({ title, children }: { title: string; children: ReactNode }) => (
   </details>
 );
 
+const SeaNote = () => (
+  <Fold title={W.seaNoteTitle}>
+    {W.seaNote.map((t, i) => (
+      <p key={i} className="lb-fig-note">
+        {t}
+      </p>
+    ))}
+  </Fold>
+);
+
 export function LookbackSheet({ article: a, dateLabel, onClose }: { article: LookbackArticle; dateLabel: string; onClose: () => void }) {
   const temps = a.day.temp.filter((v): v is number => v != null);
   const hourMax = temps.length ? Math.max(...temps) : null;
@@ -48,6 +59,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
   ].filter((x): x is string => x != null);
   const fc = a.forecast;
   const th = a.thinking;
+  const sea = seaNotePlace(a);
   return (
     <ModalSheet title={`${dateLabel}${W.sheetTitle}`} label={`${dateLabel}${W.sheetTitle}`} onClose={onClose} className="lb-sheet">
       <p className="lb-head">{a.title}</p>
@@ -60,6 +72,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
       </div>
       {gaps.length > 0 && <p className="lb-gap">{gaps.join("")}</p>}
       {a.pos && <p className="lb-pos">{a.pos}</p>}
+      {sea === "top" && <SeaNote />}
       {a.posFig && <PosFig fig={a.posFig} />}
       <FactCard wide label={W.figure} answer={null} figure={<DaySkyFigure day={a.day} />} basis={<SkyKey day={a.day} full />} note={W.figureNote} />
       <FactCard wide label={W.find} answer={null}>
@@ -70,6 +83,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
           ))}
           <FindFig fig={a.find.fig} day={a.day} label={a.find.h} />
           {a.find.note && <p className="lb-fig-note">{a.find.note}</p>}
+          {sea === "find" && <SeaNote />}
         </div>
       </FactCard>
       <FactCard wide label={W.flow} answer={null}>
@@ -80,6 +94,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               <p>{s.p}</p>
             </div>
           ))}
+          {sea === "flow" && <SeaNote />}
         </div>
       </FactCard>
       {a.prev && a.nums.max != null && a.nums.min != null && (
@@ -93,6 +108,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               {fc.text}
             </blockquote>
             <p>{fc.p}</p>
+            {sea === "forecast" && <SeaNote />}
             {fc.axis && (
               <>
                 <ForecastAxisFig fc={fc} day={a.day} />
@@ -142,6 +158,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               <dt>{W.unknown}</dt>
               <dd>{th.unknown}</dd>
             </dl>
+            {sea === "thinking" && <SeaNote />}
           </div>
         </FactCard>
       )}
@@ -166,6 +183,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
               </h4>
               <p>{a.ahead.note}</p>
             </div>
+            {sea === "ahead" && <SeaNote />}
             {a.ahead.fc && (
               <>
                 <p>{W.aheadFc(a.ahead.fc.issued, a.ahead.fc.text)}</p>

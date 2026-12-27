@@ -268,7 +268,7 @@
   "src/ui/hours/LightStrip.tsx": 20,
   "src/ui/kit.tsx": 28,
   "src/ui/lookback/DaySkyFigure.tsx": 39,
-  "src/ui/lookback/LookbackSheet.tsx": 30,
+  "src/ui/lookback/LookbackSheet.tsx": 36,
   "src/ui/lookback/SideFigs.tsx": 24,
   "src/ui/month/MonthReport.tsx": 57,
   "src/ui/month/WeekDetail.tsx": 22,
