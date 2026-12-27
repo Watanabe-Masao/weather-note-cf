@@ -9,7 +9,7 @@
  * 対象：
  *   daily … 毎日かならず見る。材料の道具が毎回取り出す。見ていなければ、送る道具が断る
  *   check … 出たときだけの物。材料の道具が、その日に出ていたかを毎回調べる。出ていたのに記事が見ていなければ、送る道具が断る
- *   topic … その話（when）を書く日に見る。材料の道具はまだ取り出さず、「あるが見ていない」に出す
+ *   topic … その話（when）を書く日に見る。材料には「あるが見ていない」と出る（海面水温のほかは、まだ中身を取り出さない）
  * 対象外：
  *   out … 見ない。わけ（why）が要る
  */
@@ -39,7 +39,7 @@ export const WATCH: Readonly<Record<string, Watch>> = {
   soramame: { look: "topic", when: "空気の汚れやかすみを語るとき" },
   "cloud-cover": { look: "out", why: "高知では観測していない" },
   "upper-temp-kochi": { look: "out", why: "高知では観測していない" },
-  "sea-temp": { look: "out", why: NOT_YET },
+  "sea-temp": { look: "topic", when: "冷え込み・雲・雨・海からの風のわけに、海の暖かさを考えるとき" },
   "tide-kochi": { look: "out", why: NOT_YET },
   pollen: { look: "out", why: "保存だけ。画面と記事にはまだ出さない（2026-12-27 渡辺さん）" },
   // ── 天気図・絵

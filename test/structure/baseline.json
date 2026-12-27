@@ -161,7 +161,7 @@
   "shared/forecastChanges.ts": 37,
   "shared/forecastTypes.ts": 33,
   "shared/forecastXml.ts": 34,
-  "shared/healthJudge.ts": 117,
+  "shared/healthJudge.ts": 122,
   "shared/insights/day.ts": 23,
   "shared/insights/issue.ts": 49,
   "shared/insights/month.ts": 34,
@@ -303,6 +303,7 @@
   "worker/src/soramame.ts": 23,
   "worker/src/summaryText.ts": 20,
   "worker/src/typhoonWatch.ts": 23,
-  "worker/src/weatherObs.ts": 20
+  "worker/src/weatherObs.ts": 20,
+  "worker/src/weeklyAudit.ts": 21
  }
 }

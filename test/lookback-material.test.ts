@@ -11,13 +11,15 @@ import { vpfd61, vpww53 } from "./support/warningTelegrams";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
-import { issuesOf, radarOf, timesOf, wrongCopies } from "../scripts/lookback-around.mjs";
+import { issuesOf, radarOf, seaOf, timesOf, wrongCopies } from "../scripts/lookback-around.mjs";
 // @ts-expect-error 型の無い .mjs
 import { withNotes } from "../scripts/lookback-wire-lib.mjs";
 // @ts-expect-error 型の無い .mjs
 import { chartFit, chartXY, markedChart, radarSheet } from "../scripts/lookback-pictures.mjs";
 // @ts-expect-error 型の無い .mjs
 import { decodePng, encodePng } from "../scripts/png.mjs";
+// @ts-expect-error 型の無い .mjs
+import { scopedNumbers } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
 import { laterOf } from "../scripts/lookback-check-values.mjs";
 // @ts-expect-error 型の無い .mjs
@@ -79,10 +81,15 @@ const SEASON = (start: 12 | 3 | 6 | 9) => ({
     days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => { const d = dateIn(year, start, md); return [md, d === "2010-12-13" ? 16 : d === "2026-12-07" ? 99.9 : 10, 4, 7, d === "2011-12-13" ? 1 : 0, ({ "2001-12-04": 8, "2001-12-05": 7, "2015-12-06": 6, "2016-12-06": 2 } as Record<string, number>)[d!] ?? 0]; }),
   })),
 });
+/** 土佐湾の海面水温：12/4 は欠測、後の日（12/7）は 99.9。 */
+const SEA = "yyyy,mm,dd,area,flag,Temp.\n2025,12,06,516,R, 20.11\n2026,12,03,516,P, 22.84\n2026,12,04,516,P,-9999\n2026,12,06,516,P, 22.46\n2026,12,07,516,P, 99.90\n";
+const SEA_STAT = "yyyy,mm,dd,area,normal,ave,max,min\n0000,12,03,516,21.94,21.80,22.60,21.02\n0000,12,06,516,21.55,22.65,23.30,20.97\n";
 /** 高知の外と上空・10分ごと（値はどれも、ほかの頁と違う数にして、混ざれば分かるように）。 */
 const around = (u: URL): Response | null => {
   if (u.pathname.startsWith("/api/wxchart-file/")) return new Response(CHART_PNG);
   if (u.pathname.startsWith("/api/radar-file/")) return new Response(TILE_PNG);
+  if (u.pathname.endsWith("/area516.txt")) return new Response(SEA);
+  if (u.pathname.endsWith("/area516-stat.txt")) return new Response(SEA_STAT);
   if (!u.host.endsWith("jma.go.jp")) return null;
   const [y, mo, d] = ["year", "month", "day"].map((k) => +u.searchParams.get(k)!);
   if (u.pathname.endsWith("/hourly_usp.php")) {
@@ -562,6 +569,27 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(m.issues[0].weather, "同じ発表が2つあれば、気象庁の電文").toBe("くもり　時々　雨");
     expect(text).toContain("\n周り 安芸（高知の東の海沿い）：");
     expect(text).toContain("日照の合計2.7時間");
+  });
+  it("海面水温：その日の値と、最近5年・平年値との差（丸めた値どうし）。行は出すが、見た行を足すまで「使った」にしない", async () => {
+    expect(m.sea).toEqual({ area: "土佐湾", date: DATE, temp: 22.5, quick: true, normal: 21.6, gap: 0.9, recent: { mean: 22.7, max: 23.3, min: 21, gap: -0.2 } });
+    expect(text).toContain("\n海 土佐湾の海面水温（海域の平均で、1か所で測った値ではない。速報値）：12/6は22.5℃。最近5年の同じ日の平均22.7℃より0.2℃低い（5年の幅は21.0〜23.3℃）。平年値21.6℃より0.9℃高い\n");
+    expect(state(m, "sea-temp")).toMatchObject({ state: "unseen", when: expect.stringContaining("海の暖かさ") });
+    expect(withNotes(m.data, "見た（高知の沖の海面水温）：12/6 は 22.5℃").find((d: { id: string }) => d.id === "sea-temp").state).toBe("used");
+    // 気温の文と、「水温」と縮めた文に、海面水温の数は使えない
+    const nums = scopedNumbers(text);
+    expect([nums("高知の気温は22.7℃").has(22.7), nums("土佐湾の水温は22.7℃").has(22.7), nums("土佐湾の海面水温は22.7℃").has(22.7)]).toEqual([false, false, true]);
+    const none = await go(web((u) => (u.pathname.endsWith("/area516.txt") ? new Response("", { status: 404 }) : null)));
+    expect(none.sea).toBeNull();
+    expect(state(none, "sea-temp").why).toContain("404");
+    expect(textOf(none)).not.toContain("\n海 ");
+  });
+  it("海面水温：まだ出ていない日は、3日前までの値をその日付で。それより前しか無ければ断る。後の日は使わない", async () => {
+    const p = await load(new URL("../scripts/lookback-material-parts.mjs", import.meta.url));
+    expect(seaOf(SEA, SEA_STAT, "2026-12-05", p)).toMatchObject({ date: "2026-12-03", temp: 22.8, gap: 0.9 });
+    expect(() => seaOf(SEA, SEA_STAT, "2026-12-02", p)).toThrow("値が無い");
+    expect(() => seaOf(SEA, "", DATE, p)).toThrow("平年値が無い");
+    // 2月29日は、最近5年の値が欠測（気象庁の解説の頁）
+    expect(seaOf("2028,02,29,516,P, 17.00", "0000,02,29,516,16.50,-9999,-9999,-9999", "2028-02-29", p)).toMatchObject({ gap: 0.5, recent: null });
   });
   it("極値の時刻は UTC から直し、日の値と違う物は出さない（夜の終わりのこまが控えに無い日）", () => {
     expect(timesOf(ARCHIVE, { max: 15.6, min: 5, gust: 10.9 })).toEqual({ max: { v: 15.6, at: "13:25" }, min: { v: 5, at: "07:38" }, gust: { v: 10.9, at: "14:18" } });

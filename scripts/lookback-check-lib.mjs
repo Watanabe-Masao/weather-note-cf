@@ -53,6 +53,8 @@ export function scopedNumbers(material) {
     if (/^雨の量の機械の読み/.test(l)) { places.push({ names: ["解析雨量", "雨の量"], nums: numbersOf(l) }); continue; }
     // 警報・注意報の時刻は、警報や注意報のことを書いた文だけが使える
     if (/^警報 /.test(l)) { places.push({ names: ["警報", "注意報", "注意情報", "台風"], nums: numbersOf(l) }); continue; }
+    // 海面水温の数は、「海面水温」と書いた文だけが使える（高知の気温として通さない。「水温」と縮めた文も通さない）
+    if (/^海 /.test(l)) { places.push({ names: ["海面水温"], nums: numbersOf(l) }); continue; }
     const m = l.match(/^(?:周り|上空) ([^\s（：:]+)(.*)$/);
     if (!m) { own.push(l); continue; }
     places.push({ names: m[1] === "高知の真上" ? ["真上", "上空"] : [m[1]], nums: numbersOf(m[2]) });
