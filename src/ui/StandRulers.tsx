@@ -13,8 +13,8 @@ import type { WeatherRow } from "../../shared/types";
 import { FIGURE } from "../design/figure";
 import { num, UNIT } from "../design/format";
 import { STROKE } from "../design/tokens";
-import { Frame, share } from "./figures/figures";
-import { niceScale } from "./figures/scale";
+import { Frame, share, tickWidth } from "./figures/figures";
+import { clearTexts, niceScale } from "./figures/scale";
 import { standOf } from "./TempStanding";
 import { placeWord, r1 } from "./tempStanding";
 import { axisOf } from "./todayAnswer/tiles";
@@ -64,6 +64,9 @@ export function StandRulers({ rows, v, forecast, color, label, around }: { rows:
     <Frame size="l" label={label} kind="stand-rulers" height={bottom + D.axis + (around ? D.ends : 0)}>
       {(g) => {
         const x = (t: number) => g.x0 + share(t, ruled.scale) * (g.x1 - g.x0);
+        const last = ruled.ticks.length - 1;
+        const marks = ruled.ticks.map((t, i) => ({ t, anchor: i === 0 ? ("start" as const) : i === last ? ("end" as const) : ("middle" as const), text: `${around ? around.tick(t) : formatNumber(t, 0)}${i === last ? UNIT.temp : ""}` }));
+        const written = clearTexts(marks.map((m) => ({ x: x(m.t), anchor: m.anchor, width: tickWidth(m.text) })));
         return (
           <>
             {around && <line data-zero x1={x(0)} x2={x(0)} y1={D.top} y2={bottom} className="fig-none" strokeDasharray={FIGURE.dash.none} />}
@@ -101,13 +104,14 @@ export function StandRulers({ rows, v, forecast, color, label, around }: { rows:
                 {around ? null : UNIT.temp}
               </text>
             )}
-            {ruled.ticks.map((t, i) => (
+            {marks.map(({ t, anchor, text }, i) => (
               <g key={t}>
                 <line x1={x(t)} x2={x(t)} y1={bottom + D.gap} y2={bottom + D.gap + D.cap} className="fig-track" />
-                <text x={x(t)} y={g.base - (around ? D.ends : 0)} textAnchor={i === 0 ? "start" : i === ruled.ticks.length - 1 ? "end" : "middle"} className="chart-tick">
-                  {around ? around.tick(t) : formatNumber(t, 0)}
-                  {i === ruled.ticks.length - 1 ? UNIT.temp : null}
-                </text>
+                {written[i] && (
+                  <text x={x(t)} y={g.base - (around ? D.ends : 0)} textAnchor={anchor} className="chart-tick">
+                    {text}
+                  </text>
+                )}
               </g>
             ))}
             {around && (

@@ -130,3 +130,21 @@ export function pairAt(left: { x: number; width: number }, right: { x: number; w
   const b = midWithin(Math.max(right.x + push, a + need), right.width, within.x0, within.x1);
   return [push > 0 ? Math.min(a, b - need) : a, b];
 }
+
+/**
+ * 横に並ぶ目盛りの字のうち、書く物（左から順）。両端はいつも書き、途中の字は、左の字と右端の字の両方から gap 以上離れるときだけ書く
+ * （重ねるより、目盛りの線だけにする。真ん中の字を書かない midFits と同じ考え）。
+ */
+export function clearTexts(texts: readonly { x: number; anchor: "start" | "middle" | "end"; width: number }[], gap: number = FIGURE.tickText.gap): boolean[] {
+  const spans = texts.map(({ x, anchor, width }) => {
+    const l = anchor === "start" ? x : anchor === "end" ? x - width : x - width / 2;
+    return { l, r: l + width };
+  });
+  const last = spans.length - 1;
+  let right = -Infinity;
+  return spans.map((s, i) => {
+    const ok = i === 0 || i === last || (s.l >= right + gap && s.r + gap <= spans[last]!.l);
+    if (ok) right = s.r;
+    return ok;
+  });
+}
