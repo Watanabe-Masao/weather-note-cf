@@ -2,7 +2,7 @@
 
 `research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。書き方は [research/README.md](../research/README.md) にあります。
 
-フォルダ 42個、問い 65個（使った 39・やめた 9・待つ 17）。
+フォルダ 42個、問い 65個（使った 39・やめた 11・待つ 15）。
 
 ## 次に見る日のある物（近い順）
 
@@ -15,9 +15,7 @@
 | 2027-01-31 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数を数え直し、検証を始められるか |
 | 2027-01-31 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 採用の基準を決める |
 | 2027-01-31 | [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | 写真が足りるか。照合するか、やめるか |
-| 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。増えていなければやめるか |
-| 2027-03-01 | [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 4月に値が戻る前に、送るか閉じるか。取り続けるか |
-| 2027-03-01 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 高知のほかの地点でも合うか（PR #734） | 続けるか、PR を閉じるか |
+| 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。12/27 も入れて計算し直すか、やめるか |
 | 2027-03-01 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 3か月分で 2℃ の線を数え、場面ごとの重さを入れるか |
 | 2027-03-01 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | それまでに記事で言いたい日があったか。無ければやめる |
 | 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
@@ -39,11 +37,11 @@
 | [article-hypotheses](../research/article-hypotheses/README.md) | K-02 降水確率50%以上でモデルも昼の雨を見込む日は、最高が低く外れるか | 線に届かない（差が10ポイントに足りない） | やめた：先に決めた線に届かなかった。手がかりとしてだけ残す |
 | [article-hypotheses](../research/article-hypotheses/README.md) | K-01 南風の予報が西風のまま早く雨になると、最高が低く外れるか | まだ言えない（5年で11日） | 待つ：当てはまる日が増えるのを待つ。合えば記事で使う型の候補にし、合わなければやめる |
 | [black-globe](../research/black-globe/README.md) | 高知の黒球温度は取れるか。日なたの体感の確かめに使えるか | 4〜10月だけ取れる（黒球で測った値は2020年から）。冬の値は無い | 使った：`research/black-globe-estimate/analyze.ts` |
-| [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 文案はあるが送っていない。待っていた「M2 で要ると決まる」合図は、M2 が終わったので来ない | 待つ：渡辺さんの返事を待つ。送るなら答えを推定の式の見直しに使い、送らないならここで閉じる |
+| [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 文案はあるが送っていない | やめた：待っていた研究の表が終わり、再開の合図が来ない。暑さの記事か画面で要るときに再開する（12/27 渡辺さん） |
 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 測る高さの違う昔の風と今の風を、そろえて使えるか | 旧観測地点の 15.5m 相当へ、統計で換算する | 使った：`shared/availability.ts` |
 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 照り返しを太陽の高さで変える式（R3）の方が良いか | 2026年の比べで満たさなかった | やめた：採用の条件を満たさなかった。C0 を使い続ける |
 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 黒球温度を推定できるか | 高知の4〜10月は、先に決めた9項目を満たした（C0）。使っていない年ではまだ。固定した物は `まとめ.md` 7章 | 待つ：2027年4〜10月の値を待つ。合えば C0 を続け、合わなければ原因を分けられる観測から見直す |
-| [black-globe-estimate](../research/black-globe-estimate/README.md) | 高知のほかの地点でも合うか（PR #734） | 決まりの文書まで。12/3 から止まっている | 待つ：渡辺さんの返事を待つ。続けるなら46地点で1回だけ数え、続けないなら PR を閉じる |
+| [black-globe-estimate](../research/black-globe-estimate/README.md) | 高知のほかの地点でも合うか（PR #734） | 決まりの文書まで。値は取っていない | やめた：今は使い道が無い。PR は閉じ、ブランチ `research/black-globe-sites` を残した。暑さの記事か画面で要るときに再開する（12/27 渡辺さん） |
 | [brightness](../research/brightness/README.md) | 日照から明るさをどう出すか | 日照時間と太陽の高さから出す | 使った：`shared/brightness.ts`・`src/core/estimate/sun/formula.ts` |
 | [comfort-model](../research/comfort-model/README.md) | 体感のモデルをどう作るか | 数学的正本と合成データで確かめた | 使った：`src/beta` |
 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数が足りない | 待つ：記録がたまるのを待つ。足りれば境目を直し、合わなければ日なたの足し分を見直す |
@@ -81,13 +79,13 @@
 | [typhoon](../research/typhoon/README.md) | 台風が近づいた日を、どう決めるか（TY-01） | 気象庁の強風域の、ずれた円で決める | 使った：`shared/typhoon.ts` |
 | [typhoon](../research/typhoon/README.md) | 過去の台風の発表は、どこで読めるか（TY-02） | 電文の形を読み、発表ごとの保存に使った | 使った：`shared/typhoonXml.ts` |
 | [views](../research/views/README.md) | 予報士の見方は、高知の記録でも合うか（7つ） | 合った物・合わない物・届かない物に分かれた（上の表）。見方の蓄えの「確かめたか」の欄に書いた | 使った：`docs/lookback.md` |
-| [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 見本だけ。霞んだ日には差が出るが、澄んだ日は見分けられない | 待つ：実際の空と見比べるのを待つ。合えば霞んだ日だけ月の色に使い、見比べる機会が無ければやめる |
+| [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 見本だけ。霞んだ日には差が出るが、澄んだ日は見分けられない | 待つ：春の霞んだ夜に、渡辺さんに実際の月と見比べてもらうのを待つ（12/27 渡辺さん）。合えば霞んだ日だけ月の色に使い、見比べる機会が無ければやめる |
 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 高知地方気象台の月ごとの PDF で照らせる | 待つ：11月分の PDF を待つ。照らせれば月に1回の点検にし、読み取れなければやめる |
 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 台風の発表も照らせるか | 発表1回ずつの別の記録は見つからなかった | やめた：台風は年に数個で、今の見張りで足りる |
 | [warnings](../research/warnings/README.md) | 警報・注意報の履歴を、どう保存し読むか | 電文を発表ごとに保存する | 使った：`worker/src/warningArchive.ts` |
 | [warnings-timeseries](../research/warnings-timeseries/README.md) | 警報の時系列と早期注意情報を保存できるか | できる | 使った：`worker/src/warningOutlook.ts` |
 | [weather-map-radar](../research/weather-map-radar/README.md) | 雨雲レーダーを使ってよいか・どう取るか | 使ってよい。取り方を決めた | 使った：`shared/radar.ts` |
-| [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 今の式では、記録のある5日を分けられない | 待つ：凍った朝と、凍らず濡れていた朝の記録を待つ（記録の画面 `src/account/FrostSurvey.tsx`）。分けられれば知らせの候補にし、分けられなければやめる |
+| [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 今の式では、計算した5日を分けられない。12/27 の朝も凍った（6日目の記録、まだ計算していない） | 待つ：凍った朝と、凍らず濡れていた朝の記録を待つ（記録の画面 `src/account/FrostSurvey.tsx`）。今は記事を先にする（12/27 渡辺さん）。分けられれば知らせの候補にし、分けられなければやめる |
 | [wpe-common](../research/wpe-common/README.md) | 使ってよい期間を、研究の中で守れるか | 承認した設定からだけ読む道具にした | 使った：`test/research/wpe-common-access.test.ts`・`docs/wpe-research-rules.md` |
 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | 意味の案と観測の点検まで。急変の線は決めていない | 待つ：記事か画面で「湿度の急変」を言いたい日が出るのを待つ。出れば線を決めて数え、出なければやめる |
 | [wpe-phase3](../research/wpe-phase3/README.md) | 気温の急な下がり・上がり、風向の変化を型にできるか | 3つとも評価の期間で合格 | 使った：`shared/wpe/patterns.ts` |
