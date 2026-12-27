@@ -1,5 +1,5 @@
 // 倉庫の棚：調べや記事で何度も読む過去のデータを、取り直さずに済むように置く所（docs/archive.md 5章、2026-12-25 渡辺さん）。
-// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く（`model-days` と `ensemble-spread` は1日ごと）。
+// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く（`model-days` と `ensemble-spread` は1日ごと。`sea-temp` は、1つの tar に始まりからの全部）。
 //
 //   npm run shelf -- list                                                          何が何か月分あるか
 //   npm run shelf -- csv obs-hourly --from 2021-11-01 --to 2026-11-30 --out /tmp/h.csv    表にする（観測の棚）
@@ -117,6 +117,12 @@ const METEO = { terms: "無料の API は非営利だけ。1日1万回・1時間
 /** 目録に残す：値が1つも無い欄（モデルが出していない物と、取れなかった物を、あとで見分けるため）。 */
 const emptyFields = (body) => Object.entries(JSON.parse(body).hourly).filter(([k, v]) => k !== "time" && !v.some((x) => typeof x === "number")).map(([k]) => k);
 
+/** 高知の沖の海域（気象庁「日本沿岸域の海面水温情報」の番号）。 */
+export const SEA_AREAS = { 515: "高知県東部沿岸", 516: "土佐湾", 517: "高知県西部沿岸" };
+const SEA_ROW = /^(\d{4}),(\d\d),(\d\d),(\d{3}),([PR]),\s*(-?\d+(?:\.\d+)?)\s*$/;
+/** 海面の水温の行（日付・海域の番号・水温・印）。平年値の表には、この形の行が無い。-9999 は欠測で、空にする。 */
+const seaRows = (body) => body.split("\n").map((l) => SEA_ROW.exec(l)).filter(Boolean).map((m) => [`${m[1]}-${m[2]}-${m[3]}`, m[4], +m[6] <= -999 ? "" : +m[6], m[5]]);
+
 /** 1日ごとの棚：その日と次の日の、48時間分か。 */
 const twoDays = (body, { date }) => {
   const h = JSON.parse(body).hourly;
@@ -124,6 +130,32 @@ const twoDays = (body, { date }) => {
 };
 
 export const SHELVES = {
+  "sea-temp": {
+    name: "高知の沖の海面の水温（日ごと。高知県東部沿岸・土佐湾・高知県西部沿岸の海域の平均と、平年値）",
+    terms: JMA.terms,
+    credit: "出典：気象庁ホームページ（日本沿岸域の海面水温情報）。加工したら、加工したことも書く",
+    first: "1982-01",
+    /** 出どころのファイルに始まりからの全部が入っているので、月に1回、丸ごと置く（読むのはいちばん新しい tar だけ）。 */
+    whole: true,
+    pages: (month) =>
+      Object.keys(SEA_AREAS).flatMap((area) =>
+        [`area${area}.txt`, `area${area}-stat.txt`].map((f) => ({ key: `sea-temp/${month}/${f}.gz`, date: month, area, stat: f.includes("stat"), url: `https://www.data.jma.go.jp/kaiyou/data/db/kaikyo/series/engan/txt/${f}` })),
+      ),
+    check(body, { date, area, stat }) {
+      if (stat) {
+        const n = body.split("\n").filter((l) => l.startsWith("0000,") && l.split(",")[3] === area).length;
+        if (n !== 366) throw new Error(`海域 ${area} の平年値の行が ${n}（366 のはず）`);
+        return;
+      }
+      const rows = seaRows(body);
+      const last = rows.at(-1)?.[0];
+      if (rows[0]?.[0] !== "1982-01-01" || rows.some((r) => r[1] !== area)) throw new Error(`海域 ${area} の、始まりからの表ではない`);
+      if (last < `${date}-${daysIn(date)}`) throw new Error(`海域 ${area} の値が ${last} まで（${date} の終わりまであるはず）`);
+      if (rows.some((r, i) => i > 0 && r[0] !== nextDay(rows[i - 1][0]))) throw new Error(`海域 ${area} の日付が続いていない`);
+    },
+    columns: ["date", "area", "temp", "flag"],
+    rows: seaRows,
+  },
   "obs-daily": {
     name: "高知の日ごとの観測（気温・雨・湿度・風・日照・気圧・雪・昼と夜の天気概況）",
     ...JMA,
@@ -328,6 +360,7 @@ export function daysBetween(from, to) {
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 終わって7日たった月まで（気象庁の値は、あとから数日で書き直されることがある）。 */
 export const lastMonth = (now) => new Date(now + 9 * 3_600_000 - 7 * 86_400_000).toISOString().slice(0, 7);
+const monthBefore = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 2, 1)).toISOString().slice(0, 7);
 export function monthsBetween(from, to) {
   const out = [];
   for (let m = from; m <= to; m = new Date(Date.UTC(+m.slice(0, 4), +m.slice(5), 1)).toISOString().slice(0, 7)) out.push(m);
@@ -340,11 +373,13 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   const s = SHELVES[shelf];
   tagOf(shelf);
   const yesterday = new Date(now + 9 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
+  // いま取ってよい、いちばん新しい月（毎月、自動で足す棚のため）
+  if (!s.daily && to === "latest") to = monthBefore(lastMonth(now));
   if (s.daily) {
     if (to === "yesterday") to = yesterday;
     if (!DAY.test(from ?? "") || !DAY.test(to ?? "") || from > to) throw new Error("--from・--to は 2026-12-01 の形で（--to は yesterday でもよい）");
     if (to > yesterday) throw new Error(`${to} はまだ終わっていない`);
-  } else if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で");
+  } else if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で（--to は latest でもよい）");
   if (from < s.first) throw new Error(`この棚は ${s.first} から`);
   if (!s.daily && to >= lastMonth(now)) throw new Error(`${to} はまだ早い（月が終わって7日たってから）`);
   const p = await load();
@@ -365,7 +400,7 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   let took = 0;
   let put = 0;
   let count = there.length;
-  for (const month of s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
+  for (const month of s.whole ? [to] : s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
     let ready = true;
@@ -421,7 +456,8 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   if (cmd === "list") {
     for (const id of Object.keys(SHELVES)) {
       const got = newest((await reader.assets(tagOf(id))) ?? []);
-      log(`${id}  ${SHELVES[id].name}  ${got.length ? `${got[0].month}〜${got.at(-1).month} の ${got.length}${SHELVES[id].daily ? "日" : "か月"}・${(got.reduce((n, a) => n + a.size, 0) / 1_048_576).toFixed(1)}MB・1つあたり最大${Math.max(...got.map((a) => a.downloads))}回読まれた` : "まだ無い"}`);
+      const range = SHELVES[id].whole ? `${SHELVES[id].first} からの全部を、${got.at(-1)?.month} の分まで。控え` : `${got[0]?.month}〜${got.at(-1)?.month} の `;
+      log(`${id}  ${SHELVES[id].name}  ${got.length ? `${range}${got.length}${SHELVES[id].whole ? "個" : SHELVES[id].daily ? "日" : "か月"}・${(got.reduce((n, a) => n + a.size, 0) / 1_048_576).toFixed(1)}MB・1つあたり最大${Math.max(...got.map((a) => a.downloads))}回読まれた` : "まだ無い"}`);
     }
     return;
   }
@@ -437,7 +473,8 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   if (cmd === "csv" && !s.rows) throw new Error("この棚は表にできない。get で取り出す");
   const out = safeOut(o.out);
   const months = s.daily ? daysBetween(o.from, o.to) : monthsBetween(o.from.slice(0, 7), o.to.slice(0, 7));
-  const got = newest((await reader.assets(tagOf(shelf))) ?? []).filter((a) => months.includes(a.month));
+  const all = newest((await reader.assets(tagOf(shelf))) ?? []);
+  const got = s.whole ? all.slice(-1) : all.filter((a) => months.includes(a.month));
   const p = await load();
   const lines = [];
   let files = 0;
@@ -457,6 +494,10 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
     writeFileSync(out, `${[s.columns.join(","), ...lines].join("\n")}\n`);
   }
   log(`${files}件を ${out} に取り出した。${s.credit}`);
+  if (s.whole) {
+    log(got.length ? `${got[0].month} の分として置いた、始まりからの全部（置いた日の前の日ごろまで）。それより新しい日は、出どころの頁から` : "まだ無い");
+    return;
+  }
   const none = months.filter((m) => !got.some((a) => a.month === m) && !(s.sparse && !s.pages(m, p).length));
   if (none.length) log(`棚に無い${s.daily ? "日" : "月"}：${none.join(" ")}`);
 }
