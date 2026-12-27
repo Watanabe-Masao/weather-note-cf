@@ -193,6 +193,9 @@
 .lb-sk.rec-head, .lb-sk.rec-dot { fill: var(--ink-primary); }
 .lb-sk.rec-line { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
 .lb-sk.plate { fill: var(--surface-raised); }
+/* 上から見た地図：海は面の色、陸は細い線で囲んだ薄い面（記録でも考えでもない、場所の下絵）。 */
+.lb-sk.map-sea { fill: var(--surface-raised); }
+.lb-sk.land { fill: var(--line-strong); stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-linejoin: round; }
 .lb-sk-pat.warm { fill: color-mix(in srgb, var(--data-hot) 22%, var(--surface-raised)); }
 .lb-sk-pat.warm-mark { stroke: color-mix(in srgb, var(--data-hot) 60%, var(--surface-raised)); stroke-width: var(--stroke-select); }
 .lb-sk-pat.cold { fill: color-mix(in srgb, var(--data-cold) 22%, var(--surface-raised)); }

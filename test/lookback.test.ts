@@ -130,6 +130,16 @@ describe("挿絵（thinking.sketch）", () => {
     expect(read({ ...sketch(), items: [...sketch().items, bad] })).toEqual({ ok: false, why: "thinking.sketch" });
   });
 
+  it("上から見た地図：海の四角と、長い陸の線（land）は通る。ほかの種類の線は短いまま", () => {
+    const land = "M0 0" + "L10 10".repeat(400) + "Z";
+    expect(land.length).toBeGreaterThan(LOOKBACK_LIMITS.sketchPath);
+    const map = [{ t: "rect", c: "map-sea", x: 6, y: 20, w: 308, h: 90 }, { t: "path", c: "land", d: land }];
+    const r = read({ ...sketch(), items: [...sketch().items, ...map] });
+    expect(r.ok && r.article.thinking?.sketch?.items.slice(-2)).toEqual(map);
+    expect(read({ ...sketch(), items: [...sketch().items, { t: "path", c: "warm", d: land }] }).ok).toBe(false);
+    expect(read({ ...sketch(), items: [...sketch().items, { t: "path", c: "land", d: "M0 0" + "L10 10".repeat(1400) }] }).ok).toBe(false);
+  });
+
   it("高さ・一言・個数の線", () => {
     expect(read({ ...sketch(), h: LOOKBACK_LIMITS.sketchH + 1 }).ok).toBe(false);
     expect(read({ ...sketch(), alt: "" }).ok).toBe(false);

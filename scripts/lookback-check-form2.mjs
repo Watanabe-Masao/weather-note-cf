@@ -3,6 +3,7 @@
 // 考え方（2026-12-26 渡辺さん「おすすめで」）：字数の線は本文全体に 1 つ。欄ごとの目安は、超えた所をまとめて 1 行の印にする。
 // 機械で確かめられない数（根拠の控えにあって、材料の 1 枚に無い数）も、1 記事 1 行の印にまとめる。
 import { BANNED, bodyMaterial, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
+import { sketchMapOf, SKETCH_MAP_VIEWS } from "./lookback-sketch-map.mjs";
 import { checkValues } from "./lookback-check-values.mjs";
 import { FIG_GAINS, hasFig, prevOf, SIDE_FIGS } from "./lookback-wire-lib.mjs";
 
@@ -16,7 +17,7 @@ export const SCREEN_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
-  sketchH: 560, sketchItems: 160, sketchText: 40, sketchPath: 600, sketchAlt: 120, sketchNotes: 3, sketchNote: 80,
+  sketchH: 560, sketchItems: 160, sketchText: 40, sketchPath: 600, sketchLand: 8000, sketchAlt: 120, sketchNotes: 3, sketchNote: 80,
   aheadWrote: 20, aheadK: 12, aheadW: 20, aheadP: 90, aheadFacts: 4, aheadNote: 260,
   after: 200, memo: 200, memos: 16, model: 40,
 };
@@ -91,7 +92,7 @@ export function screenLimitsOf2(a) {
 }
 
 /** 挿絵の形の種類（shared/lookback.ts の LOOKBACK_SKETCH_SHAPES・LOOKBACK_SKETCH_TEXTS と同じ。同じであることは試験が見張る）。 */
-export const SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"];
+export const SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate", "map-sea", "land"];
 export const SKETCH_TEXTS = ["head", "label", "num", "warm-t", "cold-t", "ask"];
 const SKETCH_W = 320;
 
@@ -108,11 +109,21 @@ export function sketchWhy(a, sk) {
   if (!Array.isArray(sk.items) || sk.items.length < 1 || sk.items.length > L.sketchItems) return [...out, `絵の部品（items）は 1〜${L.sketchItems} 個`];
   if (sk.notes != null && !(Array.isArray(sk.notes) && sk.notes.length <= L.sketchNotes && sk.notes.every((t) => typeof t === "string" && t && t.length <= L.sketchNote))) out.push(`絵の外の事実（notes）は ${L.sketchNotes} 個まで、1 つ ${L.sketchNote} 字まで`);
   if (Object.keys(sk).some((k) => !["h", "alt", "items", "notes"].includes(k))) out.push("絵の欄は h・alt・items・notes だけ（色・線の太さ・字の大きさは書かない）");
-  const KEYS = { path: ["t", "c", "d"], rect: ["t", "c", "x", "y", "w", "h", "r"], circle: ["t", "c", "x", "y", "r"], line: ["t", "c", "x1", "y1", "x2", "y2"], text: ["t", "c", "x", "y", "s", "a"] };
+  const KEYS = { map: ["t", "v", "x", "y", "w"], path: ["t", "c", "d"], rect: ["t", "c", "x", "y", "w", "h", "r"], circle: ["t", "c", "x", "y", "r"], line: ["t", "c", "x1", "y1", "x2", "y2"], text: ["t", "c", "x", "y", "s", "a"] };
   const inW = (x) => n(x) && x >= -8 && x <= SKETCH_W + 8, inH = (y) => n(y) && y >= -8 && y <= (n(sk.h) ? sk.h : L.sketchH) + 8;
   sk.items.forEach((it, i) => {
     const at = `items[${i}]`;
-    if (!it || typeof it !== "object" || !KEYS[it.t]) { out.push(`${at}：形は path・rect・circle・line・text だけ`); return; }
+    if (!it || typeof it !== "object" || !KEYS[it.t]) { out.push(`${at}：形は path・rect・circle・line・text・map だけ`); return; }
+    if (it.t === "map") {
+      // 地図の下絵：範囲と置き場所だけを書く。陸の形は、送る道具が海岸線から描く。
+      if (Object.keys(it).some((k) => !KEYS.map.includes(k))) out.push(`${at}：map に書ける欄は ${KEYS.map.join("・")} だけ`);
+      const m = sketchMapOf(it.v, it.x, it.y, it.w);
+      if (!m) out.push(`${at}：地図の範囲（v）は ${Object.keys(SKETCH_MAP_VIEWS).join("・")}、置き場所は x・y・w（数）`);
+      else if (!(inW(it.x) && inW(it.x + it.w) && inH(it.y) && inH(it.y + m.h))) out.push(`${at}：地図が絵の外に出ている（この範囲と横幅だと、縦は ${m.h}）`);
+      else if (!m.land()) out.push(`${at}：この大きさでは陸の線が描けない`);
+      return;
+    }
+    if (it.c === "land" || it.c === "map-sea") { out.push(`${at}：陸と地図の海（land・map-sea）は手で描かない。地図は { t: "map", v, x, y, w } で置く`); return; }
     if (Object.keys(it).some((k) => !KEYS[it.t].includes(k))) out.push(`${at}：${it.t} に書ける欄は ${KEYS[it.t].join("・")} だけ`);
     if (!(it.t === "text" ? SKETCH_TEXTS : SKETCH_SHAPES).includes(it.c)) out.push(`${at}：種類（c）「${it.c}」は無い（${it.t === "text" ? SKETCH_TEXTS.join("・") : SKETCH_SHAPES.join("・")}）`);
     if (it.t === "path" && !(typeof it.d === "string" && it.d && it.d.length <= L.sketchPath && /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(it.d))) out.push(`${at}：線（d）は、線の命令の字と数だけ、${L.sketchPath} 字まで`);
