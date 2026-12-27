@@ -9,7 +9,7 @@ import { UNIT } from "../../design/format";
 import { FIGURE } from "../../design/figure";
 import { lineLook } from "../../design/tokens";
 import { Frame, share, type FigureScale } from "../figures/figures";
-import { linePath } from "../figures/scale";
+import { linePath, underLineAt } from "../figures/scale";
 import { SaidText } from "../SaidText";
 import { WeatherIcon } from "../WeatherIcon";
 
@@ -154,6 +154,12 @@ export function WarmthFlow({ points, color, minSpan = 5, label }: { points: read
 
 // ---- 最低：今冬の線と記録 ------------------------------------------------------------------------------
 
+/** 図の右に空ける幅（対象の日の名前「今日ここまで」・値・括弧・残りの数）と、名前と値の行の間。 */
+const LOW_SIDE = 78;
+const LOW_LINE = 16;
+/** 「今冬いちばん -10.5℃（12/26）」（いちばん長いとき）の字の幅。文の中身は送る所しか読めないので、幅は決めておく。 */
+const LOW_RECORD = 156;
+
 /** 今冬の毎日の最低を線で、いちばん低い値に横線。対象の日の点を強め、横線までの残りを括弧と数で。線から横線までを色で満たす。 */
 export function WinterLow({ values, color, record, target, gap, startLabel, label }: {
   /** 今冬の始まりから対象の日までの最低（null は値が無い：線を切る）。 */
@@ -179,7 +185,7 @@ export function WinterLow({ values, color, record, target, gap, startLabel, labe
     <Frame size="l" label={label} kind="winter-low" height={H}>
       {(g) => {
         const n = values.length;
-        const right = g.x1 - 76; // 右に今朝の数・括弧・残りの数の場所
+        const right = g.x1 - LOW_SIDE;
         const xOf = (i: number) => g.x0 + (n > 1 ? (i / (n - 1)) * (right - g.x0) : 0);
         const yOf = (v: number) => floor - share(v, scale) * (floor - top);
         const runs: { x: number; y: number }[][] = [];
@@ -195,6 +201,9 @@ export function WinterLow({ values, color, record, target, gap, startLabel, labe
         const tv = values[target.i];
         const tx = xOf(target.i);
         const ty = tv == null ? null : yOf(tv);
+        const at = underLineAt({ width: LOW_RECORD, under: D.text + 4, x0: g.x0, right, at: xOf(record.i), y: ry, fall: ty != null && ty > ry ? { x: xOf(target.i - 1), y: ty } : null });
+        // 対象の日の名前と値は 2 段（1 段だと「今日ここまで」と値が右の場所に入りきらない）。括弧があるときは括弧の上、無いときは点の高さに。
+        const nameY = ty == null ? 0 : gap != null ? ty - 10 - LOW_LINE : ty - 3;
         return (
           <>
             <defs>
@@ -204,14 +213,16 @@ export function WinterLow({ values, color, record, target, gap, startLabel, labe
             <line data-record x1={g.x0} x2={right + 6} y1={ry} y2={ry} stroke={color} style={{ strokeWidth: "var(--stroke-hair)" }} strokeDasharray={FIGURE.dash.tick} />
             {runs.map((r, k) => (r.length > 1 ? <path key={`l${k}`} d={linePath(r)} fill="none" stroke={color} strokeWidth={look.strokeWidth} strokeLinecap="round" strokeLinejoin="round" /> : <circle key={`p${k}`} cx={r[0].x} cy={r[0].y} r={look.strokeWidth} fill={color} />))}
             <circle cx={xOf(record.i)} cy={ry} r={D.dot} fill={color} />
-            <text x={Math.min(Math.max(xOf(record.i), g.x0 + 60), right - 60)} y={ry + D.text + 4} textAnchor="middle" className="day-curve-rain" fill={color}>
+            <text x={at.x} y={at.y} textAnchor="middle" className="day-curve-rain" fill={color}>
               <SaidText said={record.said} />
             </text>
             {ty != null && tv != null && (
               <g data-target>
                 <circle cx={tx} cy={ty} r={D.now} className="fig-hollow" stroke="var(--ink-primary)" strokeWidth={look.strokeWidth} />
-                <text x={tx + 10} y={ty - 10} className="day-curve-num" fill="var(--ink-primary)">
-                  <tspan className="chart-tick">{target.name} </tspan>
+                <text x={tx + 10} y={nameY} className="chart-tick">
+                  {target.name}
+                </text>
+                <text x={tx + 10} y={nameY + LOW_LINE} className="day-curve-num" fill="var(--ink-primary)">
                   {f1(tv)}
                 </text>
                 {gap != null && (
