@@ -323,11 +323,11 @@ describe("PDF の棚（天気図・月報）", () => {
 describe("予報の考え方を学ぶ資料の棚", () => {
   const pdf = Buffer.from("%PDF-1.7\nx\n%%EOF\n");
   it("一覧の月は形が正しく、棚の中の名前が重ならず、始まりは棚の始まり", () => {
-    const keys = [...new Set(DOCS.map((d) => d.month))].flatMap((m) => SHELVES["yohoshi-shiryo"].pages(m).map((p: { key: string }) => p.key));
+    const keys = [...new Set(DOCS.map((d: { month: string }) => d.month))].flatMap((m) => SHELVES["yohoshi-shiryo"].pages(m).map((p: { key: string }) => p.key));
     expect(keys.length).toBe(DOCS.length);
     expect(new Set(keys).size).toBe(DOCS.length);
     for (const d of DOCS) expect(d.month, d.title).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
-    expect(DOCS.map((d) => d.month).sort()[0]).toBe(SHELVES["yohoshi-shiryo"].first);
+    expect(DOCS.map((d: { month: string }) => d.month).sort()[0]).toBe(SHELVES["yohoshi-shiryo"].first);
   });
   it("資料のある月だけ置き、名前と種類を目録に残す。取り出すとき、資料の無い月を「棚に無い」と言わない", async () => {
     const s = store();
