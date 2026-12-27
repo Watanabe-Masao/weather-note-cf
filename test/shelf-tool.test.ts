@@ -8,6 +8,8 @@ import { describe, expect, it } from "vitest";
 import { githubSource, manifestOf } from "../scripts/archive.mjs";
 // @ts-expect-error 型の無い .mjs
 import { fetchPage, fill, GAP_MS, load, patient, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
+// @ts-expect-error 型の無い .mjs
+import { DOCS } from "../scripts/shelf-docs.mjs";
 
 const NOW = Date.parse("2026-12-25T00:00:00Z");
 const HOUR_HEAD = "<tr><th>時</th><th>降水量(mm)</th><th>気温(℃)</th></tr>";
@@ -315,6 +317,35 @@ describe("PDF の棚（天気図・月報）", () => {
     await fill("kochi-geppo", { from: "2025-11", to: "2025-11" }, { ...t, get: g.get, wait: g.wait, now: NOW, log: () => {} });
     expect(g.urls).toEqual(["https://www.data.jma.go.jp/kochi/kochinokishou/202511.pdf"]);
     expect(t.shelves.get("shelf-kochi-geppo")!.map((a) => a.name)).toEqual(["2025-11.tar"]);
+  });
+});
+
+describe("予報の考え方を学ぶ資料の棚", () => {
+  const pdf = Buffer.from("%PDF-1.7\nx\n%%EOF\n");
+  it("一覧の月は形が正しく、棚の中の名前が重ならず、始まりは棚の始まり", () => {
+    const keys = [...new Set(DOCS.map((d: { month: string }) => d.month))].flatMap((m) => SHELVES["yohoshi-shiryo"].pages(m).map((p: { key: string }) => p.key));
+    expect(keys.length).toBe(DOCS.length);
+    expect(new Set(keys).size).toBe(DOCS.length);
+    for (const d of DOCS) expect(d.month, d.title).toMatch(/^\d{4}-(0[1-9]|1[0-2])$/);
+    expect(DOCS.map((d: { month: string }) => d.month).sort()[0]).toBe(SHELVES["yohoshi-shiryo"].first);
+  });
+  it("資料のある月だけ置き、名前と種類を目録に残す。取り出すとき、資料の無い月を「棚に無い」と言わない", async () => {
+    const s = store();
+    const w = web((url: string) => new Response(new Uint8Array(url.endsWith(".pdf") ? pdf : Buffer.from("<html>x</html>\n"))));
+    await fill("yohoshi-shiryo", { from: "2018-06", to: "2019-03" }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+    const tars = s.shelves.get("shelf-yohoshi-shiryo")!;
+    expect(tars.map((a) => a.name)).toEqual(["2018-07.tar", "2019-03.tar"]);
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "d");
+    const said: string[] = [];
+    await run(["get", "yohoshi-shiryo", "--from", "2018-06-01", "--to", "2019-03-31", "--out", out], { ...s, log: (x: string) => said.push(x) });
+    expect(readFileSync(join(out, "yohoshi-shiryo/2019-03/24_chapter1.pdf")).equals(pdf)).toBe(true);
+    expect(said.join()).not.toContain("棚に無い月");
+    const { files } = manifestOf(tars[0].data);
+    expect(files.map((f: { title: string; group: string }) => [f.title, f.group])).toEqual([["平成30年7月豪雨", "case"]]);
+  });
+  it("途中で切れた頁なら置かない", async () => {
+    const w = web(() => new Response("<html>x"));
+    await expect(fill("yohoshi-shiryo", { from: "2018-07", to: "2018-07" }, { ...store(), get: w.get, wait: w.wait, now: NOW, log: () => {} })).rejects.toThrow("そろっていない");
   });
 });
 
