@@ -175,7 +175,7 @@ export interface LookbackResponse {
  * SCREEN_LIMITS）も同じ数で見る（2 つが同じ数であることは、試験が見張る）。
  */
 export const LOOKBACK_LIMITS = {
-  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
+  title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posRank: 160, posMarks: 4,
   findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 12, figParts: 3, figItems: 3, cell: 60,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
@@ -250,7 +250,7 @@ function readPosGraph(v: unknown): LookbackPosGraph | null {
   }
   if (v.kind === "rank") {
     const vals = v.vals;
-    if (!Array.isArray(vals) || vals.length < 1 || vals.length > L.posDays || !vals.every((x) => isNum(x) && x >= 0)) return null;
+    if (!Array.isArray(vals) || vals.length < 1 || vals.length > L.posRank || !vals.every((x) => isNum(x) && x >= 0)) return null;
     // 多い順に並んでいて、この日はその並びの at 番目（0 から）に入る。
     if (!vals.every((x, i) => i === 0 || (vals[i - 1] as number) >= x)) return null;
     if (!isNum(v.v) || v.v < 0 || !Number.isInteger(v.at) || (v.at as number) < 0 || (v.at as number) > vals.length) return null;

@@ -136,6 +136,12 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(rules(check({ pos, posFig: { ...posFig, counted: "記録を足して数えた。" } }))).toEqual([]);
     expect(rules(check({ posFig }))).toEqual(["形:posFig"]);
   });
+  it("図に並べる日の数は、アプリが受け取る数まで（順位の図は、最近5年のこの時季の 156 日が入る）", () => {
+    const run = (n: number) => rules(check({ pos: "この時季の中の位置です。", posFig: { cap: "多い順", graph: { kind: "rank", unit: "時間", vals: Array.from({ length: n }, () => 1), v: 0.1, at: n }, cols: ["順", "日照"], rows: [["この日", "0.1時間"]] } }));
+    expect(run(155)).not.toContain("形:posFig.graph");
+    expect(run(LOOKBACK_LIMITS.posRank)).not.toContain("形:posFig.graph");
+    expect(run(LOOKBACK_LIMITS.posRank + 1)).toContain("形:posFig.graph");
+  });
   it("日ごとの線の値は、材料の日ごとの値と照らす", () => {
     const pos = "最低8.8℃は、12月に入ってからの値です。";
     const fig = (v: number) => ({ cap: "日ごとの最低気温", graph: { kind: "series", unit: "℃", tone: "cold", s: [{ d: "12/12", v: 10 }, { d: "12/13", v }], marks: [1] }, cols: ["日", "最低気温"], rows: [["12月13日", "8.8℃"]] });

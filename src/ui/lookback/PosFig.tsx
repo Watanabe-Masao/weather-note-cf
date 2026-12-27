@@ -4,6 +4,7 @@
 // 日ごとの値は折れ線のまま（なめらかにすると無い山ができる。季節の中の最高気温の札と同じ決まり）。
 import type { LookbackPosFig, LookbackPosGraph } from "../../../shared/lookback";
 import { formatNumber } from "../../../shared/numbers";
+import { FIGURE } from "../../design/figure";
 import { FactCard } from "../figures/FactCard";
 import { tickWidth } from "../figures/figures";
 import { midWithin, wordBox, wordsAt } from "../figures/scale";
@@ -16,6 +17,8 @@ type Ruler = Extract<LookbackPosGraph, { kind: "ruler" }>;
 const f1 = (v: number) => formatNumber(v, 1);
 const PW = 320;
 const PAD = 8;
+/** 順位の図の、この日の棒の太さの下限。 */
+const ME = 3;
 
 /** 印の日の字。隣り合う日が続くときは 1 つの字にまとめる（1 日の間が字の幅よりずっと狭く、日ごとには並ばない。日ごとの値は下の表にある）。 */
 function markGroups(g: Series): { ids: number[]; text: string }[] {
@@ -47,8 +50,11 @@ function SeriesGraph({ g, label }: { g: Series; label: string }) {
   const tone = g.tone ?? "plain";
   // 印の字は、線・線の名前・端の日付・ほかの印の字に重ならない所へ（低い値は点の下、ほかは点の上から探す）。
   const words = ends.map((i) => wordBox(i === 0 ? x(0) : x(i) - tickWidth(g.s[i]!.d), tickWidth(g.s[i]!.d), H - 6));
-  if (g.line) words.push(wordBox(PW / 2 - tickWidth(g.line.label) / 2, tickWidth(g.line.label), y(g.line.v) - 4));
   const lines = [g.s.map((p, i) => ({ x: x(i), y: y(p.v) }))];
+  // 線の名前は、線のまん中のすぐ上。日ごとの線がそこを通る日は、横か下へよける。
+  const nameWidth = g.line ? tickWidth(g.line.label) : 0;
+  const [name] = g.line ? wordsAt([{ x: PW / 2, y: y(g.line.v) + FIGURE.wordAt.above - 4, width: nameWidth }], lines, words, { x0: 0, x1: PW, y0: 0, y1: H }) : [];
+  if (name) words.push(wordBox(name.x - nameWidth / 2, nameWidth, name.y));
   if (g.line) lines.push([{ x: PAD, y: y(g.line.v) }, { x: PW - PAD, y: y(g.line.v) }]);
   const groups = markGroups(g);
   const low = g.tone === "cold";
@@ -63,10 +69,10 @@ function SeriesGraph({ g, label }: { g: Series; label: string }) {
   );
   return (
     <svg className="lb-fig" viewBox={`0 0 ${PW} ${H}`} role="img" aria-label={label}>
-      {g.line && (
+      {g.line && name && (
         <>
           <line className="lb-pos-line" x1={PAD} x2={PW - PAD} y1={y(g.line.v)} y2={y(g.line.v)} />
-          <text className="lb-axis" x={PW / 2} y={y(g.line.v) - 4} textAnchor="middle">
+          <text className="lb-axis" x={name.x} y={name.y} textAnchor="middle">
             {g.line.label}
           </text>
         </>
@@ -95,6 +101,9 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
   const all = [...g.vals.slice(0, g.at), g.v, ...g.vals.slice(g.at)];
   const top = g.clip ?? Math.max(...all);
   const bw = (PW - PAD) / all.length;
+  // 棒の間はふだん 2。本数が多い日（最近5年のこの時季は 156 本）は、棒が消えないように間も細くする。この日の棒だけは、見える太さを残す。
+  const gap = Math.min(2, bw * (1 - FIGURE.bars.share));
+  const thin = bw - gap < ME;
   const h = (v: number) => Math.max(2, ((H - T - B) * Math.min(v, top)) / top);
   const over = all.findIndex((v) => v > top);
   const here = `${W.posHere} ${f1(g.v)}${g.unit}`;
@@ -102,17 +111,19 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
   const hx = PAD / 2 + bw * (g.at + 1) + 3;
   const inside = hx + tickWidth(here) <= PW;
   const under = all.filter((_, i) => PAD / 2 + bw * (i + 1) > PW - tickWidth(here));
+  const meX = PAD / 2 + bw * (g.at + 0.5);
+  const hereY = inside ? H - B - h(g.v) + 4 : H - B - Math.max(...under.map(h)) - 5;
   return (
     <svg className="lb-fig" viewBox={`0 0 ${PW} ${H}`} role="img" aria-label={label}>
-      {all.map((v, i) => (
-        <rect key={i} className={i === g.at ? "lb-pos-bar me" : "lb-pos-bar"} x={PAD / 2 + bw * i + 1} y={H - B - h(v)} width={bw - 2} height={h(v)} />
-      ))}
+      {all.map((v, i) => i !== g.at && <rect key={i} className="lb-pos-bar" x={PAD / 2 + bw * i + gap / 2} y={H - B - h(v)} width={bw - gap} height={h(v)} />)}
+      <rect className="lb-pos-bar me" x={thin ? meX - ME / 2 : meX - (bw - gap) / 2} y={H - B - h(g.v)} width={thin ? ME : bw - gap} height={h(g.v)} />
+      {thin && !inside && <line className="lb-pos-lead" x1={meX} x2={meX} y1={H - B - h(g.v) - 2} y2={hereY + 4} />}
       {over >= 0 && (
         <text className="lb-axis" x={PAD / 2 + bw * (over + 1) + 2} y={T - 10}>
           {`${f1(all[over]!)}${g.unit}（${W.posOver}）`}
         </text>
       )}
-      <text className="lb-num rain" x={inside ? hx : PW} y={inside ? H - B - h(g.v) + 4 : H - B - Math.max(...under.map(h)) - 5} textAnchor={inside ? "start" : "end"}>
+      <text className="lb-num rain" x={inside ? hx : PW} y={hereY} textAnchor={inside ? "start" : "end"}>
         {here}
       </text>
       <line className="lb-base" x1={PAD / 2} x2={PW - PAD / 2} y1={H - B} y2={H - B} />

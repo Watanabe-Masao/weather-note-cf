@@ -203,6 +203,10 @@ describe("この日の位置の図と表（posFig）", () => {
     expect(pf({ kind: "series", unit: "℃", tone: "hot", line: { v: 25, label: "25℃" }, s: [{ d: "10/27", v: 28.1 }, { d: "12/8", v: 26.7 }], marks: [0, 1] }).ok).toBe(true);
     expect(pf({ kind: "ruler", unit: "℃", v: 7.7, band: [9.5, 12.3], axis: [6, 14] }).ok).toBe(true);
   });
+  it("順位の図は、最近5年のこの時季の 155 日とこの日が入る。上限より多ければ断る", () => {
+    const many = (n: number) => pf({ kind: "rank", unit: "時間", vals: Array.from({ length: n }, () => 5), v: 0.1, at: n }).ok;
+    expect([many(155), many(LOOKBACK_LIMITS.posRank), many(LOOKBACK_LIMITS.posRank + 1)]).toEqual([true, true, false]);
+  });
   it("日ごとの線の色は、暖・冷・日差し・雨のどれかか、無し（風など）。知らない色は断る", () => {
     const line = (tone?: string) => pf({ kind: "series", unit: "時間", ...(tone ? { tone } : {}), s: [{ d: "12/1", v: 9 }, { d: "12/2", v: 4.3 }], marks: [1] });
     expect(["hot", "cold", "sun", "rain", undefined].map((t) => line(t).ok)).toEqual([true, true, true, true, true]);
