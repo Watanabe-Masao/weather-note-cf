@@ -10,7 +10,7 @@
 // どちらも出力には書かない（このリポジトリは公開。Actions の記録にも残さない）。
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { sizeOf, wireFromRoot } from "./lookback-files.mjs";
+import { appRefuses, sizeOf, wireFromRoot } from "./lookback-files.mjs";
 import { daysInState } from "./lookback-wire-lib.mjs";
 
 const args = process.argv.slice(2);
@@ -57,6 +57,12 @@ for (const date of days) {
   if (!r.ok) {
     failed++;
     console.log(`${date}  変えられません：${r.why}`);
+    continue;
+  }
+  const refused = await appRefuses(r.wire);
+  if (refused) {
+    failed++;
+    console.log(`${date}  アプリが受け取りません（${refused}）`);
     continue;
   }
   if (out) {

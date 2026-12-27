@@ -176,7 +176,7 @@ export interface LookbackResponse {
  */
 export const LOOKBACK_LIMITS = {
   title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
-  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
+  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 12, figParts: 3, figItems: 3, cell: 60,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
@@ -186,8 +186,8 @@ export const LOOKBACK_LIMITS = {
 } as const;
 const L = LOOKBACK_LIMITS;
 
-/** 記事 1 本の大きさの上限（文字）。入れる前に確かめる。 */
-export const LOOKBACK_MAX_CHARS = 20_000;
+/** 記事 1 本の大きさの上限（文字）。入れる前に確かめる。挿絵に敷く地図の陸の線が長く、いちばん大きい記事（2026-12-10）で約 24,000 字。 */
+export const LOOKBACK_MAX_CHARS = 40_000;
 
 const isObj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === "object" && !Array.isArray(v);
 const isText = (v: unknown, max: number): v is string => typeof v === "string" && v.length > 0 && v.length <= max;
@@ -322,7 +322,7 @@ function readSketch(v: unknown): LookbackSketch | null {
       if (!isText(it.d, it.c === "land" ? L.sketchLand : L.sketchPath) || !SKETCH_PATH.test(it.d)) return null;
       items.push({ t: "path", c: it.c, d: it.d });
     } else if (it.t === "rect") {
-      if (!inW(it.x) || !inH(it.y) || !size(it.w, LOOKBACK_SKETCH_W + 16) || !size(it.h, L.sketchH) || (it.r !== undefined && !size(it.r, 40))) return null;
+      if (!inW(it.x) || !inH(it.y) || !size(it.w, LOOKBACK_SKETCH_W + 16) || !size(it.h, L.sketchH) || (it.r !== undefined && it.r !== 0 && !size(it.r, 40))) return null;
       items.push({ t: "rect", c: it.c, x: it.x, y: it.y, w: it.w, h: it.h, ...(it.r !== undefined ? { r: it.r as number } : {}) });
     } else if (it.t === "circle") {
       if (!inW(it.x) || !inH(it.y) || !size(it.r, 40)) return null;

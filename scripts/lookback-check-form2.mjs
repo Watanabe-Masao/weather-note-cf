@@ -17,7 +17,7 @@ export const POS_TONES = ["hot", "cold", "sun", "rain"];
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
 export const SCREEN_LIMITS = {
   title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
-  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 8, figParts: 3, figItems: 3, cell: 40,
+  findH: 40, findP: 200, findPs: 3, note: 160, figCols: 6, figRows: 12, figParts: 3, figItems: 3, cell: 60,
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
