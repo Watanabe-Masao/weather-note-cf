@@ -94,23 +94,30 @@ export function windAloftOf(all, date, { compassAt, windOfDay }) {
   return got;
 }
 
-/** 高知の沖（土佐湾）の海面水温の、日ごとの表と、平年値・最近5年の表。 */
+/** 高知の沖（土佐湾）の海面水温の、日ごとの表と、平年値の表。 */
 const SEA_AREA = "516";
 export const seaUrl = (stat = false) => `https://www.data.jma.go.jp/kaiyou/data/db/kaikyo/series/engan/txt/area${SEA_AREA}${stat ? "-stat" : ""}.txt`;
 /** 新しい日の値は昼前に出る。朝に作る材料のために、3 日前までの値を、その日付で使う。 */
 const SEA_BACK_DAYS = 3;
-/** 土佐湾の海面水温（date の値、まだ無ければ、いちばん近い前の日の値）と、同じ月日の平年値・最近5年の平均と幅。差は、出す桁に丸めた値どうしで。 */
+/**
+ * 土佐湾の海面水温（date の値、まだ無ければ、いちばん近い前の日の値）と、その日より前の5年の同じ月日の平均と幅、平年値。差は、出す桁に丸めた値どうしで。
+ * 最近5年は、日ごとの値から数える。気象庁の統計の表の「過去5年」は、いま公表中の期間で固定なので、前の年の記事では、その日や後の年が混ざる（2026-12-27 の外部レビュー）。
+ */
 export function seaOf(body, stat, date, { roundJma }) {
   const r1 = (v) => roundJma(v, 1);
-  const hit = seaRows(body).filter(([d, area, temp]) => area === SEA_AREA && d <= date && temp !== "").at(-1);
-  if (!hit || Date.parse(date) - Date.parse(hit[0]) > SEA_BACK_DAYS * 86_400_000) throw new Error(`${date} までの${SEA_BACK_DAYS}日に値が無い`);
-  const [day, , temp, flag] = hit;
-  const usual = stat.split("\n").map((l) => l.trim().split(",")).find((c) => c.length === 8 && `${c[1]}-${c[2]}` === day.slice(5) && c[3] === SEA_AREA)?.slice(4).map(Number);
-  if (!(usual?.[0] > -999)) throw new Error(`${day.slice(5)} の平年値が無い`);
-  // 最近5年の値は、2月29日だけ欠測（-9999）になる
-  const [normal, mean5, max5, min5] = usual.map((x) => (x > -999 ? r1(x) : null));
-  const v = r1(temp);
-  return { area: SEA_AREAS[SEA_AREA], date: day, temp: v, quick: flag === "P", normal, gap: r1(v - normal), recent: mean5 == null ? null : { mean: mean5, max: max5, min: min5, gap: r1(v - mean5) } };
+  const rows = seaRows(body).filter(([d, area, temp]) => area === SEA_AREA && d <= date && temp !== "");
+  const byDay = new Map(rows.map((r) => [r[0], r]));
+  if (byDay.size !== rows.length) throw new Error("同じ日の行が2つある");
+  const day = [...byDay.keys()].sort().at(-1);
+  if (!day || Date.parse(date) - Date.parse(day) > SEA_BACK_DAYS * 86_400_000) throw new Error(`${date} までの${SEA_BACK_DAYS}日に値が無い`);
+  const [, , temp, flag] = byDay.get(day);
+  const raw = stat.split("\n").map((l) => l.trim().split(",")).find((c) => c.length === 8 && `${c[1]}-${c[2]}` === day.slice(5) && c[3] === SEA_AREA)?.[4];
+  if (!raw?.trim() || !(+raw > -999)) throw new Error(`${day.slice(5)} の平年値が無い`);
+  const [v, normal, year] = [r1(temp), r1(+raw), +day.slice(0, 4)];
+  // 5年のうち1年でも欠ければ、比べない（4年を「5年」と言わない。2月29日も）
+  const five = [5, 4, 3, 2, 1].map((n) => byDay.get(`${year - n}${day.slice(4)}`)?.[2]);
+  const mean = five.every((x) => x != null) ? r1(five.reduce((a, b) => a + b, 0) / 5) : null;
+  return { area: SEA_AREAS[SEA_AREA], date: day, temp: v, quick: flag === "P", normal, gap: r1(v - normal), recent: mean == null ? null : { from: year - 5, to: year - 1, mean, max: r1(Math.max(...five)), min: r1(Math.min(...five)), gap: r1(v - mean) } };
 }
 
 /** 10 分ごとの値の表と、その中の時刻の分かる極値（日の値とは少し違うことがある）。値の欠けた欄の極値は null。 */
@@ -271,7 +278,7 @@ const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" :
 /** 差の言葉。 */
 const gapText = (d) => (d === 0 ? "と同じ" : `より${Math.abs(d).toFixed(1)}℃${d > 0 ? "高い" : "低い"}`);
 const seaText = (s) =>
-  `海 ${s.area}の海面水温（海域の平均で、1か所で測った値ではない。${s.quick ? "速報値" : "再解析値"}）：${+s.date.slice(5, 7)}/${+s.date.slice(8)}は${at(s.temp, 1)}℃。${s.recent ? `最近5年の同じ日の平均${at(s.recent.mean, 1)}℃${gapText(s.recent.gap)}（5年の幅は${at(s.recent.min, 1)}〜${at(s.recent.max, 1)}℃）。` : "最近5年の同じ日の値は無い（2月29日）。"}平年値${at(s.normal, 1)}℃${gapText(s.gap)}`;
+  `海 ${s.area}の海面水温（海域の平均で、1か所で測った値ではない。${s.quick ? "速報値" : "再解析値"}）：${+s.date.slice(5, 7)}/${+s.date.slice(8)}は${at(s.temp, 1)}℃。${s.recent ? `その前の5年（${s.recent.from}〜${s.recent.to}年）の同じ日の平均${at(s.recent.mean, 1)}℃${gapText(s.recent.gap)}（5年の幅は${at(s.recent.min, 1)}〜${at(s.recent.max, 1)}℃）。` : "その前の5年の同じ日の値がそろわないので、比べない。"}平年値（1991〜2020年）${at(s.normal, 1)}℃${gapText(s.gap)}`;
 /**
  * .txt の行。「周り 〈地点〉：」「上空 〈地点〉：」「海 〈海域〉」「データ 〈状態〉：」の始まりは、検査（lookback-check-lib.mjs placedNumbers）が見る：
  * ここの数は、その場所の名前を書いた文だけが使える（高知の数の確かめを、何でも通す物にしないため）。
