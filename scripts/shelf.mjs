@@ -10,7 +10,7 @@
 // 置いた物は消さない・上書きしない。送る途中で切れて中身の無い物だけは、名前を空けて置き直す（取り直すときは --again で `_r2` を足す。読むときは新しい方）。
 import { execFile } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -154,11 +154,18 @@ const POLLEN = {
   about: "高知市（39201）の1時間ごとの花粉飛散数。単位は個/cm²。市区町村ごとの解析値で、1台の実測ではない。-9999 は欠測で、0 ではない。環境省の自動観測（個/m³、2021年で終了）とは測り方も単位も違い、1本につなげない",
   gap: 10_000,
   sparse: true,
-  /** まだ始まっていない日・月には、出どころが 404 でこう答える。ほかの 404（頁が動いた、など）では止まる。 */
-  notYet: "data does not exist",
+  /** まだ始まっていない日・月には、出どころが 404 でこう答える（2026-12-27 に見た形そのまま）。ほかの 404（頁が動いた、など）では止まる。 */
+  notYet(said) {
+    try {
+      const { errors } = JSON.parse(said);
+      return errors.length === 1 && errors[0].message === "data does not exist";
+    } catch {
+      return false;
+    }
+  },
   check(body, { date, days }) {
     const rows = pollenRows(body);
-    if (!body.startsWith("citycode,date,pollen") || rows.length !== days * 24 || body.trim().split("\n").length !== rows.length + 1) throw new Error(`${date} の花粉の行が ${rows.length}（${days * 24} のはず）`);
+    if (!/^citycode,date,pollen\r?\n/.test(body) || rows.length !== days * 24 || body.trim().split("\n").length !== rows.length + 1) throw new Error(`${date} の花粉の行が ${rows.length}（${days * 24} のはず）`);
     if (rows.some((r, i) => r[0] !== nextDay(date.length === 7 ? `${date}-01` : date, Math.floor(i / 24)) || r[1] !== i % 24)) throw new Error(`${date} の花粉の時刻が続いていない`);
     if (rows.some((r) => r[2] < 0)) throw new Error(`${date} の花粉に、-9999 でないマイナスの値がある`);
   },
@@ -244,13 +251,15 @@ export const SHELVES = {
     ...POLLEN,
     first: "2026-12-27",
     daily: true,
-    /** 新しい日から順に、この日数だけ見る。まだ値の無い日に当たったら、そこで終わる（シーズンが始まるまで、1日1回の要求で済む）。 */
+    /** 新しい日から順に、この日数だけ見る。その年の分がまだ1つも無いうちは、値の無い日に当たったらそこで終わる（シーズンが始まるまで、1日1回の要求で済む）。始まったあとは、値の無い日があっても、その先の日を見る。 */
     recent: 7,
     pages: (day) => (day.slice(5) >= "01-10" && day.slice(5) <= "08-15" ? [pollenPage("pollen-days", day, day, day, 1)] : []),
-    /** 1日が全部欠測なら、置かない（始まる前と、一日じゅうの欠けは見分けられない。月の棚には残る）。 */
+    /** 1日が全部欠測か。始まる前なら置かない。始まったあとなら、ほかのそろわない日と同じに待ち、過ぎたら欠けの記録として置く。 */
     blank: (body) => pollenRows(body).every((r) => r[2] === ""),
-    /** 最後の時刻まで値があるか。無ければ、遅れて入るかもしれないので待つ。 */
-    ready: (body) => pollenRows(body).at(-1)[2] !== "",
+    /** 24時間の全部に値があるか。欠けがあれば、遅れて入るかもしれないので待つ。 */
+    ready: (body) => pollenRows(body).every((r) => r[2] !== ""),
+    /** 欠けたまま置いた時刻（目録に残す）。 */
+    empty: (body) => pollenRows(body).filter((r) => r[2] === "").map((r) => `${pad(r[1])}時`),
   },
   "obs-daily": {
     name: "高知の日ごとの観測（気温・雨・湿度・風・日照・気圧・雪・昼と夜の天気概況）",
@@ -420,16 +429,18 @@ export async function fetchPage(url, { get = fetch, wait = sleep, binary = false
   for (let n = 0; ; n++) {
     let why;
     let said = "";
+    let status = 0;
     try {
       const r = await get(url, { headers: { "user-agent": "research" }, signal: AbortSignal.timeout(60_000) });
       if (r.ok) return binary ? Buffer.from(await r.arrayBuffer()) : await r.text();
-      why = `HTTP ${r.status}`;
+      status = r.status;
+      why = `HTTP ${status}`;
       if (r.status < 500) n = 2;
       if (r.status === 404) said = await r.text();
     } catch (e) {
       why = e.name === "TimeoutError" ? "時間切れ" : e.message;
     }
-    if (n >= 2) throw Object.assign(new Error(`取れない（${why}）：${new URL(url).pathname}`), { said });
+    if (n >= 2) throw Object.assign(new Error(`取れない（${why}）：${new URL(url).pathname}`), { said, status });
     await wait([15_000, 60_000][n]);
   }
 }
@@ -455,6 +466,8 @@ export function daysBetween(from, to) {
   for (let d = from; d <= to; d = nextDay(d)) out.push(d);
   return out;
 }
+/** 形が合い、暦にある日か（2月30日などを通さない）。 */
+const isDay = (d) => DAY.test(d ?? "") && nextDay(d, 0) === d;
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 終わって7日たった月まで（気象庁の値は、あとから数日で書き直されることがある）。 */
 export const lastMonth = (now, settle = 7) => new Date(now + 9 * 3_600_000 - settle * 86_400_000).toISOString().slice(0, 7);
@@ -465,17 +478,26 @@ export function monthsBetween(from, to) {
   return out;
 }
 
+/** 出どころの持ち主（www.data.jma.go.jp と www.jma.go.jp、open-meteo.com の下の名前どうしは、同じ相手）。 */
+const ownerOf = (url) => new URL(url).hostname.split(".").slice(/\.[a-z]+\.jp$/.test(new URL(url).hostname) ? -3 : -2).join(".");
 export const GAP_MS = 1500;
-/** 棚を埋める：無い月だけを、古い順に。1か月そろったら置き、読み戻して確かめてから次へ。 */
-export async function fill(shelf, { from, to, again = false }, { reader, writer, now = Date.now(), wait = sleep, get, log = console.log }) {
+/** 棚を埋める：無い月だけを、古い順に。1か月そろったら置き、読み戻して確かめてから次へ。refused は、この回に断られた出どころ（もう頼まない）。 */
+export async function fill(shelf, { from, to, again = false }, { reader, writer, now = Date.now(), wait = sleep, get, log = console.log, refused = new Set() }) {
   const s = SHELVES[shelf];
   tagOf(shelf);
   const yesterday = new Date(now + 9 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
   // いま取ってよい、いちばん新しい月（毎月、自動で足す棚のため）
-  if (!s.daily && to === "latest") to = monthBefore(lastMonth(now, s.settle));
+  const moving = to === (s.daily ? "yesterday" : "latest");
+  if (moving) to = s.daily ? yesterday : monthBefore(lastMonth(now, s.settle));
+  // 始めたばかりの棚では、動く終わり（yesterday・latest）が、まだ始まりに届いていないことがある。まちがいではないので、待つ（12/27 に、ここで止まった）。
+  // 1か月より先の始まりは、書きまちがいかもしれないので、下で止める。
+  const soon = new Date(now + 31 * 86_400_000).toISOString().slice(0, from?.length);
+  if (moving && (s.daily ? isDay(from) : MONTH.test(from ?? "")) && from >= s.first && from > to && from <= soon) {
+    log(`${shelf}：始まりの ${from} がまだ終わっていないので、待つ。取りに行ったのは 0回。`);
+    return { put: 0, took: 0 };
+  }
   if (s.daily) {
-    if (to === "yesterday") to = yesterday;
-    if (!DAY.test(from ?? "") || !DAY.test(to ?? "") || from > to) throw new Error("--from・--to は 2026-12-01 の形で（--to は yesterday でもよい）");
+    if (!isDay(from) || !isDay(to) || from > to) throw new Error("--from・--to は 2026-12-01 の形で（--to は yesterday でもよい）");
     if (to > yesterday) throw new Error(`${to} はまだ終わっていない`);
   } else if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で（--to は latest でもよい）");
   if (from < s.first) throw new Error(`この棚は ${s.first} から`);
@@ -498,7 +520,9 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   let took = 0;
   let put = 0;
   let count = there.length;
-  const newDays = () => daysBetween([from, nextDay(to, 1 - s.recent)].sort().at(-1), to).reverse();
+  const newDays = () => daysBetween(again ? from : [from, nextDay(to, 1 - s.recent)].sort().at(-1), to).reverse();
+  /** その年の分が、もう始まっているか。 */
+  const begun = (day) => again || put > 0 || [...have.keys()].some((d) => d.slice(0, 4) === day.slice(0, 4));
   units: for (const month of s.whole ? [to] : s.recent ? newDays() : s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
@@ -506,20 +530,23 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
     const pages = s.pages(month, p);
     if (s.sparse && !pages.length) continue;
     for (const page of pages) {
+      const owner = ownerOf(page.url);
+      if (refused.has(owner)) throw new Error(`${owner} には、この回に断られたので、もう頼まない`);
       if (took++) await wait(s.gap ?? GAP_MS);
       let got;
       try {
         got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
       } catch (e) {
-        if (!s.notYet || !e.said?.includes(s.notYet)) throw e;
+        if (e.status !== 404) refused.add(owner);
+        if (!s.notYet?.(e.said)) throw e;
         log(`${month}：出どころに、まだ値が無い`);
-        if (s.recent) break units;
+        if (s.recent && !begun(month)) break units;
         continue units;
       }
       const body = s.take ? await s.take(got, page, p) : got;
       s.check(body, page, p);
-      if (s.blank?.(body)) {
-        log(`${month}：全部が欠測。始まっていないか、一日じゅう欠けている`);
+      if (s.blank?.(body) && !begun(month)) {
+        log(`${month}：全部が欠測。まだ始まっていない`);
         break units;
       }
       if (s.ready && !s.ready(body)) ready = false;
@@ -552,6 +579,33 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   return { put, took };
 }
 
+/**
+ * shelf.txt の棚を、上から順に全部埋める。1つが止まっても、ほかの棚は続ける（12/27 までは、後ろの棚が全部止まった）。
+ * 断られた出どころにはこの回はもう頼まず、GitHub の回数の上限を待っても戻らないときだけ、そこで終わる。
+ * 1つでも止まったら、最後に、止まった棚とわけを出して失敗にする。
+ */
+export async function fillAll(text, { now = Date.now(), log = console.log, ...deps }) {
+  const refused = new Set();
+  const stopped = [];
+  const rows = text.split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
+  if (!rows.length) throw new Error("棚が1つも書かれていない");
+  for (const [i, row] of rows.entries()) {
+    const [shelf, from, to, ...more] = row.split(/\s+/);
+    try {
+      if (!to || more.length) throw new Error("「棚 始まり 終わり」の形で");
+      await fill(shelf, { from, to }, { ...deps, now, log, refused });
+    } catch (e) {
+      stopped.push(`止まった棚：${shelf}（${e.message}）`);
+      log(stopped.at(-1));
+      if (!/rate limit/i.test(e.message)) continue;
+      const rest = rows.slice(i + 1).map((r) => r.split(/\s+/)[0]);
+      if (rest.length) stopped.push(`見ていない棚：${rest.join(" ")}`);
+      break;
+    }
+  }
+  return stopped;
+}
+
 const cell = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : String(v));
 export async function run(argv, { reader = shelfReader(), writer, log = console.log, env = process.env, ...rest } = {}) {
   const [cmd, ...words] = argv;
@@ -561,7 +615,8 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
     const m = /^--(from|to|out)$/.exec(words[i]);
     if (m) o[m[1]] = words[++i];
     else if (words[i] === "--again") o.again = true;
-    else if (shelf === null) tagOf((shelf = words[i]));
+    else if (cmd === "all" && !o.list) o.list = words[i];
+    else if (cmd !== "all" && shelf === null) tagOf((shelf = words[i]));
     else throw new Error(`分からない指定：${words[i]}`);
   }
   if (cmd === "list") {
@@ -572,11 +627,16 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
     }
     return;
   }
-  if (!["fill", "csv", "get"].includes(cmd) || !shelf) throw new Error("使い方：list / csv <棚> / get <棚> / fill <棚>（docs/archive.md 5章）");
-  if (cmd === "fill") {
+  if (cmd === "all" ? !o.list : !["fill", "csv", "get"].includes(cmd) || !shelf) throw new Error("使い方：list / csv <棚> / get <棚> / fill <棚> / all <shelf.txt>（docs/archive.md 5章）");
+  if (cmd === "fill" || cmd === "all") {
     // 手元からは置かない：取得の記録が倉庫の Actions に残る道だけにする。
     if (env.GITHUB_ACTIONS !== "true" || !env.GITHUB_REPOSITORY) throw new Error("置くのは、倉庫の Actions からだけ（手元からは置かない）");
-    return fill(shelf, o, { reader, writer: writer ?? shelfWriter(env.GITHUB_REPOSITORY), log, ...rest });
+    const deps = { reader, writer: writer ?? shelfWriter(env.GITHUB_REPOSITORY), log, ...rest };
+    if (cmd === "fill") return fill(shelf, o, deps);
+    const stopped = await fillAll(readFileSync(o.list, "utf8"), deps);
+    await run(["list"], { reader, log });
+    if (stopped.length) throw new Error(stopped.join("\n"));
+    return;
   }
   for (const k of ["from", "to"]) if (!/^\d{4}-\d\d-\d\d$/.test(o[k] ?? "")) throw new Error(`--${k} は 2026-11-01 の形で`);
   if (!o.out) throw new Error("--out に取り出す先を");
