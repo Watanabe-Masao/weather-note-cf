@@ -9,7 +9,7 @@ import { UNIT } from "../../design/format";
 import { FIGURE } from "../../design/figure";
 import { lineLook } from "../../design/tokens";
 import { Frame, share, type FigureScale } from "../figures/figures";
-import { linePath, underLineAt } from "../figures/scale";
+import { linePath, numbersAt, underLineAt } from "../figures/scale";
 import { SaidText } from "../SaidText";
 import { WeatherIcon } from "../WeatherIcon";
 
@@ -116,8 +116,17 @@ export function WarmthFlow({ points, color, minSpan = 5, label }: { points: read
         const n = points.length;
         const step = (g.x1 - g.x0) / n;
         const xOf = (i: number) => g.x0 + step * (i + 0.5);
-        const yOf = (v: number) => floor - share(v, scale) * (floor - top);
-        const pts = points.map((p, i) => (p.v == null ? null : { i, x: xOf(i), y: yOf(p.v) }));
+        const placed = (bottom: number) => points.map((p, i) => (p.v == null ? null : { i, x: xOf(i), y: bottom - share(p.v, scale) * (bottom - top) }));
+        const numbers = (ps: ReturnType<typeof placed>) => {
+          const there = ps.filter((p) => p != null);
+          const lines = ps.slice(1).flatMap((p, k) => (p && ps[k] ? [[ps[k], p]] : []));
+          const spots = numbersAt(there.map((p) => (p.i === 1 ? { ...p, half: FIGURE.curveNum.halfUnit } : p)), lines, g);
+          return new Map(there.map((p, k) => [p.i, spots[k]!]));
+        };
+        // 谷の日の数を点の下に置くときは、下の日の字に当たらないように、線全体をその分だけ上げる。
+        const flat = placed(floor);
+        const pts = [...numbers(flat).values()].some((t) => t.moved) ? placed(floor - FIGURE.curveNum.lift) : flat;
+        const at = numbers(pts);
         const seg = pts.slice(1).map((p, k) => [pts[k], p] as const);
         const known = pts.filter((p): p is NonNullable<typeof p> => p != null);
         return (
@@ -133,7 +142,7 @@ export function WarmthFlow({ points, color, minSpan = 5, label }: { points: read
               return (
                 <g key={i} data-point={pt.known ? "observed" : "forecast"}>
                   {pt.known ? <circle cx={p.x} cy={p.y} r={D.now} fill={color} /> : <circle cx={p.x} cy={p.y} r={D.now} className="fig-hollow" stroke={color} strokeWidth={look.strokeWidth} />}
-                  <text x={p.x} y={p.y - 11} textAnchor="middle" className="day-curve-num" fill="var(--ink-primary)">
+                  <text x={at.get(i)!.x} y={at.get(i)!.y} textAnchor={at.get(i)!.anchor} className="day-curve-num" fill="var(--ink-primary)">
                     {f1(pt.v)}
                     {i === 1 && <tspan className="nw-unit">{UNIT.temp}</tspan>}
                   </text>
