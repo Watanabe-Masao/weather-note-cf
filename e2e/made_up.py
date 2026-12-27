@@ -170,6 +170,11 @@ def api(path, q):
         return RAIN_NOW
     if path == "/api/wxchart-at":
         return {"v": 1, "at": q.get("at", ""), "charts": []}
+    if path == "/api/lookback-days":
+        # 記事がある日（カレンダーの点）：made-up — 2026-11-03 から、きのうまで毎日。
+        first = datetime.date(2026, 11, 3)
+        have = [(first + datetime.timedelta(n)).isoformat() for n in range((TODAY - first).days)]
+        return {"v": 1, "station": "47893", "month": q["month"], "supported": True, "days": [d for d in have if d.startswith(q["month"])]}
     if path == "/api/month-forecast":
         # 向こう1か月の見通し（気象庁の地方１か月予報）：made-up — 気温は高い 60%、雨は平年並か多い、日照ははっきりしない。週ごとの気温つき。
         pr = lambda kind, b, n, a: {"area": "四国地方", "code": "010900", "kind": kind, "below": b, "normal": n, "above": a, "significant": None}

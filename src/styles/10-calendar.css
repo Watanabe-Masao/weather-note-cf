@@ -263,6 +263,20 @@
   white-space: nowrap;
 }
 
+/* 振り返りの記事がある日：右上の小さな点。色は字の色（アクセントは選択中だけ、気温・天気の色とも分ける）。 */
+.cal-article {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  width: var(--space-2);
+  height: var(--space-2);
+  border-radius: 50%;
+  background: var(--ink-primary);
+}
+/* 「比較」「対象」の札がある日は、札の下へよける。 */
+.cal-other + .cal-article { top: var(--space-6); }
+.cal-article-key .cal-article { position: static; }
+
 .calendar-foot {
   display: flex;
   gap: var(--space-4);
