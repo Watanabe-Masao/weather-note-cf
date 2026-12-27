@@ -138,6 +138,35 @@ const WAVE_ROW = /^J,\s*(\d+),(00|12),\s*(-?\d+),\s*(-?[\d.]+),\s*(-?\d+)\s*$/;
 const waveRows = (body, month) =>
   body.split("\n").map((l) => WAVE_ROW.exec(l)).filter(Boolean).map((m) => [`${month}-${pad(+m[1])}`, +m[2] + 9, ...[m[3], m[4], m[5]].map((v) => (+v < 0 ? "" : +v))]);
 
+const POLLEN_ROW = /^39201,(\d{4}-\d\d-\d\d)T(\d\d):00:00\+09:00,(-?\d+)$/;
+/** 花粉の行（日付・時・個数）。-9999 は欠測で、0（飛んでいない）と混ぜないように空にする。 */
+const pollenRows = (body) => body.trim().split(/\r?\n/).slice(1).map((l) => POLLEN_ROW.exec(l)).filter(Boolean).map((m) => [m[1], +m[2], +m[3] === -9999 ? "" : +m[3]]);
+/** 花粉の飛ぶ時期に、出どころが値を持つ月。2022〜2024年は案内にある範囲だけ（2026-12-27 に取れるのを確かめた）。 */
+const pollenMonth = (month) => {
+  const [y, m] = month.split("-").map(Number);
+  if (y === 2022) return m >= 2 && m <= 7;
+  if (y === 2023) return (m >= 2 && m <= 7) || m === 10 || m === 11;
+  return y === 2024 ? m <= 7 : m <= 8;
+};
+const POLLEN = {
+  terms: "無料。インターネットを通じた成果物の公開と、営利・商用は、先に問い合わせる。過度なアクセスは制限されることがある https://wxtech.weathernews.com/products/data/services/opendata-pollen/",
+  credit: "出典：ウェザーニューズのポールンロボで観測されたデータ（案内の原文は「ウェザーニュースのポールンロボ」）。加工したら、加工したことも書く",
+  about: "高知市（39201）の1時間ごとの花粉飛散数。単位は個/cm²。市区町村ごとの解析値で、1台の実測ではない。-9999 は欠測で、0 ではない。環境省の自動観測（個/m³、2021年で終了）とは測り方も単位も違い、1本につなげない",
+  gap: 10_000,
+  sparse: true,
+  /** まだ始まっていない日・月には、出どころが 404 でこう答える。ほかの 404（頁が動いた、など）では止まる。 */
+  notYet: "data does not exist",
+  check(body, { date, days }) {
+    const rows = pollenRows(body);
+    if (!body.startsWith("citycode,date,pollen") || rows.length !== days * 24 || body.trim().split("\n").length !== rows.length + 1) throw new Error(`${date} の花粉の行が ${rows.length}（${days * 24} のはず）`);
+    if (rows.some((r, i) => r[0] !== nextDay(date.length === 7 ? `${date}-01` : date, Math.floor(i / 24)) || r[1] !== i % 24)) throw new Error(`${date} の花粉の時刻が続いていない`);
+    if (rows.some((r) => r[2] < 0)) throw new Error(`${date} の花粉に、-9999 でないマイナスの値がある`);
+  },
+  columns: ["date", "time", "pollen"],
+  rows: pollenRows,
+};
+const pollenPage = (shelf, unit, from, to, days) => ({ key: `${shelf}/39201/${unit}/${unit}.csv.gz`, date: unit, days, url: `https://wxtech.weathernews.com/opendata/v1/pollen?citycode=39201&start=${from.replaceAll("-", "")}&end=${to.replaceAll("-", "")}` });
+
 /** 1日ごとの棚：その日と次の日の、48時間分か。 */
 const twoDays = (body, { date }) => {
   const h = JSON.parse(body).hourly;
@@ -203,6 +232,25 @@ export const SHELVES = {
     },
     columns: ["date", "time", "period", "height", "direction"],
     rows: waveRows,
+  },
+  pollen: {
+    name: "高知市の花粉の飛散数（1時間ごと、個/cm²。ポールンロボの、市区町村ごとの解析値。月ごと、飛ぶ時期だけ）",
+    ...POLLEN,
+    first: "2022-02",
+    pages: (month) => (pollenMonth(month) ? [pollenPage("pollen", month, `${month}-01`, `${month}-${daysIn(month)}`, daysIn(month))] : []),
+  },
+  "pollen-days": {
+    name: "高知市の花粉の飛散数の、1日ごとの分（月の棚 pollen がそろうまでの、新しい日）",
+    ...POLLEN,
+    first: "2026-12-27",
+    daily: true,
+    /** 新しい日から順に、この日数だけ見る。まだ値の無い日に当たったら、そこで終わる（シーズンが始まるまで、1日1回の要求で済む）。 */
+    recent: 7,
+    pages: (day) => (day.slice(5) >= "01-10" && day.slice(5) <= "08-15" ? [pollenPage("pollen-days", day, day, day, 1)] : []),
+    /** 1日が全部欠測なら、置かない（始まる前と、一日じゅうの欠けは見分けられない。月の棚には残る）。 */
+    blank: (body) => pollenRows(body).every((r) => r[2] === ""),
+    /** 最後の時刻まで値があるか。無ければ、遅れて入るかもしれないので待つ。 */
+    ready: (body) => pollenRows(body).at(-1)[2] !== "",
   },
   "obs-daily": {
     name: "高知の日ごとの観測（気温・雨・湿度・風・日照・気圧・雪・昼と夜の天気概況）",
@@ -371,15 +419,17 @@ const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
 export async function fetchPage(url, { get = fetch, wait = sleep, binary = false } = {}) {
   for (let n = 0; ; n++) {
     let why;
+    let said = "";
     try {
       const r = await get(url, { headers: { "user-agent": "research" }, signal: AbortSignal.timeout(60_000) });
       if (r.ok) return binary ? Buffer.from(await r.arrayBuffer()) : await r.text();
       why = `HTTP ${r.status}`;
       if (r.status < 500) n = 2;
+      if (r.status === 404) said = await r.text();
     } catch (e) {
       why = e.name === "TimeoutError" ? "時間切れ" : e.message;
     }
-    if (n >= 2) throw new Error(`取れない（${why}）：${new URL(url).pathname}`);
+    if (n >= 2) throw Object.assign(new Error(`取れない（${why}）：${new URL(url).pathname}`), { said });
     await wait([15_000, 60_000][n]);
   }
 }
@@ -448,17 +498,30 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   let took = 0;
   let put = 0;
   let count = there.length;
-  for (const month of s.whole ? [to] : s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
+  const newDays = () => daysBetween([from, nextDay(to, 1 - s.recent)].sort().at(-1), to).reverse();
+  units: for (const month of s.whole ? [to] : s.recent ? newDays() : s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
     let ready = true;
     const pages = s.pages(month, p);
     if (s.sparse && !pages.length) continue;
     for (const page of pages) {
-      if (took++) await wait(GAP_MS);
-      const got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
+      if (took++) await wait(s.gap ?? GAP_MS);
+      let got;
+      try {
+        got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
+      } catch (e) {
+        if (!s.notYet || !e.said?.includes(s.notYet)) throw e;
+        log(`${month}：出どころに、まだ値が無い`);
+        if (s.recent) break units;
+        continue units;
+      }
       const body = s.take ? await s.take(got, page, p) : got;
       s.check(body, page, p);
+      if (s.blank?.(body)) {
+        log(`${month}：全部が欠測。始まっていないか、一日じゅう欠けている`);
+        break units;
+      }
       if (s.ready && !s.ready(body)) ready = false;
       const raw = Buffer.from(body);
       const data = s.binary ? raw : gzipSync(raw, { level: 9 });
@@ -469,7 +532,7 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
       log(`${month}：まだそろっていない。次の回で取り直す`);
       continue;
     }
-    const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
+    const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, ...(s.about ? { about: s.about } : {}), note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
     const tar = Buffer.from(p.tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest, null, 1)) }, ...files.map((f) => ({ name: f.row.key, data: f.data }))], now));
     const name = have.has(month) ? `${month}_r${have.get(month) + 1}.tar` : `${month}.tar`;
     let retry = false;
