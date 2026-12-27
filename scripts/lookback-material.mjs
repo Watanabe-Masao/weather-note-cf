@@ -14,7 +14,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { aroundText, chartsOf, cloudsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
+import { aroundText, chartsOf, cloudsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, seaOf, seaUrl, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
 import { changedOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { BACK_DAYS, dayAdd, hasStart, outlookOf, outNames, typhoonsOf, warningsOf } from "./lookback-warnings.mjs";
@@ -26,6 +26,7 @@ const STATION = "47893";
 const HOUR_KEYS = ["temp", "rain", "sun", "radiation", "wind", "pressure", "humidity", "dew"];
 const MODEL = { temp: "temperature_2m", rain: "precipitation", cloud: "cloud_cover", radiation: "shortwave_radiation" };
 const JMA = "出典：気象庁ホームページ（過去の気象データ）を加工";
+const SEA = "出典：気象庁ホームページ（日本沿岸域の海面水温情報）を加工";
 const METEO = "出典：Open-Meteo.com（CC BY 4.0、モデルの値）";
 const WEEK = "日月火水木金土";
 const NUM = /^-?\d+(\.\d+)?$/;
@@ -322,6 +323,11 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
       const v = await look("upper-air", `高層の観測 ${u.name} ${hour}時`, async () => upperOf((await take(`高層の観測 ${u.name} ${hour}時`, `upper/${u.block}/${date}/${hour}`, upperUrl(u, date, hour), JMA)).body, u, date, hour, p));
       if (v) upper.push(v);
     }
+  // 高知の沖の海面水温：行は毎回出し、使うかは書き手が決める（リストの topic）。表は毎日変わるので、残した物も「何日の分のために取ったか」まで名前に入れる
+  const sea = await look("sea-temp", "海面水温", async () => {
+    const [body, stat] = [await take("海面水温", `sea/${date}`, seaUrl(), SEA), await take("海面水温の平年値", `sea-stat/${date}`, seaUrl(true), SEA)].map((x) => x.body);
+    return seaOf(body, stat, date, p);
+  });
   // 倉庫の控え：極値の分までの時刻・概況の文・高知の真上の風。一覧にその日が無い物は、取りに行かない
   const today0 = jstOf(now).slice(0, 10);
   const stateOf = (id) => p.holdingOn(p.HOLDINGS.find((h) => h.id === id), date, today0).state;
@@ -402,7 +408,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
         sources.push({ what: `${what} ${hours.length}枚`, fetchedAt: jstOf(now), credit: "出典：気象庁ホームページ（天気図・雨雲の動き・解析雨量・気象衛星ひまわり）を加工" });
       }
     }
-  const read = { "obs-hourly": true, "obs-daily": true, "obs-10min": ten, records, neighbors: neighbors.length, "upper-air": upper.length, wind: aloft, overview: overviews, forecast, "forecast-3h": forecast?.threeHourly.weather.length, "model-prev": Object.values(models).some(Boolean), warning: warnings, outlook, typhoon: typhoons, rain };
+  const read = { "obs-hourly": true, "obs-daily": true, "obs-10min": ten, records, neighbors: neighbors.length, "upper-air": upper.length, wind: aloft, overview: overviews, forecast, "forecast-3h": forecast?.threeHourly.weather.length, "model-prev": Object.values(models).some(Boolean), warning: warnings, outlook, typhoon: typhoons, rain, "sea-temp": sea };
   // リストで毎回見ると決めた物を、この道具が読んでいなければ止まる（天気図・雨雲・雲の画像は絵で、見て書いた行が「見た」になる）
   const forgot = p.MUST_READ.filter((id) => !(id in read) && !["chart", "radar", "satellite"].includes(id));
   if (forgot.length) throw new Error(`見るべき物のリスト（shared/watchList.ts）にあるのに、材料の道具が読んでいない：${forgot.join("・")}`);
@@ -438,6 +444,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     neighbors,
     upper,
     aloft,
+    sea,
     warnings,
     outlook,
     typhoons,

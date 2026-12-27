@@ -120,8 +120,8 @@ const emptyFields = (body) => Object.entries(JSON.parse(body).hourly).filter(([k
 /** 高知の沖の海域（気象庁「日本沿岸域の海面水温情報」の番号）。 */
 export const SEA_AREAS = { 515: "高知県東部沿岸", 516: "土佐湾", 517: "高知県西部沿岸" };
 const SEA_ROW = /^(\d{4}),(\d\d),(\d\d),(\d{3}),([PR]),\s*(-?\d+(?:\.\d+)?)\s*$/;
-/** 海面の水温の行（日付・海域の番号・水温・印）。平年値の表には、この形の行が無い。-9999 は欠測で、空にする。 */
-const seaRows = (body) => body.split("\n").map((l) => SEA_ROW.exec(l)).filter(Boolean).map((m) => [`${m[1]}-${m[2]}-${m[3]}`, m[4], +m[6] <= -999 ? "" : +m[6], m[5]]);
+/** 海面水温の行（日付・海域の番号・水温・印）。平年値の表には、この形の行が無い。-9999 は欠測で、空にする。 */
+export const seaRows = (body) => body.split("\n").map((l) => SEA_ROW.exec(l)).filter(Boolean).map((m) => [`${m[1]}-${m[2]}-${m[3]}`, m[4], +m[6] <= -999 ? "" : +m[6], m[5]]);
 
 /** 高知の潮位の行（1日1行、固定幅）。毎時潮位は3字×24と年の下2桁、毎時潮位偏差は4字×24と年の4桁。空白は欠測。 */
 const tideRows = (body) =>
@@ -175,7 +175,7 @@ const twoDays = (body, { date }) => {
 
 export const SHELVES = {
   "sea-temp": {
-    name: "高知の沖の海面の水温（日ごと。高知県東部沿岸・土佐湾・高知県西部沿岸の海域の平均と、平年値）",
+    name: "高知の沖の海面水温（日ごと。高知県東部沿岸・土佐湾・高知県西部沿岸の海域の平均と、平年値）",
     terms: JMA.terms,
     credit: "出典：気象庁ホームページ（日本沿岸域の海面水温情報）。加工したら、加工したことも書く",
     first: "1982-01",

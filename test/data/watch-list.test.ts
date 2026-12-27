@@ -50,7 +50,7 @@ export function watchDoc(): string {
     ...table("記事が見なければならない日", "check", (w) => (w.look === "check" ? w.out : "")),
     `## 対象：その話を書く日に見る（${names("topic").length}）`,
     "",
-    "材料の道具は、まだ中身を取り出しません。材料には「あるが見ていない」と、見るときが出ます。取り出し方は [archive.md](archive.md)。",
+    "材料には「あるが見ていない」と、見るときが出ます。海面水温だけは、材料の道具が毎回1行を出します。ほかは、まだ中身を取り出しません。取り出し方は [archive.md](archive.md)。",
     "",
     ...table("見るとき", "topic", (w) => (w.look === "topic" ? w.when : "")),
     `## 対象外（${names("out").length}）`,

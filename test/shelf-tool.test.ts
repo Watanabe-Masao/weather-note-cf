@@ -363,7 +363,7 @@ describe("アンサンブルの平均と広がりの、1日ごとの棚", () => 
   });
 });
 
-describe("海面の水温の棚", () => {
+describe("海面水温の棚", () => {
   const DAY = 86_400_000;
   /** 出どころの表の形。last の日まで。skip の日を抜く。 */
   const table = (area: string, last = "2026-12-24", skip = "") => {

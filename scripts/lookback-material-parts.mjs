@@ -1,6 +1,7 @@
 // 振り返りの材料の道具（scripts/lookback-material.mjs）が使う、アプリの部品。読み取り・地点・型を、アプリと別に書かないため。
 export { HOLDINGS, holdingOn } from "../shared/dataHoldings";
 export { compassAt } from "../shared/ids/windDir";
+export { roundJma } from "../shared/numbers";
 export { radarTiles } from "../shared/radar";
 export { RAIN_LEVELS } from "../shared/rainNow";
 export { SAT_TILES } from "../shared/satellite";
