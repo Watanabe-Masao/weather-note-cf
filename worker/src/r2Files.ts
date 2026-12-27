@@ -13,8 +13,11 @@ const through = async (data: Uint8Array<ArrayBuffer>, t: CompressionStream | Dec
 export const gzip = (data: Uint8Array<ArrayBuffer>) => through(data, new CompressionStream("gzip"));
 export const gunzip = (data: Uint8Array<ArrayBuffer>) => through(data, new DecompressionStream("gzip"));
 
-/** PNG の頭があり、短すぎないか（200 で返る間違いの頁を残さない）。 */
-export const isPng = (b: Uint8Array, min = 50) => b.length >= min && b[0] === 0x89 && b[1] === 0x50;
+/** PNG の終わりの印（IEND の塊）。 */
+const PNG_END = [0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82];
+/** PNG の頭と終わりの印があり、短すぎないか。200 で返る間違いの頁も、途中で切れた返事も「残した」と数えない
+ *  （雨雲は約3時間で取り直せなくなる）。控えにある実物 55,524枚（2026-11〜12-26）は、どれもこの終わりだった。 */
+export const isPng = (b: Uint8Array, min = 50) => b.length >= min && b[0] === 0x89 && b[1] === 0x50 && PNG_END.every((x, i) => b[b.length - PNG_END.length + i] === x);
 
 /** JPEG の頭があり、短すぎないか（同じく）。 */
 export const isJpeg = (b: Uint8Array, min = 50) => b.length >= min && b[0] === 0xff && b[1] === 0xd8;

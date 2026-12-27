@@ -10,7 +10,7 @@ import { RADAR_PRODUCTS, radarFile, radarKey, rasrfKey, saveRadar } from "../wor
 const HRPNS = [RADAR_PRODUCTS[0]];
 import { d1 } from "./d1";
 
-const PNG = new Uint8Array([0x89, 0x50, 0x4e, 0x47, ...new Array(80).fill(1)]);
+const PNG = pngBytes(80);
 
 function bucket() {
   const files = new Map<string, Uint8Array>();
@@ -62,6 +62,17 @@ describe("雨雲レーダー：場所と時刻", () => {
 
 describe("雨雲レーダー：保存", () => {
   const times = ["20261117131000", "20261117130500", "20261117130000", "20261117125500", "20261117123000"];
+  it("途中で切れた画像は残さず、次の回で取り直す（頭だけ見ると、切れたまま「残した」になり、3時間で取り直せなくなる）", async () => {
+    const db = d1();
+    const b = bucket();
+    const now = Date.parse("2026-11-17T13:12:00Z");
+    const whole = fetcher(list(times)).get;
+    const cut = async (url: string) => (url.includes("/222/102") ? { ...(await whole(url)), arrayBuffer: async () => PNG.slice(0, 70).buffer as ArrayBuffer } : whole(url));
+    expect(await saveRadar(db, b, now, cut, 9, HRPNS)).toMatchObject({ saved: 8, ok: false });
+    expect(b.files.has(radarKey("20261117130000", 8, 222, 102))).toBe(false);
+    await saveRadar(db, b, now + 300_000, whole, 18, HRPNS);
+    expect(b.files.get(radarKey("20261117130000", 8, 222, 102))).toEqual(PNG);
+  });
   it("saves the newest kept time's 9 tiles first, once, and the earlier one on the next run", async () => {
     const db = d1();
     const b = bucket();
@@ -199,6 +210,7 @@ describe("警報・注意報：毎時の見張り（2026-11-18）", () => {
 
 // 障害テスト（#299 P0）：R2 に置けたのに D1 に書けなかった回・途中で切れた回のあとも、次の回で取り戻し、重ならない。
 import { faulty } from "./faults";
+import { pngBytes } from "./support/pngBytes";
 describe("雨雲レーダー：障害のあと", () => {
   const times = ["20261117130000", "20261117123000"];
   it("D1 に書けなかったタイルは次の回でもう一度置き（R2 は同じ名前の上書き）、行は1つずつ", async () => {
