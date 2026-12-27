@@ -114,17 +114,23 @@ export function ensembleUrl(station: Station): string {
   );
 }
 
-/** アンサンブルの返事に足りない「項目_モデル（値のある本数/そろう本数）」。もとの1本は member の付かない欄。 */
+/** 1時間ごとに続けて値が要る長さ（今日から6日分＝5日先の24時の手前まで）。その先は、計算が届かない回があるので見ない。 */
+export const ENSEMBLE_SOLID_H = 144;
+
+/** アンサンブルの返事に足りない「項目_モデル（そろった本数/そろう本数）」。もとの1本は member の付かない欄。
+ *  1本ずつの値は3〜4日で取れなくなるので、途中の時刻が1つでも欠けた線は「そろった」と数えない（取り直す）。 */
 export function missingMembers(body: string): { missing: string[]; empty: boolean } {
   const hourly = (JSON.parse(body) as { hourly?: Record<string, unknown[] | undefined> }).hourly ?? {};
-  const has = (k: string) => hourly[k]?.some((v) => typeof v === "number") ?? false;
+  const some = (k: string) => hourly[k]?.some((v) => typeof v === "number") ?? false;
+  const solid = (k: string) => Array.from({ length: ENSEMBLE_SOLID_H }, (_, h) => hourly[k]?.[h]).every((v) => typeof v === "number");
   const counts = Object.entries(ENSEMBLE_MODELS).flatMap(([m, all]) =>
     ENSEMBLE_FIELDS.filter((f) => !ENSEMBLE_EMPTY.has(`${f}_${m}`)).map((f) => {
-      const n = Array.from({ length: all }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)).filter(has).length;
-      return { name: `${f}_${m}（${n}/${all}）`, n, all };
+      const lines = Array.from({ length: all }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`));
+      const n = lines.filter(solid).length;
+      return { name: `${f}_${m}（${n}/${all}）`, n, all, none: !lines.some(some) };
     }),
   );
-  return { missing: counts.filter((c) => c.n < c.all).map((c) => c.name), empty: counts.every((c) => c.n === 0) };
+  return { missing: counts.filter((c) => c.n < c.all).map((c) => c.name), empty: counts.every((c) => c.none) };
 }
 
 /** ウィンドプロファイラの返事（時刻は UTC の yyyymmddhhmmss）から、日本時間の1日分だけ。値は変えない。 */

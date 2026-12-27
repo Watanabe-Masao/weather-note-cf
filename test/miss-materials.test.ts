@@ -6,7 +6,7 @@ import { FORECAST_MODELS } from "../shared/forecastModels";
 import { judgeHealth, type HealthView } from "../shared/healthJudge";
 import type { Station } from "../shared/types";
 import { health } from "../worker/src/health";
-import { ENSEMBLE_EMPTY, ENSEMBLE_FIELDS, ENSEMBLE_MODELS, ensembleUrl, MISS_FIELDS, missingFields, missingMembers, missMaterialsAt, missModelUrl, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
+import { ENSEMBLE_EMPTY, ENSEMBLE_FIELDS, ENSEMBLE_MODELS, ENSEMBLE_SOLID_H, ensembleUrl, MISS_FIELDS, missingFields, missingMembers, missMaterialsAt, missModelUrl, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureLongRangeSchema } from "../worker/src/longRangeArchive";
 import { filesOfDay } from "../worker/src/offsite";
@@ -23,11 +23,13 @@ const MODELS = (drop: string[] = []) =>
   JSON.stringify({
     hourly: Object.fromEntries(FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).map((k) => [k, drop.includes(k) || ["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"].includes(k) ? [null, null] : [1, null]])),
   });
-/** アンサンブルの返事。drop の欄は値が無い。 */
-const ENS = (drop: string[] = []) =>
+/** 8日分の1本。6日分より先は値が無い（計算が届かない回）。hole の時刻だけ欠ける。 */
+const LINE = (hole = -1) => Array.from({ length: 192 }, (_, h) => (h < ENSEMBLE_SOLID_H && h !== hole ? 1 : null));
+/** アンサンブルの返事。drop の欄は値が無い。holes の欄は、その時刻だけ欠ける。 */
+const ENS = (drop: string[] = [], holes: Record<string, number> = {}) =>
   JSON.stringify({
     hourly: Object.fromEntries(
-      Object.entries(ENSEMBLE_MODELS).flatMap(([m, n]) => ENSEMBLE_FIELDS.flatMap((f) => Array.from({ length: n }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)))).map((k) => [k, drop.includes(k) || ENSEMBLE_EMPTY.has(k.replace(/_member\d\d/, "")) ? [null, null] : [1, null]]),
+      Object.entries(ENSEMBLE_MODELS).flatMap(([m, n]) => ENSEMBLE_FIELDS.flatMap((f) => Array.from({ length: n }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)))).map((k) => [k, drop.includes(k) || ENSEMBLE_EMPTY.has(k.replace(/_member\d\d/, "")) ? [null, null] : LINE(holes[k])]),
     ),
   });
 const TANKI = "Fri, 25 Dec 2026 06:48:51 GMT";
@@ -113,6 +115,12 @@ describe("外れた理由を調べる材料：保存", () => {
     expect(w.asked).not.toContain("model");
     await w.run(at("19:00"));
     expect(w.asked).not.toContain("ensemble");
+    // 途中の1時間だけ欠けた線も、そろったと数えない（残してから、取り直す）。
+    for (const h of [0, 70, ENSEMBLE_SOLID_H - 1]) {
+      expect(missingMembers(ENS([], { precipitation_member07_icon_global_eps: h }))).toEqual({ missing: ["precipitation_icon_global_eps（39/40）"], empty: false });
+    }
+    const all = Object.keys(JSON.parse(ENS()).hourly);
+    expect(missingMembers(ENS([], Object.fromEntries(all.map((k) => [k, 70])))).empty).toBe(false);
     for (const body of ['{"hourly":{}}', "<html>"]) {
       const none = world({ ensemble: { body } });
       expect(await none.run(at("18:00"))).toMatchObject({ model: { ok: true }, ensemble: { ok: false, saved: 0 } });
