@@ -2,6 +2,8 @@
 import { describe, expect, it } from "vitest";
 import { LOOKBACK_LIMITS, LOOKBACK_SKETCH_SHAPES, LOOKBACK_SKETCH_TEXTS } from "../../shared/lookback";
 // @ts-expect-error 型の無い .mjs
+import { SKETCH_LAND_MAX, expandSketch, sketchMapOf } from "../../scripts/lookback-sketch-map.mjs";
+// @ts-expect-error 型の無い .mjs
 import { BODY_MAX, SCREEN_LIMITS, SKETCH_SHAPES, SKETCH_TEXTS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
 
 const material = [
@@ -182,6 +184,33 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(bad([{ t: "path", c: "warm", d: "M0 0<script>" }])).toMatch(/線の命令/);
     expect(bad([], { notes: ["前の日は19.7℃"] })).toMatch(/数「19.7」が本文に無い/);
     expect(fails({ sou: { ...sou, sketch: { ...sketch, items: [sketch.items[0], sketch.items[2]] } }, figs: [pick] }).join()).toMatch(/記録の数/);
+  });
+  it("挿絵の地図（t: map）：範囲と置き場所だけを書く。陸は手で描かない。送る道具が海の四角と陸の線にする", () => {
+    const sou = { q: "雨が夜に片寄ったのはなぜか", idea: "低気圧が近づいたと考えます。", against: "風は西寄りのままでした。", unknown: "上空の観測が無く、分かりません。" };
+    const pick = { kind: "sketch", gain: ["relation"], why: "考えを絵で見せる", lost: "空気の動きが分かりにくくなる" };
+    const base = [{ t: "rect", c: "frame", x: 0, y: 0, w: 320, h: 260 }, { t: "text", c: "num", x: 10, y: 20, s: "23時 9.0mm" }];
+    const fails = (items: unknown[]) => check({ sou: { ...sou, sketch: { h: 260, alt: "地図の絵。", items: [...base, ...items] } }, figs: [pick] }).fail.filter((x: { where: string }) => x.where === "sou.sketch").map((x: { msg: string }) => x.msg).join("\n");
+    expect(fails([{ t: "map", v: "shikoku", x: 6, y: 40, w: 308 }])).toBe("");
+    expect(fails([{ t: "map", v: "hokkaido", x: 6, y: 40, w: 308 }])).toMatch(/地図の範囲/);
+    expect(fails([{ t: "map", v: "shikoku", x: 6, y: 120, w: 308 }])).toMatch(/絵の外/);
+    expect(fails([{ t: "map", v: "shikoku", x: 6, y: 40, w: 308, fill: "red" }])).toMatch(/書ける欄/);
+    expect(fails([{ t: "path", c: "land", d: "M0 0L1 1Z" }])).toMatch(/手で描かない/);
+    // 地点の置き場所は道具が決める：高知は足摺岬より北東、1km の長さは横幅で決まる。
+    const m = sketchMapOf("shikoku", 6, 40, 308)!;
+    const [k, a] = [m.at("高知")!, m.at("足摺岬")!];
+    expect(k[0]).toBeGreaterThan(a[0]);
+    expect(k[1]).toBeLessThan(a[1]);
+    expect(m.at([131.6, 34.35])).toEqual([6, 40]);
+    expect(m.km).toBeCloseTo(0.977, 2);
+    // 送る形：地図は、海の四角と陸の線に。陸の線は画面の線（sketchLand）に収まり、枠からはみ出さない。
+    const out = expandSketch({ h: 260, alt: "地図の絵。", items: [...base, { t: "map", v: "nishinihon", x: 8, y: 150, w: 100 }] });
+    const [sea, land] = out.items.slice(-2);
+    expect(sea).toEqual({ t: "rect", c: "map-sea", x: 8, y: 150, w: 100, h: sketchMapOf("nishinihon", 8, 150, 100)!.h });
+    expect(land.c).toBe("land");
+    expect(land.d.length).toBeLessThanOrEqual(LOOKBACK_LIMITS.sketchLand);
+    expect(SKETCH_LAND_MAX).toBe(LOOKBACK_LIMITS.sketchLand);
+    const nums = (land.d.match(/-?[0-9.]+/g) ?? []).map(Number);
+    expect(Math.min(...nums)).toBeGreaterThanOrEqual(8);
   });
   it("挿絵の種類は、正本（shared/lookback.ts）と同じ", () => {
     expect(SKETCH_SHAPES).toEqual([...LOOKBACK_SKETCH_SHAPES]);
