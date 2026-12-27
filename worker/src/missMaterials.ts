@@ -15,6 +15,7 @@ import { addDays, jstToday } from "../../shared/dates";
 import { FORECAST_MODELS } from "../../shared/forecastModels";
 import type { Station } from "../../shared/types";
 import type { Db } from "./accounts/types";
+import { migrate } from "./migrate";
 import { doneOnce } from "./once";
 import { coords } from "./open-meteo";
 import type { Bucket } from "./r2Archive";
@@ -50,6 +51,8 @@ const done = new WeakSet<Db>(); // 済んだ印だけを共有する（once.ts�
 export const ensureMissSchema = (db: Db): Promise<void> =>
   doneOnce(done, db, async () => {
     for (const q of MISS_SCHEMA) await db.prepare(q).run();
+    // v1 受け取り終えた時刻（2026-12-27）。fetched_at は定時処理の始まりの時刻なので、「その時に手元にあったか」はこちらで見る。
+    await migrate(db, "miss_materials", [["ALTER TABLE miss_saved ADD COLUMN received_at TEXT"]]);
   });
 
 /** 今は高知だけ（ウィンドプロファイラの番号も同じ 47893）。 */
@@ -114,15 +117,19 @@ export function ensembleUrl(station: Station): string {
   );
 }
 
-/** 1時間ごとに続けて値が要る長さ（今日から6日分＝5日先の24時の手前まで）。その先は、計算が届かない回があるので見ない。 */
-export const ENSEMBLE_SOLID_H = 144;
+/** 1時間ごとに続けて値が要る長さ（今日の0時から、5日先の24時まで）。その先は、計算が届かない回があるので見ない。 */
+export const ENSEMBLE_SOLID_H = 145;
 
 /** アンサンブルの返事に足りない「項目_モデル（そろった本数/そろう本数）」。もとの1本は member の付かない欄。
- *  1本ずつの値は3〜4日で取れなくなるので、途中の時刻が1つでも欠けた線は「そろった」と数えない（取り直す）。 */
-export function missingMembers(body: string): { missing: string[]; empty: boolean } {
+ *  1本ずつの値は3〜4日で取れなくなるので、途中の時刻が1つでも欠けた線は「そろった」と数えない（取り直す）。
+ *  時刻の並びが today の0時から1時間ごとでない返事は、値があっても、どの時刻の物か分からないので「そろった」としない。 */
+export function missingMembers(body: string, today: string): { missing: string[]; empty: boolean } {
   const hourly = (JSON.parse(body) as { hourly?: Record<string, unknown[] | undefined> }).hourly ?? {};
-  const some = (k: string) => hourly[k]?.some((v) => typeof v === "number") ?? false;
-  const solid = (k: string) => Array.from({ length: ENSEMBLE_SOLID_H }, (_, h) => hourly[k]?.[h]).every((v) => typeof v === "number");
+  const time = hourly.time ?? [];
+  const hourAt = (h: number) => new Date(Date.parse(`${today}T00:00:00Z`) + h * 60 * MIN).toISOString().slice(0, 16);
+  const timeOk = time.length >= ENSEMBLE_SOLID_H && time.every((t, h) => t === hourAt(h));
+  const some = (k: string) => hourly[k]?.some((v) => Number.isFinite(v)) ?? false;
+  const solid = (k: string) => hourly[k]?.length === time.length && Array.from({ length: ENSEMBLE_SOLID_H }, (_, h) => hourly[k]?.[h]).every((v) => Number.isFinite(v));
   const counts = Object.entries(ENSEMBLE_MODELS).flatMap(([m, all]) =>
     ENSEMBLE_FIELDS.filter((f) => !ENSEMBLE_EMPTY.has(`${f}_${m}`)).map((f) => {
       const lines = Array.from({ length: all }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`));
@@ -130,7 +137,7 @@ export function missingMembers(body: string): { missing: string[]; empty: boolea
       return { name: `${f}_${m}（${n}/${all}）`, n, all, none: !lines.some(some) };
     }),
   );
-  return { missing: counts.filter((c) => c.n < c.all).map((c) => c.name), empty: counts.every((c) => c.none) };
+  return { missing: [...(timeOk ? [] : ["時刻の並び"]), ...counts.filter((c) => c.n < c.all).map((c) => c.name)], empty: counts.every((c) => c.none) };
 }
 
 /** ウィンドプロファイラの返事（時刻は UTC の yyyymmddhhmmss）から、日本時間の1日分だけ。値は変えない。 */
@@ -158,6 +165,7 @@ export async function saveMissMaterials(
   stations: readonly Station[],
   now = Date.now(),
   get: MissFetch = retryingFetch(25_000),
+  clock: () => number = Date.now,
 ): Promise<Partial<Record<MissKind, { ok: boolean; saved: number }>>> {
   await ensureMissSchema(db);
   const at = new Date(now).toISOString();
@@ -165,10 +173,11 @@ export async function saveMissMaterials(
   const out: Partial<Record<MissKind, { ok: boolean; saved: number }>> = {};
 
   const put = async (i: Item) => {
+    const receivedAt = new Date(clock()).toISOString(); // ここに来た時には、返事は全部届いている
     await bucket.put(i.key, i.body, { httpMetadata: { contentType: i.type }, customMetadata: { source: i.url, valid: i.validAt } });
     await db
-      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at)
+      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at, received_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at, receivedAt)
       .run();
   };
   const ask = async (url: string, init?: RequestInit) => {
@@ -219,7 +228,7 @@ export async function saveMissMaterials(
       const missing = missingFields(body);
       return { missing, empty: missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size };
     });
-    await computed("ensemble", ensembleUrl(station), missingMembers);
+    await computed("ensemble", ensembleUrl(station), (body) => missingMembers(body, today));
   }
 
   // 上空の風：昨日の分がそろうまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。
