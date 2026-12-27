@@ -89,6 +89,14 @@ export const HOLDINGS: readonly Holding[] = [
     none: "気象庁の頁が 1988年から",
   },
   {
+    id: "sea-temp", name: "高知の沖の海面の水温", words: ["海面の水温", "海面水温", "海水温"], kind: "obs", what: "高知県東部沿岸・土佐湾・高知県西部沿岸の、海域の平均、日ごと。平年値（1991〜2020年）も。人工衛星・ブイ・船の観測から気象庁が求めた値で、1か所で測った値ではない", lookOnly: true,
+    spans: [
+      { at: "shelf", id: "sea-temp", from: "1982-01-01", until: { lag: 35 }, note: "月に1回、始まりからの全部を置く" },
+      { at: "site", id: "気象庁「日本沿岸域の海面水温情報」", from: "1982-01-01", until: YESTERDAY, note: "前の日の分は、昼前（11時ごろ）に出る" },
+    ],
+    none: "気象庁の解析が 1982年から", note: "今年の値は速報値で、翌年の夏ごろに再解析値へ替わる",
+  },
+  {
     id: "wind", name: "高知の真上の風", brief: "高知の真上の風", show: "約300mから上の風、10分ごと", words: ["高知の上空の風", "真上の風", "ウィンドプロファイラ"], kind: "obs", what: "ウィンドプロファイラ。約300m から上の風、10分ごと",
     spans: [
       { at: "app", id: "miss_saved", from: "2026-12-23", until: YESTERDAY },
