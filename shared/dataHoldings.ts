@@ -105,6 +105,15 @@ export const HOLDINGS: readonly Holding[] = [
     none: "気象庁の頁に、高知の1997年3月より前の表が無い", note: "2001年8月の途中〜2003年3月は、ほとんどが欠測",
   },
   {
+    id: "pollen", name: "高知市の花粉の飛散数", words: ["花粉"], kind: "obs", what: "1時間ごと、個/cm²。ウェザーニューズの観測機ポールンロボをもとにした、市区町村ごとの解析値で、1台の実測ではない。飛ぶ時期（1月中旬〜8月ごろ）だけ。環境省の自動観測（個/m³）とはつなげない", lookOnly: true, sometimes: true,
+    spans: [
+      { at: "shelf", id: "pollen", from: "2022-02-01", until: { lag: 40 }, note: "飛ぶ時期の月だけ。2022〜2026年と、そのあとの終わった月" },
+      { at: "shelf", id: "pollen-days", from: "2026-12-27", until: YESTERDAY, note: "1日ごと。1月10日から確かめ、値が出始めたら置く。前の日の分は、朝の回のあと" },
+      { at: "site", id: "ウェザーニューズ「花粉飛散数データ」", from: "2022-02-02", until: YESTERDAY, note: "飛ぶ時期だけ" },
+    ],
+    none: "出どころの公開が 2022年2月から。飛ぶ時期の外は、出どころに値が無い", note: "欠測は -9999（0 ではない）。6月からは欠けが多く、2023年の秋はほとんど欠測",
+  },
+  {
     id: "wind", name: "高知の真上の風", brief: "高知の真上の風", show: "約300mから上の風、10分ごと", words: ["高知の上空の風", "真上の風", "ウィンドプロファイラ"], kind: "obs", what: "ウィンドプロファイラ。約300m から上の風、10分ごと",
     spans: [
       { at: "app", id: "miss_saved", from: "2026-12-23", until: YESTERDAY },

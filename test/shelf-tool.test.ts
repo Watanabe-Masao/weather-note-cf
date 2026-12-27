@@ -459,6 +459,84 @@ describe("潮位と波の棚", () => {
   });
 });
 
+describe("花粉の棚", () => {
+  const JAN = Date.parse("2027-01-24T21:00:00Z"); // 日本時間 1/25 6:00
+  /** 出どころの代わり。value が undefined を返す日は、まだ値が無い（404）。 */
+  const site = (value: (day: string, hour: number) => number | undefined) =>
+    web((url) => {
+      const q = new URL(url).searchParams;
+      const day = (s: string) => `${s.slice(0, 4)}-${s.slice(4, 6)}-${s.slice(6)}`;
+      const rows: string[] = [];
+      for (let t = Date.parse(day(q.get("start")!)); t <= Date.parse(day(q.get("end")!)); t += 86_400_000)
+        for (let h = 0; h < 24; h++) {
+          const d = new Date(t).toISOString().slice(0, 10);
+          const v = value(d, h);
+          if (v === undefined) return new Response('{"errors":[{"message":"data does not exist"}]}', { status: 404 });
+          rows.push(`39201,${d}T${String(h).padStart(2, "0")}:00:00+09:00,${v}`);
+        }
+      return new Response(`citycode,date,pollen\n${rows.join("\n")}\n`);
+    });
+  const days = (s: ReturnType<typeof store>, w: ReturnType<typeof web>, now = JAN) => fill("pollen-days", { from: "2027-01-10", to: "yesterday" }, { ...s, get: w.get, wait: w.wait, now, log: () => {} });
+  const names = (s: ReturnType<typeof store>, shelf: string) => (s.shelves.get(`shelf-${shelf}`) ?? []).map((a) => a.name);
+
+  it("始まる前は1回だけ頼んで終わる（値が無い・全部欠測のどちらでも）。ほかの 404 では止まる", async () => {
+    for (const v of [undefined, -9999]) {
+      const s = store();
+      const w = site(() => v);
+      await days(s, w);
+      expect(w.urls).toEqual(["https://wxtech.weathernews.com/opendata/v1/pollen?citycode=39201&start=20270124&end=20270124"]);
+      expect(names(s, "pollen-days")).toEqual([]);
+    }
+    const moved = web(() => new Response("Not Found", { status: 404 }));
+    await expect(days(store(), moved)).rejects.toThrow("HTTP 404");
+  });
+  it("始まったら、値の無い日に当たるまでさかのぼって置く。間は10秒。次の朝は1回だけ", async () => {
+    const s = store();
+    const w = site((d) => (d >= "2027-01-23" ? 2 : -9999));
+    await days(s, w);
+    expect(names(s, "pollen-days")).toEqual(["2027-01-24.tar", "2027-01-23.tar"]);
+    expect(w.urls.length).toBe(3);
+    expect(w.waits).toEqual([10_000, 10_000]);
+    const m = manifestOf(s.shelves.get("shelf-pollen-days")![0].data);
+    expect(m.credit).toContain("ポールンロボ");
+    expect(m.about).toContain("個/cm²");
+    const next = site(() => 1);
+    await days(s, next, JAN + 86_400_000);
+    expect(next.urls[0]).toContain("start=20270125");
+    expect(names(s, "pollen-days")).toContain("2027-01-25.tar");
+  });
+  it("さかのぼるのは7日まで。最後の時刻がまだ無い日は待つ", async () => {
+    const s = store();
+    const w = site((d, h) => (d === "2027-01-24" && h === 23 ? -9999 : 0));
+    await days(s, w);
+    expect(w.urls.length).toBe(7);
+    expect(names(s, "pollen-days").sort()).toEqual(["18", "19", "20", "21", "22", "23"].map((d) => `2027-01-${d}.tar`));
+  });
+  it("飛ぶ時期の外は、頼まない", async () => {
+    const w = site(() => 0);
+    await days(store(), w, Date.parse("2027-09-10T00:00:00Z"));
+    expect(w.urls).toEqual([]);
+    const months = monthsBetween("2022-02", "2026-12").filter((m: string) => SHELVES.pollen.pages(m).length);
+    expect(months.length).toBe(37);
+  });
+  it("月の棚：まだ値の無い月は飛ばす。表では欠測を空にし、0 と混ぜない", async () => {
+    const s = store();
+    const w = site((d, h) => (d < "2027-02-01" ? undefined : h === 0 ? -9999 : h === 1 ? 0 : 5));
+    await fill("pollen", { from: "2027-01", to: "latest" }, { ...s, get: w.get, wait: w.wait, now: Date.parse("2027-03-10T00:00:00Z"), log: () => {} });
+    expect(names(s, "pollen")).toEqual(["2027-02.tar"]);
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "p.csv");
+    await run(["csv", "pollen", "--from", "2027-02-28", "--to", "2027-02-28", "--out", out], { ...s, log: () => {} });
+    expect(readFileSync(out, "utf8").split("\n").slice(0, 4)).toEqual(["date,time,pollen", "2027-02-28,0,", "2027-02-28,1,0", "2027-02-28,2,5"]);
+  });
+  it("行が足りない・知らないマイナスの値なら置かない", () => {
+    const page = SHELVES.pollen.pages("2026-02")[0];
+    expect(() => SHELVES.pollen.check("citycode,date,pollen\n39201,2026-02-01T00:00:00+09:00,0\n", page)).toThrow("行が 1（672 のはず）");
+    const day = SHELVES["pollen-days"].pages("2027-02-01")[0];
+    const body = `citycode,date,pollen\n${Array.from({ length: 24 }, (_, h) => `39201,2027-02-01T${String(h).padStart(2, "0")}:00:00+09:00,-1`).join("\n")}\n`;
+    expect(() => SHELVES["pollen-days"].check(body, day)).toThrow("マイナス");
+  });
+});
+
 describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);
