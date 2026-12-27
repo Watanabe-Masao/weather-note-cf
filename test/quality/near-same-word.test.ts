@@ -2,7 +2,7 @@
 // 正本：shared/wpe/ledger.ts の WORD_BOUNDS.nearSame（2 つの日の気温の差の大きさがこれ未満なら「ほぼ同じ」。意味ごとに run・word・week・hit の 4 つの名前）。
 // 見張り（画面と言葉のファイル src・shared）：
 //   1. コメントの外に「ほぼ同じ」「ほぼ予報どおり」を書くファイルは、WORD_BOUNDS.nearSame を読むか、その線で言葉を作る所
-//      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame、流れの状態の材料 FlowSay）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
+//      （shared/insights/day.ts・issue.ts の言葉の関数、words.ts の nearSame、流れの状態の材料 FlowSay・MaxEvening）から受け取る。自前の線で「ほぼ同じ」と言うと落ちる。
 //   2. 別の意味の「ほぼ同じ」と、まだ直していない所は EXCEPT に why と一緒に載せる。今も書いていること（使わなくなったら外す）。
 //   3. 線の数は 1 か所だけ：shared/insights/params.ts に「ほぼ同じ」の線（flow.same・aheadSame・issue.hit）が戻っていない。
 // 見ないもの：線を読んだうえで別の比べに使うこと（人が読んで止める）、docs と試験。
@@ -46,6 +46,8 @@ const readsLine = (src: string) =>
   /import\s*\{[^}]*\bnearSame\b[^}]*\}\s*from\s+["'](?:\.\/|[./]*insights\/)words["']/.test(src) ||
   // 流れの状態の材料 FlowSay（shared/claims/dayFlow.ts が線で関係 flat を決める）を受け取る言葉（shared/words/maxRun.ts）。
   /import\s+type\s*\{[^}]*\bFlowSay\b[^}]*\}\s*from\s+["'][./]*claims\/dayFlow["']/.test(src) ||
+  // 18 時からの最高気温の状態 MaxEvening（shared/claims/maxEvening.ts が、続きと同じ線 flowDirOf で same を決める）を受け取る言葉（shared/words/maxEvening.ts）。
+  /import\s+type\s*\{[^}]*\bMaxEvening\b[^}]*\}\s*from\s+["'][./]*claims\/maxEvening["']/.test(src) ||
   // 前後の日との差の状態 NearGap（ほぼ同じと添えるかは shared/insights/nearGap.ts・month.ts が線で決める）を受け取る言葉（shared/words/nearGap.ts・dayInsight.ts）。
   /import\s+type\s*\{[^}]*\bNearGap\b[^}]*\}\s*from\s+["'][./]*claims\/dayInsight["']/.test(src);
 
