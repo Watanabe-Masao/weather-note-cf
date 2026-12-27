@@ -16,6 +16,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { gunzipSync, gzipSync } from "node:zlib";
 import { filesOfTar, githubSource, safeOut } from "./archive.mjs";
+import { DOCS } from "./shelf-docs.mjs";
 
 /** アプリの部品（TypeScript）を1つに束ねて読む。入口は、倉庫の棚の物か、渡したファイル。 */
 const parts = new Map();
@@ -133,6 +134,20 @@ export const SHELVES = {
     binary: true,
     pages: (month) => [{ key: `kochi-geppo/${month}/${month}.pdf`, date: month, url: `https://www.data.jma.go.jp/kochi/kochinokishou/${month.replace("-", "")}.pdf` }],
     check: wholePdf,
+  },
+  "yohoshi-shiryo": {
+    name: "予報の考え方を学ぶ資料（気象庁の教科書・研修の教材、高知地方気象台の年報と、高知で起きた現象の資料）",
+    terms: `${JMA.terms}。教科書の中の、ほかの著作物から引いた図は、元の著者のもの`,
+    credit: "出典：気象庁ホームページ・高知地方気象台ホームページ（資料の名前は目録の title）。加工したら、加工したことも書く",
+    first: "1970-08",
+    binary: true,
+    /** 月ごとにそろう物ではない（資料の無い月は、置かないし、無いとも言わない）。 */
+    sparse: true,
+    pages: (month) => DOCS.filter((d) => d.month === month).map((d) => ({ key: `yohoshi-shiryo/${month}/${new URL(d.url).pathname.split("/").slice(-2).join("_")}`, date: month, url: d.url, title: d.title, group: d.group })),
+    check(body, page) {
+      if (page.url.endsWith(".pdf")) return wholePdf(body, { date: page.title });
+      if (!/<\/html>\s*$/i.test(body.subarray(-200).toString())) throw new Error(`${page.title} の頁がそろっていない`);
+    },
   },
   "forecast-past": {
     name: "気象庁の過去の予報（高知県。天気と風の言葉・最高と最低・降水確率・週間予報。公開の記録 shiromatz から）",
@@ -292,7 +307,9 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   for (const month of monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
-    for (const page of s.pages(month, p)) {
+    const pages = s.pages(month, p);
+    if (s.sparse && !pages.length) continue;
+    for (const page of pages) {
       if (took++) await wait(GAP_MS);
       const got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
       const body = s.take ? await s.take(got, page, p) : got;
@@ -300,7 +317,7 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
       const raw = Buffer.from(body);
       const data = s.binary ? raw : gzipSync(raw, { level: 9 });
       const empty = s.empty?.(body, page, p);
-      files.push({ data, row: { key: page.key, url: page.url, takenAt: new Date().toISOString(), bytes: data.length, sha256: createHash("sha256").update(raw).digest("hex"), ...(empty?.length ? { empty } : {}) } });
+      files.push({ data, row: { key: page.key, url: page.url, ...(page.title ? { title: page.title, group: page.group } : {}), takenAt: new Date().toISOString(), bytes: data.length, sha256: createHash("sha256").update(raw).digest("hex"), ...(empty?.length ? { empty } : {}) } });
     }
     const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
     const tar = Buffer.from(p.tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest, null, 1)) }, ...files.map((f) => ({ name: f.row.key, data: f.data }))], now));
@@ -373,7 +390,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
     writeFileSync(out, `${[s.columns.join(","), ...lines].join("\n")}\n`);
   }
   log(`${files}件を ${out} に取り出した。${s.credit}`);
-  const none = months.filter((m) => !got.some((a) => a.month === m));
+  const none = months.filter((m) => !got.some((a) => a.month === m) && !(s.sparse && !s.pages(m, p).length));
   if (none.length) log(`棚に無い月：${none.join(" ")}`);
 }
 

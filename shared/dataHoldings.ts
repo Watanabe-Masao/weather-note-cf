@@ -281,6 +281,14 @@ export const HOLDINGS: readonly Holding[] = [
     ],
     none: "気象台の頁が 2022年4月から",
   },
+  {
+    id: "yohoshi-shiryo", name: "予報の考え方を学ぶ資料", words: ["研修テキスト"], kind: "doc", what: "気象庁の教科書・研修の教材と、高知地方気象台の年報・高知で起きた現象の資料。日ごとの記録ではなく、資料の月（事例の月・年度の終わりなど）で並ぶ", lookOnly: true,
+    spans: [
+      { at: "shelf", id: "yohoshi-shiryo", from: "1970-08-01", until: { day: "2026-03-31" }, note: "資料のある月だけ" },
+      { at: "site", id: "気象庁・高知地方気象台ホームページ", from: "1970-08-01", until: { day: "2026-03-31" }, note: "資料の一覧は `scripts/shelf-docs.mjs`" },
+    ],
+    none: "一覧に載せた資料だけ",
+  },
 ];
 
 /** 気象の表のうち、上の一覧に載せない物と、そのわけ（日ごとに見る値の入れ物ではない）。 */
