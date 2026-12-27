@@ -123,6 +123,21 @@ const SEA_ROW = /^(\d{4}),(\d\d),(\d\d),(\d{3}),([PR]),\s*(-?\d+(?:\.\d+)?)\s*$/
 /** 海面の水温の行（日付・海域の番号・水温・印）。平年値の表には、この形の行が無い。-9999 は欠測で、空にする。 */
 const seaRows = (body) => body.split("\n").map((l) => SEA_ROW.exec(l)).filter(Boolean).map((m) => [`${m[1]}-${m[2]}-${m[3]}`, m[4], +m[6] <= -999 ? "" : +m[6], m[5]]);
 
+/** 高知の潮位の行（1日1行、固定幅）。毎時潮位は3字×24と年の下2桁、毎時潮位偏差は4字×24と年の4桁。空白は欠測。 */
+const tideRows = (body) =>
+  body.split("\n").filter((l) => l.trim()).flatMap((l) => {
+    const dep = /^.{96}\d{4}[ \d]{4}[A-Z]/.test(l);
+    const [w, y] = dep ? [4, 4] : [3, 2];
+    const at = w * 24;
+    const year = dep ? +l.slice(at, at + 4) : +l.slice(at, at + 2) + (+l.slice(at, at + 2) >= 97 ? 1900 : 2000);
+    const date = `${year}-${pad(+l.slice(at + y, at + y + 2))}-${pad(+l.slice(at + y + 2, at + y + 4))}`;
+    return Array.from({ length: 24 }, (_, h) => l.slice(h * w, (h + 1) * w).trim()).map((v, h) => [date, h, dep ? "departure" : "level", v === "" ? "" : +v]);
+  });
+const WAVE_ROW = /^J,\s*(\d+),(00|12),\s*(-?\d+),\s*(-?[\d.]+),\s*(-?\d+)\s*$/;
+/** 土佐湾（J）の波の行。元の時刻は世界時の0時と12時＝日本時間の9時と21時（日は変わらない）。-9 は値なしで、空にする。 */
+const waveRows = (body, month) =>
+  body.split("\n").map((l) => WAVE_ROW.exec(l)).filter(Boolean).map((m) => [`${month}-${pad(+m[1])}`, +m[2] + 9, ...[m[3], m[4], m[5]].map((v) => (+v < 0 ? "" : +v))]);
+
 /** 1日ごとの棚：その日と次の日の、48時間分か。 */
 const twoDays = (body, { date }) => {
   const h = JSON.parse(body).hourly;
@@ -155,6 +170,39 @@ export const SHELVES = {
     },
     columns: ["date", "area", "temp", "flag"],
     rows: seaRows,
+  },
+  "tide-kochi": {
+    name: "高知の潮位（浦戸の検潮所。1時間ごとの潮位・満潮と干潮・予測からの差、確定値）",
+    terms: JMA.terms,
+    credit: "出典：気象庁ホームページ（潮汐観測資料）。加工したら、加工したことも書く",
+    first: "1997-04",
+    /** 確定値が出るのは翌月の20日ごろ。 */
+    settle: 25,
+    pages: (month) => {
+      const ym = month.replace("-", "");
+      return ["hry", "dep"].map((k) => ({ key: `tide-kochi/${month}/${k}${ym}KC.txt.gz`, date: month, url: `https://www.data.jma.go.jp/kaiyou/data/db/tide/genbo/${month.slice(0, 4)}/${ym}/${k}${ym}KC.txt` }));
+    },
+    check(body, { date }) {
+      const days = [...new Set(tideRows(body).map((r) => r[0]))];
+      if (days.length !== daysIn(date) || days.some((d, i) => d !== `${date}-${pad(i + 1)}`) || !/KC/.test(body)) throw new Error(`${date} の潮位の日がそろっていない`);
+    },
+    columns: ["date", "time", "item", "cm"],
+    rows: tideRows,
+  },
+  "wave-tosa": {
+    name: "土佐湾の波（周期・高さ・向き、1日2回。気象庁の沿岸波浪図からの推算値で、観測ではない）",
+    terms: JMA.terms,
+    credit: "出典：気象庁ホームページ（沿岸代表点の波浪推算値）。加工したら、加工したことも書く",
+    first: "2006-01",
+    pages: (month) => [{ key: `wave-tosa/${month}/${month}.csv.gz`, date: month, url: `https://www.data.jma.go.jp/kaiyou/data/db/wave/chart/wavepoint/txt/${month.slice(0, 4)}/gmdf${month.slice(2).replace("-", "")}.csv` }],
+    /** 出どころは全国の代表点が入った Shift_JIS の表。字の符号だけを UTF-8 に替えて、丸ごと置く。 */
+    take: (body) => new TextDecoder("shift_jis").decode(body),
+    check(body, { date }) {
+      const n = waveRows(body, date).length;
+      if (n !== daysIn(date) * 2) throw new Error(`${date} の土佐湾の行が ${n}（${daysIn(date) * 2} のはず）`);
+    },
+    columns: ["date", "time", "period", "height", "direction"],
+    rows: waveRows,
   },
   "obs-daily": {
     name: "高知の日ごとの観測（気温・雨・湿度・風・日照・気圧・雪・昼と夜の天気概況）",
@@ -359,7 +407,7 @@ export function daysBetween(from, to) {
 }
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 終わって7日たった月まで（気象庁の値は、あとから数日で書き直されることがある）。 */
-export const lastMonth = (now) => new Date(now + 9 * 3_600_000 - 7 * 86_400_000).toISOString().slice(0, 7);
+export const lastMonth = (now, settle = 7) => new Date(now + 9 * 3_600_000 - settle * 86_400_000).toISOString().slice(0, 7);
 const monthBefore = (m) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5) - 2, 1)).toISOString().slice(0, 7);
 export function monthsBetween(from, to) {
   const out = [];
@@ -374,14 +422,14 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   tagOf(shelf);
   const yesterday = new Date(now + 9 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
   // いま取ってよい、いちばん新しい月（毎月、自動で足す棚のため）
-  if (!s.daily && to === "latest") to = monthBefore(lastMonth(now));
+  if (!s.daily && to === "latest") to = monthBefore(lastMonth(now, s.settle));
   if (s.daily) {
     if (to === "yesterday") to = yesterday;
     if (!DAY.test(from ?? "") || !DAY.test(to ?? "") || from > to) throw new Error("--from・--to は 2026-12-01 の形で（--to は yesterday でもよい）");
     if (to > yesterday) throw new Error(`${to} はまだ終わっていない`);
   } else if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で（--to は latest でもよい）");
   if (from < s.first) throw new Error(`この棚は ${s.first} から`);
-  if (!s.daily && to >= lastMonth(now)) throw new Error(`${to} はまだ早い（月が終わって7日たってから）`);
+  if (!s.daily && to >= lastMonth(now, s.settle)) throw new Error(`${to} はまだ早い（月が終わって${s.settle ?? 7}日たってから）`);
   const p = await load();
   const calm = (call) => patient(call, wait, log);
   let there = await calm(() => reader.assets(tagOf(shelf)));
@@ -480,7 +528,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   let files = 0;
   for (const a of got)
     for (const f of filesOfTar(await reader.whole(a))) {
-      const date = /(\d{4}-\d\d(?:-\d\d)?)\.html\.gz$/.exec(f.key)?.[1];
+      const date = /(\d{4}-\d\d(?:-\d\d)?)\.(?:html|csv)\.gz$/.exec(f.key)?.[1];
       if (date?.length === 10 && (date < o.from || date > o.to)) continue;
       files++;
       if (cmd === "csv") lines.push(...s.rows(gunzipSync(f.data).toString("utf8"), date, p).filter((r) => r[0] >= o.from && r[0] <= o.to).map((r) => r.map(cell).join(",")));
