@@ -12,8 +12,8 @@ export const BUDGET = {
   d1Bytes: 1e9,
   /** データベースの書き込み（月の見込み、込みの量の %）。12/1 は 4.4%。 */
   d1WritesPercent: 20,
-  /** R2 の保存（bytes）。12/1 は 27MB。 */
-  r2Bytes: 1e9,
+  /** R2 の保存（bytes）。無料枠 10GB の半分。12/1 は 27MB、12/27 は 99MB。ひまわりの雲の画像（年 約2.4GB の見込み、satelliteArchive.ts）を貯め始めたので、1GB から上げた（12/27）。 */
+  r2Bytes: 5e9,
   /** 起動して数字が出るまで（ms、端末から読んだ回）。12/1 は 1日 0.47秒・比較 0.69秒。 */
   startupDayMs: 1000,
   startupCompareMs: 1200,

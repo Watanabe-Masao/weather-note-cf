@@ -205,7 +205,7 @@ describe("自前の上限（WPE 1-0・A03、shared/budgets.ts）", () => {
     const over = structuredClone(h);
     over.room.d1Size = { percent: 15, bytes: 1.5e9 };
     over.room.d1WritesMonth = { ...over.room.d1WritesMonth, percent: 25 };
-    over.room.r2 = { ...over.room.r2, bytes: 1.2e9 };
+    over.room.r2 = { ...over.room.r2, bytes: 5.2e9 };
     over.usage = { workers: { requests: 400_000, cpuP50Us: 60_000 } } as typeof h.usage;
     expect(keys(over).sort()).toEqual(["budget:cpu", "budget:d1Size", "budget:d1Writes", "budget:r2", "budget:requests"]);
     expect(judgeHealth(over, T0).notes.find((n) => n.key === "budget:d1Size")?.text).toContain("1500MB が自前の上限 1000MB");
