@@ -34,6 +34,11 @@
     "n": 2,
     "why": "雨雲の画面のタイルの元の場所（Worker の /api/rain-tile が取る）。WPE の変数ではない"
   },
+  "shared/satellite.ts#satTileUrl:host:www.jma.go.jp": {
+    "use": "outside",
+    "n": 1,
+    "why": "ひまわりの雲の画像の元の場所。原本を R2 に残すだけで、画面に出さず、WPE の変数にはしていない"
+  },
   "shared/wxchart.ts#(top):host:dl.ndl.go.jp": {
     "use": "outside",
     "n": 1,
@@ -317,6 +322,11 @@
     "n": 1,
     "use": "outside",
     "why": "取り直しの仕組みそのもの（呼ぶ側の識別子で分ける）"
+  },
+  "worker/src/satelliteArchive.ts#saveSatellite:retrying": {
+    "use": "outside",
+    "n": 1,
+    "why": "ひまわりの雲の画像の原本を R2 に残す：画面に出さず、WPE の変数にはしていない"
   },
   "worker/src/soramame.ts#(top):retrying": {
     "n": 1,

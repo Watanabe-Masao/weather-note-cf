@@ -59,6 +59,8 @@ export interface HealthView {
     modelForecastsLastOk?: string | null;
     /** 予報が外れた理由を調べる材料（worker/src/missMaterials.ts）：種類ごとの、最後にうまくいった時刻。 */
     missLastOk?: { model?: string | null; ensemble?: string | null; wind?: string | null; tanki?: string | null; shukan?: string | null };
+    /** ひまわりの雲の画像（worker/src/satelliteArchive.ts）：種類ごとの、そろった最後の時刻のあとで、残すはずなのにまだ無い最初の時刻。遅れていなければ null。 */
+    satelliteLateAt?: { ir?: string | null; color?: string | null };
     soramameLastOk?: string | null;
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
@@ -189,6 +191,17 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       const said = `外れた理由を調べる材料「${name}」を最後に取れたのは ${hours(ago(at))}（過ぎた分は取り直せない）。`;
       if (ago(at) > bad) problem(`missStale:${kind}`, said);
       else note(`missStale:${kind}`, said);
+    }
+    // ひまわりの雲の画像：ふだんは撮影から10〜20分で残る。画像は気象庁に4日ほど残るので、3時間で注意、1日で異常（取り直せる残りが減っていく）。
+    for (const [product, name] of [
+      ["ir", "赤外"],
+      ["color", "色つき"],
+    ] as const) {
+      const at = s.satelliteLateAt?.[product];
+      if (!at || ago(at) <= 3) continue;
+      const said = `ひまわりの雲の画像（${name}）が、${hours(ago(at))}の撮影の分から残っていません（4日ほどを過ぎた分は取り直せない）。`;
+      if (ago(at) > 24) problem(`satelliteStale:${product}`, said);
+      else note(`satelliteStale:${product}`, said);
     }
     // 大気汚染の実測は1年さかのぼって取れる：2日で注意、2週間で異常（取り直せる残りが減っていく）。
     if (s.soramameLastOk !== undefined) {

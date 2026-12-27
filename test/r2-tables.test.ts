@@ -9,6 +9,7 @@ import { filesOfDay } from "../worker/src/offsite";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
 import { ensureRainForecastSchema } from "../worker/src/rainForecastArchive";
 import { type Bucket, ensureR2Schema } from "../worker/src/r2Archive";
+import { ensureSatelliteSchema } from "../worker/src/satelliteArchive";
 import { NOT_COPIED, R2_TABLES } from "../worker/src/r2Tables";
 import { ensureWarningOutlookSchema } from "../worker/src/warningOutlook";
 import { runWeeklyAudit } from "../worker/src/weeklyAudit";
@@ -20,7 +21,7 @@ const NOW = Date.parse("2026-12-26T03:00:00Z");
 /** 表ごとに1行（大きさ 10）。ほかの NOT NULL の列は 'x' で埋める。 */
 async function oneEach() {
   const db = d1();
-  for (const f of [ensureAmedasSchema, ensureLongRangeSchema, ensureMissSchema, ensureRadarSchema, ensureRainForecastSchema, ensureR2Schema, ensureWarningOutlookSchema]) await f(db);
+  for (const f of [ensureAmedasSchema, ensureLongRangeSchema, ensureMissSchema, ensureRadarSchema, ensureRainForecastSchema, ensureR2Schema, ensureSatelliteSchema, ensureWarningOutlookSchema]) await f(db);
   for (const t of R2_TABLES) {
     const cols = (db.raw.prepare(`PRAGMA table_info(${t.table})`).all() as { name: string; notnull: number; pk: number }[]).filter((c) => c.notnull || c.pk || [t.key, t.at, t.sha, t.bytes].includes(c.name));
     const value = (c: string) => (c === t.key ? `file/${t.table}` : c === t.at ? "2026-12-25T03:00:00.000Z" : c === t.bytes ? 10 : /bytes|^(z|x|y|lead_h|times|parser)$/.test(c) ? 1 : "x");

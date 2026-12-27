@@ -126,8 +126,12 @@ export const HOLDINGS: readonly Holding[] = [
     spans: [], none: "高知では観測していない（高知の真上で測っているのは風だけ）。近いのは潮岬と福岡",
   },
   {
-    id: "satellite", name: "衛星の雲の画像", brief: "衛星の雲の画像", show: "保存していません。気象庁の頁に残るのは約1日半分です", absent: "save", words: ["衛星", "ひまわり"], when: "高知のまわりの雲の広がりを語るとき", kind: "chart", what: "ひまわりの画像",
-    spans: [], none: "貯めていない。気象庁の頁に残るのは約1日半分だけ",
+    id: "satellite", name: "衛星の雲の画像", brief: "衛星の雲の画像", group: "気象庁の図", show: "赤外（昼も夜も）と色つき（昼だけ）。西日本と海の上、30分ごと", words: ["衛星", "ひまわり"], when: "高知のまわりの雲の広がりを語るとき", kind: "chart", what: "ひまわりの赤外（高い雲ほど白い）と、色つき（昼だけ）。東シナ海から東海沖まで、30分ごと（夜は1時間ごとに赤外だけ）",
+    spans: [
+      { at: "archive", id: "satellite", from: "2026-12-24", until: YESTERDAY, note: "初めの数日分は、貯め始めた日の控えに入っている" },
+      { at: "app", id: "satellite_saved", from: "2026-12-24", until: YESTERDAY },
+    ],
+    none: "貯め始める前。気象庁に残るのは4〜5日分だけなので、もう取れない",
   },
 
   // ── 気象庁の予報・発表
@@ -318,6 +322,7 @@ export const NOT_HELD_TABLES: Readonly<Record<string, string>> = {
   typhoon_json_log: "台風の頁の形の見張り",
   typhoon_alerts: "取れない回の知らせの記録",
   warning_unkept: "保存しなかった電文の記録",
+  satellite_missed: "取れなかった時刻の記録",
   amedas_arrival: "観測が届いた時刻の記録（120日で消す）",
   air_quality_forecast: "先の日の空気の計算。過ぎた日は air_quality_hourly に替わる",
   sky_forecast_receipts: "受け取った回の記録",

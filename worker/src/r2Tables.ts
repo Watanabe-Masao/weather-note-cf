@@ -30,6 +30,7 @@ export const R2_TABLES: readonly R2Table[] = [
   { table: "rain_forecast_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "rainForecastArchive.ts" },
   { table: "miss_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, received: "received_at", by: "missMaterials.ts" },
   { table: "warning_outlook_telegrams", key: "r2_key", at: "fetched_at", sha: "hash", bytes: "gz_bytes", exact: true, by: "warningOutlook.ts" },
+  { table: "satellite_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "satelliteArchive.ts" },
 ];
 
 /** R2 に置くが、上の一覧（量・点検・控え）に入れない物と、そのわけ。 */

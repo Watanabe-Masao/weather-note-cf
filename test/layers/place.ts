@@ -37,7 +37,7 @@ const FACT = new Set([
   "conditions", "confidence", "corrections", "dataHoldings", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "feel", "fixed", "forecastChanges",
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "forecastModels", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "liveExtremes", "longestRun", "lookback", "monthForecast",
-  "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar",
+  "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar", "satellite",
   "rainAsOf", "rainNow", "rainRange", "recent", "recentDays", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonSpread", "seasonWalk", "shownDigits", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
   "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "weatherCode", "weatherThresholds",
@@ -48,7 +48,7 @@ const SERVER = new Set([
   "accounts", "airAudit", "airForecast", "airQuality", "amedas", "amedasArchive", "amedasArrival", "cache", "cardFacts", "clientErrors", "completeness", "config",
   "dailyDigest", "dailyGaps", "dailyHistory", "dailyRecent", "deliver", "errors", "forecastArchive", "forecastHistory", "forecastImport", "forecastParse",
   "forecastTypeWatch", "forecastWatch", "frostObs", "health", "healthWatch", "index", "jma-tables", "listed", "longRangeArchive", "maintenance",
-  "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Files", "r2Tables", "radarArchive", "rainForecastArchive", "rainNow",
+  "migrate", "monthForecast", "normals", "notify", "offsite", "once", "open-meteo", "payload", "pushKeys", "r2Archive", "r2Files", "r2Tables", "radarArchive", "satelliteArchive", "rainForecastArchive", "rainNow",
   "refetch", "retry", "lookback", "lookbackPublish", "missMaterials", "modelForecasts", "moveRecord", "skyHistory", "skyPhotos", "soramame", "summaryText", "telegramName", "typhoon", "typhoonArchive", "typhoonNotify", "typhoonRecent",
   "typhoonWatch", "usage", "warningArchive", "warningOutlook", "warningRead", "weatherObs", "webpush", "weeklyAudit", "wxchartSaved",
 ].map((n) => `worker/src/${n}.ts`));

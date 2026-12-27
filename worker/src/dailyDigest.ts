@@ -13,6 +13,7 @@ import { runbookTag } from "../../shared/runbook";
 import type { Db } from "./accounts/types";
 import { readCompleteness } from "./completeness";
 import { cronGaps } from "./health";
+import { satelliteGaps } from "./satelliteArchive";
 import type { AdminNotice, AdminTitle } from "./notify";
 
 /** 送る時間帯（日本時間の時）：7時から10時の前まで。 */
@@ -27,6 +28,7 @@ const SOURCES = [
   { table: "wxchart_fetch_log", name: "天気図", added: "saved", unit: "枚" },
   { table: "miss_fetch_log", name: "外れた理由を調べる材料（モデル・アンサンブル・上空の風・解説資料）", added: "saved", unit: "ファイル" },
   { table: "radar_fetch_log", name: "雨雲レーダー・解析雨量", added: "saved", unit: "枚" },
+  { table: "satellite_fetch_log", name: "ひまわりの雲の画像", added: "saved", unit: "枚" },
   { table: "amedas_fetch_log", name: "アメダスの観測", added: "saved", unit: "ファイル" },
   { table: "air_quality_fetch_log", name: "空気質（CAMS）", added: "saved", unit: "時間" },
   { table: "air_forecast_fetch_log", name: "空気質の予測（CAMS）", added: "saved", unit: "時間" },
@@ -126,6 +128,15 @@ export async function digestExtra(db: Db, now: number, cf?: CloudflareRuns, driv
         for (let t = start; t <= end; t += 1_800_000) if (!full.has(jst(t))) lost.push(jst(t).slice(11, 16).replace(/^0/, ""));
         out.push(`・${name}の保存：48時刻中${48 - lost.length}時刻${lost.length ? `（欠けた時刻：${lost.slice(0, 6).join("・")}${lost.length > 6 ? " ほか" : ""}）` : "（欠けなし）"}`);
       }
+    }
+  } catch (e) {
+    if (!/no such table/i.test(String(e))) throw e;
+  }
+  // ひまわりの雲の画像（satelliteArchive.ts）：この1日に残すはずの時刻が、6枚そろって残っているか（種類ごと）。
+  try {
+    for (const g of await satelliteGaps(db, now)) {
+      const lost = g.missing.map((t) => t.slice(11, 16).replace(/^0/, ""));
+      out.push(`・ひまわりの雲の画像（${g.name}）の保存：${g.expected}時刻中${g.expected - lost.length}時刻${lost.length ? `（欠けた時刻：${lost.slice(0, 6).join("・")}${lost.length > 6 ? " ほか" : ""}。4日ほどは自動で取り直す）` : "（欠けなし）"}`);
     }
   } catch (e) {
     if (!/no such table/i.test(String(e))) throw e;

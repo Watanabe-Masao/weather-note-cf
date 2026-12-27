@@ -256,6 +256,11 @@
   "kind": "unclassified",
   "n": 1
  },
+ "shared/satellite.ts#satSlots:Math.ceil": {
+  "kind": "time",
+  "n": 1,
+  "why": "始まりの時刻を30分の刻みにそろえる"
+ },
  "shared/season.ts#shifted:Math.round": {
   "kind": "unclassified",
   "n": 1

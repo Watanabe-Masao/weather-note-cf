@@ -16,6 +16,7 @@ import { R2_TABLES } from "./r2Tables";
 import { auditDailyGaps, type DailyGaps } from "./dailyGaps";
 import { doneOnce } from "./once";
 import { CHART_HOURS } from "../../shared/wxchart";
+import { SAT_STEP_MS, SAT_TILES, satProductsAt } from "../../shared/satellite";
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -129,6 +130,16 @@ export const AUDIT_SERIES: Def[] = [
     freshH: 2,
     note: "気象庁の一覧は雨雲が約3時間・解析雨量が約12時間なので、過ぎた抜けは取り戻せない。",
   },
+  // ひまわりの雲の画像：種類で残す時刻がちがう（夜は毎正時の赤外だけ）ので、種類ごとに1つ。6枚そろった時刻だけを数える。
+  ...(["ir", "color"] as const).map((p) => ({
+    id: `satellite-${p}`,
+    name: `ひまわりの雲の画像（${p === "ir" ? "赤外" : "色つき"}）`,
+    q: `SELECT product AS g, valid_at AS t FROM satellite_saved WHERE product = '${p}' GROUP BY product, valid_at HAVING COUNT(*) >= ${SAT_TILES.length}`,
+    step: SAT_STEP_MS,
+    keep: (ms: number) => satProductsAt(ms).includes(p),
+    freshH: p === "ir" ? 3 : 24,
+    note: "気象庁に残るのは4〜5日なので、過ぎた抜けは取り戻せない。",
+  })),
   {
     id: "wxchart",
     name: "天気図（実況）",
