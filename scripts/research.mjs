@@ -1,4 +1,4 @@
-// 研究の「行き先」（research/*/README.md の表）を読み、一覧と、見る日が来た物を出す。
+// 研究の「行き先」（research/*/README.md の表）と、作った物の「棚卸し」（scripts/stocktake.mjs）を読み、一覧と、見る日が来た物を出す。
 //
 //   npm run research            日付のある物を、近い順に出す
 //   npm run research -- --due   見る日が来た物だけ（日本時間の今日まで）。無ければ「ありません」
@@ -9,6 +9,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { readStocks, stockDoc } from "./stocktake.mjs";
 
 const HEADING = "## 行き先";
 const COLUMNS = ["問い", "今の答え", "行き先", "次に見る日", "その日に決めること"];
@@ -64,18 +65,18 @@ export function readAll(root = "research") {
 }
 
 /** 次に見る日のある物を、近い順に。 */
-export const dated = (rows) => rows.filter((r) => r.date).sort((a, b) => a.date.localeCompare(b.date) || a.folder.localeCompare(b.folder));
+export const dated = (rows) => rows.filter((r) => r.date).sort((a, b) => a.date.localeCompare(b.date) || (a.folder ?? a.doc).localeCompare(b.folder ?? b.doc));
 /** 見る日が来た物（その日を含む）。 */
 export const due = (rows, today) => dated(rows).filter((r) => r.date <= today);
 
 /** docs/research-list.md の中身。今日の日付に左右される物は入れない（日が過ぎただけで落ちないように）。 */
-export function listDoc({ folders, rows }) {
+export function listDoc({ folders, rows }, stocks) {
   const link = (f) => `[${f}](../research/${f}/README.md)`;
   const n = (e) => rows.filter((r) => r.end === e).length;
   return [
-    "# 研究の行き先の一覧",
+    "# 見る日の一覧：研究の行き先と、作った物の棚卸し",
     "",
-    "`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。書き方は [research/README.md](../research/README.md) にあります。",
+    "前半は、`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。後半は「作った物の棚卸し」です。書き方は [research/README.md](../research/README.md) にあります。",
     "",
     `フォルダ ${folders.length}個、問い ${rows.length}個（${ENDS.map((e) => `${e} ${n(e)}`).join("・")}）。`,
     "",
@@ -91,11 +92,14 @@ export function listDoc({ folders, rows }) {
     "|---|---|---|---|",
     ...rows.map((r) => `| ${link(r.folder)} | ${r.question} | ${r.answer} | ${r.to} |`),
     "",
+    stockDoc(stocks),
   ].join("\n");
 }
 
 function main(argv) {
-  const { rows, problems } = readAll();
+  const { rows, problems: broken } = readAll();
+  const stocks = readStocks();
+  const problems = [...broken, ...stocks.problems];
   for (const p of problems) console.error(p);
   if (problems.length) process.exitCode = 1;
   const i = argv.indexOf("--due");
@@ -106,6 +110,9 @@ function main(argv) {
   for (const r of show) {
     console.log(`${r.date}  ${r.folder}：${r.question}\n  今：${r.answer}\n  ${r.to}\n  決めること：${r.decide}${r.put >= 2 ? `\n  ${r.put}回延ばした。「やめる」も選択肢に入れて聞く` : ""}`);
   }
+  const look = today ? due(stocks.rows, today) : dated(stocks.rows);
+  console.log(look.length ? "\n作った物の棚卸し" : `\n${today ? `${today} までに` : ""}棚卸しする物はありません。`);
+  for (const r of look) console.log(`${r.date}  ${r.what}（${r.doc}）\n  今：${r.now}\n  問い：${r.ask}${r.put >= 2 ? `\n  ${r.put}回延ばした。「やめる」も選択肢に入れて聞く` : ""}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));
