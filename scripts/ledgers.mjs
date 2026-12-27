@@ -31,6 +31,7 @@ export const LISTS = [
   { test: "test/wpe/kinds.test.ts", env: { WPE_MAP_WRITE: "1" }, file: "docs/wpe-kinds.md" },
   { test: "test/data/time-bands.test.ts", env: { TIME_BANDS_WRITE: "1" }, file: "docs/time-bands.md" },
   { test: "test/data/data-holdings.test.ts", env: { HOLDINGS_WRITE: "1" }, file: "docs/data-holdings.md" },
+  { test: "test/research/destinations.test.ts", env: { RESEARCH_LIST_WRITE: "1" }, file: "docs/research-list.md" },
 ];
 
 /** 書き直すと意味や答えが変わる記録。まとめては直さない。 */
