@@ -2,14 +2,13 @@
 
 `research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。書き方は [research/README.md](../research/README.md) にあります。
 
-フォルダ 41個、問い 64個（使った 38・やめた 9・待つ 17）。
+フォルダ 42個、問い 65個（使った 39・やめた 9・待つ 17）。
 
 ## 次に見る日のある物（近い順）
 
 | 次に見る日 | 研究 | 問い | その日に決めること |
 |---|---|---|---|
 | 2026-12-28 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 11月分と本番の保存を照らすか |
-| 2027-01-04 | [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が外れるか | 段2を始めるか |
 | 2027-01-09 | [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 「様子を見る」の型と、古くなった注の値を見直す |
 | 2027-01-15 | [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 毎年の確かめ：2年続けて3%以上悪ければ見直す |
 | 2027-01-17 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 本番の記録を数えて、待つ時間を決める（SQL は渡辺さんに頼む） |
@@ -23,6 +22,7 @@
 | 2027-03-01 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | それまでに記事で言いたい日があったか。無ければやめる |
 | 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
 | 2027-03-31 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 春の霞んだ日に見比べられたか。無ければやめる |
+| 2027-06-25 | [ensemble-miss](../research/ensemble-miss/README.md) | アンサンブルの割れを足すと、最高気温・3日前の外れをよりよく見積もれるか（段2・段3） | 決まりを固め、段3へ進むかを渡辺さんに聞く |
 | 2027-06-25 | [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 段2の結果と一緒に、続けるかやめるか |
 | 2027-11-15 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 黒球温度を推定できるか | 9項目を1回だけ判定する |
 | 2027-12-27 | [article-hypotheses](../research/article-hypotheses/README.md) | K-01 南風の予報が西風のまま早く雨になると、最高が低く外れるか | 1年で何日増えたか。確かめられる数に届く見込みが無ければやめる |
@@ -48,8 +48,9 @@
 | [comfort-model](../research/comfort-model/README.md) | 体感のモデルをどう作るか | 数学的正本と合成データで確かめた | 使った：`src/beta` |
 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数が足りない | 待つ：記録がたまるのを待つ。足りれば境目を直し、合わなければ日なたの足し分を見直す |
 | [data](../research/data/README.md) | 同意した人の記録を、安全に取り出して分析できるか | できる（ふだんはアプリの中で分析する） | 使った：`src/research/analysis.ts` |
-| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が外れるか | 段1は見込みあり（秋〜冬の92日、探索） | 待つ：段2（決まりを作る）の返事を待つ。合えば段3で確かめて画面の候補にし、合わなければ画面には出さない（貯めるのは続ける） |
-| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 決められない（92日では弱い関係を見つけられない） | 待つ：見るだけ。段2の材料で一緒に数える |
+| [ensemble-miss](../research/ensemble-miss/README.md) | アンサンブルの割れを足すと、最高気温・3日前の外れをよりよく見積もれるか（段2・段3） | まだ（段2は 2027-01-04 から） | 待つ：段2で決まりを作り終えるのを待つ。良くなれば段3で確かめて画面の候補にし、届かなければ画面には出さない（貯めるのは続ける） |
+| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が外れるか（段1） | 見込みあり（秋〜冬の92日、探索。確かめた証拠ではない） | 使った：`research/ensemble-miss/kimekata.md` |
+| [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 決められない（92日では弱い関係を見つけられない） | 待つ：見るだけ。段2（`research/ensemble-miss`）で参考として数える |
 | [flood-forecast](../research/flood-forecast/README.md) | 仁淀川・物部川の洪水予報は、どの形で配信されるか | 形は他県の実物で確かめた。高知の実物はまだ見ていない | 使った：`worker/src/warningArchive.ts` |
 | [flow-trend](../research/flow-trend/README.md) | 「傾向」を、何日・何度で言うか | 仮置きの線。根拠は足りず、「傾向」とは言わず事実の数で言う（12/24 渡辺さん。`research/trend-line`） | 使った：`shared/claims/dayFlow.ts`・`shared/claims/grounds.ts` |
 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 画面に出さずに記録している | 待つ：影の記録がたまるのを待つ。基準に届けば画面の候補にし、届かなければ出さない |
