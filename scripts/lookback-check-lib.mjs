@@ -50,6 +50,7 @@ export function scopedNumbers(material) {
     if (/^データ /.test(l)) continue;
     // 雨雲の機械の読みは、雨雲のことを書いた文だけが使える（km や段の数を、気温や雨の量の数として通さない）
     if (/^雨雲の機械の読み/.test(l)) { places.push({ names: ["雨雲", "雨の域", "レーダー"], nums: numbersOf(l) }); continue; }
+    if (/^雨の量の機械の読み/.test(l)) { places.push({ names: ["解析雨量", "雨の量"], nums: numbersOf(l) }); continue; }
     // 警報・注意報の時刻は、警報や注意報のことを書いた文だけが使える
     if (/^警報 /.test(l)) { places.push({ names: ["警報", "注意報", "注意情報", "台風"], nums: numbersOf(l) }); continue; }
     const m = l.match(/^(?:周り|上空) ([^\s（：:]+)(.*)$/);

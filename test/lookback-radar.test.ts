@@ -1,7 +1,6 @@
 // 雨雲の絵の機械の読み（scripts/lookback-radar.mjs、docs/lookback.md 2-2章）：場所と段を画素から正しく出すこと、
 // 絵が無いのと雨が無いのを分けること、人か AI の書いた行の読み違い・読み落としを言うこと。
 import { readFileSync } from "node:fs";
-import { crc32, deflateSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { scopedNumbers } from "../scripts/lookback-check-lib.mjs";
@@ -15,26 +14,11 @@ import { compassAt } from "../shared/ids/windDir";
 import { radarTiles } from "../shared/radar";
 import { RAIN_LEVELS } from "../shared/rainNow";
 import { distanceBearing } from "../shared/typhoon";
+import { tilePng } from "./support/rainTile";
 
 const tiles = radarTiles();
 const coast = JSON.parse(readFileSync("public/data/coast-japan.json", "utf8"));
 const KOCHI = [33.567, 133.548] as const;
-const chunk = (type: string, data: Buffer) => {
-  const [n, crc, body] = [Buffer.alloc(4), Buffer.alloc(4), Buffer.concat([Buffer.from(type, "latin1"), data])];
-  n.writeUInt32BE(data.length);
-  crc.writeUInt32BE(crc32(body));
-  return Buffer.concat([n, body, crc]);
-};
-/** 気象庁の雨雲の絵と同じ形（色番号と、透ける色）。番号 0 は透ける、1〜8 は段の色、9 は見込んでいない色。 */
-function tilePng(px: Buffer) {
-  const head = Buffer.alloc(13);
-  head.writeUInt32BE(256, 0);
-  head.writeUInt32BE(256, 4);
-  head.set([8, 3, 0, 0, 0], 8);
-  const rows = Buffer.concat(Array.from({ length: 256 }, (_, y) => Buffer.concat([Buffer.alloc(1), px.subarray(y * 256, (y + 1) * 256)])));
-  const colors = Buffer.from([0, 0, 0, ...RAIN_LEVELS.flatMap((l) => [...l.rgb]), 0, 255, 0]);
-  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("PLTE", colors), chunk("tRNS", Buffer.from([0])), chunk("IDAT", deflateSync(rows)), chunk("IEND", Buffer.alloc(0))]);
-}
 interface Spot { lat: number; lon: number; half: number; level: number }
 /** 中心と半分の幅（画素）と段（8 は見込んでいない色）で、四角い雨の域を描いた 1 こま。 */
 function frame(hour: number, spots: Spot[]) {
@@ -76,7 +60,7 @@ describe("画素から読む", () => {
     expect(lon).toBeCloseTo(KOCHI[1], 6);
   });
   it("絵が無い時刻と、雨の無い時刻を分ける", () => {
-    expect(at(1)).toEqual({ hour: 1, at: -1, near: null, near1: null, unread: 0, share: 0, shikoku: [], small: 0 });
+    expect(at(1)).toEqual({ hour: 1, at: -1, near: null, near1: null, top: null, unread: 0, share: 0, shikoku: [], small: 0 });
     expect(at(2)).toEqual({ hour: 2, none: true });
   });
   it("高知の地点の段。かからないときは、いちばん近い域と、1mm/h 以上のいちばん近い域を分けて出す", () => {
