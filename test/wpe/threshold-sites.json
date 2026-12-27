@@ -114,6 +114,11 @@
   "why": "時の番号の範囲（1〜24）",
   "n": 2
  },
+ "src/ui/figures/scale.ts#numbersAt:callback": {
+  "cls": "not-threshold",
+  "why": "線の点の順番（2 つめの点から線分になる）。気象の線ではない",
+  "n": 1
+ },
  "src/ui/HourCompare.tsx#HourCompare.around:callback": {
   "cls": "not-threshold",
   "why": "時の番号の範囲（1〜24）",

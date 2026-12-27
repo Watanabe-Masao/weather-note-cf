@@ -382,6 +382,11 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/figures/scale.ts#numbersAt:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "図の数の字の置き場所の候補から、重なりのいちばん少ない所を選ぶ。字の位置で、気象の値ではない"
+  },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": {
     "n": 1,
     "cls": "weather"
