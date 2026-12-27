@@ -8,6 +8,7 @@ import { checkArticle2 } from "./lookback-check-form2.mjs";
 import { radarSide, staleOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { checkArticle } from "./lookback-check-lib.mjs";
+import { appRefuses, wireFromRoot } from "./lookback-files.mjs";
 import { bodyOfArticle, withNotes } from "./lookback-wire-lib.mjs";
 
 const [root, ...only] = process.argv.slice(2);
@@ -34,6 +35,12 @@ for (const f of files) {
   if (data?.pictures?.radar?.length && !data.radar) r.warn.push({ rule: "雨雲", where: "材料の .json", msg: "機械の読みが無い前の材料なので、「雨雲（」の行を照らしていない" });
   // 出ていた警報・注意報などを、記事が見ていない（送る道具も同じ所で断る）
   if (a.form === 2) for (const d of withNotes(data?.data ?? [], txt ?? "", bodyOfArticle(a))) if (d.out) r.fail.push({ rule: "見た物", where: "記事", msg: `${d.name}：この日に出ていた ${d.out.join("・")} が、記事に無い（書かないなら、材料の .txt に「見た（${d.out[0]}）：わけ」の行を足す）` });
+  // 送ったときに、アプリが受け取るか（画面に出す形へ変えて、アプリと同じ読みに通す）
+  if (a.form === 2) {
+    const w = wireFromRoot(root, a.date);
+    const why = w.ok ? await appRefuses(w.wire) : w.why;
+    if (why) r.fail.push({ rule: "送る形", where: "記事", msg: `アプリが受け取らない（${why}）` });
+  }
   const stale = staleOf(data, raw);
   if (stale) r.warn.push({ rule: "材料が変わった", where: "記事", msg: stale });
   n++; nFail += r.fail.length; nWarn += r.warn.length;

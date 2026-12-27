@@ -101,7 +101,7 @@
 
 ## 作った物の棚卸し（近い順）
 
-正本の文書と仕組みの「棚卸し」の表から集めました。19行（まだ見ていない 18・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
+正本の文書と仕組みの「棚卸し」の表から集めました。20行（まだ見ていない 19・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
 
 | 次に見る日 | 見る物 | 書いてある文書 | 今の区分 | その日の問い |
 |---|---|---|---|---|
@@ -124,10 +124,11 @@
 | 2027-04-26 | この文書 | [time-bands.md](time-bands.md) | まだ見ていない | 登録した区切りのうち、使われていない物はどれか。名前の取り違えが起きたか |
 | 2027-05-03 | 画面の言葉（天気の種類・雨の降り方・続きと傾向・肌感の段）`shared/words`・`shared/ids`・`shared/claims`・`shared/feel.ts` | [design-system.md](design-system.md) | まだ見ていない | 定義がコードにしか無い言葉はどれか。その線（1℃・3時間など）のわけが一目で分かるか |
 | 2027-05-10 | この文書 | [moon-story.md](moon-story.md) | まだ見ていない | 1月から後の満月の絵本は、この文書だけで作れたか。`docs/moon-story-quality-standard.md` と重なる所はどれか |
+| 2027-05-17 | この文書 | [ci-flakes.md](ci-flakes.md) | まだ見ていない | 同じ手順の止まり（#634）は、台帳に書いたことで直しに進んだか。書き忘れた回は何件か |
 
 棚卸しの日を持たない物：
 
-- 小さい文書（5000字より短い。超えたら日付が要る）：[ci-flakes.md](ci-flakes.md)・[data-fetching.md](data-fetching.md)・[moon-story-quality-process.md](moon-story-quality-process.md)・[moon-story-quality-standard.md](moon-story-quality-standard.md)・[screen-shots.md](screen-shots.md)・[wpe-principles.md](wpe-principles.md)
+- 小さい文書（5000字より短い。超えたら日付が要る）：[data-fetching.md](data-fetching.md)・[moon-story-quality-process.md](moon-story-quality-process.md)・[moon-story-quality-standard.md](moon-story-quality-standard.md)・[screen-shots.md](screen-shots.md)・[wpe-principles.md](wpe-principles.md)
 - 道具が作る文書（元のほうを見る）：[core-map.md](core-map.md)・[data-holdings.md](data-holdings.md)・[day-flow-words.md](day-flow-words.md)・[day-flow.md](day-flow.md)・[rain-shape.md](rain-shape.md)・[research-list.md](research-list.md)・[watch-list.md](watch-list.md)・[wpe-kinds.md](wpe-kinds.md)・[wpe-map.md](wpe-map.md)
 - `README.md`・`docs/data-map.md`・`docs/model-map.md`：今の作りの説明。作りを変えるときに直す
 - `docs/archive.md`・`docs/event-banner.md`・`docs/forecast-history.md`：1つの道具・画面の使い方。その仕事をするときに直す

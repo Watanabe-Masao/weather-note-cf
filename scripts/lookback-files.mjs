@@ -23,3 +23,13 @@ export function wireFromRoot(root, date) {
 
 /** 変えた物の大きさの一行（送らずに確かめるとき）。 */
 export const sizeOf = (wire) => `流れの節 ${wire.flow.length}・予報との関係 ${wire.forecast ? "あり" : "なし"}・仮説 ${wire.thinking ? "あり" : "なし"}・${JSON.stringify(wire).length} 字`;
+
+/**
+ * アプリが受け取る形か：アプリと同じ読み（shared/lookback.ts）に通す。通れば null、通らなければ、合わない所の一言。
+ * 記事の検査と、送らずに確かめるときの両方で使う（同じ数を写した検査だけでは、読みとのずれが見つからなかった：2026-12-28、38本のうち32本）。
+ */
+export async function appRefuses(wire) {
+  const { readLookbackArticle } = await import("../shared/lookback.ts");
+  const r = readLookbackArticle(wire);
+  return r.ok ? null : r.why;
+}

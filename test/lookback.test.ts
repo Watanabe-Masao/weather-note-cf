@@ -1,6 +1,6 @@
 // きのうの振り返り（毎日の読み物）：入れる・読む・下げる（worker/src/lookback.ts）と、形の確かめ（shared/lookback.ts）。
 import { describe, expect, it } from "vitest";
-import { LOOKBACK_LIMITS, type LookbackArticle, readLookbackArticle } from "../shared/lookback";
+import { LOOKBACK_LIMITS, LOOKBACK_MAX_CHARS, type LookbackArticle, readLookbackArticle } from "../shared/lookback";
 import { listLookback, lookbackDays, putLookback, readLookback, removeLookback } from "../worker/src/lookback";
 import { d1 } from "./d1";
 
@@ -87,7 +87,7 @@ describe("記事の形（shared/lookback.ts）", () => {
     expect(fig({ kind: "bars" })).toEqual({ ok: false, why: "find.fig" });
   });
   it("大きすぎる記事は通さない", () => {
-    const big = { ...article(), memo: Array.from({ length: LOOKBACK_LIMITS.memos }, () => "あ".repeat(LOOKBACK_LIMITS.memo)), x: "あ".repeat(20_000) };
+    const big = { ...article(), memo: Array.from({ length: LOOKBACK_LIMITS.memos }, () => "あ".repeat(LOOKBACK_LIMITS.memo)), x: "あ".repeat(LOOKBACK_MAX_CHARS) };
     expect(readLookbackArticle(big)).toEqual({ ok: false, why: "大きすぎます" });
   });
 });
@@ -111,6 +111,12 @@ describe("挿絵（thinking.sketch）", () => {
   it("決まった部品だけの絵は、そのまま通る", () => {
     const r = read(sketch());
     expect(r.ok && r.article.thinking?.sketch).toEqual(sketch());
+  });
+
+  it("角の丸み 0（角ばった札）は通る。負の丸みは受け取らない", () => {
+    const box = (r: number) => ({ ...sketch(), items: [{ t: "rect", c: "rec-box", x: 6, y: 8, w: 100, h: 20, r }] });
+    expect(read(box(0)).ok).toBe(true);
+    expect(read(box(-1))).toEqual({ ok: false, why: "thinking.sketch" });
   });
 
   it("知らない欄（色・線の太さ）は捨てる", () => {
