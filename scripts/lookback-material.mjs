@@ -130,10 +130,10 @@ export function modelOf(json, date) {
   );
 }
 
-/** 倉庫の棚から、その月のモデルの計算（モデルの名前 → 中身と、取った時刻）。月が無ければ投げる。 */
-export async function modelsFromShelf(month, reader = shelfReader()) {
-  const tar = newest((await reader.assets(tagOf("model-prev"))) ?? []).find((a) => a.month === month);
-  if (!tar) throw new Error(`棚に ${month} が無い`);
+/** 倉庫の棚 id（model-prev は月ごと、model-days は1日ごと）から、その日の入ったモデルの計算（モデルの名前 → 中身と、取った時刻）。無ければ投げる。 */
+export async function modelsFromShelf(id, date, reader = shelfReader()) {
+  const tar = newest((await reader.assets(tagOf(id))) ?? []).find((a) => date.startsWith(a.month));
+  if (!tar) throw new Error(`棚 ${id} に ${date} が無い`);
   return Object.fromEntries(filesOfTar(await reader.whole(tar)).map((f) => [f.key.match(/([^/]+)\.json\.gz$/)[1], { at: Date.parse(f.takenAt), body: gunzipSync(f.data).toString("utf8") }]));
 }
 
@@ -265,8 +265,9 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
   // モデル 4 つ（各時刻の 24 時間前の計算）。Open-Meteo は回数の上限（HTTP 429）に当たることがあるので、
   // 倉庫の棚 → Open-Meteo → 前に作った材料（prev）の順に使う。終わった日の計算は後から変わらないので、どれでも値は同じ
   const models = {};
-  // 24 時の値は次の日の 0 時にあるので、棚の終わりの日は Open-Meteo から取る
-  const shelved = p.HOLDINGS.find((h) => h.id === "model-prev").spans.some((s) => s.at === "shelf" && s.from <= date && nextDate <= s.until.day) && nextDate.slice(0, 7) === month;
+  // 24 時の値は次の日の 0 時にあるので、月の終わりの日は、月の棚でなく1日ごとの棚から
+  const spans = p.HOLDINGS.find((h) => h.id === "model-prev").spans.filter((s) => s.at === "shelf" && s.from <= date);
+  const shelved = nextDate.slice(0, 7) === month && spans.some((s) => s.id === "model-prev" && date <= s.until.day) ? "model-prev" : spans.find((s) => s.id === "model-days")?.id;
   let kept = null;
   let stop = "";
   for (const model of p.FORECAST_MODELS) {
@@ -275,7 +276,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     const got = await maybe(what, async () => {
       if (shelved && !cache.get(key)) {
         // 棚が読めなければ、Open-Meteo に聞く
-        kept ??= await shelf(month).catch(() => ({}));
+        kept ??= await shelf(shelved, date).catch(() => ({}));
         if (kept[model]) {
           cache.put(key, kept[model]);
           sources.push({ what: `${what}（倉庫の棚）`, fetchedAt: jstOf(kept[model].at), credit: METEO });

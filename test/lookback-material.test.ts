@@ -140,7 +140,8 @@ function web(change: (u: URL) => Response | null = () => null) {
   };
   return { asked, get };
 }
-const go = (w = web(), o: object = {}) => materialOf(DATE, { appUrl: APP, now: NOW, get: w.get, archive, wait: async () => {}, ...o });
+const noShelf = async () => { throw new Error("棚に無い"); };
+const go = (w = web(), o: object = {}) => materialOf(DATE, { appUrl: APP, now: NOW, get: w.get, archive, shelf: noShelf, wait: async () => {}, ...o });
 
 let m: any;
 let text = "";
@@ -175,7 +176,7 @@ describe("観測", () => {
     expect(early.after).toBeNull();
     expect(textOf(early)).toContain("次の日（12/7） まだ無い");
     const w = web();
-    const last = await materialOf("2026-11-30", { appUrl: APP, now: NOW, get: w.get, archive, wait: async () => {} });
+    const last = await materialOf("2026-11-30", { appUrl: APP, now: NOW, get: w.get, archive, shelf: noShelf, wait: async () => {} });
     expect(last.after).toMatchObject({ date: "2026-12-01", max: 15.1 });
     expect(last.days.at(-1).date).toBe("2026-11-30");
   });
@@ -507,33 +508,36 @@ describe("予報とモデル", () => {
     const x = await go(web(), { prev: { ...m, models: { ...m.models, icon_global: { temp: Array(24).fill(-99) } } } });
     expect(x.models).toEqual(m.models);
   });
-  it("棚にある月は、Open-Meteo に聞かない。24時の値が次の月にある日と、棚が読めないときは聞く", async () => {
+  it("棚にある日は、Open-Meteo に聞かない。棚が読めないときは聞く", async () => {
     const day = "2026-11-20";
     const q = new URL(`https://x.example/?models=x&hourly=${["temperature_2m", "precipitation", "cloud_cover", "shortwave_radiation"].map((f) => `${f}_previous_day1`).join(",")}`);
     const body = JSON.stringify(MODEL_JSON(q)).replaceAll(DATE, day).replaceAll("2026-12-07", "2026-11-21");
     const asked: string[] = [];
-    const shelf = async (month: string) => (asked.push(month), Object.fromEntries(["jma_gsm", "ecmwf_ifs025", "gfs_global", "icon_global"].map((k) => [k, { at: Date.parse("2026-12-25T16:00:00Z"), body }])));
+    const shelf = async (id: string, date: string) => (asked.push(`${id} ${date}`), Object.fromEntries(["jma_gsm", "ecmwf_ifs025", "gfs_global", "icon_global"].map((k) => [k, { at: Date.parse("2026-12-25T16:00:00Z"), body }])));
     const run = (date: string, w: ReturnType<typeof web>, o: object = {}) => materialOf(date, { appUrl: APP, now: NOW, get: w.get, archive, shelf, wait: async () => {}, ...o });
     const w = limited();
     const x = await run(day, w);
-    expect([askedMeteo(w), asked]).toEqual([0, ["2026-11"]]);
+    expect([askedMeteo(w), asked]).toEqual([0, ["model-prev 2026-11-20"]]);
     expect(x.models.icon_global.temp).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
     expect(x.sources).toContainEqual({ what: "モデルの計算 icon_global（倉庫の棚）", fetchedAt: "2026-12-26T01:00+09:00", credit: expect.stringContaining("Open-Meteo") });
-    const end = web();
-    await run("2026-11-30", end);
-    expect([askedMeteo(end), asked.length]).toEqual([4, 1]);
+    // 月の終わりの日（24時の値が次の月）と、月の棚に無い新しい日は、1日ごとの棚から
+    for (const d of ["2026-11-30", DATE]) {
+      const other = limited();
+      await run(d, other);
+      expect([askedMeteo(other), asked.at(-1)]).toEqual([0, `model-days ${d}`]);
+    }
     const broken = web();
     await run(day, broken, { shelf: async () => { throw new Error("棚が読めない"); } });
     expect(askedMeteo(broken)).toBe(4);
   });
-  it("棚の tar から、モデルごとの中身を読む。月が無ければ止まる", async () => {
+  it("棚の tar から、モデルごとの中身を読む。その日の入った物が無ければ止まる", async () => {
     const { tar } = await load();
     const data = gzipSync("{}");
     const manifest = { day: "2026-11", part: 1, parts: 1, files: [{ key: "model-prev/47893/2026-11/icon_global.json.gz", takenAt: "2026-12-25T16:00:00Z", bytes: data.length, sha256: createHash("sha256").update("{}").digest("hex") }] };
     const whole = Buffer.from(tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest)) }, { name: manifest.files[0].key, data }], NOW));
     const reader = { assets: async (tag: string) => (tag === "shelf-model-prev" ? [{ id: 1, name: "2026-11.tar" }] : null), whole: async () => whole };
-    expect(await modelsFromShelf("2026-11", reader)).toEqual({ icon_global: { at: Date.parse("2026-12-25T16:00:00Z"), body: "{}" } });
-    await expect(modelsFromShelf("2026-12", reader)).rejects.toThrow("棚に 2026-12 が無い");
+    expect(await modelsFromShelf("model-prev", "2026-11-20", reader)).toEqual({ icon_global: { at: Date.parse("2026-12-25T16:00:00Z"), body: "{}" } });
+    await expect(modelsFromShelf("model-prev", "2026-12-20", reader)).rejects.toThrow("棚 model-prev に 2026-12-20 が無い");
   });
   it("アプリの場所を渡さなければ、予報は欠け（材料は作る）", async () => {
     const x = await go(web(), { appUrl: "" });
@@ -626,7 +630,7 @@ describe("書き出す", () => {
     const w = web((u) => (u.pathname === "/api/normals" ? new Response("", { status: 404 }) : null));
     const look = mkdtempSync(join(tmpdir(), "material-look-"));
     const args = [DATE, "--out", out, "--cache", cache, "--look", look];
-    const o = { env: { WN_APP_URL: APP }, log: (s: string) => logs.push(s), now: NOW, get: w.get, archive, wait: async () => {} };
+    const o = { env: { WN_APP_URL: APP }, log: (s: string) => logs.push(s), now: NOW, get: w.get, archive, shelf: noShelf, wait: async () => {} };
     await main(args, o);
     expect(logs.join()).toContain("日ごとの平年値：取れない（HTTP 404）");
     for (const s of [...files(out), ...files(cache), ...files(look), ...logs]) expect(s).not.toContain("himitsu");

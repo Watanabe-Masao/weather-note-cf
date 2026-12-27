@@ -212,6 +212,7 @@ export const HOLDINGS: readonly Holding[] = [
     id: "model-prev", name: "モデル4つの、1〜3日前の計算", brief: "予報モデル4つの計算", show: "気温・湿度・雨・雲・日射・風・気圧、1時間ごと。上空はありません", words: ["モデルの計算"], kind: "model", what: "気温・湿度・雨・雲・日射・風・気圧、1時間ごと。上空は無い",
     spans: [
       { at: "shelf", id: "model-prev", from: "2024-02-01", until: { day: "2026-11-30" } },
+      { at: "shelf", id: "model-days", from: "2026-11-30", until: YESTERDAY, note: "1日ごと。前の日の分は、朝の回のあと" },
       { at: "site", id: "Open-Meteo（Previous Runs）", from: "2024-02-01", until: YESTERDAY },
     ],
     none: "出どころが 2024年2月から",
