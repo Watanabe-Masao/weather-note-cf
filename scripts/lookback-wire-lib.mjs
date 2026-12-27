@@ -5,6 +5,8 @@
 // 前の日の予報（forecast の文・最高最低・3 時間ごと）と同じ時間帯の記録（sameSpan）、見た記録の一覧（data）。
 // 役の返し（runs）から移す物：この記事を作った AI のモデルの名前（write・review・read の model）。
 
+import { expandSketch } from "./lookback-sketch-map.mjs";
+
 /** 気象庁の時別値の「天気」の欄を、画面の 5 つにまとめる。読めない言葉・記録の無い時刻は null。 */
 export function skyOf(word) {
   if (typeof word !== "string" || word === "") return null;
@@ -122,8 +124,8 @@ export function wireOf(article, material, notes = "", run = null) {
     flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
     ...(prev ? { prev } : {}),
     ...(forecast ? { forecast } : {}),
-    // 挿絵（考えを絵にした物）は、図の役が選び（figs の sketch）、仮説の節に絵の中身（sou.sketch）がある日だけ。
-    ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown, ...(hasFig(article, "sketch") && sou.sketch && typeof sou.sketch === "object" ? { sketch: sou.sketch } : {}) } } : {}),
+    // 挿絵（考えを絵にした物）は、図の役が選び（figs の sketch）、仮説の節に絵の中身（sou.sketch）がある日だけ。絵の中の地図（t: "map"）は、ここで海の四角と陸の線にする。
+    ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown, ...(hasFig(article, "sketch") && sou.sketch && typeof sou.sketch === "object" ? { sketch: expandSketch(sou.sketch) } : {}) } } : {}),
     // 予報の引用は、材料に次の朝の発表（nextForecast）があれば、そこから入れる（書く役は書き写さない）。
     ...(article.ahead && typeof article.ahead === "object" ? { ahead: { ...article.ahead, ...(text(material.nextForecast?.issued) && text(material.nextForecast?.text) ? { fc: { issued: material.nextForecast.issued, text: material.nextForecast.text } } : {}) } } : {}),
     ...(text(article.end) ? { after: article.end } : {}),

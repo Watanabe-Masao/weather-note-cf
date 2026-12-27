@@ -363,6 +363,52 @@ describe("アンサンブルの平均と広がりの、1日ごとの棚", () => 
   });
 });
 
+describe("海面の水温の棚", () => {
+  const DAY = 86_400_000;
+  /** 出どころの表の形。last の日まで。skip の日を抜く。 */
+  const table = (area: string, last = "2026-12-24", skip = "") => {
+    const out = ["yyyy,mm,dd,areaNo.,flag,Temp."];
+    for (let t = Date.parse("1982-01-01"); t <= Date.parse(last); t += DAY) {
+      const d = new Date(t).toISOString().slice(0, 10);
+      if (d !== skip) out.push(`${d.replaceAll("-", ",")},${area},${d < "2026" ? "R" : "P"}, ${d === "2026-12-02" ? "-9999" : "21.46"}`);
+    }
+    return `${out.join("\n")}\n`;
+  };
+  const stat = (area: string) => ["yyyy,mm,dd,areaNo.,Norm.,Ave.,Max.,Min.", ...Array.from({ length: 366 }, (_, i) => `0000,${new Date(Date.UTC(2024, 0, 1 + i)).toISOString().slice(5, 10).replace("-", ",")},${area},19.22,18.92,19.72,18.54`)].join("\n");
+  const answer = (u: string, data = table) => { const a = /area(\d+)/.exec(u)![1]; return new Response(u.includes("stat") ? stat(a) : data(a)); };
+  const put = (s: ReturnType<typeof store>, w: ReturnType<typeof web>, now = NOW) => fill("sea-temp", { from: "1982-01", to: "latest" }, { ...s, get: w.get, wait: w.wait, now, log: () => {} });
+  const names = (s: ReturnType<typeof store>) => s.shelves.get("shelf-sea-temp")!.map((a) => a.name);
+  it("月に1回、6回の要求で、始まりからの全部を1つに置く。月が終わって7日たつまで、次は取らない", async () => {
+    const s = store();
+    const w = web((u) => answer(u));
+    await put(s, w);
+    expect(names(s)).toEqual(["2026-11.tar"]);
+    expect(w.urls.map((u) => u.split("/").at(-1))).toEqual(["515", "516", "517"].flatMap((a) => [`area${a}.txt`, `area${a}-stat.txt`]));
+    const later = web((u) => answer(u, (a) => table(a, "2027-01-07")));
+    await put(s, later, Date.parse("2027-01-07T00:00:00Z"));
+    expect(later.urls).toEqual([]);
+    await put(s, later, Date.parse("2027-01-08T00:00:00Z"));
+    expect(names(s)).toEqual(["2026-11.tar", "2026-12.tar"]);
+  });
+  it("表にする：いちばん新しい tar だけから、頼んだ日だけ。欠測は空、平年値の行は混ぜない", async () => {
+    const s = store();
+    await put(s, web((u) => answer(u)));
+    await put(s, web((u) => answer(u, (a) => table(a, "2027-01-07"))), Date.parse("2027-01-08T00:00:00Z"));
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "s.csv");
+    await run(["csv", "sea-temp", "--from", "2025-12-31", "--to", "2027-01-31", "--out", out], { ...s, log: () => {} });
+    const lines = readFileSync(out, "utf8").trim().split("\n");
+    expect(lines[0]).toBe("date,area,temp,flag");
+    expect(lines.length - 1).toBe(3 * (1 + 365 + 7));
+    expect(lines).toEqual(expect.arrayContaining(["2025-12-31,516,21.46,R", "2026-12-02,516,,P", "2027-01-07,517,21.46,P"]));
+  });
+  it("月の終わりまで無い・日が抜けている・ほかの海域の表なら置かない", async () => {
+    await expect(put(store(), web((u) => answer(u, (a) => table(a, "2026-11-29"))))).rejects.toThrow("2026-11-29 まで");
+    await expect(put(store(), web((u) => answer(u, (a) => table(a, "2026-12-24", "2001-05-05"))))).rejects.toThrow("続いていない");
+    await expect(put(store(), web((u) => answer(u, () => table("512"))))).rejects.toThrow("始まりからの表ではない");
+    await expect(put(store(), web(() => new Response("<html>404</html>")))).rejects.toThrow("始まりからの表ではない");
+  });
+});
+
 describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);

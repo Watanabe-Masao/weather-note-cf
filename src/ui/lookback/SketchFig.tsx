@@ -1,5 +1,6 @@
 // 挿絵（きのうの振り返り、docs/lookback.md 3 章）：仮説の節の考えを、絵にした物。図の役が、決まった部品（形と種類）だけで描く。
 // ここは、記事が持つ部品をそのまま並べるだけ（座標も字も作らない・直さない）。色・線・字の大きさは、種類（クラス）から css が決める。
+// 上から見た地図（map-sea・land）は、送る道具が海岸線から描いた下絵。地図がある絵には、地図の出どころを添える。
 // 記録（rec-、実線）と考え（idea・warm・cold、点線と模様）の見分けと、断りの文は、絵の側でなくここが毎回同じ形で出す。
 import { LOOKBACK_SKETCH_W, type LookbackSketch } from "../../../shared/lookback";
 import { LOOKBACK_WORDS as W } from "./words";
@@ -46,7 +47,10 @@ export function SketchFig({ sketch }: { sketch: LookbackSketch }) {
           {t}
         </p>
       ))}
-      <figcaption className="lb-fig-note">{W.sketchNote}</figcaption>
+      <figcaption className="lb-fig-note">
+        {W.sketchNote}
+        {sketch.items.some((it) => it.c === "land") ? W.sketchMap : ""}
+      </figcaption>
     </figure>
   );
 }
