@@ -169,6 +169,17 @@ export interface LookbackResponse {
   publishedAt: string | null;
 }
 
+/** 公開した記事がある日の一覧（ひと月分、早い順）。カレンダーの点が読む。 */
+export interface LookbackDaysResponse {
+  v: 1;
+  station: string;
+  /** "YYYY-MM" */
+  month: string;
+  /** 保存先が無い環境では false。 */
+  supported: boolean;
+  days: string[];
+}
+
 /**
  * 画面が受け取る文の長さと個数の上限（文字・個）。書くときの上限（docs/lookback.md 3 章）より少し広い：
  * ここは「画面が崩れない線」、書くときの線は「読みやすい線」。記事の機械の検査（scripts/lookback-check-form2.mjs の

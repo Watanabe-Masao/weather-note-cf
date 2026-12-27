@@ -182,6 +182,9 @@
   "src/data/lookback.ts#fetchLookback:fetch:/api/lookback": {
     "n": 1
   },
+  "src/data/lookback.ts#fetchLookbackDays:fetch:/api/lookback-days": {
+    "n": 1
+  },
   "src/data/monthForecast.ts#fetchIt:fetch:/api/month-forecast": {
     "n": 1
   },

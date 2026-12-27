@@ -18,6 +18,7 @@ export const SCREENS = {
   today: { name: "今日のページ", page: "today", ready: ".today-page .today-board .fact" },
   month: { name: "今月の概要", page: "today", steps: [[".today-lookback button", "月の概要"]], ready: ".month-review", sheet: true },
   year: { name: "今年の概要", page: "today", steps: [[".today-lookback button", "年の概要"]], ready: ".year-review", sheet: true },
+  calendar: { name: "日を選ぶカレンダー", page: "single", steps: [[".date-button"]], ready: `${top("calendar")} .cal-max`, sheet: true },
   settings: { name: "設定", page: "today", steps: [[".app-head button[aria-label='設定']"]], ready: top("settings"), sheet: true },
   compare: { name: "比べる", page: "compare", ready: ".sheet .sheet-body", fixed: true },
   day: { name: "日ごと（概要）", page: "single", ready: ".day-detail .fact" },

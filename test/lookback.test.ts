@@ -1,7 +1,7 @@
 // きのうの振り返り（毎日の読み物）：入れる・読む・下げる（worker/src/lookback.ts）と、形の確かめ（shared/lookback.ts）。
 import { describe, expect, it } from "vitest";
 import { LOOKBACK_LIMITS, LOOKBACK_MAX_CHARS, type LookbackArticle, readLookbackArticle } from "../shared/lookback";
-import { listLookback, putLookback, readLookback, removeLookback } from "../worker/src/lookback";
+import { listLookback, lookbackDays, putLookback, readLookback, removeLookback } from "../worker/src/lookback";
 import { d1 } from "./d1";
 
 const h24 = <T,>(f: (i: number) => T): T[] => Array.from({ length: 24 }, (_, i) => f(i));
@@ -191,6 +191,25 @@ describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
     db.raw.prepare("UPDATE lookback_articles SET body = ?").run(JSON.stringify({ form: 9 }));
     expect((await readLookback(db, "47893", "2026-11-24")).article).toBeNull();
+  });
+});
+
+describe("記事がある日の一覧（カレンダーの点）", () => {
+  const put = (db: ReturnType<typeof d1>, station: string, date: string) => putLookback(db, station, date, article(), 1);
+  it("その月・その地点の日だけを、早い順に返す", async () => {
+    const db = d1();
+    for (const d of ["2026-12-31", "2026-12-01", "2026-11-30", "2027-01-01"]) await put(db, "47893", d);
+    await put(db, "47662", "2026-12-10");
+    expect(await lookbackDays(db, "47893", "2026-12")).toEqual({ v: 1, station: "47893", month: "2026-12", supported: true, days: ["2026-12-01", "2026-12-31"] });
+    expect((await lookbackDays(db, "47893", "2026-10")).days).toEqual([]);
+  });
+  it("下げた日と、開いても記事が出ない日（読めない形）は入れない", async () => {
+    const db = d1();
+    for (const d of ["2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04"]) await put(db, "47893", d);
+    await removeLookback(db, "47893", "2026-12-01");
+    db.raw.prepare("UPDATE lookback_articles SET body = ? WHERE date = ?").run("{not json", "2026-12-02");
+    db.raw.prepare("UPDATE lookback_articles SET body = ? WHERE date = ?").run(JSON.stringify({ form: 1 }), "2026-12-03");
+    expect((await lookbackDays(db, "47893", "2026-12")).days).toEqual(["2026-12-04"]);
   });
 });
 

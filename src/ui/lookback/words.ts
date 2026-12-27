@@ -22,6 +22,10 @@ export const LOOKBACK_WORDS = {
   /** 予報の札と混ざらないよう、何の読み物かを添える。 */
   kind: "記録からの読みもの",
   open: "つづきを読む",
+  /** カレンダーの点：読み上げ・月の下の一行・確かめられなかったとき。 */
+  calSpoken: "振り返りの記事あり",
+  calNote: "振り返りの記事がある日",
+  calFailed: "振り返りの記事がある日を確かめられませんでした。",
   sheetTitle: "の振り返り",
   nums: { max: "最高", min: "最低", sun: "日照", rain: "雨" },
   unit: { temp: "℃", sun: "時間", rain: "mm" },

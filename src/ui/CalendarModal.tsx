@@ -12,10 +12,12 @@ import { addDays, daysOfMonth, FORECAST_DAYS, monthOf } from "../../shared/dates
 import { roundJma } from "../../shared/numbers";
 import { dayTone, holidayName, WEEKDAYS } from "../../shared/holidays";
 import { COMPARE_MODES, type CompareMode, diffDays, matchDate } from "../compare";
+import { useLookbackDays } from "../data/lookback";
 import type { WeatherStore } from "../data/store";
 import { dateLabel } from "../design/format";
 import { ChevronIcon } from "./icons";
 import { Button, Chip, confidenceOfRow, Glyph } from "./kit";
+import { LOOKBACK_WORDS } from "./lookback/words";
 import { ModalSheet, useSheetClose } from "./ModalSheet";
 import { useSwipeDays } from "./useSwipeDays";
 import { TyphoonTag } from "./TyphoonTag";
@@ -116,6 +118,9 @@ function Body(p: Props) {
     return () => p.store?.prefetch(p.station, [], "calendar");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [month, p.station]);
+
+  // 記事がある日の小さな点（12/28 渡辺さん）。
+  const articles = useLookbackDays(p.station, month);
 
   const lead = new Date(days[0] + "T00:00:00Z").getUTCDay();
   const years = useMemo(() => {
@@ -283,7 +288,7 @@ function Body(p: Props) {
               disabled={!enabled}
               title={holidayName(d) || undefined}
               onClick={() => tap(d)}
-              aria-label={`${dateLabel(d)}${holidayName(d) ? ` ${holidayName(d)}` : ""}${d === p.today ? " 今日" : ""}${forecast && enabled ? " 予報" : ""} ${spoken}${confidenceOfRow(row) === "C" ? " 信頼度C" : ""}${stormOfRow(row) ? ` ${STORM[stormOfRow(row)!].label}` : ""}${d === other ? (p.side === "target" ? " 比較日" : " 対象日") : ""}${d === value ? " 選択中" : ""}`}
+              aria-label={`${dateLabel(d)}${holidayName(d) ? ` ${holidayName(d)}` : ""}${d === p.today ? " 今日" : ""}${forecast && enabled ? " 予報" : ""} ${spoken}${confidenceOfRow(row) === "C" ? " 信頼度C" : ""}${stormOfRow(row) ? ` ${STORM[stormOfRow(row)!].label}` : ""}${d === other ? (p.side === "target" ? " 比較日" : " 対象日") : ""}${articles.days.has(d) ? ` ${LOOKBACK_WORDS.calSpoken}` : ""}${d === value ? " 選択中" : ""}`}
               aria-pressed={d === cand?.date}
             >
               <span className="cal-n">{+d.slice(8)}</span>
@@ -297,6 +302,7 @@ function Body(p: Props) {
                 {confidenceOfRow(row) === "C" ? <i className="cal-c">C</i> : null}
               </span>
               {d === other && <span className="cal-other">{p.side === "target" ? "比較" : "対象"}</span>}
+              {articles.days.has(d) && <i className="cal-article" aria-hidden />}
             </button>
           );
         })}
@@ -308,9 +314,17 @@ function Body(p: Props) {
         const failed = ds.some((d) => p.store?.getDay(p.station, d).state === "error");
         const beyond = days.some((d) => d > p.max);
         const ins = ds.some((d) => isInsufficient(p.store?.getDay(p.station, d).row, "max"));
-        if (!failed && !beyond && !ins) return null;
+        const marked = articles.days.size > 0;
+        if (!failed && !beyond && !ins && !marked && !articles.failed) return null;
         return (
           <p className="cal-note" role="status">
+            {marked && (
+              <span className="cal-article-key">
+                <i className="cal-article" aria-hidden />
+                {LOOKBACK_WORDS.calNote}
+              </span>
+            )}
+            {articles.failed && <span>{LOOKBACK_WORDS.calFailed}</span>}
             {beyond && <span>{dateLabel(addDays(p.max, 1))}以降は予報がありません（{FORECAST_DAYS + 1}日先まで）。</span>}
             {ins && <span>「]」は{INSUFFICIENT.label}（気象庁の表の印）。値は出しますが、月の概要などの計算には入れません。</span>}
             {failed && (

@@ -20,6 +20,7 @@ npm run shot -- lookback --date 2026-12-08 --wire <JSON> --at "これからへ" 
 | `compare` | 比べる（最初に見える分だけ。下のシートの高さが画面の高さで決まるため） |
 | `day`・`issue`・`stats` | 日ごと：概要・発表と実績・統計 |
 | `lookback` | きのうの振り返りの記事の面 |
+| `calendar` | 日を選ぶカレンダー（日ごとの画面から開いた形） |
 | `settings` | 設定 |
 
 足すときは `scripts/shot-lib.mjs` の `SCREENS` に 1 行足し、この表にも書きます（書き忘れは `test/shot-tool.test.ts` が落とします）。
