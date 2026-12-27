@@ -1,5 +1,5 @@
 // 倉庫の棚の道具（scripts/shelf.mjs、docs/archive.md 5章）：毎晩の控えに触らないこと、取りすぎないこと、欠けた物を置かないこと。
-import { mkdtempSync, readFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { githubSource, manifestOf } from "../scripts/archive.mjs";
 // @ts-expect-error 型の無い .mjs
-import { fetchPage, fill, GAP_MS, load, patient, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
+import { fetchPage, fill, fillAll, GAP_MS, load, patient, MODEL_FIELDS, monthsBetween, newest, run, SHELVES, shelfWriter, tagOf } from "../scripts/shelf.mjs";
 // @ts-expect-error 型の無い .mjs
 import { DOCS } from "../scripts/shelf-docs.mjs";
 
@@ -489,28 +489,50 @@ describe("花粉の棚", () => {
     }
     const moved = web(() => new Response("Not Found", { status: 404 }));
     await expect(days(store(), moved)).rejects.toThrow("HTTP 404");
+    // 同じ言葉が混ざっていても、「まだ無い」の形でなければ止まる
+    for (const said of ["<html>data does not exist</html>", '{"errors":[{"message":"data does not exist"},{"message":"bad citycode"}]}', '{"errors":[{"message":"citycode data does not exist"}]}'])
+      await expect(days(store(), web(() => new Response(said, { status: 404 })))).rejects.toThrow("HTTP 404");
   });
-  it("始まったら、値の無い日に当たるまでさかのぼって置く。間は10秒。次の朝は1回だけ", async () => {
+  it("始まったら、さかのぼって7日のうちの無い日を置く。間は10秒。次の朝は1回だけ", async () => {
     const s = store();
-    const w = site((d) => (d >= "2027-01-23" ? 2 : -9999));
+    const w = site((d) => (d >= "2027-01-18" ? 2 : undefined));
     await days(s, w);
-    expect(names(s, "pollen-days")).toEqual(["2027-01-24.tar", "2027-01-23.tar"]);
-    expect(w.urls.length).toBe(3);
-    expect(w.waits).toEqual([10_000, 10_000]);
+    expect(names(s, "pollen-days")).toEqual(["24", "23", "22", "21", "20", "19", "18"].map((d) => `2027-01-${d}.tar`));
+    expect(w.waits).toEqual(Array(6).fill(10_000));
     const m = manifestOf(s.shelves.get("shelf-pollen-days")![0].data);
     expect(m.credit).toContain("ポールンロボ");
     expect(m.about).toContain("個/cm²");
+    expect(m.files[0].empty).toBeUndefined();
     const next = site(() => 1);
     await days(s, next, JAN + 86_400_000);
-    expect(next.urls[0]).toContain("start=20270125");
+    expect(next.urls.length).toBe(1);
     expect(names(s, "pollen-days")).toContain("2027-01-25.tar");
   });
-  it("さかのぼるのは7日まで。最後の時刻がまだ無い日は待つ", async () => {
+  it("始まったあとは、いちばん新しい日が全部欠測・まだ無い（404）でも、その先の日を置く", async () => {
+    for (const v of [undefined, -9999]) {
+      const s = store();
+      await days(s, site((d) => (d === "2027-01-20" ? 3 : undefined)), Date.parse("2027-01-20T21:00:00Z"));
+      expect(names(s, "pollen-days")).toEqual(["2027-01-20.tar"]);
+      await days(s, site((d) => (d === "2027-01-24" ? v : 3)));
+      expect(names(s, "pollen-days").sort()).toEqual(["18", "19", "20", "21", "22", "23"].map((d) => `2027-01-${d}.tar`));
+    }
+  });
+  it("途中の時刻が欠けた日も3日まで待ち、過ぎたら、欠けた時刻を目録に残して置く。全部欠測の日も同じ", async () => {
     const s = store();
-    const w = site((d, h) => (d === "2027-01-24" && h === 23 ? -9999 : 0));
+    const w = site((d, h) => (["2027-01-24", "2027-01-20"].includes(d) && h === 5 ? -9999 : ["2027-01-22", "2027-01-19"].includes(d) ? -9999 : 0));
     await days(s, w);
     expect(w.urls.length).toBe(7);
-    expect(names(s, "pollen-days").sort()).toEqual(["18", "19", "20", "21", "22", "23"].map((d) => `2027-01-${d}.tar`));
+    expect(names(s, "pollen-days").sort()).toEqual(["18", "19", "20", "21", "23"].map((d) => `2027-01-${d}.tar`));
+    const empty = (d: string) => manifestOf(s.shelves.get("shelf-pollen-days")!.find((a) => a.name === `2027-01-${d}.tar`)!.data).files[0].empty;
+    expect(empty("20")).toEqual(["05時"]);
+    expect(empty("19")?.length).toBe(24);
+    expect(empty("21")).toBeUndefined();
+  });
+  it("取り直しを名指しで頼んだら、7日より前の日も取り直す", async () => {
+    const s = store();
+    const w = site(() => 1);
+    await fill("pollen-days", { from: "2027-01-10", to: "2027-01-24", again: true }, { ...s, get: w.get, wait: w.wait, now: JAN, log: () => {} });
+    expect(w.urls.length).toBe(15);
   });
   it("飛ぶ時期の外は、頼まない", async () => {
     const w = site(() => 0);
@@ -534,6 +556,58 @@ describe("花粉の棚", () => {
     const day = SHELVES["pollen-days"].pages("2027-02-01")[0];
     const body = `citycode,date,pollen\n${Array.from({ length: 24 }, (_, h) => `39201,2027-02-01T${String(h).padStart(2, "0")}:00:00+09:00,-1`).join("\n")}\n`;
     expect(() => SHELVES["pollen-days"].check(body, day)).toThrow("マイナス");
+  });
+});
+
+describe("始まりの前と、棚どうしの独立", () => {
+  const at = (jst: string) => Date.parse(`${jst}+09:00`);
+  it("始めた日は、きのうがまだ始まりに届かない。止まらず、何も頼まずに待つ（2026-12-27 に止まった形）", async () => {
+    const s = store();
+    const w = web(() => new Response("", { status: 500 }));
+    const go = (shelf: string, o: object, now: number) => fill(shelf, o, { ...s, get: w.get, wait: w.wait, now, log: () => {} });
+    for (const t of ["2026-12-27T20:38:00", "2026-12-27T23:59:59", "2026-12-28T00:00:00", "2027-01-10T23:59:59"]) expect(await go("pollen-days", { from: "2026-12-27", to: "yesterday" }, at(t))).toEqual({ put: 0, took: 0 });
+    expect(await go("model-days", { from: "2026-12-28", to: "yesterday" }, at("2026-12-28T06:00:00"))).toEqual({ put: 0, took: 0 });
+    expect(await go("tide-kochi", { from: "2026-12", to: "latest" }, at("2026-12-28T06:00:00"))).toEqual({ put: 0, took: 0 });
+    expect(w.urls).toEqual([]);
+    // 書きまちがいは、これまでどおり止まる
+    const now = at("2026-12-28T06:00:00");
+    await expect(go("model-days", { from: "2026-12-20", to: "2026-12-10" }, now)).rejects.toThrow("の形で");
+    await expect(go("model-days", { from: "2062-12-20", to: "yesterday" }, now)).rejects.toThrow("の形で");
+    await expect(go("model-days", { from: "2026-02-30", to: "yesterday" }, now)).rejects.toThrow("の形で");
+    await expect(go("model-days", { from: "2026-11-01", to: "yesterday" }, now)).rejects.toThrow("から");
+  });
+
+  const pdf = Buffer.from("%PDF-1.7\n\n%%EOF\n");
+  const all = async (text: string, w: ReturnType<typeof web>, s = store()) => ({ s, stopped: await fillAll(text, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} }) });
+  it("1つの棚が止まっても、後ろの棚は続ける。止まった棚とわけを返す", async () => {
+    const w = web((u) => (u.includes("hibiten") ? new Response("", { status: 404 }) : new Response(new Uint8Array(pdf))));
+    const { s, stopped } = await all("# 注\n\nnazo 2025-11 2025-11\ncharts 2025-11 2025-11\nkochi-geppo 2025-11\nkochi-geppo 2025-11 2025-11\n", w);
+    expect(s.shelves.get("shelf-kochi-geppo")!.map((a) => a.name)).toEqual(["2025-11.tar"]);
+    expect(stopped.map((l: string) => /^止まった棚：(\S+?)（/.exec(l)?.[1])).toEqual(["nazo", "charts", "kochi-geppo"]);
+    expect(stopped[1]).toContain("HTTP 404");
+  });
+  it("断られた出どころには、同じ回でもう頼まない。ほかの出どころは続ける", async () => {
+    const w = web((u) => (u.includes("jma.go.jp") ? new Response("", { status: 429 }) : new Response('{"errors":[{"message":"data does not exist"}]}', { status: 404 })));
+    const { stopped } = await all("charts 2025-11 2025-11\nkochi-geppo 2025-11 2025-11\npollen 2026-08 2026-08\n", w);
+    expect(w.urls.map((u) => new URL(u).hostname)).toEqual(["www.data.jma.go.jp", "wxtech.weathernews.com"]);
+    expect(stopped.length).toBe(2);
+    expect(stopped[1]).toContain("もう頼まない");
+  });
+  it("GitHub の回数の上限が戻らなければ、そこで終わり、見ていない棚も知らせる", async () => {
+    const s = store();
+    const w = web(() => new Response(new Uint8Array(pdf)));
+    const full = { ...s, reader: { ...s.reader, assets: () => Promise.reject(new Error("API rate limit exceeded")) } };
+    const { stopped } = await all("charts 2025-11 2025-11\nkochi-geppo 2025-11 2025-11\n", w, full);
+    expect(stopped.at(-1)).toBe("見ていない棚：kochi-geppo");
+    expect(w.urls).toEqual([]);
+  });
+  it("all は、倉庫の Actions からだけ動き、止まった棚があれば失敗で終わる（一覧は出す）", async () => {
+    const list = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "shelf.txt");
+    writeFileSync(list, "nazo 2025-11 2025-11\n");
+    await expect(run(["all", list], { ...store(), env: {}, log: () => {} })).rejects.toThrow("Actions からだけ");
+    const said: string[] = [];
+    await expect(run(["all", list], { ...store(), env: { GITHUB_ACTIONS: "true", GITHUB_REPOSITORY: "a/b" }, log: (l: string) => said.push(l) })).rejects.toThrow("止まった棚：nazo");
+    expect(said.some((l) => l.startsWith("charts "))).toBe(true);
   });
 });
 
