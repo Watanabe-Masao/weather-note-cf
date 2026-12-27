@@ -87,6 +87,10 @@ const observed = (kind, first, read, count, urlOf, columns) => ({
       return [day, r.time ?? String(r.n), ...rest];
     }),
 });
+/** 途中で切れた PDF を置かない（終わりの印まであるか）。 */
+const wholePdf = (body, { date }) => {
+  if (body.subarray(0, 5).toString() !== "%PDF-" || !body.subarray(-1024).includes("%%EOF")) throw new Error(`${date} の PDF がそろっていない`);
+};
 const station = (p) => p.stations.find((s) => s.blockNo === STATION);
 
 export const SHELVES = {
@@ -119,10 +123,16 @@ export const SHELVES = {
     first: "2021-11",
     binary: true,
     pages: (month) => [{ key: `charts/${month}/${month}.pdf`, date: month, url: `https://www.data.jma.go.jp/yoho/data/hibiten/${month.slice(0, 4)}/${month.replace("-", "")}.pdf` }],
-    /** 途中で切れた PDF を置かない（終わりの印まであるか）。 */
-    check(body, { date }) {
-      if (body.subarray(0, 5).toString() !== "%PDF-" || !body.subarray(-1024).includes("%%EOF")) throw new Error(`${date} の PDF がそろっていない`);
-    },
+    check: wholePdf,
+  },
+  "kochi-geppo": {
+    name: "高知地方気象台「高知県の気象」（月報。毎日の気象概況と、月・旬の天候のまとめ、月ごとの PDF）",
+    terms: JMA.terms,
+    credit: "出典：高知地方気象台ホームページ（高知県の気象）。加工したら、加工したことも書く",
+    first: "2022-04",
+    binary: true,
+    pages: (month) => [{ key: `kochi-geppo/${month}/${month}.pdf`, date: month, url: `https://www.data.jma.go.jp/kochi/kochinokishou/${month.replace("-", "")}.pdf` }],
+    check: wholePdf,
   },
   "forecast-past": {
     name: "気象庁の過去の予報（高知県。天気と風の言葉・最高と最低・降水確率・週間予報。公開の記録 shiromatz から）",
