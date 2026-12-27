@@ -6,7 +6,7 @@ import { describe, expect, it } from "vitest";
 import { say, sayNumber } from "../../shared/said";
 import { FIGURE } from "../../src/design/figure";
 import { tickWidth } from "../../src/ui/figures/figures";
-import { underLineAt } from "../../src/ui/figures/scale";
+import { numbersAt, underLineAt } from "../../src/ui/figures/scale";
 import { RainBeads, Say, WarmthFlow, WinterLow } from "../../src/ui/todayAnswer/nearCards";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
@@ -93,5 +93,54 @@ describe("「今冬いちばん」の字の場所（12/27 渡辺さんの実機�
     const p = underLineAt({ ...g, at: 122, fall: { x: 122, y: 100 } });
     expect(p.y).toBeGreaterThan(100 + FIGURE.dayCurve.now + 10);
     expect(p.x - 75).toBeGreaterThanOrEqual(4);
+  });
+});
+
+// 点の数の字が、線に重ならない（12/27 渡辺さん「案の形で直して入れる」）。前は点の真上に決め打ちで、谷の日と急に上がる日に線が数字を横切った。
+describe("点の数の字の場所", () => {
+  const within = { x0: 0, x1: 300 };
+  const HALF = 15;
+  /** 線の上を 0.5px ごとに歩き、字の高さ（下端から 11px）と幅の中に入る点があるか（道具とは別の求め方）。 */
+  const crossed = (line: { x: number; y: number }[], t: { x: number; y: number; anchor: string }) => {
+    const l = t.anchor === "start" ? t.x : t.anchor === "end" ? t.x - HALF * 2 : t.x - HALF;
+    return line.slice(1).some((b, i) => {
+      const a = line[i]!;
+      const n = Math.ceil(Math.hypot(b.x - a.x, b.y - a.y) * 2);
+      return Array.from({ length: n + 1 }, (_, k) => ({ x: a.x + ((b.x - a.x) * k) / n, y: a.y + ((b.y - a.y) * k) / n })).some((q) => q.x > l && q.x < l + HALF * 2 && q.y > t.y - 11 && q.y < t.y);
+    });
+  };
+  const at = (...ys: number[]) => ys.map((y, i) => ({ x: 50 + i * 100, y }));
+
+  it("ふだんは真上、谷は真下、片側だけ急なら反対側へ", () => {
+    const mid = (...ys: number[]) => numbersAt(at(...ys), [at(...ys)], within)[1];
+    expect(mid(60, 65, 55)).toMatchObject({ x: 150, y: 54, anchor: "middle", moved: false });
+    expect(mid(30, 100, 25)).toMatchObject({ x: 150, y: 120, anchor: "middle", moved: true });
+    expect(mid(100, 95, 25)).toMatchObject({ anchor: "end", moved: false });
+    expect(mid(25, 95, 100)).toMatchObject({ anchor: "start", moved: false });
+  });
+  it("3 点のどの高さの組でも、線が数字を横切らず、図の外に出ない", () => {
+    const ys = Array.from({ length: 11 }, (_, i) => 24 + i * 7);
+    const bad: string[] = [];
+    for (const a of ys)
+      for (const b of ys)
+        for (const c of ys) {
+          const line = at(a, b, c);
+          if (numbersAt(line, [line], within).some((t) => crossed(line, t))) bad.push([a, b, c].join());
+        }
+    expect(bad).toEqual([]);
+  });
+  it("真下に置くと決めた点（同じ日に予報もある観測）は、真下から探す。隣の数とも重ねない", () => {
+    const line = at(60, 60, 60);
+    expect(numbersAt(line.map((p, i) => ({ ...p, low: i === 1 })), [line], within)[1]).toMatchObject({ y: 80, moved: false });
+    const near = [{ x: 100, y: 60 }, { x: 120, y: 60 }];
+    const [a, b] = numbersAt(near, [near], within);
+    expect(a!.y === b!.y && Math.abs(a!.x - b!.x) < HALF * 2 && a!.anchor === b!.anchor).toBe(false);
+  });
+  it("谷の日の図：数字は点の下で、下の日の字より上", () => {
+    const s = html(createElement(WarmthFlow, { color: C, label: "x", points: [14.7, 5, 16].map((v, i) => ({ name: `d${i}`, v, known: true })) }));
+    const y = (re: RegExp) => Number(re.exec(s)![1]);
+    const [cy, num, name] = [y(/cy="([\d.]+)"[^>]*><\/circle><text[^>]*>5\.0/), y(/<text[^>]* y="([\d.]+)"[^>]*>5\.0/), y(/<text[^>]* y="([\d.]+)"[^>]*>d1/)];
+    expect(num).toBeGreaterThan(cy);
+    expect(name - num).toBeGreaterThanOrEqual(14);
   });
 });

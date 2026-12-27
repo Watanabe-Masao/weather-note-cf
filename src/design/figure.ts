@@ -38,6 +38,8 @@ export const FIGURE = {
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
   dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5, markHalf: 28, nowText: 72 },
+  /** 線の図の点の数の字（.day-curve-num）の置き場所（src/ui/figures/scale.ts numbersAt）：字の幅の半分（数だけ・単位つき）、点から字の下端まで（上に置く・下に置く）、横へ寄せる間、字の高さ、線の太さの分の余白、点の下へ移すときに線を上げる量（日の字が 1 行・2 行の図）。 */
+  curveNum: { half: 15, halfUnit: 22.4, above: 11, below: 20, aside: 2, tall: 11, gap: 2, lift: 14, liftSmall: 7 },
   /** 発表と実績の主役の表（IssueTable）：天気の絵の大きさ。 */
   issueTable: { icon: 20 },
   /**

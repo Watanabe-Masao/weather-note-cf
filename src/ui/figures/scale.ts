@@ -2,6 +2,7 @@
 // ここは「値 → 画面の位置」と「点 → 線の形」だけを受け持つ（線・塗り・網かけの決まりは lineLook / barLook のまま）。
 import { nice, ticks } from "d3-array";
 import { curveMonotoneX, line } from "d3-shape";
+import { FIGURE } from "../../design/figure";
 import type { FigureScale } from "./figures";
 
 /** きりのいい両端のものさしと、その目盛り（count は端をそろえる細かさ、marks は数を書く目盛りのおよその本数）。値の範囲を決めるのは呼ぶ側。 */
@@ -45,4 +46,45 @@ export function underLineAt({ width, under, x0, right, at, y, fall }: { width: n
   const fits = fall == null || fall.x - x0 >= width;
   const end = fall != null && fits ? fall.x : right;
   return { x: Math.max(x0 + half, Math.min(at, end - half)), y: (fits ? y : fall.y) + under };
+}
+
+type Spot = { x: number; y: number };
+type Box = { l: number; r: number; t: number; b: number };
+const NUMBER = FIGURE.curveNum;
+const SIDES = ["middle", "start", "end"] as const;
+
+/** 線分が箱の中を通るか（箱の左右の間だけを見て、その間の高さの幅が箱に届くか）。 */
+function through(a: Spot, b: Spot, box: Box): boolean {
+  const [p, q] = a.x <= b.x ? [a, b] : [b, a];
+  const [l, r] = [Math.max(p.x, box.l), Math.min(q.x, box.r)];
+  if (l > r) return false;
+  const yAt = (x: number) => (q.x === p.x ? null : p.y + ((q.y - p.y) * (x - p.x)) / (q.x - p.x));
+  const [u, v] = [yAt(l) ?? p.y, yAt(r) ?? q.y];
+  return Math.min(u, v) < box.b && Math.max(u, v) > box.t;
+}
+
+/**
+ * 点の数の字を、線とほかの数に重ならない所に置く。ふだんは点の真上（low の点は真下）。重なるときだけ、横へ寄せる → 点の反対側（上なら下）→ その横、の順に
+ * 空いている所を探す。どこも空いていなければ、重なりのいちばん少ない所。lines は図の線（折れ線）、half は字の幅の半分。moved は、反対側へ移したか。
+ */
+export function numbersAt(points: readonly (Spot & { half?: number; low?: boolean })[], lines: readonly (readonly Spot[])[], within: { x0: number; x1: number }): (Spot & { anchor: (typeof SIDES)[number]; moved: boolean })[] {
+  const taken: Box[] = [];
+  return points.map((p) => {
+    const half = p.half ?? NUMBER.half;
+    const tries = [!p.low, !!p.low].flatMap((up, k) =>
+      SIDES.map((anchor) => {
+        const x = p.x + (anchor === "start" ? NUMBER.aside : anchor === "end" ? -NUMBER.aside : 0);
+        const y = p.y + (up ? -NUMBER.above : NUMBER.below);
+        const l = anchor === "start" ? x : anchor === "end" ? x - half * 2 : x - half;
+        const box = { l, r: l + half * 2, t: y - NUMBER.tall - NUMBER.gap, b: y + NUMBER.gap };
+        const hits = lines.filter((line) => line.some((q, i) => i > 0 && through(line[i - 1]!, q, box))).length;
+        const covers = taken.filter((o) => o.l < box.r && box.l < o.r && o.t < box.b && box.t < o.b).length;
+        const outside = box.l < within.x0 || box.r > within.x1;
+        return { x, y, anchor, moved: k === 1, box, bad: hits + covers + (outside ? 1 : 0) };
+      }),
+    );
+    const { box, bad: _, ...best } = tries.reduce((a, b) => (b.bad < a.bad ? b : a));
+    taken.push(box);
+    return best;
+  });
 }

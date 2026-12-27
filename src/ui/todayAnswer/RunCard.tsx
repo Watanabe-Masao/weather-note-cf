@@ -9,7 +9,7 @@ import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { Frame, share } from "../figures/figures";
-import { linePath } from "../figures/scale";
+import { linePath, numbersAt } from "../figures/scale";
 import { SaidText } from "../SaidText";
 import { Area } from "./nearCards";
 
@@ -36,17 +36,37 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
     <Frame size="l" label={label} kind="run-flow" height={H}>
       {(g) => {
         const step = (g.x1 - g.x0) / dates.length;
-        const at = points.map((p) => ({ ...p, x: g.x0 + step * (dates.indexOf(p.date) + 0.5), y: floor - share(p.v, { lo: lo - pad, hi: hi + pad }) * (floor - top) }));
-        const seen = at.filter((p) => p.how === "observed");
-        const next = at.filter((p) => p.how === "forecast");
-        const last = seen.at(-1);
+        const placed = (bottom: number) => points.map((p) => ({ ...p, x: g.x0 + step * (dates.indexOf(p.date) + 0.5), y: bottom - share(p.v, { lo: lo - pad, hi: hi + pad }) * (bottom - top) }));
         const narrow = step < NARROW;
         const now = dates.includes(day) ? dates.indexOf(day) : dates.length - 1;
         /** 狭いとき：字を出すのは、今日と明日と、今日から 1 日おきの日。数と日の字は同じ日に付ける（別の日の値に読めないように）。 */
         const named = (date: string) => !narrow || dates.indexOf(date) >= now || (now - dates.indexOf(date)) % 2 === 0;
-        const both = (date: string) => seen.some((p) => p.date === date) && next.some((p) => p.date === date);
+        const both = (date: string) => points.some((p) => p.date === date && p.how === "observed") && points.some((p) => p.date === date && p.how === "forecast");
         /** 狭いとき、今日と明日の数は下と上に分ける。 */
         const under = (date: string) => narrow && dates.indexOf(date) === now && dates.length > now + 1;
+        /** 数の字の場所（字を出す点だけ）。同じ日の予報が上にあるときは、観測の数を点の下へ。 */
+        const numbers = (ps: ReturnType<typeof placed>) => {
+          const shown = ps.filter((p) => named(p.date));
+          const spots = numbersAt(shown.map((p) => ({ x: p.x, y: p.y, low: both(p.date) ? p.how === "observed" : under(p.date) })), [ps], g);
+          return new Map(shown.map((p, k) => [p, spots[k]!]));
+        };
+        // 数を点の下へ移すときは、下の日の字に当たらないように、線全体を少し上げる。
+        const flat = placed(floor);
+        const at = [...numbers(flat).values()].some((t) => t.moved) ? placed(floor - FIGURE.curveNum.liftSmall) : flat;
+        const spots = numbers(at);
+        const num = (p: (typeof at)[number]) => {
+          const t = spots.get(p);
+          return (
+            t && (
+              <text x={t.x} y={t.y} textAnchor={t.anchor} className="day-curve-num" fill="var(--ink-primary)">
+                {f1(p.v)}
+              </text>
+            )
+          );
+        };
+        const seen = at.filter((p) => p.how === "observed");
+        const next = at.filter((p) => p.how === "forecast");
+        const last = seen.at(-1);
         return (
           <>
             <defs>
@@ -58,20 +78,13 @@ export function RunFlow({ figure, color, label }: { figure: Plotted; color: stri
             {seen.map((p) => (
               <g key={p.date} data-point="observed">
                 <circle cx={p.x} cy={p.y} r={p === last ? D.now : D.dot} fill={color} />
-                {/* 同じ日の予報が上にあるときは、観測の数を点の下へ */}
-                {named(p.date) && (
-                  <text x={p.x} y={under(p.date) || both(p.date) ? p.y + 19 : p.y - 10} textAnchor="middle" className="day-curve-num" fill="var(--ink-primary)">
-                    {f1(p.v)}
-                  </text>
-                )}
+                {num(p)}
               </g>
             ))}
             {next.map((p) => (
               <g key={p.date} data-point="forecast">
                 <circle cx={p.x} cy={p.y} r={D.now} className="fig-hollow" stroke={color} strokeWidth={look.strokeWidth} />
-                <text x={p.x} y={under(p.date) && !both(p.date) ? p.y + 20 : p.y - 11} textAnchor="middle" className="day-curve-num" fill="var(--ink-primary)">
-                  {f1(p.v)}
-                </text>
+                {num(p)}
               </g>
             ))}
             {dates.map((d, i) => {
