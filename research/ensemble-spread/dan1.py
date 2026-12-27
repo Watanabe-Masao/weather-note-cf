@@ -68,7 +68,9 @@ def spreads(root):
         for p, h in jsons(f"{root}/spread/**/{model}.json.gz"):
             day = re.search(r"\d{4}-\d\d-\d\d", p)[0]
             for L in range(1, 8):
-                for t, v in zip(h["time"], h[f"temperature_2m_spread_previous_day{L}"]):
+                line = h[f"temperature_2m_spread_previous_day{L}"]
+                if len(line) != len(h["time"]) or len(set(h["time"])) != len(h["time"]): raise ValueError(f"{p}：時刻と値の数が違うか、同じ時刻が2つある")
+                for t, v in zip(h["time"], line):
                     if v is not None and t[:10] == day: out[name, L, t] = v
     return out
 
@@ -94,6 +96,7 @@ def put(out, rep, day, item, v):
     L = (t - date.fromisoformat(rep[:10])).days
     if v in (None, "") or not 2 <= L <= 7: return
     cell = out.setdefault((t, L), {})
+    if item in cell and cell[item][0] == rep and cell[item][1] != float(v): raise ValueError(f"{rep} の発表の {day} {item} に、違う値が2つある")
     if item not in cell or cell[item][0] <= rep: cell[item] = (rep, float(v))
 
 
@@ -105,6 +108,7 @@ def telegrams(root):
         rep = re.search(r"<ReportDateTime>(.*?)<", x)[1]
         for block in re.findall(r"<TimeSeriesInfo>.*?</TimeSeriesInfo>", x, re.S):
             if 'type="最高気温"' not in block: continue
+            if re.findall(r"<Station>.*?<Code[^>]*>(\d+)<", block, re.S) != ["74182"]: raise ValueError(f"{p}：気温の地点が高知（74182）だけではない")
             when = dict(re.findall(r'<TimeDefine timeId="(\d+)">\s*<DateTime>(\d{4}-\d\d-\d\d)', block))
             for item, word in (("max", "最高気温"), ("min", "最低気温")):
                 for i, v in re.findall(rf'<jmx_eb:Temperature type="{word}" unit="度" refID="(\d+)"[^>/]*>(-?\d+)<', block): put(out, rep, when[i], item, v)
@@ -113,7 +117,9 @@ def telegrams(root):
 
 def observed(root):
     out = {}
-    for r in csv.DictReader(open(f"{root}/obs.csv")): out[date.fromisoformat(r["date"])] = {k: float(r[k]) for k in ("max", "min")}
+    for r in csv.DictReader(open(f"{root}/obs.csv")):
+        if re.search(r"(^|;)(max|min)=", r["marks"]): raise ValueError(f"{r['date']} の最高か最低に、品質の印がある")
+        out[date.fromisoformat(r["date"])] = {k: float(r[k]) for k in ("max", "min")}
     for row in re.findall(r'<tr class="mtx"[^>]*>(.*?)</tr>', open(f"{root}/jma12.html").read(), re.S):
         c = [re.sub("<[^>]+>", "", x).strip() for x in re.findall(r"<td[^>]*>(.*?)</td>", row, re.S)]
         # 品質の印が付いた値は float にならず、ここで止まる
@@ -146,6 +152,7 @@ def main(root, check):
     S, P, T, O = spreads(root), past(root), telegrams(root), observed(root)
     pairs = [(P[k][i][1], T[k][i][1]) for k in P if k in T for i in ("max", "min") if i in P[k] and i in T[k] and P[k][i][0] == T[k][i][0]]
     print(f"2つの出どころの照らし合わせ：同じ発表 {len(pairs)} 件、違い {sum(a != b for a, b in pairs)} 件")
+    if any(a != b for a, b in pairs): raise ValueError("同じ発表の値が、2つの出どころで違う")
     F = {k: {i: max(c[i] for c in (P.get(k, {}), T.get(k, {})) if i in c) for i in ("max", "min") if any(i in c for c in (P.get(k, {}), T.get(k, {})))} for k in {**P, **T}}
     fc = lambda d, L, i: F.get((d, L), {}).get(i, (None, None))[1]
     gap = lambda a, b: None if a is None or b is None else abs(a - b)
