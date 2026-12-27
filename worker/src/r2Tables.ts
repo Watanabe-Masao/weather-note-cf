@@ -14,6 +14,8 @@ export interface R2Table {
   bytes: string;
   /** その大きさが、R2 に置いたファイルそのものの大きさか（週の点検で実物と比べる）。 */
   exact: boolean;
+  /** 返事を受け取り終えた時刻の列（ある表だけ）。控えの目録に載せる。 */
+  received?: string;
   /** このファイル（worker/src）が書く。 */
   by: string;
 }
@@ -26,7 +28,7 @@ export const R2_TABLES: readonly R2Table[] = [
   { table: "wxchart_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "r2Archive.ts" },
   { table: "radar_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "radarArchive.ts" },
   { table: "rain_forecast_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "rainForecastArchive.ts" },
-  { table: "miss_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, by: "missMaterials.ts" },
+  { table: "miss_saved", key: "key", at: "fetched_at", sha: "sha256", bytes: "bytes", exact: true, received: "received_at", by: "missMaterials.ts" },
   { table: "warning_outlook_telegrams", key: "r2_key", at: "fetched_at", sha: "hash", bytes: "gz_bytes", exact: true, by: "warningOutlook.ts" },
 ];
 
