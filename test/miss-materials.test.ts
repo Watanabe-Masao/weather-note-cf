@@ -6,7 +6,7 @@ import { FORECAST_MODELS } from "../shared/forecastModels";
 import { judgeHealth, type HealthView } from "../shared/healthJudge";
 import type { Station } from "../shared/types";
 import { health } from "../worker/src/health";
-import { MISS_FIELDS, missingFields, missMaterialsAt, missModelUrl, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
+import { ENSEMBLE_EMPTY, ENSEMBLE_FIELDS, ENSEMBLE_MODELS, ensembleUrl, MISS_FIELDS, missingFields, missingMembers, missMaterialsAt, missModelUrl, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureLongRangeSchema } from "../worker/src/longRangeArchive";
 import { filesOfDay } from "../worker/src/offsite";
@@ -23,13 +23,20 @@ const MODELS = (drop: string[] = []) =>
   JSON.stringify({
     hourly: Object.fromEntries(FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).map((k) => [k, drop.includes(k) || ["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"].includes(k) ? [null, null] : [1, null]])),
   });
+/** アンサンブルの返事。drop の欄は値が無い。 */
+const ENS = (drop: string[] = []) =>
+  JSON.stringify({
+    hourly: Object.fromEntries(
+      Object.entries(ENSEMBLE_MODELS).flatMap(([m, n]) => ENSEMBLE_FIELDS.flatMap((f) => Array.from({ length: n }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)))).map((k) => [k, drop.includes(k) || ENSEMBLE_EMPTY.has(k.replace(/_member\d\d/, "")) ? [null, null] : [1, null]]),
+    ),
+  });
 const TANKI = "Fri, 25 Dec 2026 06:48:51 GMT";
 const SHUKAN = "Fri, 25 Dec 2026 01:00:51 GMT";
 
 type Reply = { status?: number; body?: string; modified?: string };
 /** 気象庁と Open-Meteo の代わり。If-Modified-Since が同じなら 304。 */
-function world(over: { model?: Reply; wind?: Reply; tanki?: Reply; shukan?: Reply } = {}) {
-  const now = { model: { body: MODELS() }, wind: { body: WIND }, tanki: { body: "%PDF-1.7 短期", modified: TANKI }, shukan: { body: "%PDF-1.7 週間", modified: SHUKAN }, ...over } as Record<string, Reply>;
+function world(over: { model?: Reply; ensemble?: Reply; wind?: Reply; tanki?: Reply; shukan?: Reply } = {}) {
+  const now = { model: { body: MODELS() }, ensemble: { body: ENS() }, wind: { body: WIND }, tanki: { body: "%PDF-1.7 短期", modified: TANKI }, shukan: { body: "%PDF-1.7 週間", modified: SHUKAN }, ...over } as Record<string, Reply>;
   const files = new Map<string, Uint8Array<ArrayBuffer>>();
   const asked: string[] = [];
   const bucket: Bucket = {
@@ -37,7 +44,7 @@ function world(over: { model?: Reply; wind?: Reply; tanki?: Reply; shukan?: Repl
     get: async (k) => (files.has(k) ? { arrayBuffer: async () => files.get(k)!.slice().buffer } : null),
   };
   const get = async (url: string, init?: RequestInit) => {
-    const kind = url.includes("open-meteo") ? "model" : url.includes("windprofiler") ? "wind" : url.includes("tanki") ? "tanki" : "shukan";
+    const kind = url.includes("ensemble-api") ? "ensemble" : url.includes("open-meteo") ? "model" : url.includes("windprofiler") ? "wind" : url.includes("tanki") ? "tanki" : "shukan";
     asked.push(kind);
     const r = now[kind];
     const same = r.modified != null && (init?.headers as Record<string, string> | undefined)?.["If-Modified-Since"] === r.modified;
@@ -50,10 +57,11 @@ const read = async (f: Uint8Array<ArrayBuffer>) => new TextDecoder().decode(awai
 const slots = async (w: ReturnType<typeof world>, day: string) => Object.keys(JSON.parse(await read(w.files.get(`miss/wind/${day.slice(0, 7)}/47893-${day}.json.gz`)!)));
 
 describe("外れた理由を調べる材料：保存", () => {
-  it("18時すぎの1回で4種類とも残し、同じ日・変わらない物は残し直さない", async () => {
+  it("18時すぎの1回で5種類とも残し、同じ日・変わらない物は残し直さない", async () => {
     const w = world();
-    expect(await w.run(at("18:00"))).toEqual({ model: { ok: true, saved: 1 }, wind: { ok: true, saved: 2 }, tanki: { ok: true, saved: 1 }, shukan: { ok: true, saved: 1 } });
+    expect(await w.run(at("18:00"))).toEqual({ model: { ok: true, saved: 1 }, ensemble: { ok: true, saved: 1 }, wind: { ok: true, saved: 2 }, tanki: { ok: true, saved: 1 }, shukan: { ok: true, saved: 1 } });
     expect([...w.files.keys()].sort()).toEqual([
+      "miss/ensemble/2026-12/20261225T1800.json.gz",
       "miss/model/2026-12/20261225T1800.json.gz",
       "miss/shukan/2026-12/20261225T1000.pdf",
       "miss/tanki/2026-12/20261225T1548.pdf",
@@ -65,7 +73,7 @@ describe("外れた理由を調べる材料：保存", () => {
     expect(w.asked).toEqual([]);
     // 1時間後は解説資料だけを尋ね、304 なら増えない
     expect(await w.run(at("19:00"))).toEqual({ tanki: { ok: true, saved: 0 }, shukan: { ok: true, saved: 0 } });
-    expect(w.files.size).toBe(5);
+    expect(w.files.size).toBe(6);
   });
 
   it("モデルは0・6・12・18時から、6時間に1回。4つのモデルと項目を1回で頼む", async () => {
@@ -95,6 +103,25 @@ describe("外れた理由を調べる材料：保存", () => {
     expect((await w.run(at("18:00", "2026-12-26"))).model).toEqual({ ok: true, saved: 1 });
   });
 
+  it("アンサンブルは1本でも欠ければ失敗と記録し、そろえば別に残す。モデルの中身とは別々に数える", async () => {
+    expect(missingMembers(ENS())).toEqual({ missing: [], empty: false });
+    const w = world({ ensemble: { body: ENS(["temperature_2m_member50_ecmwf_ifs025_ensemble"]) } });
+    expect(await w.run(at("18:00"))).toMatchObject({ model: { ok: true, saved: 1 }, ensemble: { ok: false, saved: 1 } });
+    expect(w.db.raw.prepare("SELECT error FROM miss_fetch_log WHERE kind = 'ensemble'").get()).toEqual({ error: "値の無い項目：temperature_2m_ecmwf_ifs025_ensemble（50/51）" });
+    w.now.ensemble = { body: ENS() };
+    expect((await w.run(at("18:30"))).ensemble).toEqual({ ok: true, saved: 1 });
+    expect(w.asked).not.toContain("model");
+    await w.run(at("19:00"));
+    expect(w.asked).not.toContain("ensemble");
+    for (const body of ['{"hourly":{}}', "<html>"]) {
+      const none = world({ ensemble: { body } });
+      expect(await none.run(at("18:00"))).toMatchObject({ model: { ok: true }, ensemble: { ok: false, saved: 0 } });
+    }
+    const q = new URL(ensembleUrl(KOCHI)).searchParams;
+    expect(q.get("models")?.split(",")).toEqual(Object.keys(ENSEMBLE_MODELS));
+    expect(q.get("hourly")?.split(",")).toEqual([...ENSEMBLE_FIELDS]);
+  });
+
   it("値の無い返事・読めない返事は残さない", async () => {
     for (const body of ['{"hourly":{}}', "<html>"]) {
       const w = world({ model: { body } });
@@ -105,7 +132,7 @@ describe("外れた理由を調べる材料：保存", () => {
 
   it("1つの種類が取れなくても、ほかは残す", async () => {
     const w = world({ model: { status: 429 }, tanki: { status: 200, body: "<html>" }, wind: { status: 404 } });
-    expect(await w.run(at("18:00"))).toEqual({ model: { ok: false, saved: 0 }, wind: { ok: false, saved: 0 }, tanki: { ok: false, saved: 0 }, shukan: { ok: true, saved: 1 } });
+    expect(await w.run(at("18:00"))).toEqual({ model: { ok: false, saved: 0 }, ensemble: { ok: true, saved: 1 }, wind: { ok: false, saved: 0 }, tanki: { ok: false, saved: 0 }, shukan: { ok: true, saved: 1 } });
     expect(w.db.raw.prepare("SELECT kind, error FROM miss_fetch_log WHERE ok = 0 ORDER BY kind").all()).toEqual([
       { kind: "model", error: "HTTP 429" },
       { kind: "tanki", error: "PDF ではない返事です。" },
@@ -177,8 +204,8 @@ describe("外れた理由を調べる材料：見張りと控え", () => {
     expect(await judged(at("23:00"))).toEqual({ notes: [], problems: [] });
     expect(await judged(at("01:00", "2026-12-26"))).toEqual({ notes: ["tanki", "shukan"], problems: [] });
     expect(await judged(at("08:00", "2026-12-26"))).toEqual({ notes: ["shukan"], problems: ["tanki"] });
-    expect(await judged(at("01:00", "2026-12-27"))).toEqual({ notes: ["model", "wind"], problems: ["tanki", "shukan"] });
-    expect(await judged(at("18:00", "2026-12-27"))).toEqual({ notes: ["model"], problems: ["wind", "tanki", "shukan"] });
+    expect(await judged(at("01:00", "2026-12-27"))).toEqual({ notes: ["model", "ensemble", "wind"], problems: ["tanki", "shukan"] });
+    expect(await judged(at("18:00", "2026-12-27"))).toEqual({ notes: ["model", "ensemble"], problems: ["wind", "tanki", "shukan"] });
   });
 
   it("一度も取れていない種類は異常", async () => {
@@ -196,7 +223,7 @@ describe("外れた理由を調べる材料：見張りと控え", () => {
     expect((await filesOfDay(w.db, "2026-12-25")).map((f) => f.key).sort()).toEqual([...w.files.keys()].sort());
     for (const f of [ensureAmedasSchema, ensureRadarSchema, ensureR2Schema, ensureLongRangeSchema]) await f(w.db);
     const r = await runWeeklyAudit(w.db, w.bucket, at("23:00"));
-    expect(r.series.filter((s) => s.id === "miss").map((s) => [s.part, s.have, s.fresh, s.gapCount])).toEqual([["model", 1, true, 0], ["shukan", 1, true, 0], ["tanki", 1, true, 0], ["wind", 2, true, 0]]);
-    expect(r.r2).toMatchObject({ checked: 5, missing: [], wrongSize: [] });
+    expect(r.series.filter((s) => s.id === "miss").map((s) => [s.part, s.have, s.fresh, s.gapCount])).toEqual([["ensemble", 1, true, 0], ["model", 1, true, 0], ["shukan", 1, true, 0], ["tanki", 1, true, 0], ["wind", 2, true, 0]]);
+    expect(r.r2).toMatchObject({ checked: 6, missing: [], wrongSize: [] });
   });
 });

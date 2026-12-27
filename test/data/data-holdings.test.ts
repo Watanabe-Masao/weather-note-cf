@@ -11,7 +11,7 @@ import { endOf, HOLDINGS, type Holding, holdingOn, isFetchLog, KIND_NAME, NOT_HE
 const DOC = "docs/data-holdings.md";
 /** 旧い表。名前を shared に書かない（test/legacy-sky-tables.test.ts が、読み始めた合図として見る）。 */
 const LEGACY = "sky_forecast_history";
-const TODAY = "2026-12-26";
+const TODAY = "2026-12-28";
 const of = (id: string): Holding => HOLDINGS.find((h) => h.id === id)!;
 const ids = (at: Span["at"]) => new Set(HOLDINGS.flatMap((h) => h.spans.filter((s) => s.at === at).map((s) => s.id)));
 const sorted = (xs: Iterable<string>) => [...xs].sort();
