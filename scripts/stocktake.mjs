@@ -1,10 +1,12 @@
 // 作った物（正本の文書・仕組み）の「棚卸し」の表を読む。書き方の決まりは docs/thread-rules.md「作った物の棚卸し」。
 //
 // 出すのは scripts/research.mjs（npm run research -- --due）、形の検査と一覧は test/research/stocktake.test.ts。
+// 見る日が来た物は .github/workflows/stocktake.yml が毎日ここを呼び（node scripts/stocktake.mjs [2027-01-11]）、issue で知らせる。無ければ何も出さない。
 // 対象は、ここが機械で拾う。拾った物は、どれかの表に載るか、下の OUT にわけを書くまで検査が落ちる。
 // 見る日から GRACE 日過ぎても見ていない物も落とす（見直す時期だけを強制する。必要かどうかは、機械では決めない）。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const HEADING = "## 棚卸し";
 export const COLUMNS = ["見る物", "今の区分", "次に見る日", "その日の問い"];
@@ -111,6 +113,23 @@ export function missing({ big, gear }, rows) {
 /** 見る日から GRACE 日過ぎた物（その日を含む）。 */
 export const overdue = (rows, today) => rows.filter((r) => Date.parse(today) - Date.parse(r.date) >= GRACE * 864e5).map((r) => `${r.doc}：「${r.what}」の棚卸しの日（${r.date}）から${GRACE}日過ぎた。棚卸しをするか、日付を延ばす（docs/thread-rules.md「作った物の棚卸し」）`);
 
+/** 見る日が来た物の知らせ（issue の中身）。無ければ空。今日の日付は入れない（中身が変わった日だけ、もう一度知らせるため）。 */
+export function noticeDoc(rows, today) {
+  const come = rows.filter((r) => r.date <= today);
+  if (!come.length) return "";
+  const stop = (date) => new Date(Date.parse(date) + GRACE * 864e5).toISOString().slice(0, 10);
+  return [
+    `棚卸しの日が来た物が${come.length}つあります。表の右端の日までは、どの PR も止まりません。`,
+    "",
+    "| 見る日 | 見る物 | 書いてある文書 | その日の問い | この日から検査が落ちる |",
+    "|---|---|---|---|---|",
+    ...come.map((r) => `| ${r.date} | ${r.what} | \`${r.doc}\` | ${r.ask} | ${stop(r.date)} |`),
+    "",
+    "棚卸しをして、文書の「棚卸し」の表の区分と次に見る日を直すと、この issue は次の朝に閉じます。やり方は `docs/thread-rules.md` の「作った物の棚卸し」にあります。",
+    "",
+  ].join("\n");
+}
+
 export function readStocks() {
   const files = ["README.md", ...readdirSync("docs").filter((f) => f.endsWith(".md")).sort().map((f) => `docs/${f}`)];
   const docs = Object.fromEntries(files.map((f) => [f, readFileSync(f, "utf8")]));
@@ -145,4 +164,10 @@ export function stockDoc({ rows, targets }) {
     ...[...new Set(targets.out.map((g) => OUT[g]))].map((why) => `- ${targets.out.filter((g) => OUT[g] === why).map((g) => `\`${g}\``).join("・")}：${why}`),
     "",
   ].join("\n");
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  const today = process.argv[2] || new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+  if (!isDate(today)) throw new Error(`日付は 2027-03-01 の形で：${today}`);
+  process.stdout.write(noticeDoc(readStocks().rows, today));
 }

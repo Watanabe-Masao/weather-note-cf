@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { due } from "../../scripts/research.mjs";
 // @ts-expect-error 型の無い .mjs
-import { BIG, OUT, missing, overdue, readStock, readStocks, sortTargets } from "../../scripts/stocktake.mjs";
+import { BIG, OUT, missing, noticeDoc, overdue, readStock, readStocks, sortTargets } from "../../scripts/stocktake.mjs";
 
 const HEAD = "# 題\n\n## 棚卸し\n\n| 見る物 | 今の区分 | 次に見る日 | その日の問い |\n|---|---|---|---|\n";
 const read = (row: string) => readStock("docs/a.md", `${HEAD}${row}\n\n## 次の節\n`, (f: string) => ["docs/a.md", "test/x", "docs/b.md"].includes(f));
@@ -60,5 +60,14 @@ describe("落とす物と、落とさない物", () => {
     expect(due(rows, "2027-02-01")).toHaveLength(1);
     expect(overdue(rows, "2027-02-14")).toEqual([]);
     expect(overdue(rows, "2027-02-15")).toEqual([expect.stringContaining("docs/a.md")]);
+  });
+  it("見る日が来た当日から知らせる。前の日までは空で、同じ中身なら日が変わっても文が変わらない", () => {
+    const rows = [...read("| この文書 | まだ見ていない | 2027-02-01 | 問い一 |").rows, ...read("| 仕組み `test/x` | まだ見ていない | 2027-02-08 | 問い二 |").rows];
+    expect(noticeDoc(rows, "2027-01-31")).toBe("");
+    const first = noticeDoc(rows, "2027-02-01");
+    expect(first).toContain("| 2027-02-01 | この文書 | `docs/a.md` | 問い一 | 2027-02-15 |");
+    expect(first).not.toContain("問い二");
+    expect(noticeDoc(rows, "2027-02-07")).toBe(first);
+    expect(noticeDoc(rows, "2027-02-08")).toContain("問い二");
   });
 });

@@ -1,0 +1,52 @@
+name: stocktake
+
+# 作った物の棚卸しの知らせ（2026-12-27 渡辺さん「棚卸し期限になったらCIで知らせるように」）：毎朝、棚卸しの日が来た物があるかを見る。
+# あれば、ラベル「stocktake」の issue を開く。開いているあいだに物が増えたり減ったりしたら、中身を替えてコメントを1つ足す。無くなれば閉じる。
+# ここでは赤くせず、PR も止めない。見る日から2週間過ぎた物は、check（test/research/stocktake.test.ts）が落とす。
+# 定時は間引かれて遅れることがある（docs/runbook.md）。日の単位の知らせなので、遅れてよい。
+on:
+  schedule:
+    - cron: "17 22 * * *" # 日本時間 7:17
+  workflow_dispatch:
+    inputs:
+      today:
+        description: "その日のつもりで試す（2027-01-11 の形）。空なら今日"
+        default: ""
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: stocktake
+
+jobs:
+  notice:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    # 枝の表で main の知らせを動かさない。
+    if: github.ref == 'refs/heads/main'
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: issue を開く・替える・閉じる
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TODAY: ${{ inputs.today }}
+        run: |
+          node scripts/stocktake.mjs "$TODAY" > notice.md
+          cat notice.md >> "$GITHUB_STEP_SUMMARY"
+          open=$(gh issue list --label stocktake --state open --json number --jq '.[0].number // empty')
+          if [ -s notice.md ]; then
+            if [ -z "$open" ]; then
+              gh label create stocktake --color FBCA04 --description "棚卸しの日が来た物（stocktake.yml）" 2>/dev/null || true
+              gh issue create --title "${TODAY:+【試し】}棚卸しの日が来た物があります" --label stocktake --body-file notice.md
+            elif [ "$(gh issue view "$open" --json body --jq .body | tr -d '\r')" != "$(cat notice.md)" ]; then
+              gh issue edit "$open" --body-file notice.md
+              gh issue comment "$open" --body "棚卸しの日が来た物が変わりました。上の表が今の一覧です。"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "棚卸しの日が来た物は、もうありません。"
+          fi
