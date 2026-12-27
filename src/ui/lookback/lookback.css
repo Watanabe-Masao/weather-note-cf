@@ -121,8 +121,8 @@
 .lb-table table { width: 100%; border-collapse: collapse; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-secondary); }
 .lb-table th, .lb-table td { padding: var(--space-2) var(--space-2) var(--space-2) 0; text-align: left; vertical-align: top; border-top: var(--stroke-hair) solid var(--line-soft); font-weight: var(--weight-regular); }
 .lb-table thead th { border-top: 0; color: var(--ink-tertiary); }
-.lb-table tbody th { color: var(--ink-primary); font-weight: var(--weight-bold); min-width: 4.5em; }
-.lb-table td { min-width: 5em; }
+.lb-table tbody th { color: var(--ink-primary); font-weight: var(--weight-bold); min-width: 3.5em; }
+.lb-table td { min-width: 3.5em; }
 
 /* 畳んだ欄（3 時間ごとの表・根拠の控え・見た記録）：押すと開く。 */
 .lb-fold { border-top: var(--stroke-hair) solid var(--line-soft); }
