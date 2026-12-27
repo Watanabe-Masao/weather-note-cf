@@ -1,7 +1,7 @@
 // きのうの振り返り（毎日の読み物）を、アプリの保存先に置いて読む（2026-12-26 渡辺さん：置き場所は「発表と実績」の上）。
 // 記事は別の置き場で書き、渡辺さんが OK を出した日の分だけを、管理者の道から入れる。ここは「入れる・読む・下げる」だけで、
 // 文は作らない・直さない。形の正本は shared/lookback.ts、書き方と確かめ方の正本は docs/lookback.md。
-import { type LookbackResponse, readLookbackArticle } from "../../shared/lookback";
+import { type LookbackArticle, type LookbackDaysResponse, type LookbackResponse, readLookbackArticle } from "../../shared/lookback";
 import type { Db } from "./accounts/types";
 
 export const LOOKBACK_SCHEMA = [
@@ -28,20 +28,31 @@ function ensure(db: Db): Promise<void> {
   return p;
 }
 
+/** 保存してある中身から記事を読む（読めない形は null）。1 日分の答えと、記事がある日の一覧が、同じ見方をする。 */
+function articleOf(body: string): LookbackArticle | null {
+  try {
+    const r = readLookbackArticle(JSON.parse(body));
+    return r.ok ? r.article : null;
+  } catch {
+    return null;
+  }
+}
+
 /** その日の記事（公開した分）。無い日・読めない形の日は article: null。 */
 export async function readLookback(db: Db, station: string, date: string): Promise<LookbackResponse> {
   await ensure(db);
   const row = await db.prepare("SELECT body, published_at FROM lookback_articles WHERE station = ? AND date = ?").bind(station, date).first<{ body: string; published_at: string }>();
   const none: LookbackResponse = { v: 1, station, date, supported: true, article: null, publishedAt: null };
   if (!row) return none;
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(row.body);
-  } catch {
-    return none;
-  }
-  const r = readLookbackArticle(parsed);
-  return r.ok ? { ...none, article: r.article, publishedAt: row.published_at } : none;
+  const article = articleOf(row.body);
+  return article ? { ...none, article, publishedAt: row.published_at } : none;
+}
+
+/** その月の、開ける記事がある日（早い順）。開いても記事が出ない日（読めない形）は入れない。 */
+export async function lookbackDays(db: Db, station: string, month: string): Promise<LookbackDaysResponse> {
+  await ensure(db);
+  const rows = await db.prepare("SELECT date, body FROM lookback_articles WHERE station = ? AND date BETWEEN ? AND ? ORDER BY date").bind(station, `${month}-01`, `${month}-31`).all<{ date: string; body: string }>();
+  return { v: 1, station, month, supported: true, days: rows.results.filter((r) => articleOf(r.body)).map((r) => r.date) };
 }
 
 /** 記事を入れる（同じ日は入れ替える）。形が合わなければ入れずに、わけを返す。 */

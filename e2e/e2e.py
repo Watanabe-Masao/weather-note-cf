@@ -2468,6 +2468,12 @@ with sync_playwright() as p:
           return b ? { mark: b.querySelectorAll('.cal-ins').length, label: b.getAttribute('aria-label') || '' } : null }""")
         cal_note = pg.locator(".msheet.calendar .cal-note").inner_text() if pg.locator(".msheet.calendar .cal-note").count() else ""
         check("DS8b カレンダー：資料不足の日は値に「]」を添え、読み上げにも資料不足、月の下に印の説明", ins_cell and ins_cell["mark"] == 1 and "資料不足" in ins_cell["label"] and "「]」は資料不足" in cal_note, (ins_cell, cal_note))
+        # 記事がある日の点（12/28 渡辺さん）：作った答えは 11/3〜11/9。点・読み上げ・月の下の一行がそろい、記事の無い月には何も出ない。
+        dots = pg.evaluate("""() => [...document.querySelectorAll('.calendar-grid .cal-day')].filter(x => x.querySelector('.cal-article')).map(x => [x.querySelector('.cal-n').textContent, (x.getAttribute('aria-label') || '').includes('振り返りの記事あり')])""")
+        check("DS8c カレンダー：記事がある日にだけ点と読み上げ、月の下に印の説明", dots == [[str(n), True] for n in range(3, 10)] and "振り返りの記事がある日" in cal_note, (dots, cal_note))
+        pg.click(".msheet.calendar [aria-label='前の月']"); calm()
+        check("DS8d 記事の無い月には、点も説明も出ない", pg.locator(".msheet.calendar .cal-article").count() == 0)
+        pg.click(".msheet.calendar [aria-label='次の月']"); calm()
         # The table is not left held as moving by a release that landed on the sheet (Strip).
         check("DS9 長押しの後も表は動いていない扱いにならない", not pg.locator(".side-compare select.mode").is_disabled())
         pg.click(".msheet.calendar .icon-btn.close"); calm()

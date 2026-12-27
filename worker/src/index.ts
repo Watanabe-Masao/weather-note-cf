@@ -26,7 +26,7 @@ import { collectWarnings } from "./warningArchive";
 import { collectWarningOutlook } from "./warningOutlook";
 import { parseForecasts } from "./forecastParse";
 import { forecastHistory, forecastIssue, forecastOfficial } from "./forecastHistory";
-import { readLookback } from "./lookback";
+import { lookbackDays, readLookback } from "./lookback";
 import { handleLookbackPublish } from "./lookbackPublish";
 import { runForecastTypes } from "./forecastTypeWatch";
 import { runForecastMoves } from "./records/forecastMove";
@@ -269,6 +269,14 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       if (!isDay(day) || day < FIRST_DAY || day >= today) throw new BadRequest("日付を確認してください。");
       if (!db) return jsonResponse({ v: 1, station: station.blockNo, date: day, supported: false, article: null, publishedAt: null });
       return cachedFor(url.origin, `${CACHE_VERSION}/lookback/${station.blockNo}/${day}`, HISTORY_TTL, waitUntil, () => readLookback(db, station.blockNo, day));
+    }
+    case "/api/lookback-days": {
+      // カレンダーの点（12/28）：公開した記事がある日を、ひと月分。端に置く時間は /api/lookback と同じ。
+      const station = findStation(q.get("station"));
+      const month = q.get("month");
+      if (!isMonth(month) || month < monthOf(FIRST_DAY) || month > monthOf(today)) throw new BadRequest("月を確認してください。");
+      if (!db) return jsonResponse({ v: 1, station: station.blockNo, month, supported: false, days: [] });
+      return cachedFor(url.origin, `${CACHE_VERSION}/lookback-days/${station.blockNo}/${month}`, HISTORY_TTL, waitUntil, () => lookbackDays(db, station.blockNo, month));
     }
     case "/api/month-forecast": {
       // 向こう1か月の見通し（11/30）：残してある地方１か月予報（気象庁、週1回）のいちばん新しい発表。端に30分置く。
