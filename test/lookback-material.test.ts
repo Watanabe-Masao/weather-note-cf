@@ -1,8 +1,10 @@
 // 振り返りの材料を 1 回で作る道具（scripts/lookback-material.mjs、docs/lookback.md 2-2章）：
 // 後の日を混ぜないこと、「降っていない」と「0.5mm 未満の雨」を分けること、取れない物を欠けと書くこと、アプリの URL を残さないこと。
+import { createHash } from "node:crypto";
 import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Fact, factsOf } from "../scripts/lookback-facts";
 // @ts-expect-error 型の無い .mjs
@@ -18,7 +20,9 @@ import { decodePng, encodePng } from "../scripts/png.mjs";
 // @ts-expect-error 型の無い .mjs
 import { laterOf } from "../scripts/lookback-check-values.mjs";
 // @ts-expect-error 型の無い .mjs
-import { chartOf, forecastOf, main, materialOf, nextForecastOf, modelOf, rainMark, textOf } from "../scripts/lookback-material.mjs";
+import { chartOf, forecastOf, main, materialOf, nextForecastOf, modelOf, modelsFromShelf, rainMark, textOf } from "../scripts/lookback-material.mjs";
+// @ts-expect-error 型の無い .mjs
+import { load } from "../scripts/shelf.mjs";
 import { dateIn, seasonGrid } from "../shared/seasonCalendar";
 import type { WeatherRow } from "../shared/types";
 
@@ -483,6 +487,53 @@ describe("予報とモデル", () => {
     expect(x.models.icon_global).toBeNull();
     expect(x.missing.filter((y: { why: string }) => y.why.includes("429")).length).toBe(4);
     expect(textOf(x)).toContain("気温℃ icon_global 1〜24時: 取れていない");
+  });
+  const limited = () => web((u) => (u.host.includes("open-meteo") ? new Response("", { status: 429 }) : null));
+  const askedMeteo = (w: ReturnType<typeof web>) => w.asked.filter((u) => u.host.includes("open-meteo")).length;
+  it("上限に当たっても、前に作った材料があれば、その値と取った時刻を使う（欠けにしない）。別の日の材料は使わない", async () => {
+    const w = limited();
+    const x = await go(w, { prev: { ...m, madeAt: "2026-12-10T00:00+09:00" } });
+    expect(askedMeteo(w), "続けて聞かない").toBe(1);
+    expect(x.models).toEqual(m.models);
+    expect(x.missing).toEqual(m.missing);
+    const values = (t: string) => t.split("\n").filter((l) => !l.startsWith("出どころ："));
+    expect(values(textOf(x))).toEqual(values(text));
+    const at = m.sources.find((s: { what: string }) => s.what === "モデルの計算 icon_global").fetchedAt;
+    expect(x.sources).toContainEqual({ what: "モデルの計算 icon_global（前に作った材料の値）", fetchedAt: at, credit: expect.stringContaining("Open-Meteo") });
+    const other = await go(limited(), { prev: { ...m, date: "2026-12-05" } });
+    expect(other.models.icon_global).toBeNull();
+  });
+  it("Open-Meteo から取れる日は、前の材料でなく、取った値を使う", async () => {
+    const x = await go(web(), { prev: { ...m, models: { ...m.models, icon_global: { temp: Array(24).fill(-99) } } } });
+    expect(x.models).toEqual(m.models);
+  });
+  it("棚にある月は、Open-Meteo に聞かない。24時の値が次の月にある日と、棚が読めないときは聞く", async () => {
+    const day = "2026-11-20";
+    const q = new URL(`https://x.example/?models=x&hourly=${["temperature_2m", "precipitation", "cloud_cover", "shortwave_radiation"].map((f) => `${f}_previous_day1`).join(",")}`);
+    const body = JSON.stringify(MODEL_JSON(q)).replaceAll(DATE, day).replaceAll("2026-12-07", "2026-11-21");
+    const asked: string[] = [];
+    const shelf = async (month: string) => (asked.push(month), Object.fromEntries(["jma_gsm", "ecmwf_ifs025", "gfs_global", "icon_global"].map((k) => [k, { at: Date.parse("2026-12-25T16:00:00Z"), body }])));
+    const run = (date: string, w: ReturnType<typeof web>, o: object = {}) => materialOf(date, { appUrl: APP, now: NOW, get: w.get, archive, shelf, wait: async () => {}, ...o });
+    const w = limited();
+    const x = await run(day, w);
+    expect([askedMeteo(w), asked]).toEqual([0, ["2026-11"]]);
+    expect(x.models.icon_global.temp).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
+    expect(x.sources).toContainEqual({ what: "モデルの計算 icon_global（倉庫の棚）", fetchedAt: "2026-12-26T01:00+09:00", credit: expect.stringContaining("Open-Meteo") });
+    const end = web();
+    await run("2026-11-30", end);
+    expect([askedMeteo(end), asked.length]).toEqual([4, 1]);
+    const broken = web();
+    await run(day, broken, { shelf: async () => { throw new Error("棚が読めない"); } });
+    expect(askedMeteo(broken)).toBe(4);
+  });
+  it("棚の tar から、モデルごとの中身を読む。月が無ければ止まる", async () => {
+    const { tar } = await load();
+    const data = gzipSync("{}");
+    const manifest = { day: "2026-11", part: 1, parts: 1, files: [{ key: "model-prev/47893/2026-11/icon_global.json.gz", takenAt: "2026-12-25T16:00:00Z", bytes: data.length, sha256: createHash("sha256").update("{}").digest("hex") }] };
+    const whole = Buffer.from(tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest)) }, { name: manifest.files[0].key, data }], NOW));
+    const reader = { assets: async (tag: string) => (tag === "shelf-model-prev" ? [{ id: 1, name: "2026-11.tar" }] : null), whole: async () => whole };
+    expect(await modelsFromShelf("2026-11", reader)).toEqual({ icon_global: { at: Date.parse("2026-12-25T16:00:00Z"), body: "{}" } });
+    await expect(modelsFromShelf("2026-12", reader)).rejects.toThrow("棚に 2026-12 が無い");
   });
   it("アプリの場所を渡さなければ、予報は欠け（材料は作る）", async () => {
     const x = await go(web(), { appUrl: "" });

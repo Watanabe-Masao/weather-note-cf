@@ -13,11 +13,12 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { gunzipSync } from "node:zlib";
 import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
 import { wrongRadar } from "./lookback-radar.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
-import { safeOut } from "./archive.mjs";
-import { fetchPage, GAP_MS, load } from "./shelf.mjs";
+import { filesOfTar, safeOut } from "./archive.mjs";
+import { fetchPage, GAP_MS, load, newest, shelfReader, tagOf } from "./shelf.mjs";
 
 const STATION = "47893";
 const HOUR_KEYS = ["temp", "rain", "sun", "radiation", "wind", "pressure", "humidity", "dew"];
@@ -129,6 +130,13 @@ export function modelOf(json, date) {
   );
 }
 
+/** 倉庫の棚から、その月のモデルの計算（モデルの名前 → 中身と、取った時刻）。月が無ければ投げる。 */
+export async function modelsFromShelf(month, reader = shelfReader()) {
+  const tar = newest((await reader.assets(tagOf("model-prev"))) ?? []).find((a) => a.month === month);
+  if (!tar) throw new Error(`棚に ${month} が無い`);
+  return Object.fromEntries(filesOfTar(await reader.whole(tar)).map((f) => [f.key.match(/([^/]+)\.json\.gz$/)[1], { at: Date.parse(f.takenAt), body: gunzipSync(f.data).toString("utf8") }]));
+}
+
 /** 取った物を残す所（無ければ残さない）。アプリの URL は残さない（名前だけで引く）。 */
 function cacheOf(dir) {
   const file = (key) => join(dir, `${createHash("sha256").update(key).digest("hex").slice(0, 24)}.json`);
@@ -143,7 +151,7 @@ function cacheOf(dir) {
 }
 
 /** 材料 1 枚（JSON）を作る。 */
-export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "", now = Date.now(), get, archive = fromArchive, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
+export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "", now = Date.now(), get, archive = fromArchive, shelf = modelsFromShelf, prev = null, wait = (ms) => new Promise((ok) => setTimeout(ok, ms)) } = {}) {
   if (!/^\d{4}-\d\d-\d\d$/.test(date) || Number.isNaN(Date.parse(date)) || addDays(date, 0) !== date) throw new Error("日付は YYYY-MM-DD");
   if (date >= jstOf(now).slice(0, 10)) throw new Error(`${date} はまだ終わっていない`);
   const p = await load(new URL("lookback-material-parts.mjs", import.meta.url));
@@ -254,20 +262,37 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     return got.every((h) => h.supported) ? got : null;
   });
 
-  // モデル 4 つ（各時刻の 24 時間前の計算）
+  // モデル 4 つ（各時刻の 24 時間前の計算）。Open-Meteo は回数の上限（HTTP 429）に当たることがあるので、
+  // 倉庫の棚 → Open-Meteo → 前に作った材料（prev）の順に使う。終わった日の計算は後から変わらないので、どれでも値は同じ
   const models = {};
+  // 24 時の値は次の日の 0 時にあるので、棚の終わりの日は Open-Meteo から取る
+  const shelved = p.HOLDINGS.find((h) => h.id === "model-prev").spans.some((s) => s.at === "shelf" && s.from <= date && nextDate <= s.until.day) && nextDate.slice(0, 7) === month;
+  let kept = null;
   let stop = "";
   for (const model of p.FORECAST_MODELS) {
     const what = `モデルの計算 ${model}`;
+    const key = `model/${STATION}/${date}/${model}`;
     const got = await maybe(what, async () => {
-      if (stop) throw new Error(stop);
-      const q = new URLSearchParams({ ...p.coords(station), timezone: "Asia/Tokyo", start_date: date, end_date: addDays(date, 1), models: model, hourly: Object.values(MODEL).map((f) => `${f}_previous_day1`).join(",") });
-      const key = `model/${STATION}/${date}/${model}`;
+      if (shelved && !cache.get(key)) {
+        // 棚が読めなければ、Open-Meteo に聞く
+        kept ??= await shelf(month).catch(() => ({}));
+        if (kept[model]) {
+          cache.put(key, kept[model]);
+          sources.push({ what: `${what}（倉庫の棚）`, fetchedAt: jstOf(kept[model].at), credit: METEO });
+          return modelOf(JSON.parse(kept[model].body), date);
+        }
+      }
       try {
+        if (stop) throw new Error(stop);
+        const q = new URLSearchParams({ ...p.coords(station), timezone: "Asia/Tokyo", start_date: date, end_date: addDays(date, 1), models: model, hourly: Object.values(MODEL).map((f) => `${f}_previous_day1`).join(",") });
         return modelOf(JSON.parse((await take(what, key, `https://previous-runs-api.open-meteo.com/v1/forecast?${q}`, METEO)).body), date);
       } catch (e) {
         if (/HTTP 429/.test(e.message)) stop = "取れる回数の上限に当たった（HTTP 429）";
-        throw stop ? new Error(stop) : e;
+        const before = prev?.date === date && prev.station === STATION ? prev.models?.[model] : null;
+        if (!before) throw stop ? new Error(stop) : e;
+        const from = prev.sources?.find((s) => s.what.startsWith(what));
+        sources.push({ what: `${what}（前に作った材料の値）`, fetchedAt: from?.fetchedAt ?? prev.madeAt, credit: METEO });
+        return before;
       }
     });
     models[model] = got;
@@ -476,8 +501,9 @@ export async function main(args, { env = process.env, log = console.log, ...rest
   const base = join(out, date.slice(0, 4), date.slice(5, 7), date);
   const had = existsSync(`${base}.txt`) ? readFileSync(`${base}.txt`, "utf8") : "";
   if (had && !args.includes("--again")) throw new Error(`${date} の材料はもうある（作り直すときは --again）`);
+  const prev = existsSync(`${base}.json`) ? JSON.parse(readFileSync(`${base}.json`, "utf8")) : null;
   const look = safeOut(opt("--look") || join(tmpdir(), "lookback-look", date));
-  const { raw, ...m } = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), lookDir: look, ...rest });
+  const { raw, ...m } = await materialOf(date, { appUrl: env.WN_APP_URL ?? "", cacheDir: opt("--cache"), lookDir: look, prev, ...rest });
   const kept = chartOf(had);
   const wrong = [...wrongCopies(kept, raw), ...wrongRadar(kept, m.radar)];
   if (wrong.length) throw new Error(`人か AI が書いた行が、取った物と合わない（材料は前のまま）：\n  ${wrong.join("\n  ")}`);
