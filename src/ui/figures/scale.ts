@@ -35,3 +35,14 @@ export function stepOf(v: number | null, top: number, steps = 5): number | null 
   // 段の下の端（top × i / steps）をいくつ越えたかを数える（丸めの計算はしない）。
   return Array.from({ length: steps }, (_, i) => (top * i) / steps).filter((edge) => v >= edge).length;
 }
+
+/**
+ * 横線のすぐ下に書く字の、真ん中の場所。ふだんは印（at）の真下で、図の左右の端（x0・right）に止める。線が最後に横線の下へ出るとき
+ * （fall：下がり始める所の x と、いちばん下の点の y）は、線と点に重ならないように、その左に寄せる。左に入りきらなければ、点の下に置く。
+ */
+export function underLineAt({ width, under, x0, right, at, y, fall }: { width: number; under: number; x0: number; right: number; at: number; y: number; fall: { x: number; y: number } | null }): { x: number; y: number } {
+  const half = width / 2;
+  const fits = fall == null || fall.x - x0 >= width;
+  const end = fall != null && fits ? fall.x : right;
+  return { x: Math.max(x0 + half, Math.min(at, end - half)), y: (fits ? y : fall.y) + under };
+}

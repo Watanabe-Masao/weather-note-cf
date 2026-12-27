@@ -5,6 +5,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { say, sayNumber } from "../../shared/said";
 import { FIGURE } from "../../src/design/figure";
+import { tickWidth } from "../../src/ui/figures/figures";
+import { underLineAt } from "../../src/ui/figures/scale";
 import { RainBeads, Say, WarmthFlow, WinterLow } from "../../src/ui/todayAnswer/nearCards";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
@@ -63,5 +65,33 @@ describe("最低の今冬の線", () => {
   });
   it("並んだ・下回ったときは括弧を書かない", () => {
     expect(html(createElement(WinterLow, { ...base, gap: null }))).not.toContain("data-gap");
+  });
+  it("名前と値は別の行（「今日ここまで」と値が、右の場所からはみ出して切れない）", () => {
+    const s = html(createElement(WinterLow, { ...base, target: { i: 5, name: "今日ここまで" }, gap: null }));
+    const at = (t: string) => s.match(new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)"[^>]*>${t}</text>`))!.slice(1).map(Number);
+    const w = Number(s.match(/<svg width="([\d.]+)"/)![1]);
+    const [name, value] = [at("今日ここまで"), at("-0.6")];
+    expect(value[0]).toBe(name[0]);
+    expect(value[1]! - name[1]!).toBeGreaterThanOrEqual(14);
+    expect(name[0]! + tickWidth("今日ここまで")).toBeLessThanOrEqual(w);
+  });
+});
+
+describe("「今冬いちばん」の字の場所（12/27 渡辺さんの実機：下回った日に今日の点が字に重なった）", () => {
+  const g = { width: 150, x0: 4, right: 240, y: 80, under: 18 };
+  it("ふだんは記録の点の真下、端では図の中に止める", () => {
+    expect(underLineAt({ ...g, at: 120, fall: null })).toEqual({ x: 120, y: 98 });
+    expect(underLineAt({ ...g, at: 4, fall: null }).x - 75).toBe(4);
+    expect(underLineAt({ ...g, at: 235, fall: null }).x + 75).toBe(240);
+  });
+  it("下回った日は、線が下がり始める所より左（今日の点と線に重ねない）", () => {
+    const p = underLineAt({ ...g, at: 231, fall: { x: 231, y: 95 } });
+    expect(p.x + 75).toBeLessThanOrEqual(231);
+    expect(p.y).toBe(98);
+  });
+  it("左に入りきらない冬の始めは、今日の点の下", () => {
+    const p = underLineAt({ ...g, at: 122, fall: { x: 122, y: 100 } });
+    expect(p.y).toBeGreaterThan(100 + FIGURE.dayCurve.now + 10);
+    expect(p.x - 75).toBeGreaterThanOrEqual(4);
   });
 });
