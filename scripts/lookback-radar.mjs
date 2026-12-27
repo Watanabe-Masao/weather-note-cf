@@ -166,10 +166,10 @@ export function radarText(radar) {
 }
 
 // ── 人か AI が書いた「雨雲（12時）：…」の行を、機械の読みと照らす
-const NOT = /(?:無|な)(?:い|く|かった)/;
+const NOT = /(?:無|な)(?:い|く|かった)|ません|(?:から|わ|おら)ず/;
 /** 文の中の毎正時（「1時から9時」「18時と19時」）。「22時30分」は、毎正時の絵ではないので読まない（timed：時刻の書かれた文か）。 */
 const timed = (s) => /\d{1,2}時(?!間)/.test(s);
-function hoursIn(s) {
+export function hoursIn(s) {
   const out = new Set();
   for (const m of s.matchAll(/(\d{1,2})時?(?:から|〜|～)(\d{1,2})時(?!\d|間|半)/g)) for (let h = +m[1]; h <= +m[2]; h++) out.add(h);
   for (const m of s.matchAll(/(\d{1,2})時(?!\d|間|半)/g)) out.add(+m[1]);
@@ -216,7 +216,7 @@ export function checkRadar(notes, radar) {
         else if (kochi && /地点|真上/.test(c) && /かか|無/.test(c)) claim(point, told, true);
         else if (kochi && (no ? /かか|(?:印|輪|上|所|輪の中)に/ : /かか|覆|おお/).test(c)) claim(inRing, told, true);
         else if (kochi && no && /近く|まわり|周り/.test(c)) claim((r) => r.near != null && r.near.km <= NEAR_KM, told, true);
-        else if (no && /四国(?:の(?:真?上|中))?に/.test(c)) claim((r) => r.shikoku.length + r.small > 0, land, false);
+        else if (no && !/前線|風/.test(c) && /四国(?:の(?:真?上|中))?に/.test(c)) claim((r) => r.shikoku.length + r.small > 0, land, false);
       }
       if (timed(s)) before = whole;
     }

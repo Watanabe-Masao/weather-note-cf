@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { checkArticle2 } from "./lookback-check-form2.mjs";
+import { radarSide, staleOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { checkArticle } from "./lookback-check-lib.mjs";
 
@@ -16,7 +17,8 @@ const ledgerPath = join(root, "ledger", "mesen.csv");
 const ledger = existsSync(ledgerPath) ? readFileSync(ledgerPath, "utf8").trim().split("\n").slice(1).map((l) => { const [date, kind] = l.split(","); return { date, kind }; }) : [];
 let nFail = 0, nWarn = 0, n = 0;
 for (const f of files) {
-  const a = JSON.parse(readFileSync(f, "utf8"));
+  const raw = readFileSync(f, "utf8");
+  const a = JSON.parse(raw);
   if (only.length && !only.includes(a.date)) continue;
   const mp = f.replace(join(root, "articles"), join(root, "materials")).replace(/\.json$/, ".txt");
   // 材料の JSON（npm run lookback:material）があれば、値でも確かめる
@@ -29,10 +31,18 @@ for (const f of files) {
   for (const msg of seen.wrong) r.fail.push({ rule: "雨雲", where: "材料の .txt", msg });
   if (seen.unchecked.length) r.warn.push({ rule: "雨雲", where: "材料の .txt", msg: `${seen.unchecked.join("・")}時は、高知にかかるかを「雨雲（」の行から読めず、照らしていない` });
   if (data?.pictures?.radar?.length && !data.radar) r.warn.push({ rule: "雨雲", where: "材料の .json", msg: "機械の読みが無い前の材料なので、「雨雲（」の行を照らしていない" });
+  const stale = staleOf(data, raw);
+  if (stale) r.warn.push({ rule: "材料が変わった", where: "記事", msg: stale });
   n++; nFail += r.fail.length; nWarn += r.warn.length;
   console.log(`${r.date}  落ち ${r.fail.length}・要確認 ${r.warn.length}`);
   for (const x of r.fail) console.log(`  落ち   [${x.rule}] ${x.where}：${x.msg}`);
   for (const x of r.warn) console.log(`  要確認 [${x.rule}] ${x.where}：${x.msg}`);
+  // 合否は決めない。レビュー役が、文と読みを見比べる
+  const side = radarSide(a, data?.radar);
+  if (side) {
+    console.log(`  見比べ [雨雲] 機械の読みの一日：${side.day}`);
+    for (const x of side.rows) console.log(`    ${x.where}「${x.text}」\n${(x.reads.length ? x.reads : ["時刻の無い文（一日の読みと見比べる）"]).map((t) => `      ${t}`).join("\n")}`);
+  }
 }
 console.log(`\n${n} 本：落ち ${nFail}・要確認 ${nWarn}`);
 process.exit(nFail ? 1 : 0);

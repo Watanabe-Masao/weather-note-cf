@@ -1,7 +1,7 @@
 // 振り返りの材料を 1 回で作る道具（scripts/lookback-material.mjs、docs/lookback.md 2-2章）：
 // 後の日を混ぜないこと、「降っていない」と「0.5mm 未満の雨」を分けること、取れない物を欠けと書くこと、アプリの URL を残さないこと。
 import { createHash } from "node:crypto";
-import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gzipSync } from "node:zlib";
@@ -644,7 +644,8 @@ describe("雨雲の絵の置き場", () => {
 describe("書き出す", () => {
   const files = (dir: string): string[] => readdirSync(dir, { recursive: true, withFileTypes: true }).flatMap((f) => (f.isFile() ? [readFileSync(join(f.parentPath, f.name), "utf8")] : []));
   it("アプリの URL は、材料にも、残した物にも、ログにも出ない。もうある材料は上書きせず、作り直しでも天気図の行を残す", async () => {
-    const out = mkdtempSync(join(tmpdir(), "material-"));
+    const root = mkdtempSync(join(tmpdir(), "material-"));
+    const out = join(root, "materials");
     const cache = mkdtempSync(join(tmpdir(), "material-cache-"));
     const logs: string[] = [];
     const w = web((u) => (u.pathname === "/api/normals" ? new Response("", { status: 404 }) : null));
@@ -664,10 +665,18 @@ describe("書き出す", () => {
     await expect(main(args, o)).rejects.toThrow("もうある");
     const txt = join(out, "2026/12", `${DATE}.txt`);
     writeFileSync(txt, `${readFileSync(txt, "utf8")}天気図（09時）：前線が南岸にのびる。\n`);
+    // 記事は、前の材料（最高気温が違う）で書いてある
+    const json = join(out, "2026/12", `${DATE}.json`);
+    const old = JSON.parse(readFileSync(json, "utf8"));
+    expect(old.changed).toBeUndefined();
+    writeFileSync(json, JSON.stringify({ ...old, day: { ...old.day, max: 1 } }));
+    mkdirSync(join(root, "articles/2026/12"), { recursive: true });
+    writeFileSync(join(root, "articles/2026/12", `${DATE}.json`), "{}");
     const before = w.asked.length;
     await main([...args, "--again"], o);
     expect(w.asked.slice(before).map((u) => u.pathname), "残した物は取り直さない").toEqual(["/api/normals"]);
     expect(chartOf(readFileSync(txt, "utf8"))).toBe("天気図（09時）：前線が南岸にのびる。");
+    expect(JSON.parse(readFileSync(json, "utf8")).changed.what, "記事を書いたあとに値が変わった").toEqual(["一日の値"]);
   });
   it("記事の検査が、毎時の列と予報の言葉を読める", () => {
     const a = { date: DATE, view: "時間：x", title: ["a", "b"], hero: ["", "", "", ""], lead: "湿度と気圧と露点と風の雨", s: [], yo: { lead: "予報は「くもり時々雨」" }, end: "", calc: [], rows: ["hum", "pres", "dew", "wind"] };

@@ -165,6 +165,11 @@ describe("書いた行を照らす", () => {
     expect(wrong(`${TOLD}4時は高知の地点にかかる。`)[0]).toContain("4時はいちばん近い域は東へ");
     expect(wrong(`${TOLD}3時は高知の地点にはかからない。`)[0]).toContain("3時は高知の地点にかかる");
   });
+  it("「〜ません」「〜ず」も「無い」と読む。四国の前線の話は、雨の域の話として読まない", () => {
+    expect(wrong(`${TOLD}5時と6時は高知の印にかかっていません。`)).toEqual([]);
+    expect(wrong(`${TOLD}5時と6時は高知の印にかからず、四国に前線も無い。`)).toEqual([]);
+    expect(wrong(`${TOLD}4時は高知の印にかかりません。`)[0]).toContain("4時は");
+  });
   it("四国の小さな域が 1 つでもあれば「四国に無い」と合わない", () => {
     const r = read([frame(1, [{ lat: 33.6, lon: 133.0, half: 0, level: 1 }])]);
     expect(r.hours[0]).toMatchObject({ shikoku: [], small: 1, share: 0 });

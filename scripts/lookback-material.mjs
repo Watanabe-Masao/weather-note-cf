@@ -15,6 +15,7 @@ import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
 import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
+import { changedOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { filesOfTar, safeOut } from "./archive.mjs";
@@ -509,9 +510,13 @@ export async function main(args, { env = process.env, log = console.log, ...rest
   const wrong = [...wrongCopies(kept, raw), ...checkRadar(kept, m.radar).wrong];
   if (wrong.length) throw new Error(`人か AI が書いた行が、取った物と合わない（材料は前のまま）：\n  ${wrong.join("\n  ")}`);
   mkdirSync(dirname(base), { recursive: true });
-  writeFileSync(`${base}.json`, `${JSON.stringify(m, null, 1)}\n`);
+  // 記事は、材料の置き場の隣（articles/<年>/<月>/<日付>.json）。書いたあとに材料が変わったら、検査が読み直しを知らせる
+  const article = join(out, "..", "articles", date.slice(0, 4), date.slice(5, 7), `${date}.json`);
+  const changed = changedOf(prev, m, existsSync(article) ? readFileSync(article, "utf8") : null);
+  writeFileSync(`${base}.json`, `${JSON.stringify(changed ? { ...m, changed } : m, null, 1)}\n`);
   writeFileSync(`${base}.txt`, textOf(m, kept));
   log(`${date}：書いた。欠け ${m.missing.length}${m.missing.map((x) => `\n  ${x.what}：${x.why}`).join("")}`);
+  if (changed) log(`記事はもう書いてある。前の材料と変わった物：${changed.what.join("・")}。記事を読み直す`);
   mkdirSync(look, { recursive: true });
   writeFileSync(join(look, "miru.md"), sheetOf(m, raw));
   log(`見る物：${look}（miru.md と絵）。絵を見たら、.txt に「天気図（09時）：…」「雨雲（12時）：…」の行を足す`);
