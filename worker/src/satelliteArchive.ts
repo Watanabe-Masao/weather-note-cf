@@ -61,12 +61,27 @@ export const SAT_REACH_MS = 96 * H;
 const RESCUE_MS = 12 * H;
 /** 1回の起動で取る枚数（いちばん多い時刻は赤外と色つきで12枚）。 */
 export const SAT_PER_RUN = 12;
-/** 取れなかった時刻を次に試すまで（回数を重ねるほど延ばす）。 */
-const againMs = (tries: number) => Math.min(tries * 30 * MIN, 6 * H);
+/** 取れなかった時刻を次に試すまで（回数を重ねるほど延ばす）。間もなく消える時刻は30分ごと：
+ *  延ばしたままだと、94時間めに6時間待ちに入り、最後に試す前に期限（96時間）を越える（独立レビュー R1、12/27）。 */
+const againMs = (tries: number, soon: boolean) => (soon ? 30 * MIN : Math.min(tries * 30 * MIN, 6 * H));
+/** 途中の時刻の欠けを、知らせるまで（それまでは自動の取り直しを待つ）。 */
+const HOLE_MS = 24 * H;
 const LOG_DAYS = 400;
 
 const jst = (ms: number) => jstOfRadarTime(satName(ms));
 export const satKey = (s: SatSlot, z: number, x: number, y: number) => `satellite/${s.product}/${jst(s.ms).slice(0, 7)}/${satName(s.ms)}/${z}/${x}/${y}.jpg`;
+
+/** 終わりの印（FF D9）まであり、大きさが 256×256 の JPEG か。途中で切れた返事を「残した」と数えない（取り直せるのは4日ほど）。
+ *  12/22〜12/27 の実物 2,028枚は、どれもこの形だった。 */
+export function isWholeTile(b: Uint8Array): boolean {
+  if (b[b.length - 2] !== 0xff || b[b.length - 1] !== 0xd9) return false;
+  for (let i = 2; i + 8 < b.length && b[i] === 0xff; ) {
+    const mark = b[i + 1];
+    if (mark >= 0xc0 && mark <= 0xc2) return ((b[i + 5] << 8) | b[i + 6]) === 256 && ((b[i + 7] << 8) | b[i + 8]) === 256;
+    i += 2 + ((b[i + 2] << 8) | b[i + 3]);
+  }
+  return false;
+}
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; arrayBuffer(): Promise<ArrayBuffer> }>;
 
@@ -92,13 +107,13 @@ export async function saveSatellite(db: Db, bucket: Bucket, now = Date.now(), ge
     ]),
   );
   const left = satSlots(from, now - READY_MS).filter((s) => count(s) < SAT_TILES.length);
+  const isSoon = (s: SatSlot) => s.ms < from + RESCUE_MS;
   const due = left.filter((s) => {
     const t = tried.get(`${s.product} ${jst(s.ms)}`);
-    return !t || now - Date.parse(t.last_at) >= againMs(t.tries) - MIN; // 起動の時刻のずれで1回分遅れないための余り
+    return !t || now - Date.parse(t.last_at) >= againMs(t.tries, isSoon(s)) - MIN; // 起動の時刻のずれで1回分遅れないための余り
   });
   if (!due.length) return null;
-  const soon = due.filter((s) => s.ms < from + RESCUE_MS);
-  const todo = [...soon, ...due.filter((s) => s.ms >= from + RESCUE_MS).reverse()];
+  const todo = [...due.filter(isSoon), ...due.filter((s) => !isSoon(s)).reverse()];
 
   const at = new Date(now).toISOString();
   const has = new Set((await db.prepare("SELECT key FROM satellite_saved WHERE valid_at >= ?").bind(jst(from)).all<{ key: string }>()).results.map((r) => r.key));
@@ -107,7 +122,10 @@ export async function saveSatellite(db: Db, bucket: Bucket, now = Date.now(), ge
   let error: string | null = null;
   for (const s of todo) {
     if (asked >= limit) break;
-    const want = SAT_TILES.filter((t) => !has.has(satKey(s, t.z, t.x, t.y)));
+    const rest = SAT_TILES.filter((t) => !has.has(satKey(s, t.z, t.x, t.y)));
+    // 試し直すたびに、始める枚を1つずらす：いつも同じ1枚で止まると、その後ろの取れる枚まで取れないまま消える。
+    const skip = (tried.get(`${s.product} ${jst(s.ms)}`)?.tries ?? 0) % Math.max(rest.length, 1);
+    const want = [...rest.slice(skip), ...rest.slice(0, skip)];
     let failed: string | null = null;
     for (const t of want.slice(0, limit - asked)) {
       asked++;
@@ -117,6 +135,7 @@ export async function saveSatellite(db: Db, bucket: Bucket, now = Date.now(), ge
         if (!r.ok) throw new Error(r.status === 404 ? "画像が無い（HTTP 404）" : `HTTP ${r.status}`);
         const body = new Uint8Array(await r.arrayBuffer());
         if (!isJpeg(body)) throw new Error("JPEG ではない返事");
+        if (!isWholeTile(body)) throw new Error("画像が途中で切れているか、256×256 ではない");
         const key = satKey(s, t.z, t.x, t.y);
         await bucket.put(key, body, { httpMetadata: { contentType: "image/jpeg" }, customMetadata: { source: url, valid: jst(s.ms) } });
         await db
@@ -168,6 +187,29 @@ export async function satelliteLateAt(db: Db, now: number): Promise<{ satelliteL
     out[p] = next ? jst(next.ms) : null;
   }
   return { satelliteLateAt: out };
+}
+
+/** 見張り（health.ts）：そろった最後の時刻より前に残っている、1日たっても埋まらない欠け（取り直せる4日の間だけ）。
+ *  satelliteLateAt は最後の時刻のあとしか見ないので、途中の欠けはここで数える（独立レビュー R1、12/27）。
+ *  貯め始める前の時刻は、一度試して取れなかった物だけ。none は「画像が無い（404）」の数。無ければ何も返さない。 */
+export async function satelliteHoles(db: Db, now: number): Promise<{ satelliteHoles?: { n: number; none: number; from: string } }> {
+  await ensureSatelliteSchema(db);
+  const first = await db.prepare("SELECT MIN(at) AS at FROM satellite_fetch_log").first<{ at: string | null }>();
+  if (!first?.at) return {};
+  const reach = now - SAT_REACH_MS;
+  const count = await countOf(db, reach);
+  const missed = new Map(
+    (await db.prepare("SELECT product, valid_at, error FROM satellite_missed WHERE recovered_at IS NULL AND valid_at >= ?").bind(jst(reach)).all<{ product: string; valid_at: string; error: string }>()).results.map((r) => [`${r.product} ${r.valid_at}`, r.error]),
+  );
+  const slots = satSlots(reach, now - READY_MS);
+  const lastFull = new Map<SatProduct, number>();
+  for (const s of slots) if (count(s) >= SAT_TILES.length) lastFull.set(s.product, s.ms);
+  const errorOf = (s: SatSlot) => missed.get(`${s.product} ${jst(s.ms)}`);
+  const holes = slots.filter(
+    (s) => s.ms <= now - HOLE_MS && s.ms < (lastFull.get(s.product) ?? 0) && count(s) < SAT_TILES.length && (s.ms >= Date.parse(first.at!) || errorOf(s) != null),
+  );
+  if (!holes.length) return {};
+  return { satelliteHoles: { n: holes.length, none: holes.filter((s) => errorOf(s)?.includes("404")).length, from: jst(holes[0].ms) } };
 }
 
 /** 毎朝の点検（dailyDigest.ts）：1時間前までの24時間に残すはずの時刻のうち、そろっていないもの（日本時間）。保存を始める前なら空。 */
