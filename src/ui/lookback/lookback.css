@@ -148,6 +148,8 @@
 .lb-pos-dot.here { fill: var(--accent-base); }
 .lb-pos-bar { fill: var(--ink-disabled); rx: var(--radius-tick); }
 .lb-pos-bar.me { fill: var(--data-rain); }
+/* 棒が細い日の、この日の棒と字をつなぐ線。 */
+.lb-pos-lead { stroke: var(--data-rain); stroke-width: var(--stroke-hair); }
 .lb-pos-band { fill: var(--line-strong); rx: var(--radius-xs); }
 .lb-num.rain { fill: var(--data-rain); }
 .lb-num.here { fill: var(--accent-base); }
