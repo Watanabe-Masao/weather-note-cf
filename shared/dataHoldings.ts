@@ -265,6 +265,22 @@ export const HOLDINGS: readonly Holding[] = [
     ],
     none: "貯め始める前。気象庁は最新しか置かない",
   },
+  {
+    id: "kaisetsu", name: "気象解説情報", words: ["気象解説情報"], kind: "doc", what: "大雪・大雨などのときに、わけと量の見込みを書いた文（全国・四国地方・高知県）。一般向けの公式の発表", sometimes: true, lookOnly: true,
+    spans: [
+      { at: "archive", id: "warning", from: "2026-12-20", until: YESTERDAY },
+      { at: "app", id: "warning_telegrams", from: "2026-12-20", until: YESTERDAY },
+    ],
+    none: "電文を貯め始める前。気象庁の一覧は約7日で消える", note: "名前の種類は VPZJ51・VPCJ51・VPFJ51",
+  },
+  {
+    id: "kochi-geppo", name: "高知県の気象（月報）", words: ["高知県の気象"], kind: "doc", what: "高知地方気象台の月ごとの PDF。毎日の天気のわけの一言と、月・旬の天候のまとめ", lookOnly: true,
+    spans: [
+      { at: "shelf", id: "kochi-geppo", from: "2022-04-01", until: { day: "2026-11-30" } },
+      { at: "site", id: "高知地方気象台ホームページ", from: "2022-04-01", until: { day: "2026-11-30" }, note: "出るのは翌月の下旬ごろ" },
+    ],
+    none: "気象台の頁が 2022年4月から",
+  },
 ];
 
 /** 気象の表のうち、上の一覧に載せない物と、そのわけ（日ごとに見る値の入れ物ではない）。 */

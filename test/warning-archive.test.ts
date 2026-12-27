@@ -10,7 +10,7 @@ import { health } from "../worker/src/health";
 import { type Bucket, copyTelegrams } from "../worker/src/r2Archive";
 import { gunzip } from "../worker/src/r2Files";
 import { judgeHealth } from "../shared/healthJudge";
-import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, kochiUnkept, WARNING_KINDS } from "../worker/src/warningArchive";
+import { collectWarnings, FEED_LONG, FEED_SHORT, isWanted, KINDS_ADDED_AT, kochiUnkept, WARNING_KINDS } from "../worker/src/warningArchive";
 import { d1 } from "./d1";
 
 const DIR = new URL("./fixtures/warnings/", import.meta.url);
@@ -190,6 +190,35 @@ describe("警報・注意報の電文：洪水予報・水位周知河川（dt-5
     expect(db.raw.prepare("SELECT id, kind, office, issued_at, hash, xml FROM warning_telegrams ORDER BY id").all()).toEqual([
       expect.objectContaining({ id: KOCHI[0], kind: "VPWW59", office: "390000" }),
       { id: name, kind: "VXKO51", office: "390000", issued_at: "2026-12-21T10:00:00+09:00", hash: sha(xml), xml },
+    ]);
+  });
+});
+
+// 気象解説情報（2026-12-27）：全般・四国地方・高知県の3つだけ。中身は作った最小の電文（気象庁のものではない）。
+describe("警報・注意報の電文：気象解説情報", () => {
+  const url = (name: string) => `${BASE}/${name}.xml`;
+  const three = ["20261225200353_0_VPCJ51_370000", "20261225203628_0_VPFJ51_390000", "20261226073838_0_VPZJ51_010000"];
+  const xml = (n: string) => `<Report><Head><Title>${n}</Title><ReportDateTime>2026-12-26T05:00:00+09:00</ReportDateTime></Head></Report>`;
+
+  it("種類と番号の組で選ぶ。ほかの地方・県、古い形の50番、組の合わない番号は取らない", () => {
+    for (const n of three) expect(isWanted(url(n)), n).toBe(true);
+    for (const k of ["VPCJ51_270000", "VPFJ51_380000", "VPFJ50_390000", "VPCJ50_370000", "VPZJ50_010000", "VPFJ51_370000", "VPZJ51_390000", "VPWW53_010000", "VPWW55_370000"])
+      expect(isWanted(url(`20261226000000_0_${k}`)), k).toBe(false);
+  });
+
+  it("足したあとの最初の回だけ、短い一覧で足りていても長い一覧を読み、7日分を取る。読めなければ次の回も長い方", async () => {
+    const db = d1();
+    const added = Date.parse(KINDS_ADDED_AT);
+    await collectWarnings(db, added - 5 * MIN, server(KOCHI).get); // 足す前。長い一覧を読めている
+    const names = [...KOCHI, ...three];
+    const extra = Object.fromEntries(three.map((n) => [n, xml(n)]));
+    expect(await collectWarnings(db, added, server(names, { feedDown: true }).get)).toMatchObject({ feed: FEED_LONG, ok: false });
+    expect(await collectWarnings(db, added + 5 * MIN, server(names, { extra }).get)).toMatchObject({ feed: FEED_LONG, ok: true, added: 3 });
+    expect(await collectWarnings(db, added + 10 * MIN, server(names, { extra }).get)).toMatchObject({ feed: FEED_SHORT, added: 0 });
+    expect(db.raw.prepare("SELECT kind, office, xml FROM warning_telegrams WHERE kind LIKE 'VP_J51' ORDER BY id").all()).toEqual([
+      { kind: "VPCJ51", office: "370000", xml: xml(three[0]) },
+      { kind: "VPFJ51", office: "390000", xml: xml(three[1]) },
+      { kind: "VPZJ51", office: "010000", xml: xml(three[2]) },
     ]);
   });
 });

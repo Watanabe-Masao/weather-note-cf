@@ -4,6 +4,7 @@
 // (令和10年度, planned) the R06 ones go on alone. Not kept: the 時系列 (VPWP50, about 1 MB each) and
 // VPWW54. Nothing from before (no import). The groundwork: research/warnings (#267). Since dt-5 (2026-12-15)
 // also 指定河川洪水予報 (VXKO50〜52) and 水位周知河川の情報 (VXSU50〜59), kept the same way, not read.
+// Since 2026-12-27 also 気象解説情報 (COMMENTARY: 全般・四国地方・高知県), kept the same way, not read.
 //
 // The same way as the forecast telegrams (forecastArchive.ts): the 随時 feed (extra) each run — the short
 // one (about 10 hours), the long one (7 days) the first time, after a stretch it could not read, and while
@@ -86,9 +87,19 @@ export const WARNING_KINDS = [
  */
 export const WARNING_OFFICES = ["390000"] as const;
 
+/**
+ * 気象解説情報（2026-12-27、予報士の視点を貯める）：大雪・大雨などのときに、なぜそうなるかと量の見込みを書いた、一般向けの
+ * 公式の文。全般（気象庁）・四国地方（高松）・高知県の3つだけを、種類と番号の組で選ぶ。50番（VPZJ50 など）は同じ回の古い形なので
+ * 取らない。保存だけで、画面・記事では読まない。
+ */
+export const COMMENTARY = ["VPZJ51_010000", "VPCJ51_370000", "VPFJ51_390000"] as const;
+/** 種類を足した時刻。これより後に長い一覧（7日分）を一度も読めていなければ読む（足す前の7日分を落とさないため）。種類を足したら直す。 */
+export const KINDS_ADDED_AT = "2026-12-27T01:00:00.000Z";
+
 /** The kind in a telegram's file name: VPWW53, VXKO51 … (V and 3 letters, 2 digits; VP ones as before). */
 export const isWanted = (url: string) =>
-  (WARNING_KINDS as readonly string[]).includes(kindOf(url)) && (WARNING_OFFICES as readonly string[]).includes(officeOfUrl(url));
+  ((WARNING_KINDS as readonly string[]).includes(kindOf(url)) && (WARNING_OFFICES as readonly string[]).includes(officeOfUrl(url))) ||
+  (COMMENTARY as readonly string[]).includes(`${kindOf(url)}_${officeOfUrl(url)}`);
 
 /** 高知地方気象台が出す、洪水予報・水位周知河川の種類（VXKO50〜52・VXSU50〜59）。 */
 const KOCHI_RIVER_KINDS: readonly string[] = WARNING_KINDS.filter((k) => k.startsWith("VX"));
@@ -143,7 +154,8 @@ export async function collectWarnings(db: Db, now = Date.now(), get: Fetcher = d
   const lastOk = await db.prepare("SELECT at FROM warning_fetch_log WHERE ok = 1 ORDER BY at DESC LIMIT 1").first<{ at: string }>();
   // A run that left telegrams for the next keeps to the long feed until it has them all.
   const owing = await db.prepare("SELECT left_over FROM warning_fetch_log ORDER BY at DESC LIMIT 1").first<{ left_over: number }>();
-  const feed = !lastOk || now - Date.parse(lastOk.at) > SHORT_REACH_MS || (owing?.left_over ?? 0) > 0 ? FEED_LONG : FEED_SHORT;
+  const reread = at >= KINDS_ADDED_AT && !(await db.prepare("SELECT 1 FROM warning_fetch_log WHERE ok = 1 AND feed = 'long' AND at >= ? LIMIT 1").bind(KINDS_ADDED_AT).first());
+  const feed = !lastOk || reread || now - Date.parse(lastOk.at) > SHORT_REACH_MS || (owing?.left_over ?? 0) > 0 ? FEED_LONG : FEED_SHORT;
   const log = (ok: boolean, entries: number, wanted: number, added: number, leftOver: number, error: string | null) =>
     db
       .prepare("INSERT OR REPLACE INTO warning_fetch_log (at, feed, ok, entries, wanted, added, left_over, error) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")

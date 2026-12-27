@@ -294,7 +294,7 @@ describe("過去の予報の棚", () => {
   });
 });
 
-describe("天気図の棚", () => {
+describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);
     const put = async (body: Buffer) => {
@@ -309,6 +309,12 @@ describe("天気図の棚", () => {
     await run(["get", "charts", "--from", "2025-11-18", "--to", "2025-11-18", "--out", out], { ...s, log: () => {} });
     expect(readFileSync(join(out, "charts/2025-11/2025-11.pdf")).equals(pdf)).toBe(true);
     await expect(put(pdf.subarray(0, 12))).rejects.toThrow("そろっていない");
+    // 高知県の気象（月報）も同じ形
+    const g = web(() => new Response(new Uint8Array(pdf)));
+    const t = store();
+    await fill("kochi-geppo", { from: "2025-11", to: "2025-11" }, { ...t, get: g.get, wait: g.wait, now: NOW, log: () => {} });
+    expect(g.urls).toEqual(["https://www.data.jma.go.jp/kochi/kochinokishou/202511.pdf"]);
+    expect(t.shelves.get("shelf-kochi-geppo")!.map((a) => a.name)).toEqual(["2025-11.tar"]);
   });
 });
 
