@@ -4,6 +4,7 @@
 // 機械で確かめられない数（根拠の控えにあって、材料の 1 枚に無い数）も、1 記事 1 行の印にまとめる。
 import { BANNED, bodyMaterial, KINDS, NUM, numbersOf, zen } from "./lookback-check-lib.mjs";
 import { sketchMapOf, SKETCH_MAP_VIEWS } from "./lookback-sketch-map.mjs";
+import { checkFigs } from "./lookback-check-figs.mjs";
 import { checkValues } from "./lookback-check-values.mjs";
 import { FIG_GAINS, hasFig, prevOf, SIDE_FIGS } from "./lookback-wire-lib.mjs";
 
@@ -339,13 +340,19 @@ export function checkArticle2(a, material, ledger = [], data = null) {
     for (const q of zen(a.yo.p).match(/「[^」]*」/g) ?? []) { const inner = norm(q.slice(1, -1)); if (!quotes.some((m) => m.includes(inner))) F("引用", "yo.p", `「${inner}」が材料の言葉と一致しない`); }
   }
 
-  // 発見の図の量を、材料の値で確かめる（雨を分けた図：部分の合計が一日の雨、各部分が 1 時間ごとの値の合計）。
+  // 発見の図の量を、材料の値で確かめる（雨を分けた図：部分の合計が一日の雨。各部分は checkFigs が見る）。
   const fig = a.find?.fig;
   if (data && fig?.kind === "split" && fig.unit === "mm" && Array.isArray(fig.parts) && Array.isArray(data.hours?.rain)) {
     const near = (x, y) => Math.abs(x - y) < 0.051;
-    const sum = fig.parts.reduce((s, p) => s + p.v, 0), hours = fig.parts.reduce((s, p) => s + (p.hours ?? 0), 0);
+    const sum = fig.parts.reduce((s, p) => s + p.v, 0);
     if (typeof data.day?.rain === "number" && !near(sum, data.day.rain)) F("図", "find.fig", `部分の合計 ${Math.round(sum * 10) / 10}mm が、一日の雨 ${data.day.rain}mm と合わない`);
-    if (hours === 24) { let at = 0; fig.parts.forEach((p, i) => { const got = data.hours.rain.slice(at, at + p.hours).reduce((s, v) => s + (v ?? 0), 0); if (!near(got, p.v)) F("図", `find.fig.parts[${i}]`, `1 時間ごとの値を足すと ${Math.round(got * 10) / 10}mm（書いてあるのは ${p.v}mm）`); at += p.hours; }); }
+  }
+
+  // 図と表の値を、時刻・日・項目まで合わせて照らす（数がどこかにあるだけでは、入れ替えを見つけられない）。
+  if (data) {
+    const r = checkFigs(a, data);
+    for (const x of r.fail) F("図", x.where, x.msg);
+    if (r.unread) W("図", "図と表", `材料の JSON で照らせなかった値 ${r.unread} 個（レビュー役が見る）`);
   }
 
   if (data) {
