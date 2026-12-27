@@ -2,7 +2,7 @@
 
 前半は、`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。後半は「作った物の棚卸し」です。書き方は [research/README.md](../research/README.md) にあります。
 
-フォルダ 42個、問い 65個（使った 39・やめた 11・待つ 15）。
+フォルダ 43個、問い 67個（使った 40・やめた 12・待つ 15）。
 
 ## 次に見る日のある物（近い順）
 
@@ -65,6 +65,8 @@
 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 勧めはあるが決めていない | 待つ：2026年12月からの予報がたまるのを待つ。合えば札の言い方の線にし、合わなければ今の線のままにする |
 | [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 4・4・3・2・2 | 使った：`shared/recent.ts`・`docs/data-selection.md` |
 | [road-b](../research/road-b/README.md) | 1978年からの記録を、季節の物差しに使えるか | 区切りを原本で確かめて使う（`research/station-history`） | 使った：`shared/availability.ts` |
+| [sea-night](../research/sea-night/README.md) | 夜の間ずっと海からの風の夜は、海面水温が高いほど冷え込みが弱いか | 決められない（10年で12日、10〜3月は0日） | やめた：高知の夜は陸からの風がほとんどで、日数が増える見込みが無い |
+| [sea-night](../research/sea-night/README.md) | 昼に海からの風が入った日の次の夜は、海面水温が高いほど、とくに冷え込みが弱いか | 「とくに」とは言えない。風に関わらず、海が1℃高い時は夜の最低気温が0.5〜0.8℃高いが、海が暖めたとは言えない | 使った：`docs/lookback.md`（2-2章。海面水温を冷え込みのわけにしない。12/28 渡辺さんの札「足す」） |
 | [season-range](../research/season-range/README.md) | 寒暖差・日照・湿り・雨の幅をどう作るか | 最近5年の前後15日。雨は別に作る | 使った：`shared/seasonSpread.ts`・`shared/rainRange.ts` |
 | [season-range](../research/season-range/README.md) | 風の幅を作れるか | まだ。風速計が 2023-03 に移り、5年分がそろわない | 待つ：移ったあとの5年分を待つ。そろえば同じ作り方で足し、待つ間は風の「この時季」を言わない |
 | [season-words](../research/season-words/README.md) | 「春のような暖かさ」などを、いつ言うか | 線を数えて決めた | 使った：`shared/claims/seasonTemp.ts` |
