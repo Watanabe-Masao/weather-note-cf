@@ -1,6 +1,6 @@
-# 研究の行き先の一覧
+# 見る日の一覧：研究の行き先と、作った物の棚卸し
 
-`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。書き方は [research/README.md](../research/README.md) にあります。
+前半は、`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。後半は「作った物の棚卸し」です。書き方は [research/README.md](../research/README.md) にあります。
 
 フォルダ 42個、問い 65個（使った 39・やめた 11・待つ 15）。
 
@@ -96,3 +96,42 @@
 | [x1-remaining](../research/x1-remaining/README.md) | 予報の最高と、毎正時の最大を、同じ量としてよいか（U6） | 別の量のまま（90%点で1.10℃ 違う） | 使った：`shared/x1/types.ts` |
 | [x1-remaining](../research/x1-remaining/README.md) | 正時の観測が欠けて、今日の比べができない日はあるか（U11） | 過ぎた1年は欠け0。見つけた16の欠けは、あとからの書き直しで消えた物で、今日の値には当たらない | やめた：直す必要が無いと分かった |
 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 届いた時刻を記録している | 待つ：1か月分の記録を待つ。足りれば待つ時間の線を直し、足りなければ今の線を続ける |
+
+## 作った物の棚卸し（近い順）
+
+正本の文書と仕組みの「棚卸し」の表から集めました。22行（まだ見ていない 21・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
+
+| 次に見る日 | 見る物 | 書いてある文書 | 今の区分 | その日の問い |
+|---|---|---|---|---|
+| 2027-01-11 | 札の5層（事実・状態・重さ・見せ方・言葉）と、その見張り `test/layers`・`test/weight` | [engineering-principles.md](engineering-principles.md) | まだ見ていない | 見張りが止めた本物の間違いは何件で、見張りのせいで遠回りした PR は何件か。5つの分け方は、今の札の作り方に合っているか。説明がコードの注釈にしか無いままでよいか |
+| 2027-01-18 | この文書 | [engineering-principles.md](engineering-principles.md) | まだ見ていない | `src/core/` の4つの層は、今の画面で使われているか。札の5層と同じ「層」の名前で、取り違えが起きていないか |
+| 2027-01-25 | 研究の行き先と、この棚卸しの仕組み `test/research` | [thread-rules.md](thread-rules.md) | まだ言えない（2026-12-27）：始めたばかりで、日の来た物がまだ無い | 日の来た物は何件で、何件が決まったか。手間に見合うか。見合わなければやめる |
+| 2027-02-01 | この文書 | [lookback.md](lookback.md) | まだ見ていない | この文書どおりに書いた記事で、必須の指摘とやり直しは減ったか。誰も使っていない章はどれか |
+| 2027-02-08 | 大事な決まりの台帳 `test/quality` | [test-quality.md](test-quality.md) | まだ見ていない | 台帳が落として見つけた本物の間違いは何件か。最後に全部を回したのはいつか |
+| 2027-02-15 | この文書 | [design-system.md](design-system.md) | まだ見ていない | 新しい画面を作るとき、どの章が読まれたか。今の画面と食い違う章はどれか。長さを減らせるか |
+| 2027-02-22 | 見張りの表をまとめて直す `scripts/ledgers.mjs`・`test/numbers`・`test/structure` | [test-quality.md](test-quality.md) | まだ見ていない | 表が止めた PR のうち、本当に直すべきだった物は何件で、数を書き直しただけの物は何件か |
+| 2027-03-08 | この文書と、共通の決まり `docs/wpe-research-rules.md` | [wpe-research-guide.md](wpe-research-guide.md) | まだ見ていない | この手順で進めた研究はいくつか。手順のおかげで避けられた間違いと、重すぎて飛ばした段はどれか |
+| 2027-03-15 | この文書 | [test-quality.md](test-quality.md) | まだ見ていない | 試験を足した PR は、7章と8章のチェックリストを使ったか。使われていない項目はどれか |
+| 2027-03-22 | わざと壊す試し `test/wpe`・`.github/workflows/wpe-breaks.yml` | [test-quality.md](test-quality.md) | まだ見ていない | 毎日の試しが見つけた「破っても通る所」は何件か。毎日回す必要があるか |
+| 2027-03-29 | この文書 | [thread-rules.md](thread-rules.md) | まだ見ていない | 守られていない文はどれか。証拠のある文と、無い文はいくつずつか |
+| 2027-04-05 | この文書 | [data-selection.md](data-selection.md) | まだ見ていない | 番号の付いた項目のうち、コードか試験が指している物はいくつか。指されていない物は要るか |
+| 2027-04-12 | この文書と、外からの見張り `.github/workflows/health.yml` | [runbook.md](runbook.md) | まだ見ていない | 届いた知らせは何件で、手順どおりに片づいた物は何件か。一度も使っていない手順はどれか |
+| 2027-04-19 | この文書 | [data-map.md](data-map.md) | まだ見ていない | `docs/data-holdings.md` と重なる行はどれか。片方で足りないか |
+| 2027-04-26 | この文書 | [archive.md](archive.md) | まだ見ていない | 戻す手順を、実際に試したのはいつか。使われていない棚はどれか |
+| 2027-05-10 | この文書 | [README.md](../README.md) | まだ見ていない | 今のコードと食い違う節はどれか。`docs/` の文書と重なる節はどれか |
+| 2027-05-17 | この文書 | [model-map.md](model-map.md) | まだ見ていない | 載っている計算式のうち、今も動いている物はどれか。`docs/core-map.md` で代われるか |
+| 2027-05-24 | この文書 | [koyomi.md](koyomi.md) | まだ見ていない | 暦の仕事を再開したか。再開していれば、書き手が使った節はどれか |
+| 2027-05-31 | この文書 | [moon-story.md](moon-story.md) | まだ見ていない | 1月から後の満月の絵本は、この文書だけで作れたか。`docs/moon-story-quality-standard.md` と重なる所はどれか |
+| 2027-06-07 | この文書 | [event-banner.md](event-banner.md) | まだ見ていない | 1月から後の満月の日に、手順どおりに出たか。要らなくなった手順はどれか |
+| 2027-06-14 | この文書 | [forecast-history.md](forecast-history.md) | まだ見ていない | 「まだ決まっていないこと」は減ったか。今の画面と食い違う所はどれか |
+| 2027-06-21 | この文書 | [time-bands.md](time-bands.md) | まだ見ていない | 登録した区切りのうち、使われていない物はどれか。名前の取り違えが起きたか |
+
+棚卸しの日を持たない物：
+
+- 小さい文書（5000字より短い。超えたら日付が要る）：[ci-flakes.md](ci-flakes.md)・[data-fetching.md](data-fetching.md)・[moon-story-quality-process.md](moon-story-quality-process.md)・[moon-story-quality-standard.md](moon-story-quality-standard.md)・[screen-shots.md](screen-shots.md)・[wpe-principles.md](wpe-principles.md)
+- 道具が作る文書（元のほうを見る）：[core-map.md](core-map.md)・[data-holdings.md](data-holdings.md)・[day-flow-words.md](day-flow-words.md)・[day-flow.md](day-flow.md)・[rain-shape.md](rain-shape.md)・[research-list.md](research-list.md)・[watch-list.md](watch-list.md)・[wpe-kinds.md](wpe-kinds.md)・[wpe-map.md](wpe-map.md)
+- `.github/workflows/typhoon-tracks.yml`：月に1回データを取るだけで、作業を止めない
+- `test/__snapshots__`：試験が使う記録
+- `test/data`・`test/ids`・`test/insights`・`test/reading`・`test/ui`・`test/words`・`test/x1`：計算と画面の試験。確かめる相手と一緒に直す
+- `test/fixtures`：試験が使う見本のデータ
+- `test/support`：試験が使う道具

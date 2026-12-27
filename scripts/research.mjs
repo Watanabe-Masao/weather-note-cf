@@ -5,7 +5,7 @@
 //   npm run research -- --due 2027-03-01   その日のつもりで出す
 //
 // 書き方の決まりは research/README.md の「行き先の書き方」。形の検査と、一覧 docs/research-list.md を作るのは
-// test/research/destinations.test.ts（npm run ledgers）。日が過ぎただけでは、検査は落とさない。
+// test/research/destinations.test.ts（npm run ledgers）。研究は、日が過ぎただけでは検査を落とさない。棚卸しは2週間過ぎたら落とす。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -112,7 +112,7 @@ function main(argv) {
   }
   const look = today ? due(stocks.rows, today) : dated(stocks.rows);
   console.log(look.length ? "\n作った物の棚卸し" : `\n${today ? `${today} までに` : ""}棚卸しする物はありません。`);
-  for (const r of look) console.log(`${r.date}  ${r.what}（${r.doc}）\n  今：${r.now}\n  問い：${r.ask}${r.put >= 2 ? `\n  ${r.put}回延ばした。「やめる」も選択肢に入れて聞く` : ""}`);
+  for (const r of look) console.log(`${r.date}  ${r.what}（${r.doc}）\n  今：${r.now}\n  問い：${r.ask}${r.put >= 2 ? `\n  もう延ばせない。区分を決める` : ""}`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main(process.argv.slice(2));

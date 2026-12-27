@@ -19,7 +19,7 @@
 - 使ったあとも毎年確かめる物は、`使った：` のまま日付を書けます。
 - 研究を次に見る日は、この表だけに書きます。工程表には、担当と進み具合だけを書きます。記事の仮説と型の候補は、今の置き場のままで、ここに写しません。
 
-全部の一覧は [docs/research-list.md](../docs/research-list.md) です（`npm run ledgers` が作ります）。見る日が来た物は `npm run research -- --due` で出ます。検査が落とすのは、行き先の無い研究・日付の無い「待つ」・使った先のファイルが無い物だけです。日が過ぎただけでは落としません。
+全部の一覧は [docs/research-list.md](../docs/research-list.md) です（`npm run ledgers` が作ります）。見る日が来た物は `npm run research -- --due` で出ます。同じ道具が、作った物の棚卸しの日も出します（書き方は [docs/thread-rules.md](../docs/thread-rules.md) の「作った物の棚卸し」）。検査が落とすのは、行き先の無い研究・日付の無い「待つ」・使った先のファイルが無い物だけです。日が過ぎただけでは落としません。
 
 ## compare_models.py
 

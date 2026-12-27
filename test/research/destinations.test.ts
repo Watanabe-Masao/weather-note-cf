@@ -4,6 +4,8 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { due, listDoc, readAll, readTable } from "../../scripts/research.mjs";
+// @ts-expect-error 型の無い .mjs
+import { readStocks } from "../../scripts/stocktake.mjs";
 
 const DOC = "docs/research-list.md";
 const all = readAll();
@@ -15,9 +17,9 @@ describe("研究の行き先", () => {
     expect(all.folders.length).toBeGreaterThan(40);
     expect(all.problems).toEqual([]);
   });
-  it(`${DOC} が、README の表と合っている`, () => {
-    if (process.env.RESEARCH_LIST_WRITE) writeFileSync(DOC, listDoc(all));
-    expect(readFileSync(DOC, "utf8"), "npm run ledgers で作り直す").toBe(listDoc(all));
+  it(`${DOC} が、README と棚卸しの表に合っている`, () => {
+    if (process.env.RESEARCH_LIST_WRITE) writeFileSync(DOC, listDoc(all, readStocks()));
+    expect(readFileSync(DOC, "utf8"), "npm run ledgers で作り直す").toBe(listDoc(all, readStocks()));
   });
 });
 

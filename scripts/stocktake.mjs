@@ -1,7 +1,8 @@
 // 作った物（正本の文書・仕組み）の「棚卸し」の表を読む。書き方の決まりは docs/thread-rules.md「作った物の棚卸し」。
 //
 // 出すのは scripts/research.mjs（npm run research -- --due）、形の検査と一覧は test/research/stocktake.test.ts。
-// 対象は、ここが機械で拾う。拾った物は、どれかの表に載るか、下の OUT にわけを書くまで検査が落ちる。日が過ぎただけでは落とさない。
+// 対象は、ここが機械で拾う。拾った物は、どれかの表に載るか、下の OUT にわけを書くまで検査が落ちる。
+// 見る日から GRACE 日過ぎても見ていない物も落とす（見直す時期だけを強制する。必要かどうかは、機械では決めない）。
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
@@ -9,10 +10,16 @@ const HEADING = "## 棚卸し";
 export const COLUMNS = ["見る物", "今の区分", "次に見る日", "その日の問い"];
 /** この文字数以上の手書きの文書は、棚卸しの日を持つ。 */
 export const BIG = 5000;
+/** 見る日から、検査が落ちるまでの日数。 */
+export const GRACE = 14;
+/** 延ばしてよい回数。 */
+export const PUT_OFF = 2;
 /** 棚卸しをまだしていない物。 */
 export const UNSEEN = "まだ見ていない";
 /** 見たあとの区分。 */
 export const KINDS = ["必要", "まだ言えない", "直す", "代わりがある", "やめる"];
+/** 「必要」と断定するときの証拠：あとから誰でも開ける物。 */
+const PROOF = /#\d+|決 \d{4}-\d\d-\d\d-\d{4}|`[^`]+`/;
 /** 文書そのものを指す行の名前。 */
 export const SELF = "この文書";
 
@@ -36,7 +43,7 @@ const cells = (line) => line.trim().replace(/^\||\|$/g, "").split("|").map((c) =
 const paths = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 
 /** 道具が全部を作る文書か（頭の8行に、そう書いてある）。 */
-export const isGenerated = (text) => /手で直(さない|しません|さず)|道具が作った/.test(text.split("\n").slice(0, 8).join("\n"));
+export const isGenerated = (text) => /手で直(さない|しません)|道具が作った/.test(text.split("\n").slice(0, 8).join("\n"));
 
 /** 文書1つの表を読む。表が無ければ rows は空。形の合わない所は problems に、直し方の分かる言葉で入れる。 */
 export function readStock(doc, text, exists = existsSync) {
@@ -62,11 +69,13 @@ export function readStock(doc, text, exists = existsSync) {
     const [what, now, when, ask] = c;
     const [, kind = "", seen = "", why = ""] = /^(.+?)（(\d{4}-\d\d-\d\d)）：(.+)$/.exec(now) ?? [];
     if (now !== UNSEEN && !(KINDS.includes(kind) && isDate(seen))) bad(`「${what}」の今の区分が、「${UNSEEN}」でも「${KINDS.join("・")}（見た日）：わけ」でもない`);
+    if (kind === "必要" && !PROOF.test(why)) bad(`「${what}」を「必要」とする証拠（PR・issue の番号、決定の番号、場所のどれか）が無い`);
     if (kind === "代わりがある" && !paths(why).some((f) => exists(f))) bad(`「${what}」の代わりの物が、書かれていないか、無い`);
     const [, date = "", put = "0"] = /^(\d{4}-\d\d-\d\d)(?:（延ばした(\d+)回）)?$/.exec(when) ?? [];
     if (!isDate(date)) bad(`「${what}」の次に見る日が、日付（2027-03-01 の形）でない`);
+    if (Number(put) > PUT_OFF) bad(`「${what}」を延ばせるのは${PUT_OFF}回まで。棚卸しをして、区分を決める`);
     if (!ask || ask === "—") bad(`「${what}」に、その日の問いが無い`);
-    const covers = what.startsWith(SELF) ? [doc] : paths(what);
+    const covers = [...(what.startsWith(SELF) ? [doc] : []), ...paths(what)];
     if (!covers.length) bad(`「${what}」に、場所（\`…\`）が書かれていない`);
     for (const f of covers) if (!exists(f)) bad(`「${what}」の場所が無い：${f}`);
     rows.push({ doc, what, now, kind: kind || UNSEEN, date, put: Number(put), ask, covers });
@@ -91,6 +100,9 @@ export function missing({ big, gear }, rows) {
     ...gear.filter((g) => !covered.has(g)).map((g) => `${g}：どの文書の「${HEADING}」の表にも無い。説明のある文書の表に1行足すか、対象外のわけを scripts/stocktake.mjs の OUT に書く`),
   ];
 }
+
+/** 見る日から GRACE 日過ぎた物（その日を含む）。 */
+export const overdue = (rows, today) => rows.filter((r) => Date.parse(today) - Date.parse(r.date) >= GRACE * 864e5).map((r) => `${r.doc}：「${r.what}」の棚卸しの日（${r.date}）から${GRACE}日過ぎた。棚卸しをするか、日付を延ばす（docs/thread-rules.md「作った物の棚卸し」）`);
 
 export function readStocks() {
   const files = ["README.md", ...readdirSync("docs").filter((f) => f.endsWith(".md")).sort().map((f) => `docs/${f}`)];

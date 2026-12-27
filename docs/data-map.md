@@ -176,3 +176,11 @@ D1 は1つ（バインディング `DB`）、原本のファイルは R2（`ARCH
 - 予報の記録：shiromatz/Japan-Meteorological-Agency-Weather-Forecast（気象庁の予報 JSON の記録、CC BY-SA 4.0）
 - Open-Meteo（CC BY 4.0）
 - 内閣府「国民の祝日」
+
+## 棚卸し
+
+書き方と区分は `docs/thread-rules.md` の「作った物の棚卸し」。
+
+| 見る物 | 今の区分 | 次に見る日 | その日の問い |
+|---|---|---|---|
+| この文書 | まだ見ていない | 2027-04-19 | `docs/data-holdings.md` と重なる行はどれか。片方で足りないか |
