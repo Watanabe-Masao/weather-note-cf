@@ -3,7 +3,7 @@
 //   npm run lookback:material -- 2026-12-06 --out <置き場>/materials       <年>/<月>/<日付>.json と .txt
 //   npm run lookback:material -- 2026-12-06 --out … --cache /tmp/m         取った物を残して、作り直すときに取り直さない
 //   役に見せる 1 枚（概況の文・10 分ごと・周りの地点）と、天気図・雨雲の絵は、--look <所>（無ければ一時の置き場）に置く。リポジトリの中には置けない。
-//   もうある .txt は上書きしない。作り直すときは --again（人か AI が書き足した「天気図（」「雨雲（」「天気概況（」「10分ごと（」の行は残す）。
+//   もうある .txt は上書きしない。作り直すときは --again（人か AI が書き足した「天気図（」「雨雲（」「天気概況（」「10分ごと（」「見た（」の行は残す）。
 //
 // アプリの URL は環境変数 WN_APP_URL から受け取る（リポジトリにもログにも書かない）。無ければ予報と平年値は「欠け」になる。
 // 値の読み取り・型の事実は、アプリの正本を束ねて使う（scripts/lookback-material-parts.mjs）。ここは集めて並べるだけ。
@@ -17,6 +17,7 @@ import { gunzipSync } from "node:zlib";
 import { aroundText, chartsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
 import { changedOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
+import { BACK_DAYS, dayAdd, hasStart, outlookOf, outNames, typhoonsOf, warningsOf } from "./lookback-warnings.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { filesOfTar, safeOut } from "./archive.mjs";
 import { fetchPage, GAP_MS, load, newest, shelfReader, tagOf } from "./shelf.mjs";
@@ -324,7 +325,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
   // 倉庫の控え：極値の分までの時刻・概況の文・高知の真上の風。一覧にその日が無い物は、取りに行かない
   const today0 = jstOf(now).slice(0, 10);
   const stateOf = (id) => p.holdingOn(p.HOLDINGS.find((h) => h.id === id), date, today0).state;
-  const kinds = [["overview", "forecast"], ["wind", "wind"], ["obs-10min", "amedas"]].filter(([id, kind]) => stateOf(id) !== "none" && (kind !== "amedas" || date >= "2026-11-14")).map(([, kind]) => kind);
+  const kinds = [["overview", "forecast"], ["wind", "wind"], ["obs-10min", "amedas"], ["warning", "warning"], ["outlook", "outlook"], ["typhoon", "typhoon"]].filter(([id, kind]) => stateOf(id) !== "none" && (kind !== "amedas" || date >= "2026-11-14")).map(([, kind]) => kind);
   const files = (kinds.length ? await maybe("倉庫の控え", async () => {
     const x = await archive(date, kinds);
     sources.push({ what: "倉庫の控え（気象庁の電文・10分ごとの観測・上空の風）", fetchedAt: jstOf(now), credit: "出典：気象庁（防災情報XML・ホームページ）を加工" });
@@ -339,6 +340,30 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
         return windAloftOf(JSON.parse(kept ?? (await take("高知の真上の風", `aloft/${STATION}/${date}`, WIND_URL, "出典：気象庁ホームページ（ウィンドプロファイラ）を加工")).body), date, p);
       })
     : null;
+  // 出たときだけの物：その日に高知に出ていたかを、毎回かならず調べる（見るべき物のリスト shared/watchList.ts の check）
+  const check = (id, what, f) =>
+    kinds.includes(id)
+      ? look(id, what, () => {
+          // 予報の電文は毎日ある。それも無ければ、控えがまだそろっていない（「出ていない」と取り違えない）
+          if (![...files.keys()].some((k) => /_VPF[A-Z]\d\d_/.test(k))) throw new Error("その日の控えが、まだ読めない");
+          return f();
+        })
+      : null;
+  let past = new Map();
+  const warnings = await check("warning", "警報・注意報", async () => {
+    // 注意報は出たまま何日も続くので、0時の状態が決まる電文まで、前の日へさかのぼる
+    const from = p.HOLDINGS.find((h) => h.id === "warning").spans[0].from;
+    for (let d = dayAdd(date, -1), n = 0; n < BACK_DAYS && d >= from && !hasStart(past, date, p); d = dayAdd(d, -1), n++) past = new Map([...past, ...(await archive(d, n ? ["warning"] : ["warning", "outlook"]))]);
+    return warningsOf(new Map([...past, ...files]), date, p);
+  });
+  const outlook = await check("outlook", "警報の見通し", () => {
+    const o = outlookOf(new Map([...past, ...files]), date);
+    if (!o.count) throw new Error("早期注意情報の電文が無い");
+    return o;
+  });
+  const { latitude, longitude } = p.coords(station);
+  const typhoons = await check("typhoon", "台風の発表", () => typhoonsOf(files, date, p, { lat: +latitude, lon: +longitude }));
+  const out = new Map(Object.entries({ warning: warnings, outlook, typhoon: typhoons }).filter(([, v]) => v).map(([id, v]) => [id, outNames[id](v)]));
   // 絵：見る所を渡したときだけ。同じ相手には間をあける（自分のアプリは別）
   const page = async (url) => {
     const { host, pathname } = new URL(url);
@@ -369,8 +394,12 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
         sources.push({ what: `${what} ${hours.length}枚`, fetchedAt: jstOf(now), credit: "出典：気象庁ホームページ（天気図・雨雲の動き）を加工" });
       }
     }
-  const got = new Set(["obs-hourly", "obs-daily", ...Object.entries({ "obs-10min": ten, records, neighbors: neighbors.length, "upper-air": upper.length, wind: aloft, overview: overviews, forecast, "forecast-3h": forecast?.threeHourly.weather.length, "model-prev": Object.values(models).some(Boolean) }).filter(([, v]) => v).map(([k]) => k)]);
-  const data = dataOf(date, today0, got, failed, p);
+  const read = { "obs-hourly": true, "obs-daily": true, "obs-10min": ten, records, neighbors: neighbors.length, "upper-air": upper.length, wind: aloft, overview: overviews, forecast, "forecast-3h": forecast?.threeHourly.weather.length, "model-prev": Object.values(models).some(Boolean), warning: warnings, outlook, typhoon: typhoons };
+  // リストで毎回見ると決めた物を、この道具が読んでいなければ止まる（天気図と雨雲は絵で、見て書いた行が「見た」になる）
+  const forgot = p.MUST_READ.filter((id) => !(id in read) && id !== "chart" && id !== "radar");
+  if (forgot.length) throw new Error(`見るべき物のリスト（shared/watchList.ts）にあるのに、材料の道具が読んでいない：${forgot.join("・")}`);
+  const got = new Set(Object.entries(read).filter(([, v]) => v).map(([k]) => k));
+  const data = dataOf(date, today0, got, failed, p, out);
 
   // いちばん早く取った時刻で確かめる（取った時にはまだ終わっていなかった日を、終わった日として数えない）
   const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history });
@@ -401,6 +430,9 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     neighbors,
     upper,
     aloft,
+    warnings,
+    outlook,
+    typhoons,
     issues,
     pictures,
     radar,
@@ -493,7 +525,7 @@ export function textOf(m, chart = "") {
 }
 
 /** 前の .txt から、人か AI が書いた行（天気図・雨雲の絵を見て書いた物、概況と10分ごとの値の書き写し）だけを取り出す。 */
-export const chartOf = (text) => (text.match(/^(?:天気図|雨雲|天気概況|10分ごと)（[^\n]*/gm) ?? []).join("\n");
+export const chartOf = (text) => (text.match(/^(?:天気図|雨雲|天気概況|10分ごと|見た)（[^\n]*/gm) ?? []).join("\n");
 
 export async function main(args, { env = process.env, log = console.log, ...rest } = {}) {
   const opt = (k) => (args.includes(k) ? args[args.indexOf(k) + 1] : "");

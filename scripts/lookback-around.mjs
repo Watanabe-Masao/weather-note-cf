@@ -11,6 +11,7 @@ import { decodePng } from "./png.mjs";
 import { markedChart, radarSheet } from "./lookback-pictures.mjs";
 import { radarText, readRadar } from "./lookback-radar.mjs";
 import { tenMinutes } from "./shelf.mjs";
+import { warningText } from "./lookback-warnings.mjs";
 
 /** 見る周りの地点。kind は頁の種類（a アメダス・s 気象官署）。 */
 export const NEIGHBORS = [
@@ -208,10 +209,12 @@ export function issuesOf(history, date, prev, { area, point }) {
  * この日のデータの欄：一覧（shared/dataHoldings.ts）の物を、1 つずつ 4 つの状態のどれかにする。
  *   used … 材料に入れた／unseen … 手元にあるが、見ていない／fetch … 手元に無いが、取りに行ける（取りに行って取れなかった物は、わけつき）／none … 取れない（わけつき）
  * got は材料に入れた物の id、failed は id → 取れなかったわけ。調べるためだけの物（lookOnly）は、記事に使えないので出さない。
+ * out は、出たときだけの物が、その日に出ていた名前（id → 名前の並び）。出ていた物は、記事が見るまで unseen のまま（withNotes が照らす）。
  */
-export function dataOf(date, today, got, failed, { HOLDINGS, holdingOn }) {
+export function dataOf(date, today, got, failed, { HOLDINGS, holdingOn, WATCH }, out = new Map()) {
   return HOLDINGS.filter((h) => !h.lookOnly).map((h) => {
-    const row = { id: h.id, name: h.name, words: h.words, ...(h.when ? { when: h.when } : {}) };
+    const row = { id: h.id, name: h.name, words: h.words, ...(WATCH[h.id].when ? { when: WATCH[h.id].when } : {}) };
+    if (out.get(h.id)?.length) return { ...row, state: "unseen", out: out.get(h.id) };
     if (got.has(h.id)) return { ...row, state: "used" };
     const s = holdingOn(h, date, today);
     if (s.state === "none") return { ...row, state: "none", why: s.why };
@@ -225,12 +228,12 @@ const when = (x) => x.at.slice(0, 3).join("・") + (x.at.length > 3 ? "ほか" :
  * .txt の行。「周り 〈地点〉：」「上空 〈地点〉：」「データ 〈状態〉：」の始まりは、検査（lookback-check-lib.mjs placedNumbers）が見る：
  * ここの数は、その場所の名前を書いた文だけが使える（高知の数の確かめを、何でも通す物にしないため）。
  */
-export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictures, radar, data: rows }, notes) {
+export function aroundText({ warnings, outlook, typhoons, ten, times, neighbors, upper, aloft, issues, pictures, radar, data: rows }, notes) {
   const data = withNotes(rows, notes);
   const line = (xs) => xs.join(" ");
   const list = (state, f) => data.filter((d) => d.state === state).map(f).join("／") || "なし";
   const sum = (xs, digits, unit) => (xs.some((v) => v == null) ? "欠" : `${xs.reduce((a, b) => a + b, 0).toFixed(digits)}${unit}`);
-  const todo = (d) => (pictures?.[d.id]?.length ? `絵を出した。見て「${d.id === "chart" ? "天気図（09時）" : "雨雲（12時）"}：…」の行を足す` : d.why ? `取り出せなかった：${d.why}` : d.when ? `見るのは：${d.when}` : "毎日かならず見る物");
+  const todo = (d) => (d.out ? `この日に出ていた：${d.out.join("・")}。記事に書くか、書かないわけを「見た（${d.out[0]}）：…」の行で足す` : pictures?.[d.id]?.length ? `絵を出した。見て「${d.id === "chart" ? "天気図（09時）" : "雨雲（12時）"}：…」の行を足す` : d.why ? `取り出せなかった：${d.why}` : d.when ? `見るのは：${d.when}。見たら「見た（${d.name}）：…」の行を足す` : "毎日かならず見る物");
   return [
     ...(times ? [`日の極値の時刻（分まで）：${[["最高", times.max], ["最低", times.min], ["最大瞬間", times.gust]].filter(([, x]) => x).map(([n, x]) => `${n}${at(x.v, 1)}は${x.at}`).join("、")}`] : []),
     ten
@@ -241,6 +244,7 @@ export function aroundText({ ten, times, neighbors, upper, aloft, issues, pictur
     ...upper.map((u) => `上空 ${u.name} ${u.hour}時（高層の観測。高知の真上ではない）：${line(u.levels.map((l) => `${l.hPa}hPa(約${l.height}m):${at(l.temp, 1)}℃・湿度${at(l.humidity)}%・${l.direction ?? "風向なし"}${at(l.wind, 1)}m/s`))}`),
     ...(aloft ? [`上空 高知の真上（ウィンドプロファイラの観測）：${aloft.map((a) => `${a.hour}時 ${line(a.layers.map((l) => `${l.height}m:${l.direction}${at(l.wind, 1)}m/s`))}`).join("／")}`] : []),
     ...radarText(radar),
+    ...warningText({ warnings, outlook, typhoons }),
     `データ 使った：${list("used", (d) => d.name)}`,
     `データ あるが見ていない：${list("unseen", (d) => `${d.name}（${todo(d)}）`)}`,
     `データ 取りに行ける：${list("fetch", (d) => `${d.name}（${d.why ? `今回は取れなかった：${d.why}` : todo(d)}）`)}`,

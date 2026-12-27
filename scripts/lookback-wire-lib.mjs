@@ -72,15 +72,27 @@ function forecastOf(article, material) {
 
 /** 人か AI が絵を見て書いた行（材料の .txt）があれば、その絵は「使った」。 */
 const NOTE = { chart: /^天気図（/m, radar: /^雨雲（/m };
-export const withNotes = (data, notes) => data.map((d) => (NOTE[d.id]?.test(notes) ? { id: d.id, name: d.name, words: d.words, state: "used" } : d));
+const sawNote = (notes, name) => notes.split("\n").some((l) => l.startsWith(`見た（${name}）：`) && l.trim().length > `見た（${name}）：`.length);
+/**
+ * 絵のほかの物は「見た（〈名前〉）：…」の行で「使った」になる。出たときだけの物が出ていた日（out）は、出ていた名前の全部が、
+ * 記事の文（body）にあるか、「見た（雷注意報）：…」の行（書かないわけ）がなければ、見ていないまま。
+ */
+export const withNotes = (data, notes, body = "") =>
+  data.map((d) => {
+    const left = d.out?.filter((name) => !body.includes(name) && !sawNote(notes, name));
+    const seen = left ? !left.length : NOTE[d.id]?.test(notes) || (d.state === "unseen" && !!d.when && sawNote(notes, d.name));
+    return seen ? { id: d.id, name: d.name, words: d.words, state: "used" } : left ? { ...d, out: left } : d;
+  });
+/** 画面に出る記事の文（根拠の控え・選んだ理由・図の選びは入れない）。 */
+export const bodyOfArticle = ({ memo: _memo, view: _view, figs: _figs, ...body }) => JSON.stringify(body);
 /**
  * 「この記事で見たデータ」：材料の data の欄を、状態ごとの id に。毎日かならず見る物（when の無い物）を見ていなければ、わけを返す
  * （手元にある物を見ないまま記事を出さない。docs/lookback.md 6章）。取りに行って取れなかった物（why がある）は、そう出す。
  */
-export function dataOfWire(data, notes) {
-  const rows = withNotes(data, notes);
+export function dataOfWire(data, notes, body = "") {
+  const rows = withNotes(data, notes, body);
   const left = rows.filter((d) => d.state === "unseen" && !d.when && !d.why);
-  if (left.length) return { ok: false, why: `手元にあるのに見ていない物があります：${left.map((d) => d.name).join("・")}` };
+  if (left.length) return { ok: false, why: `手元にあるのに見ていない物があります：${left.map((d) => (d.out ? `${d.name}（この日に出ていた：${d.out.join("・")}）` : d.name)).join("・")}` };
   const ids = (f) => rows.filter(f).map((d) => d.id);
   const failed = (d) => (d.state === "unseen" || d.state === "fetch") && !!d.why;
   return { ok: true, data: { used: ids((d) => d.state === "used"), unused: ids((d) => (d.state === "unseen" || d.state === "fetch") && !d.why), failed: ids(failed), none: ids((d) => d.state === "none") } };
@@ -100,7 +112,7 @@ export function wireOf(article, material, notes = "", run = null) {
   const h = material.hours, d = material.day;
   if (!h || ![h.weather, h.temp, h.rain].every(is24)) return no("材料に、毎時の天気の欄・気温・雨量（24 個ずつ）がありません");
   if (!d || typeof d !== "object") return no("材料に、一日の値（day）がありません");
-  const data = Array.isArray(material.data) ? dataOfWire(material.data, notes) : null;
+  const data = Array.isArray(material.data) ? dataOfWire(material.data, notes, bodyOfArticle(article)) : null;
   if (data && !data.ok) return no(data.why);
   const forecast = forecastOf(article, material);
   const prev = prevOf(article, material);

@@ -97,6 +97,7 @@
    "shared/rainRange.ts",
    "shared/recentDays.ts",
    "shared/seasonSpread.ts",
+   "shared/watchList.ts",
    "shared/weight/usualTemp.ts",
    "shared/words/mostKind.ts",
    "shared/words/rainShape.ts",
