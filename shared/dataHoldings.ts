@@ -226,6 +226,14 @@ export const HOLDINGS: readonly Holding[] = [
     none: "貯め始める前。その時点の上空の計算は、あとからはそろわない",
   },
   {
+    id: "ensemble", name: "アンサンブル（予報の割れ方）", words: ["アンサンブル"], kind: "model", what: "3つのモデルを、始まりの値を少しずつ変えて走らせた予報の1本ずつ（ECMWF 51本・GEFS 31本・ICON 40本）。気温・雨・雲・風・海面気圧、1日4回。約1500mの気温は ECMWF だけ。日付は受け取った日", lookOnly: true,
+    spans: [
+      { at: "archive", id: "ensemble", from: "2026-12-27", until: YESTERDAY },
+      { at: "app", id: "miss_saved", from: "2026-12-27", until: YESTERDAY },
+    ],
+    none: "貯め始める前。Open-Meteo は1本ずつの値を3日分しか残さない",
+  },
+  {
     id: "app-forecast", name: "アプリが受け取った予報の履歴", brief: "予報の移り変わり", show: "受け取るたびの天気・雨・雲の量・視程", words: ["予報の履歴"], when: "雨や雲の見込みが途中で変わったかを語るとき", kind: "model", what: "Open-Meteo の天気・雨・雲の量・視程（気温と風は 2026-12-16 から）。受け取るたびに1回分",
     spans: [{ at: "app", id: "sky_forecast_values", from: "2026-11-27", until: YESTERDAY }],
     none: "貯め始める前",

@@ -505,7 +505,7 @@ export default {
           // 今後の雨の予測（毎正時の発表・高知の 1 枚・1〜15 時間先、2027-03 末まで。比べのための保存、rainForecastArchive.ts、12/17）。
           .then(stage("rain forecast save", (d) => saveRainForecast(d, bucket)))
           .then(stage("wxchart save", (d) => saveCharts(d, bucket)))
-          // 予報が外れた理由を後から調べる材料（モデルの中身・高知の上空の風・気象庁の解説資料、missMaterials.ts、12/25）。画面には出さない。
+          // 予報が外れた理由を後から調べる材料（モデルの中身・アンサンブル・高知の上空の風・気象庁の解説資料、missMaterials.ts、12/25）。画面には出さない。
           .then(stage("miss materials", (d) => saveMissMaterials(d, bucket, stations)))
           // アメダスの10分ごとの観測の原本（約10日で消える。視程の10分値と天気は過去の表に無い、amedasArchive.ts）。
           .then(stage("amedas save", (d) => saveAmedas(d, bucket)))

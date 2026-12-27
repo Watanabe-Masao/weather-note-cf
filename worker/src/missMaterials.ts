@@ -2,6 +2,8 @@
 //
 //  model   … モデル4つの予報の中身（天気・雲・雨・風・気圧・湿度・日射・約800m と約1500m の気温と風）。1日4回、日本時間の0・6・12・18時から（2026-12-25 渡辺さん：前日の振り返りで「どの回の計算から変わったか」を追うため、回ごとに残す）。
 //            返事をそのまま gzip で。気温だけの表（modelForecasts.ts、予報が動きそうかの材料）とは別に持つ（表の行を増やさない）。
+//  ensemble … 同じ計算を、始まりの値を少しずつ変えて何十本も走らせた予報（アンサンブル）の1本ずつ（12/27 渡辺さん「アンサンブル取りに行きましょう」）。予報がどれだけ割れていたかが分かる。
+//            モデルの中身と同じ時刻に1日4回。1本ずつの値は Open-Meteo に3日分しか残らない（平均と広がりだけは長く残る）ので、返事をそのまま gzip で。
 //  wind    … 高知の上空の風の観測（気象庁 ウィンドプロファイラ、10分ごと）。気象庁は約48時間分しか置かないので、終わった日を1日ずつ切り出して gzip で。
 //  tanki   … 短期予報解説資料（PDF、1日2回）。気象庁は最新だけを同じ名前で置く。
 //  shukan  … 週間天気予報解説資料（PDF、1日1回）。同じ。
@@ -19,7 +21,7 @@ import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
 import { gzip, sha256 } from "./r2Files";
 
-export const MISS_KINDS = ["model", "wind", "tanki", "shukan"] as const;
+export const MISS_KINDS = ["model", "ensemble", "wind", "tanki", "shukan"] as const;
 export type MissKind = (typeof MISS_KINDS)[number];
 
 export const MISS_SCHEMA = [
@@ -60,6 +62,11 @@ export const MISS_FIELDS = [
 ] as const;
 /** 値が無いと分かっている組（2026-12-25 の実物）。ほかの組が丸ごと空なら「取れなかった」。 */
 const KNOWN_EMPTY = new Set(["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"]);
+/** アンサンブルのモデル（Open-Meteo の書き方）と、1本ずつの予報の本数（もとの1本を含む）。 */
+export const ENSEMBLE_MODELS = { ecmwf_ifs025_ensemble: 51, ncep_gefs025: 31, icon_global_eps: 40 } as const;
+/** アンサンブルに頼む項目。割れ方を見る物だけに絞る（本数の分だけ欄が増える）。850hPa の気温は ECMWF だけにある（2026-12-27 の実物）。 */
+export const ENSEMBLE_FIELDS = ["temperature_2m", "precipitation", "cloud_cover", "wind_speed_10m", "wind_direction_10m", "pressure_msl", "temperature_850hPa"] as const;
+export const ENSEMBLE_EMPTY = new Set(["temperature_850hPa_ncep_gefs025", "temperature_850hPa_icon_global_eps"]);
 const WIND_URL = `https://www.jma.go.jp/bosai/windprofiler/data/${STATION}.json`;
 /** 1日の回数（10分ごと）。 */
 const WIND_SLOTS = 144;
@@ -98,6 +105,26 @@ export function missModelUrl(station: Station): string {
 export function missingFields(body: string): string[] {
   const hourly = (JSON.parse(body) as { hourly?: Record<string, unknown[] | undefined> }).hourly ?? {};
   return FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).filter((k) => !KNOWN_EMPTY.has(k) && !hourly[k]?.some((v) => typeof v === "number"));
+}
+
+export function ensembleUrl(station: Station): string {
+  return (
+    "https://ensemble-api.open-meteo.com/v1/ensemble?" +
+    new URLSearchParams({ ...coords(station), timezone: "Asia/Tokyo", forecast_days: "8", models: Object.keys(ENSEMBLE_MODELS).join(","), hourly: ENSEMBLE_FIELDS.join(",") })
+  );
+}
+
+/** アンサンブルの返事に足りない「項目_モデル（値のある本数/そろう本数）」。もとの1本は member の付かない欄。 */
+export function missingMembers(body: string): { missing: string[]; empty: boolean } {
+  const hourly = (JSON.parse(body) as { hourly?: Record<string, unknown[] | undefined> }).hourly ?? {};
+  const has = (k: string) => hourly[k]?.some((v) => typeof v === "number") ?? false;
+  const counts = Object.entries(ENSEMBLE_MODELS).flatMap(([m, all]) =>
+    ENSEMBLE_FIELDS.filter((f) => !ENSEMBLE_EMPTY.has(`${f}_${m}`)).map((f) => {
+      const n = Array.from({ length: all }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)).filter(has).length;
+      return { name: `${f}_${m}（${n}/${all}）`, n, all };
+    }),
+  );
+  return { missing: counts.filter((c) => c.n < c.all).map((c) => c.name), empty: counts.every((c) => c.n === 0) };
 }
 
 /** ウィンドプロファイラの返事（時刻は UTC の yyyymmddhhmmss）から、日本時間の1日分だけ。値は変えない。 */
@@ -161,27 +188,33 @@ export async function saveMissMaterials(
     out[kind] = { ok: !r.error, saved: r.saved };
   };
 
-  // モデルの中身：0・6・12・18時から、その6時間のうちにそろって取れるまで。一部だけ足りない返事も6時間に1つは残し、そろった返事が来れば別に残す。
+  // モデルの中身とアンサンブル：0・6・12・18時から、その6時間のうちにそろって取れるまで。一部だけ足りない返事も6時間に1つは残し、そろった返事が来れば別に残す。
   const station = stations.find((s) => s.blockNo === STATION);
   const slot = `${today}T${String(Math.floor(Number(jstMinute(now).slice(11, 13)) / MODEL_EVERY_H) * MODEL_EVERY_H).padStart(2, "0")}:00`;
   const fromSlot = Date.parse(`${slot}:00+09:00`);
-  if (station)
-    await run(
-      "model",
-      async () => !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = 'model' AND ok = 1 AND at >= ? LIMIT 1").bind(new Date(fromSlot).toISOString()).first()),
+  const computed = (kind: "model" | "ensemble", url: string, check: (body: string) => { missing: string[]; empty: boolean }) =>
+    run(
+      kind,
+      async () => !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = ? AND ok = 1 AND at >= ? LIMIT 1").bind(kind, new Date(fromSlot).toISOString()).first()),
       async () => {
-        const url = missModelUrl(station);
         const body = await text(url);
-        const missing = missingFields(body);
+        const { missing, empty } = check(body);
         const error = missing.length ? `値の無い項目：${missing.join("・")}` : undefined;
-        if (missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size) return { saved: 0, error: "どのモデルの値も無い返事です。" };
-        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = 'model' AND valid_at >= ? LIMIT 1").bind(slot).first();
+        if (empty) return { saved: 0, error: "どのモデルの値も無い返事です。" };
+        const had = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = ? AND valid_at >= ? LIMIT 1").bind(kind, slot).first();
         if (error && had) return { saved: 0, error };
         const validAt = jstMinute(now);
-        await put({ key: `miss/model/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind: "model", validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)) });
+        await put({ key: `miss/${kind}/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind, validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)) });
         return { saved: 1, error };
       },
     );
+  if (station) {
+    await computed("model", missModelUrl(station), (body) => {
+      const missing = missingFields(body);
+      return { missing, empty: missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size };
+    });
+    await computed("ensemble", ensembleUrl(station), missingMembers);
+  }
 
   // 上空の風：昨日の分がそろうまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。
   const yesterday = addDays(today, -1);

@@ -32,6 +32,7 @@ export const KINDS = [
   { id: "rain-forecast", table: "rain_forecast_saved", prefix: "radar-fc/rasrf/", name: "今後の雨の予測（出した日）" },
   { id: "amedas", table: "amedas_saved", prefix: "amedas/point/", name: "アメダスの10分ごとの観測" },
   { id: "model", table: "miss_saved", prefix: "miss/model/", name: "モデル4つの予報の中身" },
+  { id: "ensemble", table: "miss_saved", prefix: "miss/ensemble/", name: "アンサンブル（何十本もの予報の1本ずつ）" },
   { id: "wind", table: "miss_saved", prefix: "miss/wind/", name: "高知の上空の風" },
   { id: "tanki", table: "miss_saved", prefix: "miss/tanki/", name: "短期予報解説資料", docs: true },
   { id: "shukan", table: "miss_saved", prefix: "miss/shukan/", name: "週間天気予報解説資料", docs: true },
@@ -48,7 +49,7 @@ export function timeOfKey(key) {
     return m && jst(m[1], m[2], m[3], m[4], 0, 0);
   }
   if (k === "wind") return /-(\d{4}-\d\d-\d\d)\./.exec(rest)?.[1].concat("T00:00") ?? null;
-  if (k === "model" || k === "tanki" || k === "shukan") {
+  if (k === "model" || k === "ensemble" || k === "tanki" || k === "shukan") {
     const m = /\/(\d{4})(\d\d)(\d\d)T(\d\d)(\d\d)/.exec(rest);
     return m && jst(m[1], m[2], m[3], m[4], m[5], 0);
   }
