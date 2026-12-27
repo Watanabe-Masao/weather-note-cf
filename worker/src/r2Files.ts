@@ -16,6 +16,9 @@ export const gunzip = (data: Uint8Array<ArrayBuffer>) => through(data, new Decom
 /** PNG の頭があり、短すぎないか（200 で返る間違いの頁を残さない）。 */
 export const isPng = (b: Uint8Array, min = 50) => b.length >= min && b[0] === 0x89 && b[1] === 0x50;
 
+/** JPEG の頭があり、短すぎないか（同じく）。 */
+export const isJpeg = (b: Uint8Array, min = 50) => b.length >= min && b[0] === 0xff && b[1] === 0xd8;
+
 /** 電文を gzip で置き、読み戻して、ほどいた中身の sha256 が hash と同じときだけ成功とする。返すのは置いた大きさ。 */
 export async function putTelegram(bucket: Bucket, key: string, raw: Uint8Array<ArrayBuffer>, hash: string, name: string, customMetadata: Record<string, string>): Promise<number> {
   const zipped = await gzip(raw);

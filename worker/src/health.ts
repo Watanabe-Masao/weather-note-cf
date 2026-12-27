@@ -18,6 +18,7 @@ import { SHIROMATZ_SOURCE } from "../../shared/forecastShiromatz";
 import type { Db, Stmt } from "./accounts/types";
 import { importPosition } from "./forecastImport";
 import { missMaterialsAt } from "./missMaterials";
+import { satelliteLateAt } from "./satelliteArchive";
 import { R2_TABLES } from "./r2Tables";
 import { modelForecastsAt } from "./modelForecasts";
 import { monthUsage, scheduledRuns, type UsageEnv } from "./usage";
@@ -262,6 +263,9 @@ const TABLES: [string, string | null][] = [
   ["rain_forecast_fetch_log", "at"],
   ["miss_saved", "fetched_at"],
   ["miss_fetch_log", "at"],
+  ["satellite_saved", "fetched_at"],
+  ["satellite_missed", "first_at"],
+  ["satellite_fetch_log", "at"],
   ["amedas_saved", "fetched_at"],
   ["amedas_fetch_log", "at"],
   ["amedas_arrival", "obs_at"],
@@ -499,6 +503,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_forecast_fetch_log"))?.n ? { airForecastLastOk: await lastOk("air_forecast_fetch_log") } : {}),
       ...(await modelForecastsAt(db)),
       ...(await missMaterialsAt(db)),
+      ...(await satelliteLateAt(db, now)),
       ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM soramame_fetch_log"))?.n ? { soramameLastOk: await lastOk("soramame_fetch_log") } : {}),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
       ...(await weeklyAt(db)),

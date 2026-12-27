@@ -30,6 +30,7 @@ export const KINDS = [
   { id: "radar", table: "radar_saved", prefix: "radar/hrpns/", name: "雨雲レーダー" },
   { id: "rain", table: "radar_saved", prefix: "radar/rasrf/", name: "解析雨量" },
   { id: "rain-forecast", table: "rain_forecast_saved", prefix: "radar-fc/rasrf/", name: "今後の雨の予測（出した日）" },
+  { id: "satellite", table: "satellite_saved", prefix: "satellite/", name: "ひまわりの雲の画像" },
   { id: "amedas", table: "amedas_saved", prefix: "amedas/point/", name: "アメダスの10分ごとの観測" },
   { id: "model", table: "miss_saved", prefix: "miss/model/", name: "モデル4つの予報の中身" },
   { id: "ensemble", table: "miss_saved", prefix: "miss/ensemble/", name: "アンサンブル（何十本もの予報の1本ずつ）" },

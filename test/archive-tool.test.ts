@@ -61,6 +61,7 @@ describe("目録", () => {
       "telegrams/forecast/2026-11/20261126200000_0_VPFD51_390000.xml.gz": "2026-11-27T05:00",
       "wxchart/forecast/2026-11/20261126185431_0_Z__C_010000_20261126120000_MET_CHT_JCIfsas24_x.png": "2026-11-27T03:54",
       "radar/rasrf/2026-11/20261126153000/immed/8/222/102.png": "2026-11-27T00:30",
+      "satellite/ir/2026-12/20261227150000/6/55/25.jpg": "2026-12-28T00:00",
       "radar-fc/rasrf/2026-12/20261216150000/member/20261216180000/8/222/102.png": "2026-12-17T00:00",
     };
     for (const [key, t] of Object.entries(at)) expect(timeOfKey(key), key).toBe(t);
