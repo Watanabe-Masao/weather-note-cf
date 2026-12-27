@@ -74,6 +74,35 @@ export interface LookbackPrev {
   band?: [number, number];
 }
 
+/**
+ * 挿絵（考えを絵にした物。12/27 渡辺さん「図担当に挿絵とかお願いできませんか？」「文字がずらっと書いてるだけでは伝わりにくい」）。
+ * 図の役が、仮説の節の考えを、決まった部品（形と、意味のある種類）だけで描く。色・線の太さ・字の大きさは種類から画面が決める
+ * （絵の側は書かない）。横幅は 320 の座標に固定。記録（測った物）と考え（空気の層・矢印）は、種類で見分ける：
+ * rec-＝記録（実線）、idea・warm・cold＝考え（点線と模様）。絵の中の数は、記事の本文にある数だけ（記事の検査が照らす）。
+ */
+export const LOOKBACK_SKETCH_W = 320;
+/** 形の種類：地面・海・こまの枠／考え（暖かく乾いた空気・冷えて湿った空気・輪郭・矢印＝暖かい側の色と冷たい側の色）／記録（札・矢印・点・引き出し線）／字の下地。 */
+export const LOOKBACK_SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"] as const;
+/** 字の種類：こまの見出し・ふつうの言葉・記録の数・考えの言葉（暖・冷）・問い（分からないこと）。 */
+export const LOOKBACK_SKETCH_TEXTS = ["head", "label", "num", "warm-t", "cold-t", "ask"] as const;
+type SketchShapeKind = (typeof LOOKBACK_SKETCH_SHAPES)[number];
+type SketchTextKind = (typeof LOOKBACK_SKETCH_TEXTS)[number];
+export type LookbackSketchItem =
+  | { t: "path"; c: SketchShapeKind; d: string }
+  | { t: "rect"; c: SketchShapeKind; x: number; y: number; w: number; h: number; r?: number }
+  | { t: "circle"; c: SketchShapeKind; x: number; y: number; r: number }
+  | { t: "line"; c: SketchShapeKind; x1: number; y1: number; x2: number; y2: number }
+  | { t: "text"; c: SketchTextKind; x: number; y: number; s: string; a?: "start" | "middle" | "end" };
+export interface LookbackSketch {
+  /** 絵の高さ（横幅 320 の座標で）。 */
+  h: number;
+  /** 絵を見られない人への一言（何を描いた絵か）。 */
+  alt: string;
+  items: LookbackSketchItem[];
+  /** 絵の下に出す、絵の外の事実（断面に置けない地点・合わない事実など）。 */
+  notes?: string[];
+}
+
 /** この記事で見たデータ：物の id（shared/dataHoldings.ts）を、状態ごとに。前の材料で書いた記事には無い。 */
 /** used … 見た／unused … 持っているが、この日の話に関わらず使っていない／failed … 取りに行ったが取れなかった／none … 取れない。 */
 export const LOOKBACK_DATA_STATES = ["used", "unused", "failed", "none"] as const;
@@ -114,7 +143,7 @@ export interface LookbackArticle {
   prev?: LookbackPrev;
   forecast?: LookbackForecast;
   /** 考えられること（仮説。言える日だけ）。 */
-  thinking?: { q: string; idea: string; against: string; unknown: string };
+  thinking?: { q: string; idea: string; against: string; unknown: string; sketch?: LookbackSketch };
   ahead?: LookbackAhead;
   /** あとから足した一行（次の日の記録が出てから足す）。 */
   after?: string;
@@ -147,6 +176,7 @@ export const LOOKBACK_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
+  sketchH: 560, sketchItems: 160, sketchText: 40, sketchPath: 600, sketchAlt: 120, sketchNotes: 3, sketchNote: 80,
   aheadWrote: 20, aheadK: 12, aheadW: 20, aheadP: 90, aheadFacts: 4, aheadNote: 260,
   after: 200, memo: 200, memos: 16, model: 40,
 } as const;
@@ -266,6 +296,42 @@ function readPrev(v: unknown): LookbackPrev | null {
   return { date: v.date, max: v.max, minAt: v.minAt, maxAt: v.maxAt, ...(b !== undefined ? { band: [b[0] as number, b[1] as number] as [number, number] } : {}) };
 }
 
+/** 挿絵の path の中身：座標の数と、線の命令の字だけ（ほかの字が入った物は受け取らない）。 */
+const SKETCH_PATH = /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/;
+function readSketch(v: unknown): LookbackSketch | null {
+  if (!isObj(v) || !isNum(v.h) || v.h < 60 || v.h > L.sketchH || !isText(v.alt, L.sketchAlt)) return null;
+  if (!Array.isArray(v.items) || v.items.length < 1 || v.items.length > L.sketchItems) return null;
+  const inW = (x: unknown): x is number => isNum(x) && x >= -8 && x <= LOOKBACK_SKETCH_W + 8;
+  const inH = (y: unknown): y is number => isNum(y) && y >= -8 && y <= (v.h as number) + 8;
+  const size = (n: unknown, max: number): n is number => isNum(n) && n > 0 && n <= max;
+  const shape = (c: unknown): c is SketchShapeKind => (LOOKBACK_SKETCH_SHAPES as readonly unknown[]).includes(c);
+  const items: LookbackSketchItem[] = [];
+  for (const it of v.items) {
+    if (!isObj(it)) return null;
+    if (it.t === "text") {
+      if (!(LOOKBACK_SKETCH_TEXTS as readonly unknown[]).includes(it.c) || !inW(it.x) || !inH(it.y) || !isText(it.s, L.sketchText)) return null;
+      if (it.a !== undefined && it.a !== "start" && it.a !== "middle" && it.a !== "end") return null;
+      items.push({ t: "text", c: it.c as SketchTextKind, x: it.x, y: it.y, s: it.s, ...(it.a !== undefined ? { a: it.a } : {}) });
+    } else if (!shape(it.c)) return null;
+    else if (it.t === "path") {
+      if (!isText(it.d, L.sketchPath) || !SKETCH_PATH.test(it.d)) return null;
+      items.push({ t: "path", c: it.c, d: it.d });
+    } else if (it.t === "rect") {
+      if (!inW(it.x) || !inH(it.y) || !size(it.w, LOOKBACK_SKETCH_W + 16) || !size(it.h, L.sketchH) || (it.r !== undefined && !size(it.r, 40))) return null;
+      items.push({ t: "rect", c: it.c, x: it.x, y: it.y, w: it.w, h: it.h, ...(it.r !== undefined ? { r: it.r as number } : {}) });
+    } else if (it.t === "circle") {
+      if (!inW(it.x) || !inH(it.y) || !size(it.r, 40)) return null;
+      items.push({ t: "circle", c: it.c, x: it.x, y: it.y, r: it.r });
+    } else if (it.t === "line") {
+      if (!inW(it.x1) || !inW(it.x2) || !inH(it.y1) || !inH(it.y2)) return null;
+      items.push({ t: "line", c: it.c, x1: it.x1, y1: it.y1, x2: it.x2, y2: it.y2 });
+    } else return null;
+  }
+  const notes = v.notes;
+  if (notes !== undefined && !isTexts(notes, L.sketchNotes, L.sketchNote)) return null;
+  return { h: v.h, alt: v.alt, items, ...(notes !== undefined && notes.length ? { notes } : {}) };
+}
+
 function readAhead(v: unknown): LookbackAhead | null {
   if (!isObj(v) || !isText(v.wrote, L.aheadWrote) || !isText(v.note, L.aheadNote)) return null;
   const facts = v.facts;
@@ -310,6 +376,8 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (prev === null || (prev && (!isNum(n.max) || !isNum(n.min)))) return no("prev");
   const t = a.thinking;
   if (t !== undefined && !(isObj(t) && isText(t.q, L.thinkingQ) && [t.idea, t.against, t.unknown].every((x) => isText(x, L.thinking)))) return no("thinking");
+  const sketch = isObj(t) && t.sketch !== undefined ? readSketch(t.sketch) : undefined;
+  if (sketch === null) return no("thinking.sketch");
   const ahead = a.ahead === undefined ? undefined : readAhead(a.ahead);
   if (ahead === null) return no("ahead");
   if (a.after !== undefined && !isText(a.after, L.after)) return no("after");
@@ -335,7 +403,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       flow: (a.flow as { h: string; p: string }[]).map((s) => ({ h: s.h, p: s.p })),
       ...(prev ? { prev } : {}),
       ...(forecast ? { forecast } : {}),
-      ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown } } : {}),
+      ...(th ? { thinking: { q: th.q, idea: th.idea, against: th.against, unknown: th.unknown, ...(sketch ? { sketch } : {}) } } : {}),
       ...(ahead ? { ahead } : {}),
       ...(a.after !== undefined ? { after: a.after as string } : {}),
       memo: a.memo,

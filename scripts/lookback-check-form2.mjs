@@ -16,6 +16,7 @@ export const SCREEN_LIMITS = {
   flowH: 30, flowP: 260, flows: 4,
   forecastText: 200, forecastP: 280,
   thinkingQ: 50, thinking: 260,
+  sketchH: 560, sketchItems: 160, sketchText: 40, sketchPath: 600, sketchAlt: 120, sketchNotes: 3, sketchNote: 80,
   aheadWrote: 20, aheadK: 12, aheadW: 20, aheadP: 90, aheadFacts: 4, aheadNote: 260,
   after: 200, memo: 200, memos: 16, model: 40,
 };
@@ -86,6 +87,49 @@ export function screenLimitsOf2(a) {
   long("end", a.end, L.after);
   many("memo", a.memo, L.memos);
   (a.memo ?? []).forEach((t, i) => long(`memo[${i}]`, t, L.memo));
+  return out;
+}
+
+/** 挿絵の形の種類（shared/lookback.ts の LOOKBACK_SKETCH_SHAPES・LOOKBACK_SKETCH_TEXTS と同じ。同じであることは試験が見張る）。 */
+export const SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"];
+export const SKETCH_TEXTS = ["head", "label", "num", "warm-t", "cold-t", "ask"];
+const SKETCH_W = 320;
+
+/**
+ * 挿絵の落ち：形（画面が受け取る形か）と、中身（絵の中の数は、記事の本文にある数だけ。絵が新しい数を言い出さない）。
+ * 色・線・字の大きさは絵に書けない（種類だけ）。記録と考えの見分けは種類で付くので、考えの種類の字（warm-t・cold-t・ask）に数を書かない。
+ */
+export function sketchWhy(a, sk) {
+  const L = SCREEN_LIMITS, out = [];
+  const n = (x) => typeof x === "number" && Number.isFinite(x);
+  if (!sk || typeof sk !== "object" || Array.isArray(sk)) return ["絵の中身が読めない"];
+  if (!n(sk.h) || sk.h < 60 || sk.h > L.sketchH) out.push(`高さ（h）は 60〜${L.sketchH}（横幅 ${SKETCH_W} の座標で）`);
+  if (typeof sk.alt !== "string" || !sk.alt || sk.alt.length > L.sketchAlt) out.push(`絵を見られない人への一言（alt）が要る（${L.sketchAlt} 字まで）`);
+  if (!Array.isArray(sk.items) || sk.items.length < 1 || sk.items.length > L.sketchItems) return [...out, `絵の部品（items）は 1〜${L.sketchItems} 個`];
+  if (sk.notes != null && !(Array.isArray(sk.notes) && sk.notes.length <= L.sketchNotes && sk.notes.every((t) => typeof t === "string" && t && t.length <= L.sketchNote))) out.push(`絵の外の事実（notes）は ${L.sketchNotes} 個まで、1 つ ${L.sketchNote} 字まで`);
+  if (Object.keys(sk).some((k) => !["h", "alt", "items", "notes"].includes(k))) out.push("絵の欄は h・alt・items・notes だけ（色・線の太さ・字の大きさは書かない）");
+  const KEYS = { path: ["t", "c", "d"], rect: ["t", "c", "x", "y", "w", "h", "r"], circle: ["t", "c", "x", "y", "r"], line: ["t", "c", "x1", "y1", "x2", "y2"], text: ["t", "c", "x", "y", "s", "a"] };
+  const inW = (x) => n(x) && x >= -8 && x <= SKETCH_W + 8, inH = (y) => n(y) && y >= -8 && y <= (n(sk.h) ? sk.h : L.sketchH) + 8;
+  sk.items.forEach((it, i) => {
+    const at = `items[${i}]`;
+    if (!it || typeof it !== "object" || !KEYS[it.t]) { out.push(`${at}：形は path・rect・circle・line・text だけ`); return; }
+    if (Object.keys(it).some((k) => !KEYS[it.t].includes(k))) out.push(`${at}：${it.t} に書ける欄は ${KEYS[it.t].join("・")} だけ`);
+    if (!(it.t === "text" ? SKETCH_TEXTS : SKETCH_SHAPES).includes(it.c)) out.push(`${at}：種類（c）「${it.c}」は無い（${it.t === "text" ? SKETCH_TEXTS.join("・") : SKETCH_SHAPES.join("・")}）`);
+    if (it.t === "path" && !(typeof it.d === "string" && it.d && it.d.length <= L.sketchPath && /^[MmLlHhVvCcSsQqTtAaZz0-9 .,-]+$/.test(it.d))) out.push(`${at}：線（d）は、線の命令の字と数だけ、${L.sketchPath} 字まで`);
+    if (it.t === "text" && !(typeof it.s === "string" && it.s && it.s.length <= L.sketchText)) out.push(`${at}：字（s）は 1〜${L.sketchText} 字`);
+    if (it.t === "text" && it.a != null && !["start", "middle", "end"].includes(it.a)) out.push(`${at}：字のそろえ（a）は start・middle・end`);
+    if (it.t === "line" ? !(inW(it.x1) && inW(it.x2) && inH(it.y1) && inH(it.y2)) : it.t !== "path" && !(inW(it.x) && inH(it.y))) out.push(`${at}：絵の外に出ている（横 0〜${SKETCH_W}、縦 0〜h）`);
+    if (it.t === "rect" && !(n(it.w) && it.w > 0 && n(it.h) && it.h > 0)) out.push(`${at}：幅と高さが要る`);
+    if (it.t === "circle" && !(n(it.r) && it.r > 0 && it.r <= 40)) out.push(`${at}：半径（r）は 40 まで`);
+  });
+  // 絵の中の数：記事の本文（仮説の節を含む）にある数だけ。こまの見出しの時刻（「1時」など）も本文にある物だけ。
+  const body = bodyOf(a).join(" ");
+  const have = numbersOf(body);
+  for (const [where, t] of [...sk.items.filter((it) => it?.t === "text" && typeof it.s === "string").map((it) => [`「${it.s}」`, it.s]), ...(Array.isArray(sk.notes) ? sk.notes.map((t) => [`絵の外の事実「${t}」`, t]) : [])]) {
+    for (const x of numbersOf(String(t))) if (!have.has(x)) out.push(`${where}：数「${x}」が本文に無い（絵は、本文に無い数を言い出さない）`);
+  }
+  for (const it of sk.items) if (it?.t === "text" && ["warm-t", "cold-t", "ask"].includes(it.c) && /[0-9]/.test(zen(String(it.s ?? "")))) out.push(`「${it.s}」：考えの種類の字（${it.c}）に数を書かない（数は、記録の種類 num で）`);
+  if (!sk.items.some((it) => it?.t === "text" && it.c === "num")) out.push("絵の中に記録の数（種類 num）が 1 つも無い（考えだけの絵は置かない。記録を絵に置く）");
   return out;
 }
 
@@ -186,8 +230,13 @@ export function checkArticle2(a, material, ledger = [], data = null) {
       }
       // 図が、文に無いことを言い出さない：前の日との比べは、本文が前の日と比べているときだけ。
       if (hasFig(a, "prev") && !/前の日|前日/.test(bodyOf(a).join(""))) F("図", "figs", "前の日との比べの図（prev）を置くのに、本文に前の日との比べが無い");
+      // 挿絵（考えを絵にした物）：絵の中身は仮説の節（sou.sketch）に置く。選んだ印（figs）と中身は、両方あるか、両方無いか。
+      const sk = a.sou && typeof a.sou === "object" ? a.sou.sketch : undefined;
+      if (hasFig(a, "sketch") !== (sk != null)) F("図", "sou.sketch", "挿絵は、選んだ印（figs の sketch）と絵の中身（sou.sketch）の両方が要る（片方だけがある）");
+      else if (sk != null) for (const m of sketchWhy(a, sk)) F("図", "sou.sketch", m);
     }
   }
+  if (a.figs == null && a.sou && typeof a.sou === "object" && a.sou.sketch != null) F("図", "sou.sketch", "挿絵は、選んだ印（figs の sketch）と絵の中身（sou.sketch）の両方が要る（片方だけがある）");
   if (a.end == null) W("形", "end", "あとから足す一行がまだ無い（次の日の記録が出たら足す）");
   for (const x of screenLimitsOf2(a)) F("形", x.where, x.msg);
 
