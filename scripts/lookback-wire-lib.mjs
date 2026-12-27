@@ -26,7 +26,7 @@ const text = (v) => (typeof v === "string" && v ? v : undefined);
 const spaced = (s) => String(s).replace(/[\s\u3000]+/g, " ").trim();
 
 /** 支える図の型（図の役が選ぶ。記事の figs に、型と選んだわけだけを書く。数は書かない）。 */
-export const SIDE_FIGS = ["axis", "prev"];
+export const SIDE_FIGS = ["axis", "prev", "sketch"];
 /** 図を入れる 5 つの基準（2026-12-26 渡辺さん）：時間的な関係・比較の関係・複数の事実の関係・意外性・季節や歴史の中での位置。 */
 export const FIG_GAINS = ["time", "compare", "relation", "surprise", "position"];
 export const hasFig = (article, kind) => Array.isArray(article.figs) && article.figs.some((f) => f && f.kind === kind);
@@ -122,7 +122,8 @@ export function wireOf(article, material, notes = "", run = null) {
     flow: article.flow.map((s) => ({ h: s.h, p: s.p })),
     ...(prev ? { prev } : {}),
     ...(forecast ? { forecast } : {}),
-    ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown } } : {}),
+    // 挿絵（考えを絵にした物）は、図の役が選び（figs の sketch）、仮説の節に絵の中身（sou.sketch）がある日だけ。
+    ...(sou ? { thinking: { q: sou.q, idea: sou.idea, against: sou.against, unknown: sou.unknown, ...(hasFig(article, "sketch") && sou.sketch && typeof sou.sketch === "object" ? { sketch: sou.sketch } : {}) } } : {}),
     // 予報の引用は、材料に次の朝の発表（nextForecast）があれば、そこから入れる（書く役は書き写さない）。
     ...(article.ahead && typeof article.ahead === "object" ? { ahead: { ...article.ahead, ...(text(material.nextForecast?.issued) && text(material.nextForecast?.text) ? { fc: { issued: material.nextForecast.issued, text: material.nextForecast.text } } : {}) } } : {}),
     ...(text(article.end) ? { after: article.end } : {}),

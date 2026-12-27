@@ -82,6 +82,14 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect("prev" in thin).toBe(false);
     expect("axis" in thin.forecast).toBe(false);
   });
+  it("挿絵：図の役が選び（figs の sketch）、仮説の節に絵がある日だけ移す", () => {
+    const sketch = { h: 80, alt: "絵。", items: [{ t: "text", c: "num", x: 10, y: 20, s: "高知 23.5℃" }] };
+    const withSketch = { ...source(), sou: { ...source().sou, sketch } };
+    const pick = { kind: "sketch", gain: ["relation"], why: "考えを絵で", lost: "動きが分かりにくい" };
+    expect(wireOf({ ...withSketch, figs: [pick] }, material()).wire.thinking.sketch).toEqual(sketch);
+    expect("sketch" in wireOf(withSketch, material()).wire.thinking).toBe(false);
+    expect(wireOf({ ...withSketch, figs: [pick] }, material()).ok).toBe(true);
+  });
   it("文は変えずに移し、数と図の元は材料から移して、画面の形の確かめを通る", () => {
     const r = wireOf(source(), material());
     expect(r.ok).toBe(true);

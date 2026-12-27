@@ -92,6 +92,52 @@ describe("記事の形（shared/lookback.ts）", () => {
   });
 });
 
+describe("挿絵（thinking.sketch）", () => {
+  const sketch = () => ({
+    h: 120,
+    alt: "北から南への断面の絵。",
+    items: [
+      { t: "rect", c: "frame", x: 0, y: 0, w: 320, h: 120, r: 6 },
+      { t: "path", c: "warm", d: "M10 10L100 10L100 40Z" },
+      { t: "circle", c: "rec-dot", x: 50, y: 80, r: 3 },
+      { t: "line", c: "rec-line", x1: 50, y1: 40, x2: 50, y2: 80 },
+      { t: "text", c: "num", x: 60, y: 90, s: "高知 12.3℃", a: "middle" },
+    ],
+    notes: ["東の室戸岬は合わない。"],
+  });
+  const withSketch = (sk: unknown) => ({ ...article(), thinking: { ...article().thinking!, sketch: sk } });
+  const read = (sk: unknown) => readLookbackArticle(withSketch(sk));
+
+  it("決まった部品だけの絵は、そのまま通る", () => {
+    const r = read(sketch());
+    expect(r.ok && r.article.thinking?.sketch).toEqual(sketch());
+  });
+
+  it("知らない欄（色・線の太さ）は捨てる", () => {
+    const sk = sketch();
+    const r = read({ ...sk, fill: "red", items: sk.items.map((it) => ({ ...it, stroke: "red", style: "x" })) });
+    expect(r.ok && r.article.thinking?.sketch).toEqual(sketch());
+  });
+
+  it.each([
+    ["知らない形", { t: "image", c: "frame", x: 0, y: 0 }],
+    ["知らない種類", { t: "rect", c: "red", x: 0, y: 0, w: 1, h: 1 }],
+    ["字に形の種類", { t: "text", c: "warm", x: 0, y: 10, s: "あ" }],
+    ["線の命令でない字が入った path", { t: "path", c: "warm", d: "M0 0L1 1\"/><script>" }],
+    ["絵の外", { t: "circle", c: "rec-dot", x: 900, y: 10, r: 3 }],
+    ["長すぎる字", { t: "text", c: "label", x: 0, y: 10, s: "あ".repeat(LOOKBACK_LIMITS.sketchText + 1) }],
+  ])("%s は受け取らない", (_n, bad) => {
+    expect(read({ ...sketch(), items: [...sketch().items, bad] })).toEqual({ ok: false, why: "thinking.sketch" });
+  });
+
+  it("高さ・一言・個数の線", () => {
+    expect(read({ ...sketch(), h: LOOKBACK_LIMITS.sketchH + 1 }).ok).toBe(false);
+    expect(read({ ...sketch(), alt: "" }).ok).toBe(false);
+    expect(read({ ...sketch(), items: [] }).ok).toBe(false);
+    expect(read({ ...sketch(), notes: ["a", "b", "c", "d"] }).ok).toBe(false);
+  });
+});
+
 describe("入れる・読む・下げる（worker/src/lookback.ts）", () => {
   it("入れていない日は article: null、入れた日はその記事", async () => {
     const db = d1();

@@ -12,6 +12,7 @@ import { ArticleData } from "./ArticleData";
 import { PosFig } from "./PosFig";
 import { FindFig, LookbackTable } from "./FindFig";
 import { AxisKey, ForecastAxisFig, PrevFig } from "./SideFigs";
+import { SketchFig } from "./SketchFig";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
 import "./lookback.css";
 
@@ -132,6 +133,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
         <FactCard wide label={W.thinking} tag={<span className="lb-kind">{W.thinkingTag}</span>} answer={null}>
           <div className="lb-sec lb-think">
             <h4>{th.q}</h4>
+            {th.sketch && <SketchFig sketch={th.sketch} />}
             <dl>
               <dt>{W.idea}</dt>
               <dd>{th.idea}</dd>

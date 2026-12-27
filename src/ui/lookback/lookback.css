@@ -169,3 +169,36 @@
 .lb-prev-bar { stroke: var(--line-strong); stroke-width: var(--space-1); stroke-linecap: round; }
 .lb-prev-gap { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .lb-prev-band { fill: var(--line-strong); rx: var(--radius-xs); }
+
+/* 挿絵（考えを絵にした物）：色・線・字は、部品の種類からここで決める（絵の側は種類だけを持つ）。
+   記録＝字の色の実線と、面の色の札。考え＝点線の輪郭と模様（暖かく乾いた＝気温の高い側の色の斜線、冷えて湿った＝低い側の色の点）。 */
+.lb-sketch { margin: var(--space-3) 0 var(--space-4); }
+.lb-sketch .lb-key { margin: 0 0 var(--space-2); }
+.lb-sk-key { display: inline-block; width: 14px; height: 10px; box-sizing: border-box; }
+.lb-sk-key.rec { border: var(--stroke-hair) solid var(--ink-primary); background: var(--surface-raised); }
+.lb-sk-key.idea { border: var(--stroke-hair) dashed var(--data-hot); background: color-mix(in srgb, var(--data-hot) 22%, var(--surface-raised)); }
+.lb-sk { fill: none; stroke: none; }
+.lb-sk.frame { fill: var(--surface-inset); }
+.lb-sk.ground { fill: color-mix(in srgb, var(--ink-secondary) 50%, var(--surface-raised)); }
+.lb-sk.sea { fill: color-mix(in srgb, var(--data-rain) 60%, var(--surface-raised)); }
+.lb-sk.warm { fill: url(#lb-sk-warm); stroke: var(--data-hot); stroke-width: var(--stroke-hair); stroke-dasharray: 5 4; }
+.lb-sk.cold { fill: url(#lb-sk-cold); stroke: var(--data-cold); stroke-width: var(--stroke-hair); stroke-dasharray: 5 4; }
+.lb-sk.idea { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 5 4; }
+.lb-sk.idea-arrow { stroke: var(--data-hot); stroke-width: var(--stroke-focus); stroke-dasharray: 6 4; stroke-linecap: round; }
+.lb-sk.idea-head { fill: var(--data-hot); }
+.lb-sk.rec-box { fill: var(--surface-raised); stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+.lb-sk.rec-arrow { stroke: var(--ink-primary); stroke-width: var(--stroke-select); stroke-linecap: round; }
+.lb-sk.rec-head, .lb-sk.rec-dot { fill: var(--ink-primary); }
+.lb-sk.rec-line { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+.lb-sk.plate { fill: var(--surface-raised); }
+.lb-sk-pat.warm { fill: color-mix(in srgb, var(--data-hot) 22%, var(--surface-raised)); }
+.lb-sk-pat.warm-mark { stroke: color-mix(in srgb, var(--data-hot) 60%, var(--surface-raised)); stroke-width: var(--stroke-select); }
+.lb-sk-pat.cold { fill: color-mix(in srgb, var(--data-cold) 22%, var(--surface-raised)); }
+.lb-sk-pat.cold-mark { fill: color-mix(in srgb, var(--data-cold) 60%, var(--surface-raised)); }
+text.lb-sk { stroke: none; font-size: var(--size-xs); fill: var(--ink-secondary); }
+text.lb-sk.head { font-size: var(--size-sm); font-weight: var(--weight-bold); fill: var(--ink-primary); }
+text.lb-sk.num { font-weight: var(--weight-bold); fill: var(--ink-primary); }
+text.lb-sk.warm-t { fill: var(--data-hot); font-weight: var(--weight-bold); }
+text.lb-sk.cold-t { fill: var(--data-cold); font-weight: var(--weight-bold); }
+text.lb-sk.ask { fill: var(--ink-primary); font-weight: var(--weight-bold); }
+.lb-sheet .lb-sec .lb-sk-note, .lb-sk-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); line-height: 1.6; color: var(--ink-secondary); }

@@ -1,8 +1,8 @@
 // きのうの振り返りの記事（form 2）の機械の検査（scripts/lookback-check-form2.mjs、決まり：docs/lookback.md 2-2 章・3 章）。
 import { describe, expect, it } from "vitest";
-import { LOOKBACK_LIMITS } from "../../shared/lookback";
+import { LOOKBACK_LIMITS, LOOKBACK_SKETCH_SHAPES, LOOKBACK_SKETCH_TEXTS } from "../../shared/lookback";
 // @ts-expect-error 型の無い .mjs
-import { BODY_MAX, SCREEN_LIMITS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
+import { BODY_MAX, SCREEN_LIMITS, SKETCH_SHAPES, SKETCH_TEXTS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
 
 const material = [
   "予報(前日17時,気象庁)：天気「くもり　夕方　から　雨」風「西の風」最低(0〜9時)10 最高(9〜18時)18",
@@ -164,6 +164,28 @@ describe("新しい構成（form 2）の記事の検査", () => {
     expect(figFails({ figs: [prev] })).toEqual(["図:figs"]);
     expect(figFails({ figs: [prev], flow }, { ...data, times: {} })).toEqual(["図:figs"]);
     expect(figFails({ figs: [axis] }, { ...data, forecast: { threeHourly: { weather: eight(() => "くもり") } } })).toEqual(["図:figs"]);
+  });
+  it("挿絵（sou.sketch）：選んだ印と中身は両方。決まった部品だけ、絵の中の数は本文にある数だけ、記録の数が要る", () => {
+    const sou = { q: "雨が夜に片寄ったのはなぜか", idea: "低気圧が近づいたと考えます。", against: "風は西寄りのままでした。", unknown: "上空の観測が無く、分かりません。" };
+    const pick = { kind: "sketch", gain: ["relation"], why: "考えを絵で見せる", lost: "空気の動きが分かりにくくなる" };
+    const sketch = { h: 100, alt: "雨の絵。", items: [{ t: "rect", c: "frame", x: 0, y: 0, w: 320, h: 100 }, { t: "text", c: "num", x: 10, y: 20, s: "23時 9.0mm" }, { t: "text", c: "ask", x: 10, y: 60, s: "どこから？" }] };
+    const fails = (patch: Record<string, unknown>) => check(patch).fail.filter((x: { where: string }) => x.where === "sou.sketch").map((x: { msg: string }) => x.msg);
+    expect(fails({ sou: { ...sou, sketch }, figs: [pick] })).toEqual([]);
+    expect(fails({ sou: { ...sou, sketch }, figs: [] })).toHaveLength(1);
+    expect(fails({ sou: { ...sou, sketch } })).toHaveLength(1);
+    expect(fails({ sou, figs: [pick] })).toHaveLength(1);
+    const bad = (items: unknown[], more: Record<string, unknown> = {}) => fails({ sou: { ...sou, sketch: { ...sketch, ...more, items: [...sketch.items, ...items] } }, figs: [pick] }).join("\n");
+    expect(bad([{ t: "text", c: "num", x: 10, y: 40, s: "高知 15.3℃" }])).toMatch(/数「15.3」が本文に無い/);
+    expect(bad([{ t: "text", c: "ask", x: 10, y: 40, s: "9.0mmはどこから？" }])).toMatch(/考えの種類の字/);
+    expect(bad([{ t: "rect", c: "frame", x: 0, y: 0, w: 10, h: 10, fill: "red" }])).toMatch(/書ける欄/);
+    expect(bad([{ t: "image", c: "frame" }])).toMatch(/形は path/);
+    expect(bad([{ t: "path", c: "warm", d: "M0 0<script>" }])).toMatch(/線の命令/);
+    expect(bad([], { notes: ["前の日は19.7℃"] })).toMatch(/数「19.7」が本文に無い/);
+    expect(fails({ sou: { ...sou, sketch: { ...sketch, items: [sketch.items[0], sketch.items[2]] } }, figs: [pick] }).join()).toMatch(/記録の数/);
+  });
+  it("挿絵の種類は、正本（shared/lookback.ts）と同じ", () => {
+    expect(SKETCH_SHAPES).toEqual([...LOOKBACK_SKETCH_SHAPES]);
+    expect(SKETCH_TEXTS).toEqual([...LOOKBACK_SKETCH_TEXTS]);
   });
   it("これからへ：位置と所感は記録で言えることだけ。先の天気を自分の言葉で言うと落ちる。予報の引用は印", () => {
     const ahead = { wrote: "12月14日の朝", facts: [{ k: "日照", w: "短い方", p: "12月13日は0.3時間。" }], note: "雨の日が続いています。晴れる日がいつ戻るのかが、気になっています。" };
