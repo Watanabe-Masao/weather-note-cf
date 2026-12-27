@@ -234,6 +234,11 @@ export const HOLDINGS: readonly Holding[] = [
     none: "貯め始める前。Open-Meteo は1本ずつの値を3日分しか残さない",
   },
   {
+    id: "ensemble-spread", name: "アンサンブルの平均と広がり", words: ["予報の広がり"], kind: "model", what: "3つのモデルのアンサンブルの、平均と広がり（標準偏差）。気温・雨・雲・海面気圧・風速、1時間ごと。当日と1〜7日前の計算（ICON は6日前まで）", lookOnly: true,
+    spans: [{ at: "shelf", id: "ensemble-spread", from: "2026-09-26", until: YESTERDAY, note: "1日ごと。前の日の分は、朝の回のあと" }],
+    none: "置き始めたときに、出どころに残っていたのが約3か月分。それより古い分はもう取れない",
+  },
+  {
     id: "app-forecast", name: "アプリが受け取った予報の履歴", brief: "予報の移り変わり", show: "受け取るたびの天気・雨・雲の量・視程", words: ["予報の履歴"], when: "雨や雲の見込みが途中で変わったかを語るとき", kind: "model", what: "Open-Meteo の天気・雨・雲の量・視程（気温と風は 2026-12-16 から）。受け取るたびに1回分",
     spans: [{ at: "app", id: "sky_forecast_values", from: "2026-11-27", until: YESTERDAY }],
     none: "貯め始める前",
