@@ -409,6 +409,56 @@ describe("海面の水温の棚", () => {
   });
 });
 
+describe("潮位と波の棚", () => {
+  const days = (m: string) => new Date(Date.UTC(+m.slice(0, 4), +m.slice(4), 0)).getUTCDate();
+  const two = (n: number) => String(n).padStart(2, " ");
+  /** 出どころの固定幅の形。3時は欠測。 */
+  const tide = (u: string, n?: number) => {
+    const [, kind, ym] = /(hry|dep)(\d{6})KC/.exec(u)!;
+    const w = kind === "hry" ? 3 : 4;
+    return Array.from({ length: n ?? days(ym) }, (_, i) => {
+      const hours = Array.from({ length: 24 }, (_, h) => (h === 3 ? "" : String(kind === "hry" ? 100 + h : -h)).padStart(w, " ")).join("");
+      return `${hours}${kind === "hry" ? ym.slice(2, 4) : ym.slice(0, 4)}${two(+ym.slice(4))}${two(i + 1)}KC${kind === "hry" ? " 147160".padEnd(56, "9") : ""}`;
+    }).join("\n");
+  };
+  const put = async (shelf: string, o: object, w: ReturnType<typeof web>, s = store(), now = NOW) => {
+    await fill(shelf, o, { ...s, get: w.get, wait: w.wait, now, log: () => {} });
+    return s;
+  };
+  const csv = async (shelf: string, s: ReturnType<typeof store>, from: string, to: string) => {
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "t.csv");
+    await run(["csv", shelf, "--from", from, "--to", to, "--out", out], { ...s, log: () => {} });
+    return readFileSync(out, "utf8").trim().split("\n");
+  };
+  it("潮位：1か月2回。1999年と2000年の両方の年を読み、欠測は空。差のマイナスも読む", async () => {
+    const w = web((u) => new Response(tide(u)));
+    const s = await put("tide-kochi", { from: "1999-12", to: "2000-01" }, w);
+    expect(w.urls.slice(0, 2).map((u) => u.split("genbo/")[1])).toEqual(["1999/199912/hry199912KC.txt", "1999/199912/dep199912KC.txt"]);
+    const lines = await csv("tide-kochi", s, "1999-12-31", "2000-01-01");
+    expect(lines.length - 1).toBe(2 * 24 * 2);
+    expect(lines).toEqual(expect.arrayContaining(["1999-12-31,0,level,100", "2000-01-01,3,level,", "2000-01-01,23,departure,-23"]));
+  });
+  it("潮位：確定値が出るまで（25日）は取らない。日が足りなければ置かない", async () => {
+    const w = web((u) => new Response(tide(u)));
+    const early = await put("tide-kochi", { from: "2026-10", to: "latest" }, w, store(), Date.parse("2026-12-24T00:00:00Z"));
+    expect(early.shelves.get("shelf-tide-kochi")!.map((a) => a.name)).toEqual(["2026-10.tar"]);
+    const then = await put("tide-kochi", { from: "2026-10", to: "latest" }, w, store(), Date.parse("2026-12-26T00:00:00Z"));
+    expect(then.shelves.get("shelf-tide-kochi")!.map((a) => a.name)).toEqual(["2026-10.tar", "2026-11.tar"]);
+    await expect(put("tide-kochi", { from: "2026-10", to: "2026-10" }, web((u) => new Response(tide(u, 30))))).rejects.toThrow("そろっていない");
+  });
+  const wave = (n = 30) => Buffer.concat([Buffer.from([0x92, 0x6e, 0x93, 0x5f]), Buffer.from(`,x\n${["I", "J"].flatMap((p) => Array.from({ length: n * 2 }, (_, i) => `${p},${two((i >> 1) + 1)},${i % 2 ? "12" : "00"},${i ? "10,  1.9, 8" : "-9, -9.0,-9"}`)).join("\n")}\n`)]);
+  it("波：Shift_JIS を UTF-8 で置き、土佐湾だけを日本時間の9時・21時の表にする。値なしは空", async () => {
+    const w = web(() => new Response(new Uint8Array(wave())));
+    const s = await put("wave-tosa", { from: "2026-06", to: "2026-06" }, w);
+    expect(w.urls).toEqual(["https://www.data.jma.go.jp/kaiyou/data/db/wave/chart/wavepoint/txt/2026/gmdf2606.csv"]);
+    const out = mkdtempSync(join(tmpdir(), "shelf-tool-"));
+    await run(["get", "wave-tosa", "--from", "2026-06-01", "--to", "2026-06-30", "--out", join(out, "w")], { ...s, log: () => {} });
+    expect(gunzipSync(readFileSync(join(out, "w/wave-tosa/2026-06/2026-06.csv.gz"))).toString()).toMatch(/^地点,/);
+    expect(await csv("wave-tosa", s, "2026-06-01", "2026-06-02")).toEqual(["date,time,period,height,direction", "2026-06-01,9,,,", "2026-06-01,21,10,1.9,8", "2026-06-02,9,10,1.9,8", "2026-06-02,21,10,1.9,8"]);
+    await expect(put("wave-tosa", { from: "2026-06", to: "2026-06" }, web(() => new Response(new Uint8Array(wave(29)))))).rejects.toThrow("58（60 のはず）");
+  });
+});
+
 describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);

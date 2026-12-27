@@ -97,6 +97,14 @@ export const HOLDINGS: readonly Holding[] = [
     none: "気象庁の解析が 1982年から", note: "今年の値は速報値で、翌年の夏ごろに再解析値へ替わる",
   },
   {
+    id: "tide-kochi", name: "高知の潮位", words: ["潮位"], kind: "obs", what: "浦戸の検潮所の、1時間ごとの潮位、満潮と干潮、予測からの差（潮位偏差）。cm", lookOnly: true,
+    spans: [
+      { at: "shelf", id: "tide-kochi", from: "1997-04-01", until: { lag: 60 }, note: "確定値。翌月の25日を過ぎてから、月ごとに足す" },
+      { at: "site", id: "気象庁「潮汐観測資料」", from: "1997-04-01", until: YESTERDAY, note: "新しい月は速報値。前の日の分は昼ごろに出る" },
+    ],
+    none: "気象庁の頁に、高知の1997年3月より前の表が無い", note: "2001年8月の途中〜2003年3月は、ほとんどが欠測",
+  },
+  {
     id: "wind", name: "高知の真上の風", brief: "高知の真上の風", show: "約300mから上の風、10分ごと", words: ["高知の上空の風", "真上の風", "ウィンドプロファイラ"], kind: "obs", what: "ウィンドプロファイラ。約300m から上の風、10分ごと",
     spans: [
       { at: "app", id: "miss_saved", from: "2026-12-23", until: YESTERDAY },
@@ -249,6 +257,14 @@ export const HOLDINGS: readonly Holding[] = [
     id: "ensemble-spread", name: "アンサンブルの平均と広がり", words: ["予報の広がり"], kind: "model", what: "3つのモデルのアンサンブルの、平均と広がり（標準偏差）。気温・雨・雲・海面気圧・風速、1時間ごと。当日と1〜7日前の計算（ICON は6日前まで）", lookOnly: true,
     spans: [{ at: "shelf", id: "ensemble-spread", from: "2026-09-26", until: YESTERDAY, note: "1日ごと。前の日の分は、朝の回のあと" }],
     none: "置き始めたときに、出どころに残っていたのが約3か月分。それより古い分はもう取れない",
+  },
+  {
+    id: "wave-tosa", name: "土佐湾の波", words: ["土佐湾の波", "波の高さ"], kind: "model", what: "波の高さ・周期・向き、1日2回（9時・21時）。気象庁の沿岸波浪図からの推算値", lookOnly: true,
+    spans: [
+      { at: "shelf", id: "wave-tosa", from: "2006-01-01", until: { day: "2026-06-30" } },
+      { at: "site", id: "気象庁「沿岸代表点の波浪推算値」", from: "2006-01-01", until: { day: "2026-06-30" }, note: "新しい月は、まとめて後から出る" },
+    ],
+    none: "気象庁の頁が 2006年1月から。2026年7月からの分は、まだ出ていない（2026-12-27 に確かめた）",
   },
   {
     id: "app-forecast", name: "アプリが受け取った予報の履歴", brief: "予報の移り変わり", show: "受け取るたびの天気・雨・雲の量・視程", words: ["予報の履歴"], when: "雨や雲の見込みが途中で変わったかを語るとき", kind: "model", what: "Open-Meteo の天気・雨・雲の量・視程（気温と風は 2026-12-16 から）。受け取るたびに1回分",
