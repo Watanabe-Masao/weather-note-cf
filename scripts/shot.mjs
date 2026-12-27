@@ -130,7 +130,7 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
           }
         };
       }, today);
-    await ctx.addInitScript({ path: join(ROOT, "e2e", "calm.js") });
+    for (const f of ["calm.js", "overlaps.js", "spill.js"]) await ctx.addInitScript({ path: join(ROOT, "e2e", f) });
     await ctx.addInitScript(
       ({ keys, theme, page, today, date, before }) => {
         localStorage.setItem(keys.THEME_KEY, theme);
@@ -217,6 +217,9 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
       const text = document.body.innerText.replace(/[\u200b\u2060]/g, "");
       return { over: document.documentElement.scrollWidth - innerWidth, waiting: /読み込み中|読み込んでいます/.test(text), failed: /読み込めませんでした|取得できませんでした/.test(text) };
     });
+    // 目で見落としやすい崩れ（2026-12-27、記事の面）：図の中の字の重なりと、札の右へのはみ出し。画面の試験 e2e と同じ見方。
+    for (const w of await page.evaluate(() => window.__overlaps())) notes.push(`図の字が重なっています：${w}`);
+    for (const w of await page.evaluate(() => window.__spills())) notes.push(`札の右へはみ出しています：${w}`);
     if (seen.over > 1) notes.push(`横に ${seen.over}px はみ出しています`);
     if (seen.waiting) notes.push("「読み込み中」が残っています");
     if (seen.failed) notes.push("「読み込めませんでした」などの文が出ています");

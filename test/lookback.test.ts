@@ -197,6 +197,11 @@ describe("この日の位置の図と表（posFig）", () => {
     expect(pf({ kind: "series", unit: "℃", tone: "hot", line: { v: 25, label: "25℃" }, s: [{ d: "10/27", v: 28.1 }, { d: "12/8", v: 26.7 }], marks: [0, 1] }).ok).toBe(true);
     expect(pf({ kind: "ruler", unit: "℃", v: 7.7, band: [9.5, 12.3], axis: [6, 14] }).ok).toBe(true);
   });
+  it("日ごとの線の色は、暖・冷・日差し・雨のどれかか、無し（風など）。知らない色は断る", () => {
+    const line = (tone?: string) => pf({ kind: "series", unit: "時間", ...(tone ? { tone } : {}), s: [{ d: "12/1", v: 9 }, { d: "12/2", v: 4.3 }], marks: [1] });
+    expect(["hot", "cold", "sun", "rain", undefined].map((t) => line(t).ok)).toEqual([true, true, true, true, true]);
+    expect(line("wind")).toEqual({ ok: false, why: "posFig" });
+  });
   it("この日の場所が並びと合わない棒・印が外にある線・この日が物差しの外の図は断る", () => {
     const no = { ok: false, why: "posFig" };
     expect(pf({ ...rank, at: 0 })).toEqual(no);

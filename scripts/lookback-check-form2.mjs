@@ -10,6 +10,9 @@ import { FIG_GAINS, hasFig, prevOf, SIDE_FIGS } from "./lookback-wire-lib.mjs";
 /** 支える図を選んだわけ（why）の字数の上限。 */
 const SIDE_FIG_WHY = 80;
 
+/** 位置の線の色の名前（shared/lookback.ts の LOOKBACK_TONES と同じ。同じであることは試験が見張る）。 */
+export const POS_TONES = ["hot", "cold", "sun", "rain"];
+
 /** アプリの画面の形の上限（shared/lookback.ts の LOOKBACK_LIMITS と同じ数。同じであることは試験が見張る）。 */
 export const SCREEN_LIMITS = {
   title: 40, lead: 160, pos: 100, posCap: 80, posDays: 120, posMarks: 4,
@@ -269,6 +272,7 @@ export function checkArticle2(a, material, ledger = [], data = null) {
       const L = SCREEN_LIMITS, len = (t) => (typeof t === "string" ? t.length : 0);
       if (!(typeof pf.cap === "string" && pf.cap && len(pf.cap) <= L.posCap)) F("形", "posFig.cap", `図の題は 1〜${L.posCap} 字`);
       if (!g || !["series", "rank", "ruler"].includes(g.kind)) F("形", "posFig.graph", "図は series・rank・ruler のどれか");
+      if (g?.kind === "series" && g.tone !== undefined && !POS_TONES.includes(g.tone)) F("形", "posFig.graph", `線の色（tone）は ${POS_TONES.join("・")} のどれか。合う物が無ければ書かない（アプリが受け取らない）`);
       if (!(Array.isArray(pf.cols) && pf.cols.length >= 2 && Array.isArray(pf.rows) && pf.rows.length >= 1 && pf.rows.every((r) => Array.isArray(r) && r.length === pf.cols.length))) F("形", "posFig.rows", "表は、2 列以上・1 行以上で、どの行も列の数が同じ");
       // 日ごとの線の値は、材料の日ごとの値と照らす（材料にある日だけ）。
       if (g?.kind === "series" && Array.isArray(g.s) && Array.isArray(data?.days)) {

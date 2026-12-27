@@ -22,7 +22,8 @@
 .fig-legend-none i { background: none; box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset; }
 
 /* 札の骨組み（FactCard）：どの札も同じ 4 段。①何の話か ②答え ③図 ④根拠。面は沈んだ面（4.13）の決まりを使う。 */
-.dg-tile.fact { display: grid; overflow: visible; grid-template-rows: auto auto auto auto; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-6); }
+/* 列は札の幅で止める（minmax(0, 1fr)）：決めないと、折れない字や表が列を押し広げ、同じ札の文と図まで右へはみ出す（記事の面の幅 320、2026-12-27）。 */
+.dg-tile.fact { display: grid; overflow: visible; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto; align-content: start; gap: var(--space-3); min-width: 0; padding: var(--space-5) var(--space-6); }
 .fact.wide { grid-column: 1 / -1; }
 /* 押せる札：余白と段の並びは中のボタンが持つ（選んだ印の枠は .dg-tile.on）。 */
 .dg-tile.fact.press { display: block; padding: 0; }

@@ -1,0 +1,96 @@
+// 記事の面の図（src/ui/lookback）の字の置き場：図の中の字どうしは重ねず、図の外に出さない（2026-12-27、12/12・14・15 の記事で重なった）。
+// 値を大きく振って、どの日の形でも守られるかを見る。字の幅は見積もり（tickWidth）なので、本当の画面では e2e/lookback.py が見る。
+import { readFileSync } from "node:fs";
+import { createElement, type ReactElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { type LookbackArticle, type LookbackPosGraph, readLookbackArticle } from "../../shared/lookback";
+import { tickWidth } from "../../src/ui/figures/figures";
+import { pairAt } from "../../src/ui/figures/scale";
+import { DaySkyFigure } from "../../src/ui/lookback/DaySkyFigure";
+import { PosFig } from "../../src/ui/lookback/PosFig";
+import { ForecastAxisFig, PrevFig } from "../../src/ui/lookback/SideFigs";
+
+const made = JSON.parse(readFileSync("e2e/lookback-article.json", "utf8")) as { article: LookbackArticle; table: { cols: string[]; rows: string[][] }; variants: Record<string, LookbackPosGraph> };
+const WIDTH = 320;
+const TALL = 8; // 数字の高さ（11px の字の 7 割あまり。e2e/overlaps.js と同じ見方）
+
+/** 重なっている字の組と、図の外に出ている字。 */
+function bad(el: ReactElement): string[] {
+  const html = renderToStaticMarkup(el).replace(/\u200b/g, "");
+  const texts = [...html.matchAll(/<text([^>]*)>([^<]*)<\/text>/g)].map(([, attrs, text]) => {
+    const get = (k: string) => new RegExp(`(?:^| )${k}="([^"]*)"`).exec(attrs!)?.[1];
+    const w = tickWidth(text!), x = Number(get("x")), y = Number(get("y")), a = get("text-anchor");
+    const l = a === "middle" ? x - w / 2 : a === "end" ? x - w : x;
+    return { text: text!, l, r: l + w, t: y - TALL, b: y };
+  });
+  expect(texts.length).toBeGreaterThan(1);
+  const out = texts.filter((q) => q.l < -1 || q.r > WIDTH + 1).map((q) => `外「${q.text}」`);
+  texts.forEach((p, i) => {
+    for (const q of texts.slice(i + 1)) if (Math.min(p.r, q.r) - Math.max(p.l, q.l) > 1 && Math.min(p.b, q.b) - Math.max(p.t, q.t) > 0.5) out.push(`「${p.text}」と「${q.text}」`);
+  });
+  return out;
+}
+/** 決まった並びの乱数（毎回同じ）。 */
+const rand = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+const r1 = (v: number) => Math.round(v * 10) / 10;
+const pos = (graph: LookbackPosGraph) => createElement(PosFig, { fig: { cap: "題", graph, ...made.table } });
+
+describe("記事の面の図の字の置き場", () => {
+  it("作りものの記事は、アプリが受け取る形", () => {
+    for (const [name, graph] of Object.entries(made.variants)) expect(readLookbackArticle({ ...made.article, posFig: { cap: name, graph, ...made.table } }), name).toMatchObject({ ok: true });
+  });
+  it.each(Object.entries(made.variants))("位置の図：%s", (_, graph) => {
+    expect(bad(pos(graph))).toEqual([]);
+  });
+  it("位置の図：この日が幅のどこにあっても（端・すぐ外・まん中）", () => {
+    const out: string[] = [];
+    for (let v = 0; v <= 100; v++) for (const band of [[52, 90], [5, 20], [40, 60]]) out.push(...bad(pos({ kind: "ruler", unit: "時間", v: v / 10, band: [band[0]! / 10, band[1]! / 10], axis: [0, 10] })));
+    expect(out).toEqual([]);
+  });
+  it("位置の図：この日が何番目でも", () => {
+    const vals = Array.from({ length: 38 }, (_, i) => r1(60 * 0.88 ** i));
+    expect(vals.flatMap((v, i) => bad(pos({ kind: "rank", unit: "mm", vals, v, at: i, clip: 45 })))).toEqual([]);
+  });
+  it("位置の図：印が 1〜4 つ、どの日にあっても", () => {
+    const next = rand(7), out: string[] = [];
+    for (let k = 0; k < 600; k++) {
+      const n = 10 + Math.floor(next() * 40);
+      const s = Array.from({ length: n }, (_, i) => ({ d: `${i < 30 ? 11 : 12}/${(i % 30) + 1}`, v: r1(5 + next() * 15) }));
+      const marks = [...new Set([n - 1, ...Array.from({ length: Math.floor(next() * 4) }, () => Math.floor(next() * n))])];
+      out.push(...bad(pos({ kind: "series", unit: "℃", ...(k % 3 ? { tone: k % 3 === 1 ? ("hot" as const) : ("cold" as const) } : {}), ...(k % 2 ? { line: { v: 12, label: "12℃" } } : {}), s, marks })));
+    }
+    expect(out).toEqual([]);
+  });
+  it("前の日との比べ：寒暖差が 0.1℃ の日も", () => {
+    const next = rand(11), out: string[] = [];
+    for (let k = 0; k < 600; k++) {
+      const min = r1(-3 + next() * 20), max = r1(min + 0.1 + next() * (k % 2 ? 3 : 14)), prevMax = r1(max - 9 + next() * 18), lo = r1(max - 6 + next() * 8);
+      out.push(...bad(createElement(PrevFig, { prev: { ...made.article.prev!, max: prevMax, ...(k % 3 ? { band: [lo, r1(lo + 3)] as [number, number] } : {}) }, max, min })));
+    }
+    expect(out).toEqual([]);
+  });
+  it("一日の空と、予報と記録の図：いちばん高い時・日差し・雨がどの時刻でも", () => {
+    const next = rand(13), out: string[] = [];
+    for (let k = 0; k < 600; k++) {
+      const top = Math.floor(next() * 24), wide = 1 + next() * 14, wet = Math.floor(next() * 24), sun = 7 + Math.floor(next() * 9), most = 10 + next() * 900;
+      const day: LookbackArticle["day"] = {
+        ...made.article.day,
+        temp: Array.from({ length: 24 }, (_, i) => r1(16 - (Math.abs(i - top) / 24) * wide)),
+        rain: Array.from({ length: 24 }, (_, i) => r1(Math.max(0, 5 - Math.abs(i - wet)))),
+        rad: Array.from({ length: 24 }, (_, i) => (i < 7 || i > 17 ? 0 : Math.round(most / (1 + Math.abs(i - sun))))),
+      };
+      const fcTop = Math.floor(next() * 8);
+      const fc = { ...made.article.forecast!, three: made.article.forecast!.three.map((t, i) => ({ ...t, temp: Math.round(15 + next() * 4 - Math.abs(i - fcTop)) })) };
+      out.push(...bad(createElement(DaySkyFigure, { day })), ...bad(createElement(ForecastAxisFig, { fc, day })));
+    }
+    expect(out).toEqual([]);
+  });
+  it("同じ段の 2 つの字は、離れていれば動かさず、近ければ左右へ同じだけ離す", () => {
+    const within = { x0: 0, x1: 320 };
+    expect(pairAt({ x: 100, width: 40 }, { x: 200, width: 40 }, within)).toEqual([100, 200]);
+    expect(pairAt({ x: 150, width: 40 }, { x: 160, width: 40 }, within, 4)).toEqual([133, 177]);
+    expect(pairAt({ x: 5, width: 40 }, { x: 10, width: 40 }, within, 4)).toEqual([20, 64]);
+    expect(pairAt({ x: 310, width: 40 }, { x: 315, width: 40 }, within, 4)).toEqual([256, 300]);
+  });
+});

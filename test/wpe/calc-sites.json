@@ -387,6 +387,11 @@
     "cls": "draw",
     "why": "図の数の字の置き場所の候補から、重なりのいちばん少ない所を選ぶ。字の位置で、気象の値ではない"
   },
+  "src/ui/figures/scale.ts#wordsAt:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "図の言葉の置き場所の候補から、重なりのいちばん少ない所を選ぶ。字の位置で、気象の値ではない"
+  },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": {
     "n": 1,
     "cls": "weather"
@@ -452,19 +457,29 @@
     "why": "1 時間ごとの記録の端。一日の最高・最低（送る道具が材料から移した値）と 0.5℃ 以上離れた日に、決まった一行を出すかを決めるだけ（値を作らない）"
   },
   "src/ui/lookback/PosFig.tsx#RankGraph:Math.max": {
-    "n": 1,
+    "n": 2,
     "cls": "draw",
-    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの。もう 1 つは、字の下に来る棒のいちばん高い所（字の位置）"
   },
   "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.max": {
-    "n": 1,
+    "n": 2,
     "cls": "draw",
-    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの。もう 1 つは、まとめた印の字を置く高さ（画面の座標）"
   },
   "src/ui/lookback/PosFig.tsx#SeriesGraph:Math.min": {
+    "n": 2,
+    "cls": "draw",
+    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの。もう 1 つは、まとめた印の字を置く高さ（画面の座標）"
+  },
+  "src/ui/lookback/PosFig.tsx#markGroups:Math.max": {
     "n": 1,
     "cls": "draw",
-    "why": "位置の図の物差しの端と棒の高さを決める（描画）。値は記事が持つ数そのもの"
+    "why": "続く印の日の値（記事が持つ数）の端を選び、1 つの字「9.4〜9.8時間」にする。新しい数は作らない"
+  },
+  "src/ui/lookback/PosFig.tsx#markGroups:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "続く印の日の値（記事が持つ数）の端を選び、1 つの字「9.4〜9.8時間」にする。新しい数は作らない"
   },
   "src/ui/lookback/SideFigs.tsx#ForecastAxisFig:Math.max": {
     "n": 2,

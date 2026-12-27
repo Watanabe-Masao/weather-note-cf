@@ -135,6 +135,10 @@ jobs:
       - if: matrix.suite == 'date-sw'
         timeout-minutes: 10
         run: timeout -s ABRT 540 python3 -X faulthandler e2e/swupdate.py
+      # 記事の面（きのうの振り返り）：幅は中で 320 と 390 に変えるので 1 度だけ（2026-12-27）。
+      - if: matrix.suite == 'date-sw'
+        timeout-minutes: 5
+        run: timeout -s ABRT 240 python3 -X faulthandler e2e/lookback.py
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

@@ -5,6 +5,8 @@
 import type { LookbackPosFig, LookbackPosGraph } from "../../../shared/lookback";
 import { formatNumber } from "../../../shared/numbers";
 import { FactCard } from "../figures/FactCard";
+import { tickWidth } from "../figures/figures";
+import { midWithin, wordBox, wordsAt } from "../figures/scale";
 import { LookbackTable } from "./FindFig";
 import { LOOKBACK_WORDS as W } from "./words";
 
@@ -14,6 +16,22 @@ type Ruler = Extract<LookbackPosGraph, { kind: "ruler" }>;
 const f1 = (v: number) => formatNumber(v, 1);
 const PW = 320;
 const PAD = 8;
+
+/** 印の日の字。隣り合う日が続くときは 1 つの字にまとめる（1 日の間が字の幅よりずっと狭く、日ごとには並ばない。日ごとの値は下の表にある）。 */
+function markGroups(g: Series): { ids: number[]; text: string }[] {
+  const groups: number[][] = [];
+  for (const i of [...g.marks].sort((a, b) => a - b)) {
+    const last = groups[groups.length - 1];
+    if (last && i - last[last.length - 1]! === 1) last.push(i);
+    else groups.push([i]);
+  }
+  return groups.map((ids) => {
+    const ps = ids.map((i) => g.s[i]!);
+    const lo = f1(Math.min(...ps.map((p) => p.v))), hi = f1(Math.max(...ps.map((p) => p.v)));
+    const days = ps.length > 1 ? `${ps[0]!.d}〜${ps[ps.length - 1]!.d}` : ps[0]!.d;
+    return { ids, text: `${days} ${lo === hi ? hi : `${lo}〜${hi}`}${g.unit}` };
+  });
+}
 
 function SeriesGraph({ g, label }: { g: Series; label: string }) {
   const H = 124, T = 22, B = 22;
@@ -26,6 +44,23 @@ function SeriesGraph({ g, label }: { g: Series; label: string }) {
   const d = g.s.map((p, i) => `${i ? "L" : "M"}${formatNumber(x(i), 1)} ${formatNumber(y(p.v), 1)}`).join("");
   // 下の端の日付：両端。印が端にあり、字が点の下に来る図（低い値）では、その端の日付は印の字に任せる。
   const ends = [0, n - 1].filter((i) => !(g.tone === "cold" && g.marks.includes(i)));
+  const tone = g.tone ?? "plain";
+  // 印の字は、線・線の名前・端の日付・ほかの印の字に重ならない所へ（低い値は点の下、ほかは点の上から探す）。
+  const words = ends.map((i) => wordBox(i === 0 ? x(0) : x(i) - tickWidth(g.s[i]!.d), tickWidth(g.s[i]!.d), H - 6));
+  if (g.line) words.push(wordBox(PW / 2 - tickWidth(g.line.label) / 2, tickWidth(g.line.label), y(g.line.v) - 4));
+  const lines = [g.s.map((p, i) => ({ x: x(i), y: y(p.v) }))];
+  if (g.line) lines.push([{ x: PAD, y: y(g.line.v) }, { x: PW - PAD, y: y(g.line.v) }]);
+  const groups = markGroups(g);
+  const low = g.tone === "cold";
+  const spots = wordsAt(
+    groups.map(({ ids, text }) => {
+      const ys = ids.map((i) => y(g.s[i]!.v));
+      return { x: (x(ids[0]!) + x(ids[ids.length - 1]!)) / 2, y: low ? Math.max(...ys) : Math.min(...ys), width: tickWidth(text), low };
+    }),
+    lines,
+    words,
+    { x0: 0, x1: PW, y0: 0, y1: H },
+  );
   return (
     <svg className="lb-fig" viewBox={`0 0 ${PW} ${H}`} role="img" aria-label={label}>
       {g.line && (
@@ -36,20 +71,16 @@ function SeriesGraph({ g, label }: { g: Series; label: string }) {
           </text>
         </>
       )}
-      <path className={`lb-pos-path ${g.tone}`} d={d} />
+      <path className={`lb-pos-path ${tone}`} d={d} />
       <line className="lb-base" x1={PAD} x2={PW - PAD} y1={H - B} y2={H - B} />
-      {g.marks.map((i) => {
-        const p = g.s[i]!;
-        const anchor = i > n * 0.8 ? "end" : i < n * 0.2 ? "start" : "middle";
-        return (
-          <g key={i}>
-            <circle className={`lb-pos-dot ${g.tone}`} cx={x(i)} cy={y(p.v)} r={4} />
-            <text className={`lb-num ${g.tone}`} x={x(i) + (anchor === "end" ? 4 : 0)} y={g.tone === "cold" ? y(p.v) + 15 : y(p.v) - 8} textAnchor={anchor}>
-              {`${p.d} ${f1(p.v)}${g.unit}`}
-            </text>
-          </g>
-        );
-      })}
+      {g.marks.map((i) => (
+        <circle key={i} className={`lb-pos-dot ${tone}`} cx={x(i)} cy={y(g.s[i]!.v)} r={4} />
+      ))}
+      {groups.map(({ text }, k) => (
+        <text key={text} className={`lb-num ${tone} over`} x={spots[k]!.x} y={spots[k]!.y} textAnchor="middle">
+          {text}
+        </text>
+      ))}
       {ends.map((i) => (
         <text key={i} className="lb-axis" x={x(i)} y={H - 6} textAnchor={i === 0 ? "start" : "end"}>
           {g.s[i]!.d}
@@ -66,6 +97,11 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
   const bw = (PW - PAD) / all.length;
   const h = (v: number) => Math.max(2, ((H - T - B) * Math.min(v, top)) / top);
   const over = all.findIndex((v) => v > top);
+  const here = `${W.posHere} ${f1(g.v)}${g.unit}`;
+  // この日の字は棒の右。右に入りきらない（少ない方の端の）日は、棒の上に右端でそろえる。
+  const hx = PAD / 2 + bw * (g.at + 1) + 3;
+  const inside = hx + tickWidth(here) <= PW;
+  const under = all.filter((_, i) => PAD / 2 + bw * (i + 1) > PW - tickWidth(here));
   return (
     <svg className="lb-fig" viewBox={`0 0 ${PW} ${H}`} role="img" aria-label={label}>
       {all.map((v, i) => (
@@ -76,8 +112,8 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
           {`${f1(all[over]!)}${g.unit}（${W.posOver}）`}
         </text>
       )}
-      <text className="lb-num rain" x={PAD / 2 + bw * (g.at + 1) + 3} y={H - B - h(g.v) + 4}>
-        {`${W.posHere} ${f1(g.v)}${g.unit}`}
+      <text className="lb-num rain" x={inside ? hx : PW} y={inside ? H - B - h(g.v) + 4 : H - B - Math.max(...under.map(h)) - 5} textAnchor={inside ? "start" : "end"}>
+        {here}
       </text>
       <line className="lb-base" x1={PAD / 2} x2={PW - PAD / 2} y1={H - B} y2={H - B} />
       <text className="lb-axis" x={PAD / 2} y={H - 4}>
@@ -91,25 +127,33 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
 }
 
 function RulerGraph({ g, label }: { g: Ruler; label: string }) {
-  const Y = 34, L = 14;
+  const L = 14;
   const x = (v: number) => L + ((PW - L * 2) * (v - g.axis[0])) / (g.axis[1] - g.axis[0]);
+  const band = `${W.posBand} ${f1(g.band[0])}〜${f1(g.band[1])}${g.unit}`, here = `${W.posHere} ${f1(g.v)}${g.unit}`;
+  const bandX = midWithin((x(g.band[0]) + x(g.band[1])) / 2, tickWidth(band), 0, PW), hereX = midWithin(x(g.v), tickWidth(here), 0, PW);
+  // 2 つの字が横に並ばないときは、帯の字を 1 段上に（この日の字は、点のすぐ上のまま）。
+  const lift = Math.abs(bandX - hereX) < (tickWidth(band) + tickWidth(here)) / 2 + 4 ? 15 : 0;
+  const Y = 34 + lift;
   const ticks = Array.from({ length: 5 }, (_, i) => g.axis[0] + ((g.axis[1] - g.axis[0]) * i) / 4);
   return (
-    <svg className="lb-fig" viewBox={`0 0 ${PW} 66`} role="img" aria-label={label}>
+    <svg className="lb-fig" viewBox={`0 0 ${PW} ${Y + 32}`} role="img" aria-label={label}>
       <line className="lb-base" x1={L} x2={PW - L} y1={Y} y2={Y} />
       <rect className="lb-pos-band" x={x(g.band[0])} y={Y - 7} width={x(g.band[1]) - x(g.band[0])} height={14} />
-      <text className="lb-axis" x={(x(g.band[0]) + x(g.band[1])) / 2} y={Y - 13} textAnchor="middle">
-        {`${W.posBand} ${f1(g.band[0])}〜${f1(g.band[1])}${g.unit}`}
+      <text className="lb-axis" x={bandX} y={Y - 13 - lift} textAnchor="middle">
+        {band}
       </text>
       <circle className="lb-pos-dot here" cx={x(g.v)} cy={Y} r={5} />
-      <text className="lb-num here" x={x(g.v)} y={Y - 13} textAnchor="middle">
-        {`${W.posHere} ${f1(g.v)}${g.unit}`}
+      <text className="lb-num here" x={hereX} y={Y - 13} textAnchor="middle">
+        {here}
       </text>
-      {ticks.map((v, i) => (
-        <text key={i} className="lb-axis" x={x(v)} y={Y + 18} textAnchor="middle">
-          {`${formatNumber(v, Number.isInteger(v) ? 0 : 1)}${g.unit}`}
-        </text>
-      ))}
+      {ticks.map((v, i) => {
+        const text = `${formatNumber(v, Number.isInteger(v) ? 0 : 1)}${g.unit}`;
+        return (
+          <text key={i} className="lb-axis" x={midWithin(x(v), tickWidth(text), 0, PW)} y={Y + 18} textAnchor="middle">
+            {text}
+          </text>
+        );
+      })}
     </svg>
   );
 }
