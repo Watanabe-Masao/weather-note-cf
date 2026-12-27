@@ -1,5 +1,5 @@
 // 倉庫の棚：調べや記事で何度も読む過去のデータを、取り直さずに済むように置く所（docs/archive.md 5章、2026-12-25 渡辺さん）。
-// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く（`model-days` だけは1日ごと）。
+// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く（`model-days` と `ensemble-spread` は1日ごと）。
 //
 //   npm run shelf -- list                                                          何が何か月分あるか
 //   npm run shelf -- csv obs-hourly --from 2021-11-01 --to 2026-11-30 --out /tmp/h.csv    表にする（観測の棚）
@@ -109,9 +109,19 @@ const modelPages = (shelf, unit, from, to, p) =>
       hourly: MODEL_FIELDS.flatMap((f) => MODEL_DAYS.map((d) => `${f}_previous_day${d}`)).join(","),
     })}`,
   }));
+/** アンサンブルの平均と広がり（標準偏差）の、受け取れる最後の計算と1〜7日前の計算（Open-Meteo Ensemble Mean）。1本ずつの値は、アプリの控え `ensemble` にある。 */
+export const SPREAD_MODELS = ["ecmwf_ifs025_ensemble_mean", "ncep_gefs025_ensemble_mean", "dwd_icon_eps_ensemble_mean_seamless"];
+export const SPREAD_FIELDS = ["temperature_2m", "precipitation", "cloud_cover", "pressure_msl", "wind_speed_10m"];
+const SPREAD_HOURLY = SPREAD_FIELDS.flatMap((f) => [f, `${f}_spread`]).flatMap((f) => [f, ...[1, 2, 3, 4, 5, 6, 7].map((d) => `${f}_previous_day${d}`)]);
 const METEO = { terms: "無料の API は非営利だけ。1日1万回・1時間5,000回・1分600回まで。CC BY 4.0 https://open-meteo.com/en/terms", credit: "出典：Open-Meteo.com（CC BY 4.0、モデルの値）" };
 /** 目録に残す：値が1つも無い欄（モデルが出していない物と、取れなかった物を、あとで見分けるため）。 */
 const emptyFields = (body) => Object.entries(JSON.parse(body).hourly).filter(([k, v]) => k !== "time" && !v.some((x) => typeof x === "number")).map(([k]) => k);
+
+/** 1日ごとの棚：その日と次の日の、48時間分か。 */
+const twoDays = (body, { date }) => {
+  const h = JSON.parse(body).hourly;
+  if (h?.time?.length !== 48 || h.time[0] !== `${date}T00:00`) throw new Error(`${date} の時刻が ${h?.time?.length}（48 のはず）`);
+};
 
 export const SHELVES = {
   "obs-daily": {
@@ -211,12 +221,27 @@ export const SHELVES = {
     daily: true,
     // 24時の値は次の日の0時にあるので、2日分を頼む
     pages: (day, p) => modelPages("model-days", day, day, nextDay(day), p),
-    check(body, { date }) {
-      const h = JSON.parse(body).hourly;
-      if (h?.time?.length !== 48 || h.time[0] !== `${date}T00:00`) throw new Error(`${date} の時刻が ${h?.time?.length}（48 のはず）`);
-    },
+    check: twoDays,
     /** その日の1〜24時の気温（前の日の計算）がそろっているか。 */
     ready: (body) => JSON.parse(body).hourly.temperature_2m_previous_day1?.slice(1, 25).filter((v) => typeof v === "number").length === 24,
+    empty: emptyFields,
+  },
+  "ensemble-spread": {
+    name: "アンサンブルの平均と広がり（標準偏差）の、当日と1〜7日前の計算、1日ごと（ECMWF・GEFS・ICON。モデルの値で、観測ではない）",
+    ...METEO,
+    // 出どころに残るのは約3か月（2026-12-27 に頼めたのは 09-25 から）
+    first: "2026-09-26",
+    daily: true,
+    // model-days と同じく、24時の値のために2日分を頼む
+    pages: (day, p) =>
+      SPREAD_MODELS.map((models) => ({
+        key: `ensemble-spread/${STATION}/${day}/${models}.json.gz`,
+        date: day,
+        url: `https://ensemble-api.open-meteo.com/v1/ensemble?${new URLSearchParams({ ...p.coords(station(p)), timezone: "Asia/Tokyo", start_date: day, end_date: nextDay(day), models, hourly: SPREAD_HOURLY.join(",") })}`,
+      })),
+    check: twoDays,
+    /** その日の1〜24時の気温の広がり（前の日の計算）がそろっているか。 */
+    ready: (body) => JSON.parse(body).hourly.temperature_2m_spread_previous_day1?.slice(1, 25).filter((v) => typeof v === "number").length === 24,
     empty: emptyFields,
   },
 };

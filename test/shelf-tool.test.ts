@@ -337,6 +337,32 @@ describe("モデルの計算の、1日ごとの棚", () => {
   });
 });
 
+describe("アンサンブルの平均と広がりの、1日ごとの棚", () => {
+  it("1日3モデルで1回ずつ、平均と広がりの当日と1〜7日前を頼む。広がりがそろわない新しい日は待つ", async () => {
+    const answer = (u: string, hours = 48) => {
+      const q = new URL(u).searchParams;
+      const time = [q.get("start_date"), q.get("end_date")].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
+      return new Response(JSON.stringify({ hourly: { time, ...Object.fromEntries(q.get("hourly")!.split(",").map((k) => [k, time.map((_, i) => (i < hours && !(k.endsWith("day7") && u.includes("icon")) ? 1 : null))])) } }));
+    };
+    const s = store();
+    const w = web((u) => answer(u, u.includes("start_date=2026-12-24") ? 20 : 48));
+    await fill("ensemble-spread", { from: "2026-12-23", to: "yesterday" }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+    const put = s.shelves.get("shelf-ensemble-spread")!;
+    expect(put.map((a) => a.name)).toEqual(["2026-12-23.tar"]);
+    const q = new URL(w.urls[0]).searchParams;
+    expect([w.urls.length, q.get("start_date"), q.get("end_date")]).toEqual([6, "2026-12-23", "2026-12-24"]);
+    const asked = q.get("hourly")!.split(",");
+    expect(asked.length).toBe(80);
+    expect(asked).toEqual(expect.arrayContaining(["temperature_2m", "temperature_2m_spread", "temperature_2m_previous_day7", "precipitation_spread_previous_day3"]));
+    const files = manifestOf(put[0].data).files as { key: string; empty?: string[] }[];
+    expect(files.map((f) => [f.key.split("/").at(-1), f.empty?.length ?? 0])).toEqual([["ecmwf_ifs025_ensemble_mean.json.gz", 0], ["ncep_gefs025_ensemble_mean.json.gz", 0], ["dwd_icon_eps_ensemble_mean_seamless.json.gz", 10]]);
+    // 回数の数え方（10項目で1回分、2週間まで同じ）で、初めの約90日でも1分600回・1時間5,000回に届かない
+    const weight = asked.length / 10;
+    expect(weight * (60_000 / GAP_MS)).toBeLessThan(600);
+    expect(weight * 3 * 93).toBeLessThan(5000);
+  });
+});
+
 describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);
