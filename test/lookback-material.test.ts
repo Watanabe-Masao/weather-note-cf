@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { gzipSync } from "node:zlib";
 import { beforeAll, describe, expect, it } from "vitest";
 import { type Fact, factsOf } from "../scripts/lookback-facts";
+import { vpfd61, vpww53 } from "./support/warningTelegrams";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
@@ -115,6 +116,9 @@ const gaikyo = (at: string, s: string) => Buffer.from(`<Report><ReportDateTime>$
 const ARCHIVE = new Map<string, Buffer>([
   ["forecast/2_VPFG50_390000.xml", gaikyo("2026-12-06T16:38", "ひみつの概況の二つ目")],
   ["forecast/1_VPFG50_390000.xml", gaikyo("2026-12-06T04:40", "ひみつの概況の一つ目")],
+  // 雷注意報が前の日から続く日
+  vpww53("2026-12-05T21:55", { 雷注意報: "発表" }),
+  vpfd61("2026-12-06T05:00", { "2026-12-06T06:00": "" }),
   ["amedas/a_21.json", Buffer.from(JSON.stringify({ 20261206235000: { maxTemp: [15.6, 0], maxTempTime: { hour: 4, minute: 25 }, minTemp: [5, 0], minTempTime: { hour: 22, minute: 38 }, gust: [10.9, 0], gustTime: { hour: 5, minute: 18 } } }))],
 ]);
 const archive = async () => ARCHIVE;
@@ -575,6 +579,14 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(state(x, "upper-air")).toMatchObject({ state: "fetch", why: expect.stringContaining("404") });
     expect(x.missing).toContainEqual({ what: "倉庫の控え", why: "控えが読めない" });
     expect(state(x, "overview").state).toBe("unseen");
+  });
+  it("出たときだけの物：出ていた物は、記事が見るまで「見ていない」。調べて無かった物は「使った」。控えが読めなければ、わけつき", async () => {
+    expect(state(m, "warning")).toMatchObject({ state: "unseen", out: ["雷注意報"] });
+    expect(["outlook", "typhoon"].map((id) => state(m, id).state)).toEqual(["used", "used"]);
+    expect(text).toContain("警報 高知市に出ていた警報・注意報：雷注意報（前の日から、日の終わりも続く）");
+    expect(text).toContain("警報・注意報と気象防災速報（この日に出ていた：雷注意報。");
+    const x = await go(web(), { archive: async () => new Map([...ARCHIVE].filter(([k]) => !/_VPF/.test(k))) });
+    expect(state(x, "warning")).toMatchObject({ state: "unseen", why: "その日の控えが、まだ読めない" });
   });
   it("その日の17時を過ぎた発表と、おとといの発表は、出し直しに入れない", () => {
     const at = (issued_at: string, issue_id: string) => ({ issue_id, kind: "VPFD51", issued_at });

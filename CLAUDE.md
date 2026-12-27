@@ -15,6 +15,7 @@
 - 仕組み・データの扱い・計算・API：`README.md`
 - 見た目と操作：`docs/design-system.md`／一日の中の区切り：`docs/time-bands.md`
 - 何のデータを、いつからいつまで持っているか：`docs/data-holdings.md`（`shared/dataHoldings.ts` から作る）
+- 記事の担当が見るべき物のリスト（対象・対象外とわけ）：`docs/watch-list.md`（`shared/watchList.ts` から作る。データを足したら、ここにも足す）
 - データの地図と表の置き場所：`docs/data-map.md`／知らせと障害の手引き：`docs/runbook.md`
 - 予報の履歴（発表ごとの予報の残し方・見せ方・比べ方）で決めたこと：`docs/forecast-history.md`
 - 原本の控えと、何度も読む過去のデータの棚（倉庫、`weather-note-archive`）：何がいつからあるか・取り出し方・してはいけないこと・戻す手順 `docs/archive.md`

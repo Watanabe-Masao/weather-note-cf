@@ -8,6 +8,7 @@ import { checkArticle2 } from "./lookback-check-form2.mjs";
 import { radarSide, staleOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { checkArticle } from "./lookback-check-lib.mjs";
+import { bodyOfArticle, withNotes } from "./lookback-wire-lib.mjs";
 
 const [root, ...only] = process.argv.slice(2);
 if (!root) { console.error("記事の置き場の根を渡してください"); process.exit(2); }
@@ -31,6 +32,8 @@ for (const f of files) {
   for (const msg of seen.wrong) r.fail.push({ rule: "雨雲", where: "材料の .txt", msg });
   if (seen.unchecked.length) r.warn.push({ rule: "雨雲", where: "材料の .txt", msg: `${seen.unchecked.join("・")}時は、高知にかかるかを「雨雲（」の行から読めず、照らしていない` });
   if (data?.pictures?.radar?.length && !data.radar) r.warn.push({ rule: "雨雲", where: "材料の .json", msg: "機械の読みが無い前の材料なので、「雨雲（」の行を照らしていない" });
+  // 出ていた警報・注意報などを、記事が見ていない（送る道具も同じ所で断る）
+  if (a.form === 2) for (const d of withNotes(data?.data ?? [], txt ?? "", bodyOfArticle(a))) if (d.out) r.fail.push({ rule: "見た物", where: "記事", msg: `${d.name}：この日に出ていた ${d.out.join("・")} が、記事に無い（書かないなら、材料の .txt に「見た（${d.out[0]}）：わけ」の行を足す）` });
   const stale = staleOf(data, raw);
   if (stale) r.warn.push({ rule: "材料が変わった", where: "記事", msg: stale });
   n++; nFail += r.fail.length; nWarn += r.warn.length;
