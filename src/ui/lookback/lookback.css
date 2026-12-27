@@ -186,6 +186,8 @@
 .lb-sk.idea { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 5 4; }
 .lb-sk.idea-arrow { stroke: var(--data-hot); stroke-width: var(--stroke-focus); stroke-dasharray: 6 4; stroke-linecap: round; }
 .lb-sk.idea-head { fill: var(--data-hot); }
+.lb-sk.cold-arrow { stroke: var(--data-cold); stroke-width: var(--stroke-focus); stroke-dasharray: 6 4; stroke-linecap: round; }
+.lb-sk.cold-head { fill: var(--data-cold); }
 .lb-sk.rec-box { fill: var(--surface-raised); stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
 .lb-sk.rec-arrow { stroke: var(--ink-primary); stroke-width: var(--stroke-select); stroke-linecap: round; }
 .lb-sk.rec-head, .lb-sk.rec-dot { fill: var(--ink-primary); }

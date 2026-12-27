@@ -91,7 +91,7 @@ export function screenLimitsOf2(a) {
 }
 
 /** 挿絵の形の種類（shared/lookback.ts の LOOKBACK_SKETCH_SHAPES・LOOKBACK_SKETCH_TEXTS と同じ。同じであることは試験が見張る）。 */
-export const SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"];
+export const SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"];
 export const SKETCH_TEXTS = ["head", "label", "num", "warm-t", "cold-t", "ask"];
 const SKETCH_W = 320;
 

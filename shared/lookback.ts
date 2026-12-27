@@ -81,8 +81,8 @@ export interface LookbackPrev {
  * rec-＝記録（実線）、idea・warm・cold＝考え（点線と模様）。絵の中の数は、記事の本文にある数だけ（記事の検査が照らす）。
  */
 export const LOOKBACK_SKETCH_W = 320;
-/** 形の種類：地面・海・こまの枠／考え（暖かく乾いた空気・冷えて湿った空気・輪郭・矢印）／記録（札・矢印・点・引き出し線）／字の下地。 */
-export const LOOKBACK_SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"] as const;
+/** 形の種類：地面・海・こまの枠／考え（暖かく乾いた空気・冷えて湿った空気・輪郭・矢印＝暖かい側の色と冷たい側の色）／記録（札・矢印・点・引き出し線）／字の下地。 */
+export const LOOKBACK_SKETCH_SHAPES = ["ground", "sea", "frame", "warm", "cold", "idea", "idea-arrow", "idea-head", "cold-arrow", "cold-head", "rec-box", "rec-arrow", "rec-head", "rec-dot", "rec-line", "plate"] as const;
 /** 字の種類：こまの見出し・ふつうの言葉・記録の数・考えの言葉（暖・冷）・問い（分からないこと）。 */
 export const LOOKBACK_SKETCH_TEXTS = ["head", "label", "num", "warm-t", "cold-t", "ask"] as const;
 type SketchShapeKind = (typeof LOOKBACK_SKETCH_SHAPES)[number];
