@@ -1,10 +1,10 @@
 // きのうの振り返りの記事（form 2）の機械の検査（scripts/lookback-check-form2.mjs、決まり：docs/lookback.md 2-2 章・3 章）。
 import { describe, expect, it } from "vitest";
-import { LOOKBACK_LIMITS, LOOKBACK_SKETCH_SHAPES, LOOKBACK_SKETCH_TEXTS } from "../../shared/lookback";
+import { LOOKBACK_LIMITS, LOOKBACK_TONES, LOOKBACK_SKETCH_SHAPES, LOOKBACK_SKETCH_TEXTS } from "../../shared/lookback";
 // @ts-expect-error 型の無い .mjs
 import { SKETCH_LAND_MAX, expandSketch, sketchMapOf } from "../../scripts/lookback-sketch-map.mjs";
 // @ts-expect-error 型の無い .mjs
-import { BODY_MAX, SCREEN_LIMITS, SKETCH_SHAPES, SKETCH_TEXTS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
+import { BODY_MAX, POS_TONES, SCREEN_LIMITS, SKETCH_SHAPES, SKETCH_TEXTS, bodyOf, checkArticle2, overGuideOf, relDayOf } from "../../scripts/lookback-check-form2.mjs";
 
 const material = [
   "予報(前日17時,気象庁)：天気「くもり　夕方　から　雨」風「西の風」最低(0〜9時)10 最高(9〜18時)18",
@@ -125,6 +125,7 @@ describe("新しい構成（form 2）の記事の検査", () => {
   });
   it("画面の形の上限は、正本（shared/lookback.ts）と同じ数で見る", () => {
     expect(SCREEN_LIMITS).toEqual({ ...LOOKBACK_LIMITS });
+    expect(POS_TONES).toEqual([...LOOKBACK_TONES]);
     expect(rules(check({ title: "あ".repeat(LOOKBACK_LIMITS.title + 1) }))).toEqual(["形:title"]);
   });
   it("位置の一行には根拠の図と表が要る。書く役が数えた数は、数え方を添えて表にあれば言える", () => {

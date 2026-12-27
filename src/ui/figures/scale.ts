@@ -49,7 +49,7 @@ export function underLineAt({ width, under, x0, right, at, y, fall }: { width: n
 }
 
 type Spot = { x: number; y: number };
-type Box = { l: number; r: number; t: number; b: number };
+export type Box = { l: number; r: number; t: number; b: number };
 const NUMBER = FIGURE.curveNum;
 const SIDES = ["middle", "start", "end"] as const;
 
@@ -87,4 +87,46 @@ export function numbersAt(points: readonly (Spot & { half?: number; low?: boolea
     taken.push(box);
     return best;
   });
+}
+
+const WORD = FIGURE.wordAt;
+/** 小さな字（11px）1 行が占める場所。x は字の左の端、y は字の下端。 */
+export const wordBox = (left: number, width: number, y: number): Box => ({ l: left, r: left + width, t: y - WORD.tall, b: y + WORD.gap });
+
+/**
+ * 点に付ける言葉（「予報 15時 18℃」など、数より長い字）の置き場所。字は図の外に出さず、ほかの字に重ねない。その中で、線をまたがず、点に近い所を選ぶ：
+ * 点の上（low の点は下）から、横へ寄せる → 1 段ずつ離す → 反対側、の順。返すのは字の真ん中の x と下端の y。words は先に置いてある字の場所。
+ * 数だけの短い字で、点のすぐ横に置く物は numbersAt。
+ */
+export function wordsAt(points: readonly (Spot & { width: number; low?: boolean })[], lines: readonly (readonly Spot[])[], words: readonly Box[], within: { x0: number; x1: number; y0: number; y1: number }): Spot[] {
+  const taken: Box[] = [...words];
+  return points.map((p) => {
+    const tries = [!p.low, !!p.low].flatMap((up, side) =>
+      WORD.steps.flatMap((step, far) =>
+        [0, 1, -1, 2, -2].map((aside, turn) => {
+          const x = midWithin(p.x + (aside * p.width) / 2, p.width, within.x0, within.x1);
+          const y = p.y + (up ? -WORD.above - step : WORD.below + step);
+          const box = wordBox(x - p.width / 2, p.width, y);
+          const covers = taken.filter((o) => o.l < box.r && box.l < o.r && o.t < box.b && box.t < o.b).length + (box.t < within.y0 || box.b > within.y1 ? 1 : 0);
+          const hits = lines.filter((line) => line.some((q, i) => i > 0 && through(line[i - 1]!, q, box))).length;
+          return { x, y, box, bad: covers * 1000 + hits * 100 + far * 10 + side * 5 + turn };
+        }),
+      ),
+    );
+    const { x, y, box } = tries.reduce((a, b) => (b.bad < a.bad ? b : a));
+    taken.push(box);
+    return { x, y };
+  });
+}
+
+/** 真ん中をそろえた字の真ん中の場所。字の端が x0・x1 の外に出るときだけ、中へ寄せる。 */
+export const midWithin = (x: number, width: number, x0: number, x1: number) => Math.max(x0 + width / 2, Math.min(x, x1 - width / 2));
+
+/** 同じ段に並ぶ 2 つの字（左・右）の真ん中の場所。近すぎるときだけ、間が gap になるまで左右へ同じだけ離す。図の端（x0・x1）では、離す分をもう片方が受け持つ。 */
+export function pairAt(left: { x: number; width: number }, right: { x: number; width: number }, within: { x0: number; x1: number }, gap: number = FIGURE.tickText.gap): [number, number] {
+  const need = (left.width + right.width) / 2 + gap;
+  const push = Math.max(0, need - (right.x - left.x)) / 2;
+  const a = midWithin(left.x - push, left.width, within.x0, within.x1);
+  const b = midWithin(Math.max(right.x + push, a + need), right.width, within.x0, within.x1);
+  return [push > 0 ? Math.min(a, b - need) : a, b];
 }

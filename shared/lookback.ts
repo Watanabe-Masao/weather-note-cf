@@ -19,13 +19,17 @@ export type LookbackFig =
   /** 同じ物差しの上の 2 点（それまでの記録と、この日）。 */
   | { kind: "points"; unit: string; items: { label: string; from: number; to: number; fromLabel: string; toLabel: string }[] };
 
+/** 位置の線の色：気温の高い側・低い側、日差し、雨。書かなければ項目の色を付けない（風など）。 */
+export const LOOKBACK_TONES = ["hot", "cold", "sun", "rain"] as const;
+export type LookbackTone = (typeof LOOKBACK_TONES)[number];
+
 /**
  * 「この日の位置の一行」に添える、根拠の図と表（12/26 渡辺さん「グラフと表を添えましょう」）。
  * series＝日ごとの値の線に、線（夏日の 25℃ など）と印の日／rank＝比べた日を多い順に並べた棒の中の、この日／
  * ruler＝この時季の幅（真ん中の半分）の上の、この日。数は型が出した数か、書く役が記録から数えた数（counted に数え方）。
  */
 export type LookbackPosGraph =
-  | { kind: "series"; unit: string; tone: "hot" | "cold"; line?: { v: number; label: string }; s: { d: string; v: number }[]; marks: number[] }
+  | { kind: "series"; unit: string; tone?: LookbackTone; line?: { v: number; label: string }; s: { d: string; v: number }[]; marks: number[] }
   | { kind: "rank"; unit: string; vals: number[]; v: number; at: number; clip?: number }
   | { kind: "ruler"; unit: string; v: number; band: [number, number]; axis: [number, number] };
 export interface LookbackPosFig {
@@ -233,13 +237,14 @@ function readPosGraph(v: unknown): LookbackPosGraph | null {
   if (!isObj(v) || !isText(v.unit, 8)) return null;
   if (v.kind === "series") {
     const s = v.s, marks = v.marks;
-    if (v.tone !== "hot" && v.tone !== "cold") return null;
+    const tone = LOOKBACK_TONES.find((t) => t === v.tone);
+    if (v.tone !== undefined && !tone) return null;
     if (!Array.isArray(s) || s.length < 2 || s.length > L.posDays || !s.every((x) => isObj(x) && isText(x.d, 12) && isNum(x.v))) return null;
     if (!Array.isArray(marks) || marks.length < 1 || marks.length > L.posMarks || !marks.every((i) => Number.isInteger(i) && i >= 0 && i < s.length)) return null;
     const line = v.line;
     if (line !== undefined && !(isObj(line) && isNum(line.v) && isText(line.label, L.cell))) return null;
     return {
-      kind: "series", unit: v.unit, tone: v.tone, s: s.map((x) => ({ d: x.d as string, v: x.v as number })), marks: marks as number[],
+      kind: "series", unit: v.unit, ...(tone ? { tone } : {}), s: s.map((x) => ({ d: x.d as string, v: x.v as number })), marks: marks as number[],
       ...(isObj(line) ? { line: { v: line.v as number, label: line.label as string } } : {}),
     };
   }
