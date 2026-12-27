@@ -296,6 +296,47 @@ describe("過去の予報の棚", () => {
   });
 });
 
+describe("モデルの計算の、1日ごとの棚", () => {
+  /** temps：気温を入れる時刻の数（0時から）。 */
+  const reply = (url: string, temps = 48) => {
+    const q = new URL(url).searchParams;
+    const time = [q.get("start_date"), q.get("end_date")].flatMap((d) => Array.from({ length: 24 }, (_, h) => `${d}T${String(h).padStart(2, "0")}:00`));
+    return new Response(JSON.stringify({ hourly: { time, ...Object.fromEntries(q.get("hourly")!.split(",").map((k) => [k, time.map((_, i) => (i < temps ? i : null))])) } }));
+  };
+  const put = (s: ReturnType<typeof store>, w: ReturnType<typeof web>, o: object = {}) => fill("model-days", { from: "2026-12-20", to: "yesterday", ...o }, { ...s, get: w.get, wait: w.wait, now: NOW, log: () => {} });
+  const names = (s: ReturnType<typeof store>) => s.shelves.get("shelf-model-days")!.map((a) => a.name);
+  it("きのうまでを、1日1つ、1日4回の要求で。もうある日は聞かない", async () => {
+    const s = store();
+    const w = web((u) => reply(u));
+    await put(s, w);
+    expect(names(s)).toEqual(["20", "21", "22", "23", "24"].map((d) => `2026-12-${d}.tar`));
+    expect(w.urls.length).toBe(20);
+    const again = web((u) => reply(u));
+    await put(s, again);
+    expect(again.urls).toEqual([]);
+    const out = join(mkdtempSync(join(tmpdir(), "shelf-tool-")), "d");
+    const said: string[] = [];
+    await run(["get", "model-days", "--from", "2026-12-24", "--to", "2026-12-25", "--out", out], { ...s, log: (x: string) => said.push(x) });
+    expect(said.join()).toContain("4件");
+    expect(said.join()).toContain("棚に無い日：2026-12-25");
+  });
+  it("そろわない日は次の回まで待ち、3日を過ぎたら、ある分だけで置く。ほかの日は止めない", async () => {
+    const s = store();
+    await put(s, web((u) => reply(u, /start_date=2026-12-2[13]/.test(u) ? 24 : 48)));
+    expect(names(s)).toEqual(["20", "21", "22", "24"].map((d) => `2026-12-${d}.tar`));
+    await put(s, web((u) => reply(u)));
+    expect(names(s).at(-1)).toBe("2026-12-23.tar");
+  });
+  it("終わっていない日・始まりより前・月の名前は断る", async () => {
+    const w = web((u) => reply(u));
+    await expect(put(store(), w, { to: "2026-12-25" })).rejects.toThrow("まだ終わっていない");
+    await expect(put(store(), w, { from: "2026-11-29" })).rejects.toThrow("2026-11-30 から");
+    await expect(put(store(), w, { from: "2026-12" })).rejects.toThrow("の形で");
+    await expect(shelfWriter("o/r", async () => {}).upload("model-days", "2026-12.tar", Buffer.from("a"))).rejects.toThrow("名前がおかしい");
+    expect(w.urls).toEqual([]);
+  });
+});
+
 describe("PDF の棚（天気図・月報）", () => {
   it("PDF をそのまま置く。途中で切れた PDF なら置かない", async () => {
     const pdf = Buffer.concat([Buffer.from("%PDF-1.7\n"), Buffer.from([0xff, 0xfe, 0x80]), Buffer.from("\n%%EOF\n")]);

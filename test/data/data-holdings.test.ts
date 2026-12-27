@@ -20,7 +20,7 @@ describe("保存している物は、どれも一覧にある", () => {
   it("倉庫の控えの種類", () => expect(sorted(ids("archive"))).toEqual(sorted(KINDS.map((k: { id: string }) => k.id))));
   it("倉庫の棚。始まりの月も同じ", () => {
     expect(sorted(ids("shelf"))).toEqual(sorted(Object.keys(SHELVES)));
-    for (const s of HOLDINGS.flatMap((h) => h.spans).filter((x) => x.at === "shelf")) expect(s.from, s.id).toBe(`${SHELVES[s.id].first}-01`);
+    for (const s of HOLDINGS.flatMap((h) => h.spans).filter((x) => x.at === "shelf")) expect(s.from, s.id).toBe(SHELVES[s.id].daily ? SHELVES[s.id].first : `${SHELVES[s.id].first}-01`);
   });
   it("気象の表（docs/data-map.md 5章）。載せない表は、わけつき", () => {
     const made = new Set((readdirSync("worker/src", { recursive: true }) as string[]).filter((f) => f.endsWith(".ts")).flatMap((f) => [...readFileSync(`worker/src/${f}`, "utf8").matchAll(/CREATE TABLE IF NOT EXISTS (\w+)/g)].map((m) => m[1])));

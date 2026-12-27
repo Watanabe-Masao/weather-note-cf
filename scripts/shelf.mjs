@@ -1,5 +1,5 @@
 // 倉庫の棚：調べや記事で何度も読む過去のデータを、取り直さずに済むように置く所（docs/archive.md 5章、2026-12-25 渡辺さん）。
-// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く。
+// 毎晩の原本の控え（リリース archive-YYYY-MM、Worker が置く）とは別の、リリース `shelf-<棚>` に月ごとの tar で置く（`model-days` だけは1日ごと）。
 //
 //   npm run shelf -- list                                                          何が何か月分あるか
 //   npm run shelf -- csv obs-hourly --from 2021-11-01 --to 2026-11-30 --out /tmp/h.csv    表にする（観測の棚）
@@ -93,6 +93,25 @@ const wholePdf = (body, { date }) => {
   if (body.subarray(0, 5).toString() !== "%PDF-" || !body.subarray(-1024).includes("%%EOF")) throw new Error(`${date} の PDF がそろっていない`);
 };
 const station = (p) => p.stations.find((s) => s.blockNo === STATION);
+const nextDay = (d, n = 1) => new Date(Date.parse(`${d}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+
+/** モデルの、1〜3日前の計算（Open-Meteo Previous Runs）。model-prev（月ごと）と model-days（1日ごと）で、頼む欄を同じにする。 */
+const modelPages = (shelf, unit, from, to, p) =>
+  p.FORECAST_MODELS.map((model) => ({
+    key: `${shelf}/${STATION}/${unit}/${model}.json.gz`,
+    date: unit,
+    url: `https://previous-runs-api.open-meteo.com/v1/forecast?${new URLSearchParams({
+      ...p.coords(station(p)),
+      timezone: "Asia/Tokyo",
+      start_date: from,
+      end_date: to,
+      models: model,
+      hourly: MODEL_FIELDS.flatMap((f) => MODEL_DAYS.map((d) => `${f}_previous_day${d}`)).join(","),
+    })}`,
+  }));
+const METEO = { terms: "無料の API は非営利だけ。1日1万回・1時間5,000回・1分600回まで。CC BY 4.0 https://open-meteo.com/en/terms", credit: "出典：Open-Meteo.com（CC BY 4.0、モデルの値）" };
+/** 目録に残す：値が1つも無い欄（モデルが出していない物と、取れなかった物を、あとで見分けるため）。 */
+const emptyFields = (body) => Object.entries(JSON.parse(body).hourly).filter(([k, v]) => k !== "time" && !v.some((x) => typeof x === "number")).map(([k]) => k);
 
 export const SHELVES = {
   "obs-daily": {
@@ -173,36 +192,40 @@ export const SHELVES = {
   },
   "model-prev": {
     name: "モデル4つの、1〜3日前の計算（1時間ごと。モデルの値で、観測ではない）",
-    terms: "無料の API は非営利だけ。1日1万回・1時間5,000回・1分600回まで。CC BY 4.0 https://open-meteo.com/en/terms",
-    credit: "出典：Open-Meteo.com（CC BY 4.0、モデルの値）",
+    ...METEO,
     first: "2024-02",
-    pages: (month, p) =>
-      p.FORECAST_MODELS.map((model) => ({
-        key: `model-prev/${STATION}/${month}/${model}.json.gz`,
-        date: month,
-        url: `https://previous-runs-api.open-meteo.com/v1/forecast?${new URLSearchParams({
-          ...p.coords(station(p)),
-          timezone: "Asia/Tokyo",
-          start_date: `${month}-01`,
-          end_date: `${month}-${daysIn(month)}`,
-          models: model,
-          hourly: MODEL_FIELDS.flatMap((f) => MODEL_DAYS.map((d) => `${f}_previous_day${d}`)).join(","),
-        })}`,
-      })),
+    pages: (month, p) => modelPages("model-prev", month, `${month}-01`, `${month}-${daysIn(month)}`, p),
     check(body, { date }) {
       const h = JSON.parse(body).hourly;
       const want = daysIn(date) * 24;
       if (h?.time?.length !== want) throw new Error(`${date} の時刻が ${h?.time?.length}（${want} のはず）`);
       if (!h.temperature_2m_previous_day1?.some((v) => typeof v === "number")) throw new Error(`${date} の気温が1つも無い`);
     },
-    /** 目録に残す：値が1つも無い欄（モデルが出していない物と、取れなかった物を、あとで見分けるため）。 */
-    empty: (body) => Object.entries(JSON.parse(body).hourly).filter(([k, v]) => k !== "time" && !v.some((x) => typeof x === "number")).map(([k]) => k),
+    empty: emptyFields,
+  },
+  "model-days": {
+    name: "モデル4つの、1〜3日前の計算の、1日ごとの分（月の棚 model-prev がそろうまでの、新しい日。モデルの値で、観測ではない）",
+    ...METEO,
+    first: "2026-11-30",
+    /** 1日ごとの tar（名前は 2026-12-26.tar）。終わった日を、次の朝に置く。 */
+    daily: true,
+    // 24時の値は次の日の0時にあるので、2日分を頼む
+    pages: (day, p) => modelPages("model-days", day, day, nextDay(day), p),
+    check(body, { date }) {
+      const h = JSON.parse(body).hourly;
+      if (h?.time?.length !== 48 || h.time[0] !== `${date}T00:00`) throw new Error(`${date} の時刻が ${h?.time?.length}（48 のはず）`);
+    },
+    /** その日の1〜24時の気温（前の日の計算）がそろっているか。 */
+    ready: (body) => JSON.parse(body).hourly.temperature_2m_previous_day1?.slice(1, 25).filter((v) => typeof v === "number").length === 24,
+    empty: emptyFields,
   },
 };
 
 // ---- 倉庫 ----
-const UNIT = /^(\d{4}-\d\d)(?:_r(\d+))?\.tar$/;
-/** 棚の月ごとの tar（取り直した月は新しい方だけ）。 */
+const UNIT = /^(\d{4}-\d\d(?:-\d\d)?)(?:_r(\d+))?\.tar$/;
+/** その棚の tar の名前か（月ごとの棚に1日の名前、1日ごとの棚に月の名前を置かない）。 */
+const isUnit = (shelf, name) => UNIT.exec(name)?.[1].length === (SHELVES[shelf].daily ? 10 : 7);
+/** 棚の月ごと（1日ごとの棚は日ごと）の tar（取り直した物は新しい方だけ）。month は月か日。 */
 export function newest(assets) {
   const by = new Map();
   for (const a of assets) {
@@ -224,7 +247,7 @@ export function shelfWriter(repo, call = gh) {
   return {
     create: (shelf) => call(["release", "create", tagOf(shelf), "--repo", repo, "--latest=false", "--title", `棚：${SHELVES[shelf].name}`, "--notes", `${SHELVES[shelf].credit}。決まり：${SHELVES[shelf].terms}。使い方は weather-note-cf の docs/archive.md。毎晩の控え（archive-YYYY-MM）とは別の物。`]),
     async upload(shelf, name, data) {
-      if (!UNIT.test(name)) throw new Error(`置く名前がおかしい：${name}`);
+      if (!isUnit(shelf, name)) throw new Error(`置く名前がおかしい：${name}`);
       const dir = mkdtempSync(join(tmpdir(), "shelf-"));
       try {
         writeFileSync(join(dir, name), data);
@@ -269,6 +292,14 @@ export async function patient(call, wait = sleep, log = console.log) {
     }
 }
 
+const DAY = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+/** 1日ごとの棚で、そろわない日を次の朝まで待つ日数。過ぎたら、ある分だけで置く（無い欄は目録の empty に残る）。 */
+const WAIT_DAYS = 3;
+export function daysBetween(from, to) {
+  const out = [];
+  for (let d = from; d <= to; d = nextDay(d)) out.push(d);
+  return out;
+}
 const MONTH = /^\d{4}-(0[1-9]|1[0-2])$/;
 /** 終わって7日たった月まで（気象庁の値は、あとから数日で書き直されることがある）。 */
 export const lastMonth = (now) => new Date(now + 9 * 3_600_000 - 7 * 86_400_000).toISOString().slice(0, 7);
@@ -283,9 +314,14 @@ export const GAP_MS = 1500;
 export async function fill(shelf, { from, to, again = false }, { reader, writer, now = Date.now(), wait = sleep, get, log = console.log }) {
   const s = SHELVES[shelf];
   tagOf(shelf);
-  if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で");
+  const yesterday = new Date(now + 9 * 3_600_000 - 86_400_000).toISOString().slice(0, 10);
+  if (s.daily) {
+    if (to === "yesterday") to = yesterday;
+    if (!DAY.test(from ?? "") || !DAY.test(to ?? "") || from > to) throw new Error("--from・--to は 2026-12-01 の形で（--to は yesterday でもよい）");
+    if (to > yesterday) throw new Error(`${to} はまだ終わっていない`);
+  } else if (!MONTH.test(from ?? "") || !MONTH.test(to ?? "") || from > to) throw new Error("--from・--to は 2021-11 の形で");
   if (from < s.first) throw new Error(`この棚は ${s.first} から`);
-  if (to >= lastMonth(now)) throw new Error(`${to} はまだ早い（月が終わって7日たってから）`);
+  if (!s.daily && to >= lastMonth(now)) throw new Error(`${to} はまだ早い（月が終わって7日たってから）`);
   const p = await load();
   const calm = (call) => patient(call, wait, log);
   let there = await calm(() => reader.assets(tagOf(shelf)));
@@ -304,9 +340,10 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
   let took = 0;
   let put = 0;
   let count = there.length;
-  for (const month of monthsBetween(from, to)) {
+  for (const month of s.daily ? daysBetween(from, to) : monthsBetween(from, to)) {
     if (have.has(month) && !again) continue;
     const files = [];
+    let ready = true;
     const pages = s.pages(month, p);
     if (s.sparse && !pages.length) continue;
     for (const page of pages) {
@@ -314,10 +351,15 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
       const got = await fetchPage(page.url, { get, wait, binary: s.binary || !!s.take });
       const body = s.take ? await s.take(got, page, p) : got;
       s.check(body, page, p);
+      if (s.ready && !s.ready(body)) ready = false;
       const raw = Buffer.from(body);
       const data = s.binary ? raw : gzipSync(raw, { level: 9 });
       const empty = s.empty?.(body, page, p);
       files.push({ data, row: { key: page.key, url: page.url, ...(page.title ? { title: page.title, group: page.group } : {}), takenAt: new Date().toISOString(), bytes: data.length, sha256: createHash("sha256").update(raw).digest("hex"), ...(empty?.length ? { empty } : {}) } });
+    }
+    if (!ready && month > nextDay(yesterday, -WAIT_DAYS)) {
+      log(`${month}：まだそろっていない。次の回で取り直す`);
+      continue;
     }
     const manifest = { v: 1, shelf, day: month, part: 1, parts: 1, terms: s.terms, credit: s.credit, note: "sha256 は、.gz はほどいた中身の、ほかはファイルそのものの値", files: files.map((f) => f.row), missing: [] };
     const tar = Buffer.from(p.tar([{ name: "manifest.json", data: Buffer.from(JSON.stringify(manifest, null, 1)) }, ...files.map((f) => ({ name: f.row.key, data: f.data }))], now));
@@ -335,7 +377,7 @@ export async function fill(shelf, { from, to, again = false }, { reader, writer,
     put++;
     log(`${name} を置いた（${files.length}件・${Math.round(tar.length / 1024)}KB）`);
   }
-  log(`${shelf}：${put}か月を置いた。取りに行ったのは ${took}回。`);
+  log(`${shelf}：${put}${s.daily ? "日" : "か月"}を置いた。取りに行ったのは ${took}回。`);
   return { put, took };
 }
 
@@ -354,7 +396,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   if (cmd === "list") {
     for (const id of Object.keys(SHELVES)) {
       const got = newest((await reader.assets(tagOf(id))) ?? []);
-      log(`${id}  ${SHELVES[id].name}  ${got.length ? `${got[0].month}〜${got.at(-1).month} の ${got.length}か月・${(got.reduce((n, a) => n + a.size, 0) / 1_048_576).toFixed(1)}MB・1か月あたり最大${Math.max(...got.map((a) => a.downloads))}回読まれた` : "まだ無い"}`);
+      log(`${id}  ${SHELVES[id].name}  ${got.length ? `${got[0].month}〜${got.at(-1).month} の ${got.length}${SHELVES[id].daily ? "日" : "か月"}・${(got.reduce((n, a) => n + a.size, 0) / 1_048_576).toFixed(1)}MB・1つあたり最大${Math.max(...got.map((a) => a.downloads))}回読まれた` : "まだ無い"}`);
     }
     return;
   }
@@ -369,7 +411,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   const s = SHELVES[shelf];
   if (cmd === "csv" && !s.rows) throw new Error("この棚は表にできない。get で取り出す");
   const out = safeOut(o.out);
-  const months = monthsBetween(o.from.slice(0, 7), o.to.slice(0, 7));
+  const months = s.daily ? daysBetween(o.from, o.to) : monthsBetween(o.from.slice(0, 7), o.to.slice(0, 7));
   const got = newest((await reader.assets(tagOf(shelf))) ?? []).filter((a) => months.includes(a.month));
   const p = await load();
   const lines = [];
@@ -391,7 +433,7 @@ export async function run(argv, { reader = shelfReader(), writer, log = console.
   }
   log(`${files}件を ${out} に取り出した。${s.credit}`);
   const none = months.filter((m) => !got.some((a) => a.month === m) && !(s.sparse && !s.pages(m, p).length));
-  if (none.length) log(`棚に無い月：${none.join(" ")}`);
+  if (none.length) log(`棚に無い${s.daily ? "日" : "月"}：${none.join(" ")}`);
 }
 
 /** 読む側（GET だけ）。リリースがまだ無ければ null。 */
