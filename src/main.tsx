@@ -7,6 +7,7 @@ import { resolveTheme, saveChoice, savedChoice, ThemeContext, type ThemeChoice }
 import { applyTheme } from "./design/tokens";
 import { startPwa } from "./pwa";
 import { watchClientErrors } from "./clientErrors";
+import { healViewport } from "./viewportHeal";
 import { ErrorBoundary } from "./ui/ErrorBoundary";
 import "./styles.css";
 
@@ -55,7 +56,11 @@ function Root() {
   );
 }
 
-createRoot(document.getElementById("root")!).render(
+const root = document.getElementById("root")!;
+// iPhone のホーム画面のアプリで、キーボードのあとに下の帯がずれたままになるのを戻す（viewportHeal.ts、12/27）
+healViewport(root);
+
+createRoot(root).render(
   <StrictMode>
     <QueryClientProvider client={queryClient}>
       <Root />
