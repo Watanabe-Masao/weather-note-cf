@@ -4,11 +4,12 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { copyOffsite, GitHubStore, filesOfDay, offsiteLine, offsiteSummary, pendingDays, tar } from "../worker/src/offsite";
+import { copyOffsite, GitHubStore, filesOfDay, offsiteLine, offsiteShort, offsiteSummary, pendingDays, tar } from "../worker/src/offsite";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
 import { ensureWarningOutlookSchema } from "../worker/src/warningOutlook";
 import { type Bucket, ensureR2Schema } from "../worker/src/r2Archive";
+import { gzip, sha256 } from "../worker/src/r2Files";
 import { judgeHealth } from "../shared/healthJudge";
 import { d1 } from "./d1";
 
@@ -113,6 +114,28 @@ describe("原本の控え", () => {
     const s = await offsiteSummary(db, NOW, KEYS);
     expect(s).toMatchObject({ configured: true, days: 3, lastDay: "2026-11-19", pending: 0, lastError: null });
     expect(offsiteLine(s)).toContain("3日分");
+    // R2 に無い・記録の sha256 とちがう物があった日は、済みにしたうえで見張りに出す（独立レビュー R1、12/27）
+    expect(manifest.changed).toHaveLength(2); // seeded の記録の sha256 は仮の 's'
+    const short = await offsiteShort(db, NOW + H);
+    expect(short).toEqual([{ day: "2026-11-18", error: "R2 に無い 1件・記録と中身がちがう 2件" }, { day: "2026-11-17", error: "記録と中身がちがう 1件" }]);
+    expect(await offsiteShort(db, NOW + 40 * 24 * H)).toEqual([]);
+  });
+
+  it("中身が記録どおりなら（gzip はほどいた中身の値でも）、何も知らせない。同じ大きさで中身だけ変わっても分かる", async () => {
+    const run = async (body: Uint8Array<ArrayBuffer>, sha: string) => {
+      const db = d1();
+      await ensureAmedasSchema(db);
+      db.raw.prepare("INSERT INTO amedas_saved (key, point, block_at, times, bytes, sha256, fetched_at) VALUES ('amedas/a.gz', '74182', 'b', 18, 1, ?, '2026-11-17T14:30:00.000Z')").run(sha);
+      await copyOffsite(db, bucket(new Map([["amedas/a.gz", body]])), KEYS, NOW, fakeStore());
+      return (await offsiteShort(db, NOW)).map((x) => x.error);
+    };
+    const raw = new TextEncoder().encode("観測の原本");
+    const zipped = await gzip(raw);
+    expect(await run(zipped, await sha256(raw))).toEqual([]);
+    expect(await run(zipped, await sha256(zipped))).toEqual([]);
+    const broken = zipped.slice();
+    broken[broken.length - 1] ^= 1;
+    expect(await run(broken, await sha256(raw))).toEqual(["記録と中身がちがう 1件"]);
   });
 
   it("ファイルの多い日は分けて置き、全部置き終えた日だけが済み", async () => {

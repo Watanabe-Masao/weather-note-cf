@@ -4,7 +4,7 @@ import { judgeHealth, type HealthView } from "../shared/healthJudge";
 import { SAT_TILES, satName, satProductsAt, satSlots, satTileUrl } from "../shared/satellite";
 import { digestExtra } from "../worker/src/dailyDigest";
 import type { Bucket } from "../worker/src/r2Archive";
-import { SAT_PER_RUN, SAT_REACH_MS, satelliteGaps, satelliteLateAt, saveSatellite } from "../worker/src/satelliteArchive";
+import { isWholeTile, SAT_PER_RUN, SAT_REACH_MS, satelliteGaps, satelliteHoles, satelliteLateAt, saveSatellite } from "../worker/src/satelliteArchive";
 import { runWeeklyAudit } from "../worker/src/weeklyAudit";
 // @ts-expect-error 型の無い .mjs
 import { timeOfKey } from "../scripts/archive.mjs";
@@ -13,8 +13,10 @@ import { d1 } from "./d1";
 const J = (t: string) => Date.parse(`${t}:00+09:00`);
 const MIN = 60_000;
 const H = 60 * MIN;
+// 実物と同じ形の印だけを持つ、200バイトの 256×256 の JPEG（頭・大きさの欄・終わりの印）。
 const JPEG = new Uint8Array(200).fill(1);
-JPEG.set([0xff, 0xd8]);
+JPEG.set([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 1, 0, 1, 0]);
+JPEG.set([0xff, 0xd9], 198);
 
 /** 気象庁の代わり。reply が null なら画像を返す。 */
 function world(reply: (url: string) => Response | null = () => null) {
@@ -120,6 +122,74 @@ describe("取れなかった回", () => {
     await fill(w, now + 30 * MIN);
     expect(w.asked.filter((u) => u.includes(noon))).toHaveLength(4);
     expect(w.db.raw.prepare("SELECT COUNT(*) AS n FROM satellite_saved WHERE product = 'ir' AND valid_at = '2026-12-27T12:00:00+09:00'").get()).toEqual({ n: 6 });
+  });
+});
+
+describe("原本が欠けたままにならない（独立レビュー R1、12/27）", () => {
+  const now = J("2026-12-27T12:10");
+  const noon = "20261227030000";
+  const irNoon = (w: ReturnType<typeof world>) => (w.db.raw.prepare("SELECT COUNT(*) AS n FROM satellite_saved WHERE product = 'ir' AND valid_at = '2026-12-27T12:00:00+09:00'").get() as { n: number }).n;
+
+  it("間もなく消える時刻は30分ごとに試す：94時間めに失敗しても、96時間の前に取れる", async () => {
+    const w = world((u) => (u.includes(noon) && u.includes("B13") ? new Response("", { status: 503 }) : null));
+    for (let h = 0; h < 94; h++) await fill(w, now + h * H);
+    await fill(w, J("2026-12-31T10:00")); // 94時間めの失敗。前の決まりでは、次は16時で、期限の12時を過ぎる
+    expect(irNoon(w)).toBe(0);
+    w.w.reply = () => null;
+    await fill(w, J("2026-12-31T10:30"));
+    expect(irNoon(w)).toBe(6);
+  }, 30_000);
+
+  it("1枚だけがずっと取れなくても、ほかの5枚は次の試しで残る", async () => {
+    const w = world((u) => (u.includes(noon) && u.includes("B13") && u.endsWith("/54/25.jpg") ? new Response("", { status: 404 }) : null));
+    await fill(w, now);
+    expect(irNoon(w)).toBe(0);
+    await fill(w, now + 30 * MIN);
+    expect(irNoon(w)).toBe(5);
+  });
+
+  it("途中で切れた画像・大きさのちがう画像は残さない", async () => {
+    expect(isWholeTile(JPEG)).toBe(true);
+    expect(isWholeTile(JPEG.slice(0, 150))).toBe(false);
+    const small = JPEG.slice();
+    small[7] = 0;
+    small[8] = 128;
+    expect(isWholeTile(small)).toBe(false);
+    expect(isWholeTile(new Uint8Array([0xff, 0xd8, ...new Array(196).fill(0), 0xff, 0xd9]))).toBe(false);
+    const w = world(() => new Response(JPEG.slice(0, 150)));
+    expect(await w.run(now)).toMatchObject({ saved: 0, ok: false });
+    expect(w.files.size).toBe(0);
+  });
+
+  it("最新がそろっていても、途中の欠けは1日で注意、3日で異常。気象庁に画像が無いだけなら注意まで。取れたら消える", async () => {
+    const view = (holes: object) => ({ state: { forecastLastOk: null, typhoonLastOk: null, openAlerts: [], accountErrorsLastDay: [], ...holes }, room: { d1Size: null, d1WritesMonth: { percent: 1 }, r2: { percentOfFree: 1 }, cron: { runsLastDay: 288, stages: [] } }, waste: { unparsed: 0, parseFailed: 0, fetchFailuresLastDay: 0 } }) as HealthView;
+    const said = async (w: ReturnType<typeof world>, at: number) => {
+      const j = judgeHealth(view(await satelliteHoles(w.db, at)), at);
+      return { problem: j.problems.some((p) => p.key === "satelliteHole"), note: j.notes.some((p) => p.key === "satelliteHole") };
+    };
+    for (const [status, bad] of [[503, true], [404, false]] as const) {
+      const w = world((u) => (u.includes(noon) && u.includes("B13") ? new Response("", { status }) : null));
+      await fill(w, now);
+      await fill(w, now + 12 * H);
+      expect(await satelliteLateAt(w.db, now + 12 * H)).toEqual({ satelliteLateAt: { ir: null, color: null } }); // 最新だけを見ると、欠けは見えない
+      expect(await said(w, now + 12 * H)).toEqual({ problem: false, note: false });
+      await fill(w, now + 25 * H);
+      expect(await satelliteHoles(w.db, now + 25 * H)).toEqual({ satelliteHoles: { n: 1, none: bad ? 0 : 1, from: "2026-12-27T12:00:00+09:00" } });
+      expect(await said(w, now + 25 * H)).toEqual({ problem: false, note: true });
+      await fill(w, now + 73 * H);
+      expect(await said(w, now + 73 * H)).toEqual({ problem: bad, note: !bad });
+      w.w.reply = () => null;
+      await fill(w, now + 80 * H);
+      expect(await satelliteHoles(w.db, now + 80 * H)).toEqual({});
+    }
+  }, 30_000);
+
+  it("一度も6枚そろわない種類も、週の点検から消えない", async () => {
+    const w = world((u) => (u.includes("REP") && u.endsWith("/54/25.jpg") ? new Response("", { status: 404 }) : null));
+    await fill(w, now);
+    const r = await runWeeklyAudit(w.db, undefined, now);
+    expect(r.series.find((s) => s.id === "satellite-color")).toMatchObject({ part: "color", have: 0, last: null, fresh: false });
+    expect(r.latestOk).toBe(false);
   });
 });
 

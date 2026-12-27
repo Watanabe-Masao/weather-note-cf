@@ -61,6 +61,8 @@ export interface HealthView {
     missLastOk?: { model?: string | null; ensemble?: string | null; wind?: string | null; tanki?: string | null; shukan?: string | null };
     /** ひまわりの雲の画像（worker/src/satelliteArchive.ts）：種類ごとの、そろった最後の時刻のあとで、残すはずなのにまだ無い最初の時刻。遅れていなければ null。 */
     satelliteLateAt?: { ir?: string | null; color?: string | null };
+    /** 同じく：1日たっても埋まらない途中の欠け（n 時刻、うち none は気象庁に画像が無い）と、いちばん古い時刻。無ければ欄ごと無い。 */
+    satelliteHoles?: { n: number; none: number; from: string };
     soramameLastOk?: string | null;
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
@@ -72,6 +74,8 @@ export interface HealthView {
     } | null;
     /** GitHub の控えにまだ置いていない日の数（worker/src/offsite.ts）。鍵が無いときは無い。 */
     offsitePending?: number;
+    /** 控えに、R2 に無い・記録とちがうファイルがあった日（最近30日）。 */
+    offsiteShort?: { day: string; error: string }[];
     warnings?: {
       lastOk: string | null;
       fetchFailuresLastDay: number;
@@ -203,6 +207,13 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       if (ago(at) > 24) problem(`satelliteStale:${product}`, said);
       else note(`satelliteStale:${product}`, said);
     }
+    // 途中の時刻の欠け：1日で注意、3日で異常（あと1日ほどで取り直せなくなる）。気象庁に画像が無い（404）だけなら、直す物が無いので注意まで。
+    const hole = s.satelliteHoles;
+    if (hole) {
+      const said = `ひまわりの雲の画像に、1日たっても埋まらない時刻が ${hole.n}（${hours(ago(hole.from))}の撮影の分から）${hole.none ? `、うち気象庁に画像が無いのは ${hole.none}` : ""}（4日ほどを過ぎた分は取り直せない）。`;
+      if (ago(hole.from) > 72 && hole.none < hole.n) problem("satelliteHole", said);
+      else note("satelliteHole", said);
+    }
     // 大気汚染の実測は1年さかのぼって取れる：2日で注意、2週間で異常（取り直せる残りが減っていく）。
     if (s.soramameLastOk !== undefined) {
       if (ago(s.soramameLastOk) > 14 * 24) problem("soramameStale", `大気汚染の実測（そらまめくん）の保存が最後にうまくいったのは ${hours(ago(s.soramameLastOk))}（1年を過ぎた分は取り直せない）。`);
@@ -225,6 +236,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     }
     // 原本の控え（#370）：5分ごとに1日ずつ置くので、ふだんは0日。3日より多くたまったら注意（原本は R2 に残っている）。
     if (s.offsitePending !== undefined && s.offsitePending > 3) note("offsiteBehind", `GitHub の控えが ${s.offsitePending}日分たまっています（原本は R2 にあり、失われてはいない）。`);
+    if (s.offsiteShort?.length) note("offsiteShort", `GitHub の控えに、そろわないファイルのある日が ${s.offsiteShort.length}日（${s.offsiteShort[0].day}：${s.offsiteShort[0].error}）。`);
     if (s.longRangeLastOk !== undefined && ago(s.longRangeLastOk) > 12) note("longRangeStale", `長い先の予報の電文の保存が最後にうまくいったのは ${hours(ago(s.longRangeLastOk))}。`);
     // 警報・注意報 (2026-11-18 渡辺さん OK)：配信の長い一覧は7日分。7日止まると取り戻せない（一覧から外れた電文は名前が
     // 分からず取りに行けない、#267）。1日で注意、3日で異常（まだ4日分は取り戻せるうちに気づく）。まだ一度も読んで

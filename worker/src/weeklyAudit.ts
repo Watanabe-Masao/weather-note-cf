@@ -107,6 +107,8 @@ type Def = {
   maxGap?: (g: string) => number | null;
   /** 規則正しい系列の「最新」の線（時間）。電文は maxGap から決まるので書かない。 */
   freshH?: number;
+  /** 必ずあるはずの区別。1つも残っていなければ、点検から消えずに「残りなし」の行になる。 */
+  parts?: string[];
   note: string;
 };
 
@@ -138,6 +140,7 @@ export const AUDIT_SERIES: Def[] = [
     step: SAT_STEP_MS,
     keep: (ms: number) => satProductsAt(ms).includes(p),
     freshH: p === "ir" ? 3 : 24,
+    parts: [p],
     note: "気象庁に残るのは4〜5日なので、過ぎた抜けは取り戻せない。",
   })),
   {
@@ -207,7 +210,8 @@ export function slotsBetween(prev: number, next: number, step: number, keep?: (m
 }
 
 async function auditSeries(db: Db, d: Def, now: number): Promise<AuditSeries[]> {
-  const sums = (await db.prepare(`SELECT g, MIN(t) AS first, MAX(t) AS last, COUNT(DISTINCT t) AS n FROM (${d.q}) GROUP BY g ORDER BY g`).all<{ g: string; first: string; last: string; n: number }>()).results;
+  const sums = (await db.prepare(`SELECT g, MIN(t) AS first, MAX(t) AS last, COUNT(DISTINCT t) AS n FROM (${d.q}) GROUP BY g ORDER BY g`).all<{ g: string; first: string | null; last: string | null; n: number }>()).results;
+  for (const g of d.parts ?? []) if (!sums.some((s) => s.g === g)) sums.push({ g, first: null, last: null, n: 0 });
   // 隣との差が「1回より長い」ところだけを D1 から受け取る（大半の行は返ってこない）。
   const least = d.step ? d.step * 1.5 : Math.min(...sums.map((s) => d.maxGap?.(s.g) ?? Infinity));
   const wide = Number.isFinite(least)

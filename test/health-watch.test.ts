@@ -113,6 +113,19 @@ describe("毎時の見張り：異常を知らせる", () => {
     for (const t of s.told) expect(t.title + t.body).not.toMatch(/https?:|@/);
   });
 
+  it("取り直せる期間が過ぎて消えた知らせを「直りました」と言わない（ひまわりの途中の欠け、12/27）", async () => {
+    const s = await setup();
+    s.fetched(T0 - 5 * MIN);
+    await s.look(T0);
+    s.db.raw.prepare("INSERT INTO health_alerts (key, kind, opened_at, closed_at, detail) VALUES ('satelliteHole', 'problem', ?, NULL, '埋まらない時刻が 1')").run(new Date(T0).toISOString());
+    s.told.length = 0;
+    s.fetched(T0 + H - 5 * MIN);
+    expect((await s.look(T0 + H)).closed).toEqual(["satelliteHole"]);
+    expect(s.told).toHaveLength(1);
+    expect(s.told[0].title).toBe("監視：1件 終わりました");
+    expect(s.told[0].body).not.toContain("直りました");
+  });
+
   it("keeps each look's counts, and /api/health gives the last one (time and counts only)", async () => {
     const s = await setup();
     expect((await health(s.db, T0)).state.watch).toBeNull();

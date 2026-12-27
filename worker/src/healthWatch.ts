@@ -101,6 +101,9 @@ export interface HealthWatchResult {
   sent: number;
 }
 
+/** 直らなくても、取り直せる期間が過ぎると消える知らせ。「直りました」とは言わない（独立レビュー R1、12/27）。 */
+const ENDS_BY_TIME: ReadonlySet<string> = new Set(["satelliteHole"]);
+
 /** The hour's look (after claimHealthWatch): judge, tell what started and what is over, keep the counts. */
 export async function watchHealth(
   db: Db,
@@ -152,7 +155,11 @@ export async function watchHealth(
     sent += n;
     for (const f of newly) await db.prepare("UPDATE health_alerts SET sent = ? WHERE key = ?").bind(n, f.key).run();
   }
-  if (over.length) sent += await tellAdmins(db, msg(`監視：${over.length}件 直りました`, list(over.map((f) => `直りました：${f.text}${runbookTag(f.key)}`))), now, send);
+  if (over.length) {
+    const ended = (key: string) => ENDS_BY_TIME.has(key);
+    const title = over.every((f) => ended(f.key)) ? "終わりました" : "直りました";
+    sent += await tellAdmins(db, msg(`監視：${over.length}件 ${title}`, list(over.map((f) => `${ended(f.key) ? "終わりました（埋まったか、取り直せる期間が過ぎた。どちらかは週の点検で分かる）" : "直りました"}：${f.text}${runbookTag(f.key)}`))), now, send);
+  }
 
   // 取り込める月 (#262): once, when the record has it.
   let importTold: string | null = null;

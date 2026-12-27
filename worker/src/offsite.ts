@@ -20,7 +20,7 @@ import type { Bucket } from "./r2Archive";
 import { R2_TABLES } from "./r2Tables";
 import { doneOnce } from "./once";
 import { retryingFetch } from "./retry";
-import { sha256 } from "./r2Files";
+import { gunzip, sha256 } from "./r2Files";
 
 const H = 3_600_000;
 const DAY = 24 * H;
@@ -201,6 +201,17 @@ export function tar(files: { name: string; data: Uint8Array }[], mtime: number):
 }
 
 
+/** 中身が記録の sha256 と同じか（gzip の物は、ほどいた中身の値を記録している表がある。r2Tables.ts）。 */
+async function sameAs(data: Uint8Array<ArrayBuffer>, want: string): Promise<boolean> {
+  if ((await sha256(data)) === want) return true;
+  if (data[0] !== 0x1f || data[1] !== 0x8b) return false;
+  try {
+    return (await sha256(await gunzip(data))) === want;
+  } catch {
+    return false; // 壊れた gzip
+  }
+}
+
 /** その日の part 番目（1から）の tar を作る（R2 から読む）。無いファイルは manifest に missing として残す。 */
 export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number, done: Set<number> = new Set(), partFiles = PART_FILES) {
   const all = await filesOfDay(db, day, await lateDays(db, day));
@@ -210,6 +221,7 @@ export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number
   const files = all.slice((part - 1) * partFiles, part * partFiles);
   const entries: { name: string; data: Uint8Array }[] = [];
   const missing: string[] = [];
+  const changed: string[] = [];
   let total = 0;
   for (const f of files) {
     const o = await bucket.get(f.key);
@@ -221,6 +233,7 @@ export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number
     f.bytes = data.length;
     total += data.length;
     if (total > MAX_BYTES) throw new Error(`${day}: ${Math.round(total / 1_048_576)}MB を超えた（${MAX_BYTES / 1_048_576}MB まで）`);
+    if (!(await sameAs(data, f.sha256))) changed.push(f.key);
     entries.push({ name: f.key, data });
   }
   const manifest = {
@@ -232,9 +245,11 @@ export async function bundleDay(db: Db, bucket: Bucket, day: string, now: number
     note: "Weather Note の R2 の原本の控え（日本時間でこの日に保存したもの。控えの対象に後から足した種類は、足す前の日の分も最初の1日にまとめて入る）。sha256 は、電文とアメダスは gzip をほどいた中身の、ほかはファイルそのものの値。出典：気象庁。",
     files: files.filter((f) => !missing.includes(f.key)),
     missing,
+    /** 記録の sha256 と中身がちがうファイル（R2 にある物をそのまま入れてある）。 */
+    changed,
   };
   const body = tar([{ name: "manifest.json", data: enc.encode(JSON.stringify(manifest, null, 1)) }, ...entries], now);
-  return { body, files: entries.length, missing, part, parts, name: parts === 1 ? `${day}.tar` : `${day}_${part}of${parts}.tar` };
+  return { body, files: entries.length, missing, changed, part, parts, name: parts === 1 ? `${day}.tar` : `${day}_${part}of${parts}.tar` };
 }
 
 // ---- GitHub（非公開リポジトリのリリース） ----
@@ -345,7 +360,7 @@ export async function copyOffsite(db: Db, bucket: Bucket, env: ArchiveEnv, now: 
       .prepare("INSERT OR REPLACE INTO offsite_copies (day, part, parts, name, file_id, files, bytes, sha256, uploaded_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
       .bind(day, b.part, b.parts, name, id, b.files, b.body.length, sha, at)
       .run();
-    await db.prepare("INSERT OR REPLACE INTO offsite_log (at, ok, day, error) VALUES (?, 1, ?, ?)").bind(at, day, b.missing.length ? `R2 に無い ${b.missing.length}件` : null).run();
+    await db.prepare("INSERT OR REPLACE INTO offsite_log (at, ok, day, error) VALUES (?, 1, ?, ?)").bind(at, day, [b.missing.length ? `R2 に無い ${b.missing.length}件` : "", b.changed.length ? `記録と中身がちがう ${b.changed.length}件` : ""].filter(Boolean).join("・") || null).run();
     await db.prepare("DELETE FROM offsite_log WHERE at < ?").bind(new Date(now - LOG_DAYS * DAY).toISOString()).run();
     const finished = done.size + 1 >= b.parts;
     return { configured: true, day, files: b.files, bytes: b.body.length, missing: b.missing.length, pending: days.length - (finished ? 1 : 0) };
@@ -356,6 +371,14 @@ export async function copyOffsite(db: Db, bucket: Bucket, env: ArchiveEnv, now: 
     await db.prepare("INSERT OR REPLACE INTO offsite_log (at, ok, day, error) VALUES (?, 0, ?, ?)").bind(at, day, msg).run();
     throw e;
   }
+}
+
+/** 見張り（health.ts）：置いた控えに、R2 に無い・記録とちがうファイルがあった日（最近30日、新しい順）。
+ *  R2 に無い物は待っても戻らないので、その日で止めずに次へ進み、ここで知らせる（独立レビュー R1、12/27）。 */
+export async function offsiteShort(db: Db, now: number): Promise<{ day: string; error: string }[]> {
+  await ensureOffsiteSchema(db);
+  const from = new Date(now - 30 * DAY).toISOString();
+  return (await db.prepare("SELECT day, MAX(error) AS error FROM offsite_log WHERE ok = 1 AND error IS NOT NULL AND at >= ? GROUP BY day ORDER BY day DESC LIMIT 10").bind(from).all<{ day: string; error: string }>()).results;
 }
 
 export type OffsiteSummary = {
