@@ -23,14 +23,16 @@ const MODELS = (drop: string[] = []) =>
   JSON.stringify({
     hourly: Object.fromEntries(FORECAST_MODELS.flatMap((m) => MISS_FIELDS.map((f) => `${f}_${m}`)).map((k) => [k, drop.includes(k) || ["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"].includes(k) ? [null, null] : [1, null]])),
   });
-/** 8日分の1本。6日分より先は値が無い（計算が届かない回）。hole の時刻だけ欠ける。 */
+/** 8日分の時刻（12/25 の0時から1時間ごと）。 */
+const HOURS = (day = "2026-12-25") => Array.from({ length: 192 }, (_, h) => new Date(Date.parse(`${day}T00:00:00Z`) + h * 3_600_000).toISOString().slice(0, 16));
+/** 8日分の1本。5日先の24時より先は値が無い（計算が届かない回）。hole の時刻だけ欠ける。 */
 const LINE = (hole = -1) => Array.from({ length: 192 }, (_, h) => (h < ENSEMBLE_SOLID_H && h !== hole ? 1 : null));
 /** アンサンブルの返事。drop の欄は値が無い。holes の欄は、その時刻だけ欠ける。 */
-const ENS = (drop: string[] = [], holes: Record<string, number> = {}) =>
+const ENS = (drop: string[] = [], holes: Record<string, number> = {}, time: unknown = HOURS()) =>
   JSON.stringify({
-    hourly: Object.fromEntries(
+    hourly: { time, ...Object.fromEntries(
       Object.entries(ENSEMBLE_MODELS).flatMap(([m, n]) => ENSEMBLE_FIELDS.flatMap((f) => Array.from({ length: n }, (_, i) => (i ? `${f}_member${String(i).padStart(2, "0")}_${m}` : `${f}_${m}`)))).map((k) => [k, drop.includes(k) || ENSEMBLE_EMPTY.has(k.replace(/_member\d\d/, "")) ? [null, null] : LINE(holes[k])]),
-    ),
+    ) },
   });
 const TANKI = "Fri, 25 Dec 2026 06:48:51 GMT";
 const SHUKAN = "Fri, 25 Dec 2026 01:00:51 GMT";
@@ -53,7 +55,7 @@ function world(over: { model?: Reply; ensemble?: Reply; wind?: Reply; tanki?: Re
     return new Response(same ? null : (r.body ?? ""), { status: same ? 304 : (r.status ?? 200), headers: r.modified ? { "last-modified": r.modified } : {} });
   };
   const db = d1();
-  return { db, now, files, bucket, asked, run: (t: number) => ((asked.length = 0), saveMissMaterials(db, bucket, [KOCHI], t, get)) };
+  return { db, now, files, bucket, asked, get, run: (t: number) => ((asked.length = 0), saveMissMaterials(db, bucket, [KOCHI], t, get)) };
 }
 const read = async (f: Uint8Array<ArrayBuffer>) => new TextDecoder().decode(await gunzip(f));
 const slots = async (w: ReturnType<typeof world>, day: string) => Object.keys(JSON.parse(await read(w.files.get(`miss/wind/${day.slice(0, 7)}/47893-${day}.json.gz`)!)));
@@ -106,7 +108,7 @@ describe("外れた理由を調べる材料：保存", () => {
   });
 
   it("アンサンブルは1本でも欠ければ失敗と記録し、そろえば別に残す。モデルの中身とは別々に数える", async () => {
-    expect(missingMembers(ENS())).toEqual({ missing: [], empty: false });
+    expect(missingMembers(ENS(), "2026-12-25")).toEqual({ missing: [], empty: false });
     const w = world({ ensemble: { body: ENS(["temperature_2m_member50_ecmwf_ifs025_ensemble"]) } });
     expect(await w.run(at("18:00"))).toMatchObject({ model: { ok: true, saved: 1 }, ensemble: { ok: false, saved: 1 } });
     expect(w.db.raw.prepare("SELECT error FROM miss_fetch_log WHERE kind = 'ensemble'").get()).toEqual({ error: "値の無い項目：temperature_2m_ecmwf_ifs025_ensemble（50/51）" });
@@ -117,10 +119,10 @@ describe("外れた理由を調べる材料：保存", () => {
     expect(w.asked).not.toContain("ensemble");
     // 途中の1時間だけ欠けた線も、そろったと数えない（残してから、取り直す）。
     for (const h of [0, 70, ENSEMBLE_SOLID_H - 1]) {
-      expect(missingMembers(ENS([], { precipitation_member07_icon_global_eps: h }))).toEqual({ missing: ["precipitation_icon_global_eps（39/40）"], empty: false });
+      expect(missingMembers(ENS([], { precipitation_member07_icon_global_eps: h }), "2026-12-25")).toEqual({ missing: ["precipitation_icon_global_eps（39/40）"], empty: false });
     }
     const all = Object.keys(JSON.parse(ENS()).hourly);
-    expect(missingMembers(ENS([], Object.fromEntries(all.map((k) => [k, 70])))).empty).toBe(false);
+    expect(missingMembers(ENS([], Object.fromEntries(all.map((k) => [k, 70]))), "2026-12-25").empty).toBe(false);
     for (const body of ['{"hourly":{}}', "<html>"]) {
       const none = world({ ensemble: { body } });
       expect(await none.run(at("18:00"))).toMatchObject({ model: { ok: true }, ensemble: { ok: false, saved: 0 } });
@@ -128,6 +130,28 @@ describe("外れた理由を調べる材料：保存", () => {
     const q = new URL(ensembleUrl(KOCHI)).searchParams;
     expect(q.get("models")?.split(",")).toEqual(Object.keys(ENSEMBLE_MODELS));
     expect(q.get("hourly")?.split(",")).toEqual([...ENSEMBLE_FIELDS]);
+  });
+
+  it("アンサンブルの時刻の並びが、今日の0時から1時間ごとでなければ、残して取り直す", async () => {
+    const t = HOURS();
+    // 時刻が無い・全部同じ・前の日から・途中が1つ飛ぶ・短い
+    for (const time of [null, t.map(() => t[0]), HOURS("2026-12-24"), [...t.slice(0, 50), ...t.slice(51), "2027-01-02T00:00"], t.slice(0, ENSEMBLE_SOLID_H - 1)]) {
+      const r = missingMembers(ENS([], {}, time), "2026-12-25");
+      expect(r.missing[0]).toBe("時刻の並び");
+      expect(r.empty).toBe(false);
+    }
+    // 数でない大きさ（1e400 は Infinity になる）
+    expect(missingMembers(ENS().replace('"temperature_2m_ncep_gefs025":[1,', '"temperature_2m_ncep_gefs025":[1e400,'), "2026-12-25").missing).toEqual(["temperature_2m_ncep_gefs025（30/31）"]);
+    const w = world({ ensemble: { body: ENS([], {}, HOURS("2026-12-24")) } });
+    expect((await w.run(at("18:00"))).ensemble).toEqual({ ok: false, saved: 1 });
+    w.now.ensemble = { body: ENS() };
+    expect((await w.run(at("18:30"))).ensemble).toEqual({ ok: true, saved: 1 });
+  });
+
+  it("受け取り終えた時刻を、定時処理の始まりの時刻とは別に残す", async () => {
+    const w = world();
+    await saveMissMaterials(w.db, w.bucket, [KOCHI], at("18:00"), w.get, () => at("18:01"));
+    expect(w.db.raw.prepare("SELECT DISTINCT fetched_at, received_at FROM miss_saved").all()).toEqual([{ fetched_at: "2026-12-25T09:00:00.000Z", received_at: "2026-12-25T09:01:00.000Z" }]);
   });
 
   it("値の無い返事・読めない返事は残さない", async () => {
