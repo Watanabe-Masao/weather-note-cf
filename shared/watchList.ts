@@ -39,7 +39,7 @@ export const WATCH: Readonly<Record<string, Watch>> = {
   soramame: { look: "topic", when: "空気の汚れやかすみを語るとき" },
   "cloud-cover": { look: "out", why: "高知では観測していない" },
   "upper-temp-kochi": { look: "out", why: "高知では観測していない" },
-  "sea-temp": { look: "topic", when: "冷え込み・雲・雨・海からの風のわけに、海の暖かさを考えるとき" },
+  "sea-temp": { look: "topic", when: "寒さ・暖かさに海の暖かさを並べて書くとき、雲・雨のわけに海の暖かさを考えるとき" },
   "tide-kochi": { look: "out", why: NOT_YET },
   pollen: { look: "out", why: "保存だけ。画面と記事にはまだ出さない（2026-12-27 渡辺さん）" },
   // ── 天気図・絵
