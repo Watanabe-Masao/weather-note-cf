@@ -1971,44 +1971,44 @@
     {
       "id": "CD-1",
       "kind": "体感温度：風速計の高さで風を直さない",
-      "file": "worker/src/computedDays.ts",
-      "from": "return feelsLikeOf(t, h, v * k);",
-      "to": "return feelsLikeOf(t, h, v);",
+      "file": "worker/src/computedItems.ts",
+      "from": "feelsLikeOf(t, h, at10m({ v, height }))",
+      "to": "feelsLikeOf(t, h, v)",
       "tests": [
-        "test/computed-days.test.ts"
+        "test/computed-items.test.ts"
       ],
       "expect": "CD3"
     },
     {
       "id": "CD-2",
       "kind": "計算した値：資料不足の値で計算する",
-      "file": "worker/src/computedDays.ts",
+      "file": "worker/src/computedItems.ts",
       "from": "return c.quality === \"insufficient\" ? null : c.value;",
       "to": "return c.value;",
       "tests": [
-        "test/computed-days.test.ts"
+        "test/computed-items.test.ts"
       ],
       "expect": "CD4"
     },
     {
       "id": "CD-3",
       "kind": "計算した値：棚の頁を、置いた時の中身と照らさない",
-      "file": "worker/src/computedDays.ts",
+      "file": "worker/src/computedItems.ts",
       "from": "if ((await sha256(body)) !== f.sha256)",
       "to": "if (false && (await sha256(body)) !== f.sha256)",
       "tests": [
-        "test/computed-days.test.ts"
+        "test/computed-items.test.ts"
       ],
       "expect": "CD10"
     },
     {
       "id": "CD-4",
       "kind": "計算した値：気象庁へ 1 日の上限を超えて取りに行く",
-      "file": "worker/src/computedDays.ts",
+      "file": "worker/src/computedItems.ts",
       "from": "if (used + 2 > JMA_PAGES_PER_DAY) return null;",
       "to": "",
       "tests": [
-        "test/computed-days.test.ts"
+        "test/computed-items.test.ts"
       ],
       "expect": "CD6"
     },

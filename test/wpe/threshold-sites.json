@@ -9,11 +9,6 @@
   "why": "有効な値の守り（0 より大きい値だけで比を出す）",
   "n": 1
  },
- "shared/claims/feelReason.ts#hourOf:field": {
-  "cls": "not-threshold",
-  "why": "値の守り（風と雨は負でない）と、太陽が沈んでいる時間の日射 0。外れた時刻は計算しない",
-  "n": 2
- },
  "shared/claims/feelReason.ts#shownWay:field": {
   "cls": "not-threshold",
   "why": "差の向き（増えたか減ったか）が、体感を動かした向きと合うかの符号だけ。境の数ではない",
@@ -47,6 +42,11 @@
  "shared/dayWeather.ts#hoursWeather:field": {
   "cls": "kept",
   "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：時間の値から日の天気を推す雪 > 0・雨の合計 0.5 mm 以上。P11（K1）で扱う",
+  "n": 2
+ },
+ "shared/feelHour.ts#readFeelHour:field": {
+  "cls": "not-threshold",
+  "why": "値の守り（風と雨は負でない）と、太陽が沈んでいる時間の日射 0。外れた時刻は計算しない",
   "n": 2
  },
  "shared/forecastTypes.ts#bigMiss:field": {

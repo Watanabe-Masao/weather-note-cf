@@ -11,20 +11,18 @@
 //   予報   … 予報の時刻が入る時間帯は、いちばん効いた物を決めない（予報では 60〜72% しか合わなかった）。予報が入るかは、欠けた時刻を除く前の、
 //             時間帯の全部の時刻で見る（除いてから見ると、値の欠けた予報の時刻が消えて、観測だけの答えに見える。12/28 外部レビュー R3 ①）
 //   範囲   … ありえない値（1 時間の日照が 1 より大きい、負の雨など）と、UTCI の式が使える範囲の外は、欠けと同じ（R3 ④）
-import { anemometerHeightOn } from "../availability";
 import { addDays } from "../dates";
 import { dayParts, type PartId } from "../dayParts";
 import { apparentTemperature, FORECAST_WIND_HEIGHT, sunWarming, windAtPerson } from "../feel";
-import { hourRadiation } from "../mrt";
+import { at10m, type Exposure, type FeelHour, readFeelHour, swapFits, utciOf } from "../feelHour";
 import { hoursOf } from "../timeBands";
 import type { WeatherRow } from "../types";
-import { saturationHpa, utci } from "../utci";
 import { WORD_BOUNDS } from "../wpe/ledger";
 
 /** 画面の並びの順（効きやすい物から）。 */
 export const FACTORS = ["sun", "wind", "temp", "humidity"] as const;
 export type Factor = (typeof FACTORS)[number];
-export type Exposure = "sun" | "shade";
+export type { Exposure };
 export type Way = "warmer" | "colder";
 
 /** 線（どれも仮。5 年の観測で、わけを言える日の数を見て決めた）。 */
@@ -45,22 +43,10 @@ export const FEEL_REASON_LINES = {
   hot: 25,
   cool: 20,
 } as const;
-/** 風速計の高さから 10m への割合（移設の前後の平均から見積もった、高知の値）。 */
-const WIND_EXPONENT = 0.3;
 /** 別の式で使う、市街地の風と、日差しを受ける割合（shared/feel.ts の初めの設定と同じ）。 */
 const OTHER = { alpha: 0.4, absorb: 0.2 } as const;
 
-interface Hour {
-  temp: number;
-  humidity: number;
-  /** 測った風と、その高さ。 */
-  wind: { v: number; height: number };
-  sun: { hours: number; onSun: number; onShade: number; global: number };
-  forecast: boolean;
-}
-/** UTCI の式を使える範囲：気温（℃）、平均放射温度 − 気温、湿度（%）、水蒸気圧（hPa）。外の値は使わない。 */
-const UTCI_RANGE = { temp: [-50, 50], warming: [-30, 70], humidity: [5, 100], vapour: [0, 50] } as const;
-const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo && v <= hi;
+type Hour = FeelHour;
 type Parts = Readonly<Record<Factor, number>>;
 
 /** 画面の一言が言うこと。reason＝わけまで、change＝暖かい・寒いまで、same＝ほぼ同じ、unclear＝向きを決められない。 */
@@ -106,41 +92,18 @@ export interface FeelReason {
   first: Readonly<Record<Exposure, PartId>>;
 }
 
-/** 行の値。資料不足・予報から借りた値・まだ出ていない値は、無いのと同じ。 */
-function valueOf(row: WeatherRow, key: string): number | null {
-  const v = row[key];
-  if (typeof v !== "number" || !Number.isFinite(v) || row.quality?.[key] === "insufficient") return null;
-  const origin = row.origin as Partial<Record<string, string>> | undefined;
-  return row.type === "actual" && origin?.[key] === "forecast" ? null : v;
-}
-
-/** 1 時間の計算の入力。1 つでも欠けていれば null。 */
+/** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */
 function hourOf(row: WeatherRow | undefined, station: string): Hour | null {
-  if (!row) return null;
-  const [temp, humidity, wind] = [valueOf(row, "temp"), valueOf(row, "humidity"), valueOf(row, "wind")];
-  if (temp == null || humidity == null || wind == null || !within(temp, UTCI_RANGE.temp) || !within(humidity, UTCI_RANGE.humidity) || wind < 0) return null;
-  const forecast = row.type === "forecast";
-  const height = forecast ? FORECAST_WIND_HEIGHT : anemometerHeightOn(row.date).height;
-  // 太陽がずっと沈んでいる 1 時間：日照の空欄は 0。
-  const night = hourRadiation(row.date, row.n, station, 1)?.ghi === 0;
-  const [hours, rain] = night ? [0, 0] : [valueOf(row, "sun"), valueOf(row, "rain")];
-  if (hours == null || rain == null || !within(hours, [0, 1]) || rain < 0) return null;
-  const r = hourRadiation(row.date, row.n, station, hours, rain);
-  // 4 つの値は 1 つずつ入れ替えるので、気温と日差しがそれぞれ範囲の中なら、入れ替えた組も範囲の中（風は式の側で端に寄せる）。水蒸気圧だけは組で見る（swapFits）。
-  if (!r || !within(r.dmrtSun, UTCI_RANGE.warming) || !within(r.dmrtShade, UTCI_RANGE.warming)) return null;
-  return { temp, humidity, wind: { v: wind, height }, sun: { hours, onSun: r.dmrtSun, onShade: r.dmrtShade, global: r.ghi }, forecast };
+  const h = row && readFeelHour(row, station);
+  return typeof h === "object" ? h : null;
 }
 
-const at10m = (w: Hour["wind"], exponent: number) => w.v * (FORECAST_WIND_HEIGHT / w.height) ** exponent;
 type Feel = (h: Hour) => number;
 /** 体感温度（UTCI）。 */
-const feelOn = (exposure: Exposure): Feel => (h) => utci(h.temp, h.temp + (exposure === "sun" ? h.sun.onSun : h.sun.onShade), at10m(h.wind, WIND_EXPONENT), h.humidity);
+const feelOn = (exposure: Exposure): Feel => (h) => utciOf(h, exposure);
 /** 照らし合わせる別の式。 */
 const otherOn = (exposure: Exposure): Feel => (h) =>
-  apparentTemperature(h.temp, h.humidity, windAtPerson(h.wind.v, h.wind.height, OTHER.alpha)) + (exposure === "sun" ? sunWarming(h.sun.global, at10m(h.wind, OTHER.alpha), OTHER.absorb) : 0);
-
-/** 気温と湿度を入れ替えた組（昨日の気温に今日の湿度、など）も、水蒸気圧が式の範囲に入るか。いちばん高い組で見る。 */
-const swapFits = (a: Hour, b: Hour) => within((saturationHpa(Math.max(a.temp, b.temp)) * Math.max(a.humidity, b.humidity)) / 100, UTCI_RANGE.vapour);
+  apparentTemperature(h.temp, h.humidity, windAtPerson(h.wind.v, h.wind.height, OTHER.alpha)) + (exposure === "sun" ? sunWarming(h.sun.global, h.wind.v * (FORECAST_WIND_HEIGHT / h.wind.height) ** OTHER.alpha, OTHER.absorb) : 0);
 
 /** 先に入れ替えた物の数ごとの重み：|S|!(3−|S|)! ÷ 4!（24 通りの順番の平均）。 */
 const WEIGHTS = [6 / 24, 2 / 24, 2 / 24, 6 / 24] as const;
@@ -211,7 +174,7 @@ function bandOf(window: { id: PartId; from: number; to: number }, today: string,
   });
   if (!pairs.length || pairs.length < all.length * FEEL_REASON_LINES.hours) return { ...span, gap: true };
   const pair = (of: (h: Hour) => number, join: (v: readonly number[]) => number) => ({ before: join(pairs.map(([a]) => of(a))), after: join(pairs.map(([, b]) => of(b))) });
-  const values = { sun: pair((h) => h.sun.hours, sum), wind: pair((h) => at10m(h.wind, WIND_EXPONENT), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
+  const values = { sun: pair((h) => h.sun.hours, sum), wind: pair((h) => at10m(h.wind), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
   const forecast = now.some((r) => r?.type === "forecast");
   const noBeam = window.id !== "night" && values.sun.before === 0 && values.sun.after === 0;
   return {

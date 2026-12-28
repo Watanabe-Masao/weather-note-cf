@@ -2006,12 +2006,12 @@
   "kind": "unclassified",
   "n": 1
  },
- "worker/src/computedDays.ts#computeDay:Math.round": {
+ "worker/src/computedItems.ts#computeDay:Math.round": {
   "kind": "ratio",
   "n": 1,
   "why": "10 m の風に直す割合を、条件の欄に残すときの桁（計算には丸める前の割合を使う）"
  },
- "worker/src/computedDays.ts#untar:Math.ceil": {
+ "worker/src/computedItems.ts#untar:Math.ceil": {
   "kind": "other",
   "n": 1,
   "why": "tar の 512 バイトの区切り"

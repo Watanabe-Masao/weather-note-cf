@@ -311,7 +311,7 @@ export class GitHubStore implements OffsiteStore {
     if (!r.ok) await fail("控えを置く", r);
     return String(((await r.json()) as { id: number }).id);
   }
-  /** そのリリースに置いてあるファイルの一覧（リリースが無ければ空）。計算した値の表（computedDays.ts）が、棚を読むのに使う。 */
+  /** そのリリースに置いてあるファイルの一覧（リリースが無ければ空）。計算した値の表（computedItems.ts）が、棚を読むのに使う。 */
   async assets(tag: string): Promise<{ id: string; name: string }[]> {
     const r = await this.get(this.api(`/releases/tags/${encodeURIComponent(tag)}`), { headers: this.headers() });
     if (r.status === 404) return [];

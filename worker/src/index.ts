@@ -6,6 +6,7 @@ import { cardReply } from "./cardDoor";
 import { cardFacts } from "./cardFacts";
 import { handleClientReport } from "./clientErrors";
 import { rainNow, rainTile } from "./rainNow";
+import { isComputedItem } from "../../shared/computedItems";
 import { addDays, daysBetween, FIRST_DAY, FORECAST_DAYS, isDay, isMonth, jstToday, lastDayOfMonth, monthOf } from "../../shared/dates";
 import { correctionRev } from "../../shared/corrections";
 import { inRevalidation, isFixedHourlyDay, isFixedMonth } from "../../shared/fixed";
@@ -50,7 +51,7 @@ import { latestMonthForecast } from "./monthForecast";
 import { isSeasonStart } from "../../shared/seasonHistory";
 import { checkOpenMonth } from "./dailyGaps";
 import { saveRecentDays } from "./dailyRecent";
-import { collectComputedDays, COMPUTED_DAYS_MAX, computedDaysOf } from "./computedDays";
+import { collectComputedItems, COMPUTED_DAYS_MAX, computedItemsOf, STATION as COMPUTED_STATION } from "./computedItems";
 import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, keepError, markStart, timed } from "./health";
@@ -291,13 +292,15 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       if (!db) return jsonResponse({ v: 1, station: station.blockNo, supported: false });
       return cachedFor(url.origin, `${CACHE_VERSION}/normals/${station.blockNo}`, 24 * 60 * 60, waitUntil, () => normalsOf(db, station.blockNo));
     }
-    case "/api/computed-days": {
-      // 計算した値の表（computedDays.ts、12/28）：体感温度（一般の式）・10分ごとの露点と水蒸気圧。読む側は計算しない。
-      const station = findStation(q.get("station"));
+    case "/api/computed": {
+      // 計算して保存した値（computedItems.ts、12/28）：台帳（shared/computedItems.ts）にある値だけ。高知だけ。読む側は計算しない。
       const [from, to] = [q.get("from"), q.get("to")];
+      if (q.get("station") !== COMPUTED_STATION) throw new BadRequest("高知（47893）だけです。");
       if (!isDay(from) || !isDay(to) || to < from || daysBetween(from, to).length > COMPUTED_DAYS_MAX) throw new BadRequest("日付の指定が正しくありません。");
-      if (!db) return jsonResponse({ v: 1, station: station.blockNo, days: [] });
-      return cachedFor(url.origin, `${CACHE_VERSION}/computed-days/${station.blockNo}/${from}/${to}`, 30 * 60, waitUntil, () => computedDaysOf(db, station.blockNo, from, to));
+      const items = [...new Set((q.get("items") ?? "").split(","))].sort();
+      if (!items.every(isComputedItem)) throw new BadRequest("台帳に無い値です。");
+      if (!db) return jsonResponse({ v: 1, station: COMPUTED_STATION, supported: false });
+      return cachedFor(url.origin, `${CACHE_VERSION}/computed/${items.join(",")}/${from}/${to}`, 30 * 60, waitUntil, () => computedItemsOf(db, items, from, to));
     }
     case "/api/season-history": {
       // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。
@@ -511,8 +514,8 @@ export default {
         .then(stage("normals", (d) => collectNormals(d, env.ARCHIVE ?? null, stations)))
         // 日ごとの記録の表（dailyHistory.ts、12/11 道B の年の並び）：1978 年からの月を、1回に6か月分まで。今の季節の月が先。
         .then(stage("daily history", (d) => collectDailyHistory(d, env.ARCHIVE ?? null, stations)))
-        // 計算した値の表（computedDays.ts、12/28）：体感温度・10分ごとの露点と水蒸気圧。気象庁からは1日4頁まで、過去の月は倉庫の棚から1か月ずつ。
-        .then(stage("computed days", (d) => collectComputedDays(d, env, stations)))
+        // 計算して保存する値の表（computedItems.ts、12/28）：体感温度・日差しの熱・10分ごとの露点など、台帳の値。気象庁からは1日4頁まで、過去の月は倉庫の棚から1か月ずつ。
+        .then(stage("computed items", (d) => collectComputedItems(d, env, stations)))
         // 今月の点検（dailyGaps.ts、12/22）：まだ表に入らない今月のページを1日1回だけ読み、欠けの判定を当てる。
         .then(stage("daily month check", (d) => checkOpenMonth(d, stations))),
     );
