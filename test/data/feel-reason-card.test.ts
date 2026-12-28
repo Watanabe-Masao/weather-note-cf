@@ -32,6 +32,12 @@ describe("体感が変わったわけの札", () => {
     const got = draw((b) => row(b, "night").querySelector("button")!.click(), (b) => [say(b), b.querySelector(".fwhy-span")?.textContent, row(b, "night").querySelector("small + small, b small")?.textContent, row(b, "night").querySelectorAll("[data-lead]").length]);
     expect(got).toEqual(["昨日より寒く感じられそう", "今日の夜（17〜20時）を昨日と比べて。予報が入る見込みです", "見込み", 0]);
   });
+  it("朝と昼過ぎで違う日は、はじめに 2 つを比べて言い、時間帯を押すと、その時間帯だけの一言になる", () => {
+    const split = store(hours(TODAY, (n) => (n < 9 ? { temp: 19, sun: 0 } : n > 11 && n < 16 ? { temp: 6 } : {})), cloudyMorning);
+    const both = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span")?.textContent];
+    expect(draw(() => {}, both, split)).toEqual(["朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられそう", "今日の朝（6〜8時）と昼過ぎ（11〜15時）を昨日と比べて"]);
+    expect(draw((b) => row(b, "noon").querySelector("button")!.click(), both, split)).toEqual(["昨日より気温が下がって寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて"]);
+  });
   it("どの時間帯の名前にも時間を添える。値がそろわない時間帯も", () => {
     const got = draw(() => {}, (b) => [...b.querySelectorAll("[data-band]")].map((r) => r.querySelector("[role=rowheader]")?.textContent));
     expect(got).toEqual(["朝6〜8時", "昼前8〜11時", "昼過ぎ11〜15時", "夕方15〜17時", "夜17〜20時"]);

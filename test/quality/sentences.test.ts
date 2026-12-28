@@ -25,7 +25,7 @@ import { claimValueText, dayMaxHead } from "../../src/claimWords";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
 import { feelReasonOf, isGap } from "../../shared/claims/feelReason";
-import { feelSaid, spanSaid, valueSaid } from "../../shared/words/feelReason";
+import { contrastSaid, feelSaid, spanSaid, spansSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
 import { yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
@@ -287,7 +287,14 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
           isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp); return [...feelSaid(b[e].say, e === "shade"), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
       const cold = { temp: 6.04, sun: 0 };
-      return { plain: texts(hours(TODAY, "actual", cold)), observed: texts(hours(TODAY, "actual", cold)), forecast: texts(hours(TODAY, "forecast", cold)) };
+      // 朝は暖かく、昼過ぎは寒い日：はじめの一言が対比になる
+      const split = (type: "actual" | "forecast") => {
+        const r = feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), hours(TODAY, type, {}).map((x) => ({ ...x, sun: x.n > 6 && x.n < 18 ? 1 : 0, temp: x.n < 9 ? 20.04 : x.n > 11 && x.n < 16 ? 5.04 : 13.04 }) as WeatherRow))!;
+        const at = (id: string) => r.bands.flatMap((b) => (b.id === id && !isGap(b) ? [b] : []))[0]!;
+        return [...contrastSaid(r.head.sun.contrast!, r.head.sun.band, false), spansSaid(at("morning"), at("noon"))].map(readSaid).join("");
+      };
+      const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual")], [...texts(hours(TODAY, "forecast", cold)), split("forecast")]];
+      return { plain: seen, observed: seen, forecast: ahead };
     },
   },
   {
