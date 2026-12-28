@@ -18,7 +18,6 @@ import { ForecastImportSection, UsersBody } from "./AdminSheet";
 import { MaintenanceBody } from "./MaintenanceSheet";
 import type { ForecastTypesResponse, TypeCasesResponse, TypeSummary } from "../../shared/forecastTypes";
 import type { DryAdvisorySummary } from "../../shared/dryAdvisory";
-import { DRY_LINES } from "../../shared/dryAir";
 import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { byTarget, candidateText, casesFullText, chosenText, forecastText, loggedText, observedText, typesText } from "./typeCasesText";
 
@@ -159,7 +158,7 @@ function DryAdvisorySection() {
               <span className="badge">{DRY_STATUS[s.status]}</span>
             </div>
             <small>
-              支持：計算と合わなかった日が {s.pass.minDays}日たまり、その {pct(s.pass.minShare, 1)}以上で、気象庁の予想は基準（{v(DRY_LINES)}）に届いていた。
+              支持：計算と合わなかった日が {s.pass.minDays}日たまり、その {pct(s.pass.minShare, 1)}以上で、気象庁の予想は基準（{v(s.lines)}）に届いていた。
             </small>
             <small>
               これまで（{s.from}から）：高知市の注意報 {s.days}日・実際も届いた {s.reached}日・届かなかった {s.missed}日（うち予想は届いていた {s.expectedOnly}日・予想の値なし {s.unknown}日）

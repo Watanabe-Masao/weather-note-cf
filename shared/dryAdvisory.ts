@@ -18,6 +18,8 @@ export interface DryAdvisoryDay {
 export interface DryAdvisorySummary {
   from: string;
   pass: typeof DRY_ADVISORY_PASS;
+  /** 線（管理者ページは、式の側を読まずにこれを出す）。 */
+  lines: { effective: number; minimum: number };
   status: "waiting" | "checking" | "supported" | "unsupported";
   /** 注意報の出ていた日・実際も線に届いた日・届かなかった日。まだ実際の値の無い日は days だけに入る。 */
   days: number;
@@ -39,5 +41,5 @@ export function dryAdvisorySummary(days: readonly DryAdvisoryDay[]): DryAdvisory
   const expectedOnly = known.filter((d) => within(d.expected!)).length;
   const P = DRY_ADVISORY_PASS;
   const status = days.length === 0 ? "waiting" : known.length < P.minDays ? "checking" : expectedOnly / known.length >= P.minShare ? "supported" : "unsupported";
-  return { from: DRY_ADVISORY_FROM, pass: P, status, days: days.length, reached: seen.length - missed.length, missed: missed.length, expectedOnly, unknown: missed.length - known.length, latest: days.at(-1) ?? null };
+  return { from: DRY_ADVISORY_FROM, pass: P, lines: { effective: DRY_LINES.effective, minimum: DRY_LINES.minimum }, status, days: days.length, reached: seen.length - missed.length, missed: missed.length, expectedOnly, unknown: missed.length - known.length, latest: days.at(-1) ?? null };
 }

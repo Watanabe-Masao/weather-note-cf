@@ -136,7 +136,7 @@ def api(path, q):
         return {"from": "2026-11-01", "to": "2026-11-07", "cases": [c1, c2]}
     if path == "/api/admin/dry-advisory":
         # 乾燥注意報の仮説の確かめ（2026-12-29）: 1日も溜まっていないときの形。
-        return {"from": "2026-12-29", "pass": {"minDays": 20, "minShare": 0.8}, "status": "waiting", "days": 0, "reached": 0, "missed": 0, "expectedOnly": 0, "unknown": 0, "latest": None}
+        return {"from": "2026-12-29", "pass": {"minDays": 20, "minShare": 0.8}, "lines": {"effective": 60, "minimum": 40}, "status": "waiting", "days": 0, "reached": 0, "missed": 0, "expectedOnly": 0, "unknown": 0, "latest": None}
     if path == "/api/admin/forecast-types":
         # 予報が外れやすい型の確かめ（11/24）: made-up — 1回分の記録、型は固定した9つ（答え合わせはまだ）。
         ids = ["A-min-raised-L1", "B-max-rain-L2-3", "B-max-rain-L4-7", "G-rain-summer-cloudy-L2-3", "G-rain-summer-cloudy-L4-7", "E-min-turning-drop-L4-7", "C-max-moved-L2-3", "C-max-moved-L4-6", "W-max-autumn-falling-L1-3"]
