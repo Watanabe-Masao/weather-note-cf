@@ -36,25 +36,8 @@ const STATION = "47893";
 const pad = (n) => String(n).padStart(2, "0");
 const daysIn = (month) => new Date(Date.UTC(+month.slice(0, 4), +month.slice(5), 0)).getUTCDate();
 const JMA = { terms: "公共データ利用規約（第1.0版） https://www.jma.go.jp/jma/kishou/info/coment.html", credit: "出典：気象庁ホームページ（過去の気象データ）。加工したら、加工したことも書く" };
-const text = (s) => s.replace(/<[^>]*>|&nbsp;/g, "").trim();
-
-/** 10分ごとの表の列（気象台の頁）。 */
+/** 10分ごとの表の、CSV に出す列（読み方は worker/src/jma-tables.ts の parseTenTable）。 */
 const TEN = ["pressureLocal", "pressure", "rain", "temp", "humidity", "wind", "direction", "gust", "gustDirection", "sunMin"];
-const TEN_HEAD = ["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)", "現地", "海面", "平均", "風向", "最大瞬間", "風向"];
-export function tenMinutes(html, { numericCell }) {
-  const rows = [...html.slice(html.indexOf("data2_s")).matchAll(/<tr[\s\S]*?<\/tr>/g)].map((r) => [...r[0].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => text(c[1])));
-  if (rows.slice(0, 2).flat().join() !== TEN_HEAD.join()) throw new Error("10分ごとの表の見出しが変わった");
-  return rows.filter((r) => /^\d\d:\d\d$/.test(r[0]) && r.length === 11).map((r) => {
-    const row = { time: r[0], raw: {} };
-    TEN.forEach((k, i) => {
-      row.raw[k] = r[i + 1];
-      // 日照の空欄は夜（値なし）。numericCell の欄の名前（rain・sun）で「--」を 0 と読む。
-      row[k] = /irection/.test(k) ? r[i + 1] || null : numericCell(r[i + 1], k === "sunMin" ? "sun" : k).value;
-    });
-    return row;
-  });
-}
-
 const DAILY = ["temp", "max", "min", "rain", "rainHour", "humidity", "humidityMin", "wind", "windMax", "gust", "sun", "pressure", "snow", "snowDepth", "dayWeather", "nightWeather"];
 const HOURLY = ["weather", "temp", "dew", "humidity", "rain", "wind", "direction", "sun", "radiation", "pressure", "visibility"];
 export const MODEL_FIELDS = ["temperature_2m", "relative_humidity_2m", "precipitation", "cloud_cover", "shortwave_radiation", "wind_speed_10m", "wind_direction_10m", "pressure_msl", "weather_code"];
@@ -281,7 +264,7 @@ export const SHELVES = {
   },
   "obs-10min": {
     name: "高知の10分ごとの観測（雨・気温・湿度・風・日照・気圧）",
-    ...observed("obs-10min", "2021-11", tenMinutes, 144, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d).replace("/hourly_s1", "/10min_s1"), TEN),
+    ...observed("obs-10min", "2021-11", (html, p) => p.parseTenTable(html), 144, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d).replace("/hourly_s1", "/10min_s1"), TEN),
   },
   charts: {
     name: "気象庁「日々の天気図」（毎日9時の天気図とその日の概況、月ごとの PDF）",

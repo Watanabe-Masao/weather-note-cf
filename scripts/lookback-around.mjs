@@ -10,7 +10,7 @@ import { withNotes } from "./lookback-wire-lib.mjs";
 import { decodePng } from "./png.mjs";
 import { cloudSheet, markedChart, radarSheet } from "./lookback-pictures.mjs";
 import { amountText, radarText, readRadar } from "./lookback-radar.mjs";
-import { SEA_AREAS, seaRows, tenMinutes } from "./shelf.mjs";
+import { SEA_AREAS, seaRows } from "./shelf.mjs";
 import { warningText } from "./lookback-warnings.mjs";
 
 /** 見る周りの地点。kind は頁の種類（a アメダス・s 気象官署）。 */
@@ -126,12 +126,13 @@ export function seaOf(body, stat, date, { roundJma }) {
 export function tenOf(html, date, p) {
   const [y, m, d] = ymd(date);
   if (!html.includes(`${y}年${m}月${d}日`)) throw new Error(`${date} の頁ではない`);
-  const rows = tenMinutes(html, p);
-  if (rows.length !== 144) throw new Error(`行が ${rows.length}（144 のはず）`);
+  const rows = p.parseTenTable(html);
   const best = (k, better) => {
     if (rows.some((r) => typeof r[k] !== "number")) return null;
     const v = rows.map((r) => r[k]).reduce((a, b) => (better(b, a) ? b : a));
-    return { v, at: rows.filter((r) => r[k] === v).map((r) => r.time) };
+    const top = rows.filter((r) => r[k] === v);
+    // 資料不足（]）の値がいちばんになったら言わない（10分の一部しか測れていない）。ほかの時刻がいちばんなら、そのまま言う
+    return top.some((r) => r.quality[k] === "insufficient") ? null : { v, at: top.map((r) => r.time) };
   };
   const [hi, lo] = [(a, b) => a > b, (a, b) => a < b];
   const rain = best("rain", hi);

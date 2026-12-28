@@ -212,12 +212,12 @@ describe("棚から読む", () => {
     expect(said.join()).toContain("出典：気象庁");
   });
 
-  it("10分ごとの表は、見出しが変わったら断る", async () => {
+  it("10分ごとの表は、見出しが変わったら断る。準正常の「 )」は値も出し、印は marks に残す", async () => {
     const p = await load();
     const th = (l: string[]) => `<tr>${l.map((x) => `<th>${x}</th>`).join("")}</tr>`;
-    const html = `data2_s${th(["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}${th(["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}<tr><td>00:10</td><td>1006.8</td><td>1007.4</td><td>--</td><td>28.2)</td><td>80</td><td>2.5</td><td>西</td><td>3.3</td><td>北西</td><td></td></tr>`;
+    const html = `data2_s${th(["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}${th(["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}${Array.from({ length: 144 }, (_, i) => `<tr><td>${String(Math.floor((i + 1) / 6)).padStart(2, "0")}:${(i + 1) % 6}0</td><td>1006.8</td><td>1007.4</td><td>--</td><td>28.2${i ? "" : " )"}</td><td>80</td><td>2.5</td><td>西</td><td>3.3</td><td>北西</td><td></td></tr>`).join("")}`;
     const s = SHELVES["obs-10min"];
-    expect(s.rows(html, "2024-08-15", p)).toEqual([["2024-08-15", "00:10", 1006.8, 1007.4, 0, 28.2, 80, 2.5, "西", 3.3, "北西", "", "rain=--;temp=28.2)"]]);
+    expect(s.rows(html, "2024-08-15", p)[0]).toEqual(["2024-08-15", "00:10", 1006.8, 1007.4, 0, 28.2, 80, 2.5, "西", 3.3, "北西", "", "rain=--;temp=28.2 )"]);
     expect(() => s.rows(html.replace("相対湿度", "露点"), "2024-08-15", p)).toThrow("見出しが変わった");
   });
 });

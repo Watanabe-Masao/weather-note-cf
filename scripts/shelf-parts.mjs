@@ -3,6 +3,6 @@ export { parseShiromatzCsv, SHIROMATZ_REPO } from "../shared/forecastShiromatz";
 export { FORECAST_MODELS } from "../shared/forecastModels";
 export { default as stations } from "../shared/stations.json";
 export { unzip } from "../worker/src/forecastImport";
-export { numericCell, parseTable, tableUrl } from "../worker/src/jma-tables";
+export { parseTable, parseTenTable, tableUrl } from "../worker/src/jma-tables";
 export { tar } from "../worker/src/offsite";
 export { coords } from "../worker/src/open-meteo";
