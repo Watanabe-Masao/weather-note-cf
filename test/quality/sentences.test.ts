@@ -25,6 +25,11 @@ import { claimValueText, dayMaxHead } from "../../src/claimWords";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
+import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
+import { yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
+import { sinceMax } from "../../worker/src/cards/sinceMax";
+import { sinceMin } from "../../worker/src/cards/sinceMin";
+import { sinceRain } from "../../worker/src/cards/sinceRain";
 import { rainShapeWords } from "../../shared/words/rainShape";
 import { frameKey, type Level, type RainFrame } from "../../shared/rainNow";
 import { radarBrief, rainOutlookText } from "../support/rainText";
@@ -336,6 +341,22 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         observed: gist("past"),
         plain: [airSummaryText({ kind: "past", hours: hours(8, 20.4), usual })!, airSummaryText({ kind: "forecast", hours: hours(8, 1, 12) })!, ...facts, verdictText(null, null, null).quiet!, measuredLabel({ n: 21 }, true), measuredMissing(TODAY, "2026-12-12 22")],
       };
+    },
+  },
+  {
+    // 1978 年からの順位の札（12/28）。過ぎた日だけなので予報の場面は無く、差は言わない（K3）。昨日の値が無い日は札ごと出ない（K4 の代わりに test/data/since-rank-card.test.ts の SR6）。
+    name: "1978 年からの順位の札（shared/words/sinceRank.ts、図の字は shared/words/plotDay.ts）",
+    files: ["shared/words/sinceRank.ts", "shared/words/plotDay.ts"],
+    scenes: () => {
+      const past = (o: Partial<PastDay>): PastDay[] => {
+        const out: PastDay[] = [];
+        for (let d = "1978-01-01"; d < TODAY; d = addDays(d, 1)) out.push({ date: d, max: 15, min: 5, rain: 3, from: "table", ...(d === addDays(TODAY, -1) ? o : {}) });
+        return out;
+      };
+      const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], ahead: [], past: past(o) });
+      const say = (o: Partial<PastDay>) => [sinceMax(f(o)), sinceMin(f(o)), sinceRain(f(o))].flatMap((c) => (c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : []));
+      const all = [...say({ max: 21, min: 9, rain: 85 }), ...say({ max: 8, min: -2, rain: 4 }), ...say({ max: 15.1, min: 5.2, from: "quick" })];
+      return { observed: all, plain: [...all, readSaid(yearDotDegreeSaid(21)), readSaid(yearDotRainSaid(85))] };
     },
   },
   {
