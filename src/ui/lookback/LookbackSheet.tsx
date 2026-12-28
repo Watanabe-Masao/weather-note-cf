@@ -114,7 +114,7 @@ export function LookbackSheet({ article: a, dateLabel, onClose }: { article: Loo
                 <ForecastAxisFig fc={fc} day={a.day} />
                 <SkyKey day={a.day} />
                 <AxisKey fc={fc} day={a.day} />
-                <p className="lb-fig-note">{W.axisNote}</p>
+                <p className="lb-fig-note">{a.day.temp0 === undefined ? W.axisNote : W.axisNote + W.axisNote0}</p>
               </>
             )}
             <LookbackTable

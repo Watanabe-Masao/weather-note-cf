@@ -127,6 +127,8 @@ export function wireOf(article, material, notes = "", run = null) {
     nums: { max: num(d.max), min: num(d.min), sun: num(d.sun), rain: num(d.rain), dry: d.rainMark === "none" },
     day: {
       sky: h.weather.map(skyOf),
+      // 0 時の気温＝前の日の 24 時の記録。予報の線は 0 時から始まるので、同じ時刻で比べられるように渡す。無ければ付けない（線は 1 時から）。
+      ...(is24(material.prevHours?.temp) && num(material.prevHours.temp[23]) !== null ? { temp0: material.prevHours.temp[23] } : {}),
       temp: h.temp.map(num),
       rain: h.rain.map((v) => (num(v) !== null && v >= 0 ? v : null)),
       trace: is24(h.rainMark) ? h.rainMark.map((m) => m === "trace") : Array(24).fill(false),

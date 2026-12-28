@@ -137,8 +137,8 @@ export interface LookbackArticle {
   posFig?: LookbackPosFig;
   /** 4 つの数（一日の最高・最低・日照・雨）。dry＝雨が降っていない（0.0 の雨とは別）。 */
   nums: { max: number | null; min: number | null; sun: number | null; rain: number | null; dry: boolean };
-  /** 一日の空の図：1 時から 24 時。trace＝0.5mm に届かない雨、rad＝日射量（W/㎡）。 */
-  day: { sky: Hours<LookbackSky>; temp: Hours<number>; rain: Hours<number>; trace: boolean[]; rad: Hours<number> };
+  /** 一日の空の図：1 時から 24 時。trace＝0.5mm に届かない雨、rad＝日射量（W/㎡）。temp0＝0 時の気温（前の日の 24 時の記録。無い記事もある）。予報と並べる図だけが使う。 */
+  day: { sky: Hours<LookbackSky>; temp0?: number; temp: Hours<number>; rain: Hours<number>; trace: boolean[]; rad: Hours<number> };
   /** この日の発見：見出し・1〜2 文・図か表 1 つ・図の読み方。 */
   find: { h: string; p: string[]; fig: LookbackFig; note?: string };
   /** 一日の流れ（2〜3 節）。 */
@@ -379,6 +379,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
   if (!isObj(d)) return no("day");
   if (!is24(d.sky, (x) => (LOOKBACK_SKIES as readonly unknown[]).includes(x))) return no("day.sky");
   if (!is24(d.temp, isNum) || !is24(d.rain, (x) => isNum(x) && x >= 0) || !is24(d.rad, (x) => isNum(x) && x >= 0)) return no("day.temp・day.rain・day.rad");
+  if (d.temp0 !== undefined && !isNum(d.temp0)) return no("day.temp0");
   if (!Array.isArray(d.trace) || d.trace.length !== 24 || !d.trace.every((x) => typeof x === "boolean")) return no("day.trace");
   const f = a.find;
   if (!isObj(f) || !isText(f.h, L.findH) || !isTexts(f.p, L.findPs, L.findP) || f.p.length < 1) return no("find");
@@ -414,7 +415,7 @@ export function readLookbackArticle(v: unknown): { ok: true; article: LookbackAr
       ...(a.pos !== undefined ? { pos: a.pos as string } : {}),
       ...(posFig ? { posFig } : {}),
       nums: { max: n.max as number | null, min: n.min as number | null, sun: n.sun as number | null, rain: n.rain as number | null, dry: n.dry },
-      day: { sky: d.sky as Hours<LookbackSky>, temp: d.temp as Hours<number>, rain: d.rain as Hours<number>, trace: d.trace as boolean[], rad: d.rad as Hours<number> },
+      day: { sky: d.sky as Hours<LookbackSky>, ...(d.temp0 !== undefined ? { temp0: d.temp0 as number } : {}), temp: d.temp as Hours<number>, rain: d.rain as Hours<number>, trace: d.trace as boolean[], rad: d.rad as Hours<number> },
       find: { h: f.h, p: f.p, fig, ...(f.note !== undefined ? { note: f.note as string } : {}) },
       flow: (a.flow as { h: string; p: string }[]).map((s) => ({ h: s.h, p: s.p })),
       ...(prev ? { prev } : {}),

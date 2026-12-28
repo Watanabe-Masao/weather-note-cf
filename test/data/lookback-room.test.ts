@@ -72,6 +72,18 @@ describe("記事の面の図の字の置き場", () => {
     expect(ticks.length).toBeGreaterThan(0);
     expect(Math.max(...xs)).toBeLessThan(Math.min(...ticks));
   });
+  it("予報と記録の図：記録の線は、予報と同じ 0 時から始まる（前の日の 24 時の値）。値の無い記事では 1 時から", () => {
+    const draw = (day: LookbackArticle["day"]) => renderToStaticMarkup(createElement(ForecastAxisFig, { fc: made.article.forecast!, day })).replace(/\u200b/g, "");
+    const line = (html: string, cls: string) => new RegExp(`class="${cls}" points="([^"]*)"`).exec(html)![1]!.split(" ").map((q) => q.split(",").map(Number));
+    const { temp0: _, ...without } = made.article.day;
+    const hot = Math.max(...without.temp.filter((v): v is number => v != null)) + 1;
+    const [withZero, before] = [draw({ ...without, temp0: hot }), draw(without)];
+    expect([line(withZero, "lb-temp").length, line(withZero, "lb-temp")[0]![0], line(withZero, "lb-fc-line")[0]![0]]).toEqual([25, 0, 0]);
+    expect(line(before, "lb-temp").length).toBe(24);
+    expect(line(before, "lb-temp")[0]![0]).toBeGreaterThan(0);
+    // 0 時がいちばん高い日（12/26 など）は、0 時と書く。
+    expect(withZero).toContain(`記録 0時 ${hot.toFixed(1)}℃`);
+  });
   it("位置の図：印が 1〜4 つ、どの日にあっても", () => {
     const next = rand(7), out: string[] = [];
     for (let k = 0; k < 600; k++) {
@@ -96,6 +108,7 @@ describe("記事の面の図の字の置き場", () => {
       const top = Math.floor(next() * 24), wide = 1 + next() * 14, wet = Math.floor(next() * 24), sun = 7 + Math.floor(next() * 9), most = 10 + next() * 900;
       const day: LookbackArticle["day"] = {
         ...made.article.day,
+        ...(k % 2 ? { temp0: r1(16 - (top / 24) * wide + (next() * 4 - 1)) } : {}),
         temp: Array.from({ length: 24 }, (_, i) => r1(16 - (Math.abs(i - top) / 24) * wide)),
         rain: Array.from({ length: 24 }, (_, i) => r1(Math.max(0, 5 - Math.abs(i - wet)))),
         rad: Array.from({ length: 24 }, (_, i) => (i < 7 || i > 17 ? 0 : Math.round(most / (1 + Math.abs(i - sun))))),
