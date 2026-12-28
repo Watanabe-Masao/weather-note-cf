@@ -6,6 +6,7 @@
 // 1 日でまとめて降ったのか、何日も降ったのかが見える。量を言えない日（now.amount が null）は、しずくだけの前の形。
 // 数は言葉の層を通った組の差（pair.counted）だけ。ここで数え直さない。主文（数の入った文）と読み上げは sr-only に残す。
 import { useState } from "react";
+import type { SaidCard } from "../../../shared/cardWire";
 import type { MonthRainAmount, MonthRainInput, MonthRainSum } from "../../../shared/claims/monthRain";
 import type { Said } from "../../../shared/said";
 import type { MonthRainCardSaid } from "../../../shared/words/monthRainDays";
@@ -139,7 +140,7 @@ function CountedDays({ days, amount }: Pick<MonthRainCardSaid, "days" | "amount"
   );
 }
 
-export function MonthRainTile({ input, result, words }: { input: MonthRainInput; result: Extract<WordResult, { kind: "accepted" }>; words: MonthRainCardSaid }) {
+export function MonthRainTile({ input, result, words, rank }: { input: MonthRainInput; result: Extract<WordResult, { kind: "accepted" }>; words: MonthRainCardSaid; /** 雨の日の数の、1978 年からの順位の 1 行（Worker が決める。言える日だけ）。 */ rank?: SaidCard }) {
   const { amount } = input.now;
   return (
     <div className="nw-tile" data-key="rainMonth">
@@ -174,6 +175,16 @@ export function MonthRainTile({ input, result, words }: { input: MonthRainInput;
         }
         basis={
           <span className="nw-lines">
+            {rank && (
+              <span className="mr-rank">
+                <SaidText said={rank.main} />
+              </span>
+            )}
+            {rank?.more.map((s, i) => (
+              <span key={i}>
+                <SaidText said={s} />
+              </span>
+            ))}
             <span>
               <SaidText said={words.scope} />
             </span>
