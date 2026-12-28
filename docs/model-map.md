@@ -7,7 +7,7 @@
 - 数式の正本は `research/comfort-model/mathematical-contract.md`（MATH-01〜09）。ここは「どれがどこにつながっているか」だけを書く
 - 状態：**使用中**（画面か学習に効く）／**候補**（研究用。比較板や記録の列にだけ出る）／**表示用**（見せるだけで、ほかの計算に入らない）
 
-2026-11-15 時点。
+2026-11-15 時点（feel-3 の使う所だけ 2026-12-29 に直した）。
 
 **この文書は旧実装（`shared/`・`src/beta/`）の地図**。新しい仕組み（`src/core/`）の図はコードから作る `docs/core-map.md` が正本で、core に移ったものはそちらを見る。旧実装が core に置き換わったら、この文書の該当行を消す。
 
@@ -35,7 +35,7 @@ flowchart LR
   subgraph 指標
     F1[肌感 feel-1s<br>使用中]
     F2[feel-2c 候補]
-    F3[feel-3 UTCI 候補]
+    F3[feel-3 UTCI<br>使用中]
     LUX[明るさ・空の色]
   end
   subgraph 判定
@@ -47,6 +47,8 @@ flowchart LR
   W --> F1
   CLD --> LUX
   RAD3 --> F3
+  W --> F3
+  F3 --> WHY[体感が変わったわけの札<br>計算して保存した値]
   W --> F2
   F1 --> J0
   L1 -->|境目を 0.7/℃ ずらす| J0
@@ -90,9 +92,9 @@ flowchart LR
 |---|---|---|---|
 | feel-1s | 体感温度（オーストラリア気象局）＋日なたは日射-3 の上乗せ（`shared/feel.ts`） | 使用中（`FEEL_TRANSFORM`） | 表・グラフ・肌感マップ・時間帯、従来版の段、β の答えの土台 |
 | feel-2c | 立っている人に当たる直射（投影面積）を足す（`shared/sunLoad.ts`） | 候補 | 記録の列（研究用）。#96 |
-| feel-3 | UTCI ＋ 平均放射温度（SolarCal）、日なた・日かげを同じ熱収支で（`shared/mrt.ts`） | 候補 | 太陽の比較板だけ |
+| feel-3 | UTCI ＋ 平均放射温度（SolarCal）、日なた・日かげを同じ熱収支で（`shared/mrt.ts`・`shared/utci.ts`、1 時間の入口は `shared/feelHour.ts`） | 使用中（肌感とは別の物。肌感の値・β の判定・記録には入らない） | 「体感が変わったわけ」の札（`shared/claims/feelReason.ts`）、計算して保存した値（`shared/computedItems.ts`）、太陽の比較板 |
 
-**未決**：候補2つを、実データ（冬の日なたの記録）がたまるまで残すか → #96
+**未決**：feel-2c と、肌感の候補としての feel-3 を、実データ（冬の日なたの記録）がたまるまで残すか → #96
 
 ### 慣れ（長い期間）
 | ID | 計算式 | 期間の目安 | 状態 | 使う所 |

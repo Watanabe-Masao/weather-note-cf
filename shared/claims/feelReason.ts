@@ -137,6 +137,8 @@ export interface FeelReason {
   bands: readonly (FeelBand | FeelGap)[];
   /** はじめに出す一言（面ごと）。 */
   head: Readonly<Record<Exposure, FeelHead>>;
+  /** 段の図の上から下までの、いちばん大きい幅（全部の時間帯、日なたと日かげ）。図の縦の尺度を、どれを開いても同じにするため。 */
+  reach: number;
 }
 
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */
@@ -376,7 +378,7 @@ export function feelReasonOf(station: string, today: string, before: readonly We
   const bands = dayParts(today, station).map((w) => bandOf(slotOf(w, today), today, before, after, station));
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
-  return { bands, head: { sun: headOf(ready, "sun"), shade: headOf(ready, "shade") } };
+  return { bands, head: { sun: headOf(ready, "sun"), shade: headOf(ready, "shade") }, reach: reachOf(ready) };
 }
 
 /** 1 つ前の時間と比べる（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」「朝なら前日の夜との比較」）。朝は昨日の夜（日暮れから 3 時間）と、ほかは今日の 1 つ前の時間帯と。 */
@@ -391,7 +393,7 @@ export function feelStepsOf(station: string, today: string, before: readonly Wea
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
   const widest = (e: Exposure): FeelHead => ({ band: [...ready].sort((a, b) => Math.abs(b[e].total) - Math.abs(a[e].total))[0]!.id, contrast: null });
-  return { bands, head: { sun: widest("sun"), shade: widest("shade") } };
+  return { bands, head: { sun: widest("sun"), shade: widest("shade") }, reach: reachOf(ready) };
 }
 
 /** 段の図：昨日の高さ（0）から、FACTORS の順（下の表と同じ列）に上がり下がりして今日の高さに着くまでの、段の初めと終わり。 */
@@ -406,6 +408,17 @@ export function stepsOf(side: FeelSide): FeelStep[] {
     return { factor, from, to: from + side.parts[factor] };
   });
 }
+/** 段の図の、いちばん上と下（比べる元＝0 を含む）。 */
+export const edgesOf = (side: FeelSide): { hi: number; lo: number } => {
+  const levels = [0, ...stepsOf(side).map((s) => s.to)];
+  return { hi: Math.max(...levels), lo: Math.min(...levels) };
+};
+const reachOf = (bands: readonly FeelBand[]): number =>
+  Math.max(...bands.flatMap((b) => [b.sun, b.shade]).map((s) => {
+    const { hi, lo } = edgesOf(s);
+    return hi - lo;
+  }));
+
 /** 表のますの濃さ：この差でいちばん濃くする（見せ方の刻み）。 */
 const HEAT_TOP = 6;
 export const heatOf = (part: number): { way: Way | null; share: number } => ({ way: Math.abs(part) < 0.05 ? null : part > 0 ? "warmer" : "colder", share: Math.min(1, Math.abs(part) / HEAT_TOP) });

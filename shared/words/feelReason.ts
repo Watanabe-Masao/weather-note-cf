@@ -10,15 +10,19 @@ export const PART_NAME: Readonly<Record<FeelBand["id"], Said>> = { morning: say`
 export const BEFORE: Said = say`昨日`;
 export const AFTER: Said = say`今日`;
 export const TOTAL_HEAD: Said = say`体感の差`;
+/** 表の下半分の見出し：上の実際の値と、下の体感温度の上げ下げを分ける。 */
+export const PARTS_HEAD: Said = say`体感を上げ下げした分（℃）`;
 /** 昨日も今日も日が差さない時間帯の印（日なたの面）。 */
 export const NO_BEAM_MARK: Said = say`直射なし`;
 export const FORECAST_MARK: Said = say`見込み`;
+/** 一部の時刻だけで計算した時間帯の印（うち何時間か）。 */
+export const onlySaid = (n: number): Said => say`${n}時間分`;
 export const GAP_ROW: Said = say`値がそろわないので、比べられません`;
 /** 色の凡例。季節によらない言い方にする（12/28 渡辺さんの問い「暖かく感じる側は適切な言葉ですか？」）。 */
 export const RAISE_KEY: Said = say`体感を上げる要因`;
 export const LOWER_KEY: Said = say`体感を下げる要因`;
 export const LEAD_KEY: Said = say`いちばん効いた要因`;
-export const FEEL_REASON_NOTE: Said = say`UTCI による体感温度の差で、気温の差ではありません。`;
+export const FEEL_REASON_NOTE: Said = say`UTCI による体感温度の差で、気温の差ではありません。日差しの分は、日照の時間だけでなく、雨と太陽の高さも合わせて推しています。`;
 /** 比べる元の切り替え（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」）。 */
 export const BASIS_NAME = { yesterday: say`昨日の同じ時間と`, previous: say`1つ前の時間と` } as const;
 export const PREVIOUS_NOTE: Said = say`朝は昨日の夜と、ほかは今日の1つ前の時間と比べた差です。`;
