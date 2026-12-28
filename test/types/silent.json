@@ -78,5 +78,9 @@
   "shared/claims/types.ts#Direction": {
     "def": "b8126b9ecf15",
     "why": "同じ名前の条件に合うときだけ言う形で読む。新しい状態はどの条件にも合わず、何も言わない"
+  },
+  "shared/claims/feelReason.ts#FeelRefusal": {
+    "def": "e340c14725e0",
+    "why": "わけの名前を API の返事へ運ぶだけで、読む側は名前で分けない（比べられないことは refused の有無で決まる）。わけを文にする所を足すときは、この行を消して、default の無い switch か表で読む"
   }
 }
