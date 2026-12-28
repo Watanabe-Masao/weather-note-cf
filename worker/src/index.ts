@@ -29,6 +29,7 @@ import { parseForecasts } from "./forecastParse";
 import { forecastHistory, forecastIssue, forecastOfficial } from "./forecastHistory";
 import { lookbackDays, readLookback } from "./lookback";
 import { handleLookbackPublish } from "./lookbackPublish";
+import { runDryAdvisory } from "./dryAdvisoryWatch";
 import { runForecastTypes } from "./forecastTypeWatch";
 import { runForecastMoves } from "./records/forecastMove";
 import { watchForecastArchive } from "./forecastWatch";
@@ -477,6 +478,8 @@ export default {
         .then(stage("forecast parse", (d) => parseForecasts(d)))
         // 予報が外れやすい型の影の運用（forecastTypeWatch.ts、11/24）：日本時間の2時台に1回、判定と答え合わせ。画面には出さない。
         .then(stage("forecast types", (d) => runForecastTypes(d, event.scheduledTime)))
+        // 乾燥注意報の仮説の記録（dryAdvisoryWatch.ts、2026-12-29）：日本時間の3時台、残した電文を読むだけ。管理者ページにだけ出す。
+        .then(stage("dry advisory", (d) => runDryAdvisory(d, env.ARCHIVE, event.scheduledTime)))
         // 予報がこの先動きそうかの判定と答え合わせ（records/forecastMove.ts、12/25）：日本時間の2時から、1日1回。画面には出さない。
         .then(stage("forecast moves", (d) => runForecastMoves(d, event.scheduledTime))),
     );

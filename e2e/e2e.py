@@ -1515,7 +1515,7 @@ with sync_playwright() as p:
         # 予報の履歴 (#250, R2): the record's months, taken one at a time by the administrator.
         ap.locator(".seg button", has_text="予報").click(); calm()
         settle(lambda: pg.locator(".admin-imports li").count() == 1 and pg.locator(".ad-types li").count() > 0)
-        check("J5d 管理者ページの予報：影の運用の記録と型の確かめ（型ごとの期待とこれまで）、型にならなかったもの", "2026-11-23 の発表：判定 56件" in ap.locator("section[aria-labelledby=ad-shadow]").inner_text() and pg.locator(".ad-types li").count() == 9 and pg.locator(".ad-rejected li").count() >= 3, ap.inner_text()[:200])
+        check("J5d 管理者ページの予報：影の運用の記録と型の確かめ（型ごとの期待とこれまで）、型にならなかったもの", "2026-11-23 の発表：判定 56件" in ap.locator("section[aria-labelledby=ad-shadow]").inner_text() and ap.locator("section[aria-labelledby=ad-types] .ad-types li").count() == 9 and pg.locator(".ad-rejected li").count() >= 3, ap.inner_text()[:200])
         # 事例の照らし合わせ（#494、11/29）：何日前ごとの選んだ値と発表、記録と違う行に印、発表の一覧は畳んで
         cs = ap.locator("section[aria-labelledby=ad-cases]")
         settle(lambda: cs.locator(".ad-cases > li").count() == 2)

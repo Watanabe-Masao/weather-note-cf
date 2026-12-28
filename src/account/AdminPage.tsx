@@ -17,6 +17,9 @@ import { api } from "./account";
 import { ForecastImportSection, UsersBody } from "./AdminSheet";
 import { MaintenanceBody } from "./MaintenanceSheet";
 import type { ForecastTypesResponse, TypeCasesResponse, TypeSummary } from "../../shared/forecastTypes";
+import type { DryAdvisorySummary } from "../../shared/dryAdvisory";
+import { DRY_LINES } from "../../shared/dryAir";
+import { formatNumber, NO_VALUE } from "../../shared/numbers";
 import { byTarget, candidateText, casesFullText, chosenText, forecastText, loggedText, observedText, typesText } from "./typeCasesText";
 
 type Tab = "ops" | "forecast" | "check" | "users";
@@ -119,6 +122,71 @@ function ForecastTypesSection() {
         </ul>
       </section>
     </>
+  );
+}
+
+const DRY_STATUS: Record<DryAdvisorySummary["status"], string> = { waiting: "注意報待ち", checking: "確かめ中", supported: "支持", unsupported: "支持されない" };
+
+/**
+ * 高知のこの時季のいつもと比べる湿度の言葉（2026-12-29 渡辺さん「相対的なアプリの言葉として」「次の夏まで確かめれない」）。
+ * 注意報のような公式の線が無いので、線はまだ仮。確かめるまで画面の言葉にしない。「上」「下」は、前後7日・ほかの年の同じ時季の中の位置。
+ */
+const SEASON_WAITING = [
+  { word: "じめじめ", when: "2027年6月から", line: "9〜18時の雨の降っていない時間の湿度が、この時季の上1割で、75%以上", past: "年に約31日（6〜9月は約12日）" },
+  { word: "むしむし", when: "2027年6月から", line: "9〜18時の露点が、この時季の上1割で22℃以上、気温25℃以上", past: "年に約16日（6〜9月は約14日）" },
+  { word: "カラッと", when: "2027年4月から", line: "9〜18時の湿度が、この時季の下1割で55%以下、気温20℃以上、露点16℃以下、雨なし", past: "年に約13日（7・8月は無し）" },
+];
+
+/** 乾燥注意報の仮説（2026-12-29 渡辺さん「仮説として、これからの注意報をマークしておきましょう」）。 */
+function DryAdvisorySection() {
+  const [s, setS] = useState<DryAdvisorySummary | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  useEffect(() => {
+    api<DryAdvisorySummary>("/api/admin/dry-advisory").then(setS, (e) => setError((e as Error).message));
+  }, []);
+  const known = s ? s.missed - s.unknown : 0;
+  const v = (x: { effective: number; minimum: number } | null | undefined) => (x ? `実効${formatNumber(x.effective, 0)}%・最小${formatNumber(x.minimum, 0)}%` : NO_VALUE);
+  return (
+    <section className="set-group" aria-labelledby="ad-dry">
+      <h3 id="ad-dry">仮説の確かめ</h3>
+      {!s ? (
+        <p className={error ? "warn" : "set-help"}>{error ?? "読み込んでいます…"}</p>
+      ) : (
+        <ul className="ad-types">
+          <li className={s.status === "supported" ? "pass" : undefined}>
+            <div className="ad-type-head">
+              <b>乾燥注意報は予想で出るので、実際の湿度の計算と合わない日がある</b>
+              <span className="badge">{DRY_STATUS[s.status]}</span>
+            </div>
+            <small>
+              支持：計算と合わなかった日が {s.pass.minDays}日たまり、その {pct(s.pass.minShare, 1)}以上で、気象庁の予想は基準（{v(DRY_LINES)}）に届いていた。
+            </small>
+            <small>
+              これまで（{s.from}から）：高知市の注意報 {s.days}日・実際も届いた {s.reached}日・届かなかった {s.missed}日（うち予想は届いていた {s.expectedOnly}日・予想の値なし {s.unknown}日）
+            </small>
+            {s.latest && (
+              <small>
+                最近：{s.latest.date}　予想 {v(s.latest.expected)}／実際 {v(s.latest.actual)}
+              </small>
+            )}
+            <div className="ad-progress" role="img" aria-label={`判定まで ${Math.min(known, s.pass.minDays)} / ${s.pass.minDays}日`}>
+              <i style={{ width: `${Math.min(100, (known / s.pass.minDays) * 100)}%` }} />
+            </div>
+          </li>
+          {SEASON_WAITING.map((w) => (
+            <li key={w.word}>
+              <div className="ad-type-head">
+                <b>「{w.word}」と言う日の線</b>
+                <span className="badge">季節待ち</span>
+              </div>
+              <small>確かめるのは：{w.when}。それまで画面には出さない。</small>
+              <small>仮の線：{w.line}</small>
+              <small>この5年で当たったのは：{w.past}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
 
@@ -379,6 +447,7 @@ function Body({ store, station }: { store: WeatherStore | null; station: string 
       {tab === "forecast" && (
         <>
           <ForecastTypesSection />
+          <DryAdvisorySection />
           <TypeCasesSection />
           <LongRangePeek />
           <WarningSection />
