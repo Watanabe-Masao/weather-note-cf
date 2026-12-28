@@ -96,8 +96,8 @@ function scene(today: string) {
 const text = (s: Said | null | undefined) => (s == null ? null : readSaid(s));
 const old = (w: WordResult | null | undefined) => (w?.kind === "accepted" ? w.text : null);
 
-/** はじめから Worker だけが作る札（照らす画面の道が無い）。文と値は test/data/season-first-card.test.ts が手で数えた答えと照らす。 */
-const WORKER_ONLY = ["firstCold", "firstWarm"] as const satisfies readonly TodayCardId[];
+/** はじめから Worker だけが作る札（照らす画面の道が無い）。文と値は test/data/season-first-card.test.ts と since-rank-card.test.ts が手で数えた答えと照らす。 */
+const WORKER_ONLY = ["firstCold", "firstWarm", "sinceMax", "sinceMin", "sinceRain"] as const satisfies readonly TodayCardId[];
 type OnScreen = Exclude<TodayCardId, (typeof WORKER_ONLY)[number]>;
 const onScreen = (id: TodayCardId): id is OnScreen => !(WORKER_ONLY as readonly TodayCardId[]).includes(id);
 /** 札ごとの [Worker の道の文, 今の画面の文]。台帳に札が増えたら、ここに書くまで型が合わない。 */

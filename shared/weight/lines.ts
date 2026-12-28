@@ -27,5 +27,7 @@ export const WEIGHT_LINES = {
   // 高知の 2017-01〜2026-12 で、月の 7 日目から数えた 2,929 日のうち 48%。日数の線（monthRain.diff）は 44%。
   "monthRain.amountDiff": { says: "今月の雨の札で、降った量が前年より多い・少ないと言う、差の下限（mm）", value: { mm: 20 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん 案A（見本に添えた線）", oneDegree: "unused" },
   "monthRain.amountTimes": { says: "今月の雨の札で、降った量が前年より多い・少ないと言う、多い方が少ない方の何倍以上か（倍）", value: { times: 2 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん 案A（見本に添えた線）", oneDegree: "unused" },
+  // 1978 年からの順位の札：何番目までを出すか。高知の 2021-12〜2026-11 で、1 年に約 14 日（10 番目までだと約 37 日）。
+  "sinceRank.top": { says: "昨日の最高・最低・雨の量が、1978 年からの前後 7 日の中で何番目までなら札に出すか（番目）", value: { rank: 3 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん「3つとも作る」（札の条件に書いた線）", oneDegree: "unused" },
 } as const satisfies Record<string, WeightLine>;
 export type WeightLineId = keyof typeof WEIGHT_LINES;

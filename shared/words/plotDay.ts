@@ -1,7 +1,7 @@
 // 図の下の日の字（最高気温の続きの札の図、src/ui/todayAnswer/RunCard.tsx）と、その札の出どころの印。
 // 日・観測か予報か・何時までの観測かは、Worker の状態の側が決めた点（shared/plotted.ts）のまま。ここは字にするだけ。
 import { addDays } from "../dates";
-import { type Said, say } from "../said";
+import { type Said, say, sayNumber } from "../said";
 
 /** 昨日・今日・明日と、それより前は月/日。 */
 export const plotDaySaid = (date: string, today: string): Said => {
@@ -16,6 +16,9 @@ export const plotHowSaid = (how: "observed" | "forecast", upTo?: number): Said |
 };
 /** 年ごとの点の図の、昨日の線の字（「昨日 12/27」）。 */
 export const yearDotNowSaid = (date: string): Said => say`昨日 ${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
+/** 年ごとの点の図の、昨日の線の字：値で並べる図（「昨日 26.7℃」「昨日 85.0mm」）。 */
+export const yearDotDegreeSaid = (v: number): Said => say`昨日 ${sayNumber(v, 1, "℃")}`;
+export const yearDotRainSaid = (v: number): Said => say`昨日 ${sayNumber(v, 1)}mm`;
 /** 札の印：昨日の観測を話す札。 */
 export const pastSourceSaid: Said = say`昨日までの観測`;
 /** 札の印：この先の予報も言う日は「観測と予報」。 */

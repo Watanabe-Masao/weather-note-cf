@@ -5,5 +5,8 @@ import type { CardMaker } from "./card";
 import { firstCold } from "./firstCold";
 import { firstWarm } from "./firstWarm";
 import { maxFlow } from "./maxFlow";
+import { sinceMax } from "./sinceMax";
+import { sinceMin } from "./sinceMin";
+import { sinceRain } from "./sinceRain";
 
-export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, maxFlow];
+export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];

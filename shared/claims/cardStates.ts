@@ -19,8 +19,10 @@ import { type MinLowInput, minLowOf } from "./minLow";
 import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
+import type { SameSeasonItem } from "./sameSeason";
 import { type SeasonFirstCard, type SeasonFirstSay, seasonFirstCardOf } from "./seasonFirstCard";
 import { type SeasonNormals, type SeasonTempClaim, seasonTempClaimOf } from "./seasonTemp";
+import { type SinceRankSay, sinceRankCardOf } from "./sinceRankCard";
 import { type SolsticeClaim, solsticeClaimOf } from "./solstice";
 import { todayMaxHeld } from "./todayMaxHeld";
 import { type UsualTempClaim, usualTempClaimOf } from "./usualTemp";
@@ -63,6 +65,18 @@ const seasonFirstOn = (today: Day, c: SeasonFirstCard | null): SeasonFirstStates
 export const seasonFirstColdState = (today: Day, station: StationId, past: readonly PastDay[]): SeasonFirstStates | null => seasonFirstOn(today, seasonFirstCardOf(today, station, past, "cold"));
 /** 暖かい側（夏日・真夏日・猛暑日・最低 25℃ 以上）。 */
 export const seasonFirstWarmState = (today: Day, station: StationId, past: readonly PastDay[]): SeasonFirstStates | null => seasonFirstOn(today, seasonFirstCardOf(today, station, past, "warm"));
+/** 1978 年からの順位（昨日の値が、前後 7 日の月日の中で何番目か）：文の材料と、図の点（年ごとの値と、最後に昨日）。何番目まで札に出すかは重さの側。 */
+export interface SinceRankStates {
+  say: State<SinceRankSay>;
+  figure: Plotted;
+}
+function sinceRankOn(today: Day, station: StationId, past: readonly PastDay[], item: SameSeasonItem): SinceRankStates | null {
+  const c = sinceRankCardOf(today, station, past, item);
+  return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
+}
+export const sinceRankMaxState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "max");
+export const sinceRankMinState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "min");
+export const sinceRankRainState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "rain");
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */
