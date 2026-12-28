@@ -9,15 +9,33 @@ export interface Missing {
   what: "day" | "hours";
   future: boolean;
 }
-/** 読み込み中とある日は null（読み込み中は骨組みや「…」のまま）。 */
-export const missingOf = (state: OneState, what: Missing["what"], future: boolean): Missing | null => (state === "failed" || state === "none" ? { state, what, future } : null);
+/**
+ * 読み込み中とある日は null（読み込み中は骨組みや「…」のまま）。
+ * default を書かない：届き具合に新しい状態を足すと、ここと chartEmptyOf が型の検査で止まり、どう扱うかを決めるまで通らない。
+ */
+export const missingOf = (state: OneState, what: Missing["what"], future: boolean): Missing | null => {
+  switch (state) {
+    case "failed":
+    case "none":
+      return { state, what, future };
+    case "loading":
+    case "ready":
+      return null;
+  }
+};
 
 /** ひと目のグラフに描く値が無いとき：読み込み中・届き具合のわけ・記録はあるがその項目の値が無い。 */
 export type ChartEmpty = { kind: "loading" } | { kind: "missing"; of: Missing } | { kind: "noValue"; air: boolean };
 export function chartEmptyOf(state: OneState, future: boolean, air: boolean): ChartEmpty {
-  if (state === "loading") return { kind: "loading" };
-  const of = missingOf(state, "hours", future);
-  return of ? { kind: "missing", of } : { kind: "noValue", air };
+  switch (state) {
+    case "loading":
+      return { kind: "loading" };
+    case "failed":
+    case "none":
+      return { kind: "missing", of: { state, what: "hours", future } };
+    case "ready":
+      return { kind: "noValue", air };
+  }
 }
 
 /** 空気（CAMS）の値が無いとき：取れなかった・届いたが値が無い・読み込み中。 */
