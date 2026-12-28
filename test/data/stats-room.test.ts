@@ -45,6 +45,9 @@ it("lineAround：またがない字では切らず、またぐ字の所だけ切
   expect(lineAround(80, 0, 100, [word])).toEqual([[0, 100]]);
   expect(lineAround(30, 0, 100, [word])).toEqual([[0, 20], [30, 100]]);
   expect(lineAround(30, 0, 100, [{ ...word, t: 28, b: 40 }, word])).toEqual([[0, 20], [40, 100]]);
+  // 線の外の字では切らず、端にかかる字では線の中だけを残す（上下が逆の線を返さない）。
+  expect(lineAround(30, 0, 100, [{ ...word, t: 110, b: 120 }, { ...word, t: 130, b: 140 }])).toEqual([[0, 100]]);
+  expect(lineAround(30, 0, 100, [{ ...word, t: -5, b: 5 }, { ...word, t: 95, b: 105 }])).toEqual([[5, 95]]);
 });
 
 it("前の日との差の棒：この日の数は、隣の長い棒にも重ならない", () => {
@@ -69,15 +72,19 @@ it("日々の流れ：この日・高い日・低い日の数は、線にも、�
     const days: FlowDay[] = Array.from({ length: n }, (_, i) => ({ date: dateAt(i), v: i === n - 1 ? 18 + end : i === at ? 18 + spike : 18 + (i % 3), ins: false, ahead: false, scale: banded ? usualScaleAt("47893", "max", dateAt(i)) : null, word: null, row: null }));
     const s = html(createElement(StandFlow, { days, self: dateAt(n - 1), selfName: "この日", name: "最高", station: null, color: "red", label: "x" }));
     const all = tags(s, "text");
-    const nums = all.filter((t) => "data-self-v" in t.at || "data-end" in t.at).map(boxOf);
     const rest = all.map(boxOf);
+    const nums = rest.filter((_, i) => "data-self-v" in all[i]!.at || "data-end" in all[i]!.at);
     const why = `幅 ${px}・${n}日・帯 ${banded}・終わり ${end}・${at + 1}日目 ${spike}`;
-    for (const n of nums) for (const o of rest) if (n.text !== o.text && n.l < o.r && o.l < n.r && n.t < o.b && o.t < n.b) out.push(`${why}：${n.text} と ${o.text}`);
+    for (const n of nums) for (const o of rest) if (n !== o && n.l < o.r && o.l < n.r && n.t < o.b && o.t < n.b) out.push(`${why}：${n.text} と ${o.text}`);
     const d = /<path data-line="true" d="([^"]+)"/.exec(s)![1]!;
-    const pts = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)(?=[CL]|$)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
-    expect(pts.length).toBe(n);
-    for (const n of nums) for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
-      const [x, y] = [pts[i - 1]!.x + ((pts[i]!.x - pts[i - 1]!.x) * k) / 20, pts[i - 1]!.y + ((pts[i]!.y - pts[i - 1]!.y) * k) / 20];
+    const dot = tags(s, "circle").find((c) => "data-self" in c.at)!.at, r = Number(dot.r);
+    for (const n of nums) if (n.l < Number(dot.cx) + r && n.r > Number(dot.cx) - r && n.t < Number(dot.cy) + r && n.b > Number(dot.cy) - r) out.push(`${why}：${n.text} がこの日の点に`);
+    // 描いた曲線そのもの（点の間を直線で結ばず、C の 3 つの点から通る所を出す）。
+    const [start, ...curves] = d.split(/[MC]/).filter(Boolean).map((c) => c.split(",").map(Number));
+    expect(curves.length).toBe(n - 1);
+    for (const n of nums) for (const [i, c] of curves.entries()) for (let k = 0; k <= 20; k++) {
+      const [t, u] = [k / 20, 1 - k / 20], from = i ? curves[i - 1]!.slice(4) : start!;
+      const [x, y] = [0, 1].map((j) => u ** 3 * from[j]! + 3 * u * u * t * c[j]! + 3 * u * t * t * c[j + 2]! + t ** 3 * c[j + 4]!) as [number, number];
       if (x > n.l && x < n.r && y > n.t && y < n.b) out.push(`${why}：${n.text} に線`);
     }
   }
