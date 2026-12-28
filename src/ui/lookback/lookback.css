@@ -25,6 +25,8 @@
 .lb-fig .over { paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--space-1); stroke-linejoin: round; }
 .lb-num.hot { fill: var(--data-hot); }
 .lb-num.cold { fill: var(--data-cold); }
+/* 図の下の注は文なので、左にそろえる（札の足の右寄せは、短い言葉を左の言葉と 1 行に並べるため）。 */
+.lb-sheet .fact-basis > :last-child:not(:first-child) { text-align: left; }
 .lb-key { display: inline-flex; flex-wrap: wrap; gap: var(--space-1) var(--space-4); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .lb-key > span { display: inline-flex; align-items: center; gap: var(--space-1); white-space: nowrap; }
 .lb-key i.lb-sky { display: inline-block; width: 10px; height: 10px; border-radius: var(--radius-tick); }
