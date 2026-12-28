@@ -1584,6 +1584,72 @@
       "expect": "ND4"
     },
     {
+      "id": "PH-1",
+      "kind": "この日の 9 時より後の値まで、朝のいちばん低い値に入れる",
+      "file": "shared/claims/prevHours.ts",
+      "from": "length: NIGHT_FALL.until }",
+      "to": "length: NIGHT_FALL.until + 1 }",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH2"
+    },
+    {
+      "id": "PH-2",
+      "kind": "1〜9時に欠けた時刻があっても、いちばん低い値を言う",
+      "file": "shared/claims/prevHours.ts",
+      "from": "if (before && known.length === temps.length) {",
+      "to": "if (before && known.length) {",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH3"
+    },
+    {
+      "id": "PH-3",
+      "kind": "資料不足の値を使う",
+      "file": "shared/claims/prevHours.ts",
+      "from": " && r.quality[k] !== \"insufficient\" ? shown",
+      "to": " ? shown",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH3"
+    },
+    {
+      "id": "PH-4",
+      "kind": "欠けた時刻を「同じ」と数える",
+      "file": "shared/claims/prevHours.ts",
+      "from": "(d === null ? \"unknown\" : d < 0",
+      "to": "(d === null ? \"same\" : d < 0",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH5"
+    },
+    {
+      "id": "PH-5",
+      "kind": "欠けた時刻があっても、いちばんを言う",
+      "file": "shared/claims/prevHours.ts",
+      "from": "const full = counts.unknown === 0;",
+      "to": "const full = true;",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH5"
+    },
+    {
+      "id": "PH-6",
+      "kind": "見せる桁にそろえずに引く",
+      "file": "shared/claims/prevHours.ts",
+      "from": "? shown(r[k] as number) : null",
+      "to": "? (r[k] as number) : null",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH6"
+    },
+    {
       "id": "SA-1",
       "kind": "期間に値の無い日があっても「はじめて」と言う",
       "file": "shared/claims/seasonFirst.ts",
