@@ -17,8 +17,6 @@ export function saturationHpa(t: number): number {
 }
 
 export const UTCI_WIND = [0.5, 17] as const;
-/** 式を使える範囲：気温（℃）、平均放射温度 − 気温、湿度（%）、水蒸気圧（hPa）。外の値は、呼ぶ側が使わない。 */
-export const UTCI_RANGE = { temp: [-50, 50], warming: [-30, 70], humidity: [5, 100], vapour: [0, 50] } as const;
 
 /** UTCI (℃-equivalent) from air temperature, mean radiant temperature, 10 m wind and humidity. */
 export function utci(t: number, tr: number, v: number, rh: number): number {

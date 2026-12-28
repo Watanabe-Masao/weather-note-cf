@@ -52,6 +52,8 @@ export const CONDITIONS: Readonly<Record<string, string>> = {
 export const SUBJECTS: Readonly<Record<string, string>> = {
   ...Object.fromEntries([...Object.entries(ITEMS), ...Object.entries(DERIVED_ITEMS)].map(([id, x]) => [id, `${x.name}${id.startsWith("hour.") ? "（1時間ごと）" : id.startsWith("part.") ? "（時間帯ごと）" : ""}`])),
   "hour.*": "1時間ごとの値",
+  // 計算した体感温度（shared/utci.ts）。画面が最初に読む項目の表（ids/items.ts）を太らせないよう、ここに置く。
+  "hour.utci": "体感温度（UTCI）（1時間ごと）",
 };
 
 export interface TypeId {

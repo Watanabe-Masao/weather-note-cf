@@ -18,7 +18,7 @@ import { apparentTemperature, FORECAST_WIND_HEIGHT, sunWarming, windAtPerson } f
 import { hourRadiation } from "../mrt";
 import { hoursOf } from "../timeBands";
 import type { WeatherRow } from "../types";
-import { UTCI_RANGE, saturationHpa, utci } from "../utci";
+import { saturationHpa, utci } from "../utci";
 import { WORD_BOUNDS } from "../wpe/ledger";
 
 /** 画面の並びの順（効きやすい物から）。 */
@@ -58,6 +58,8 @@ interface Hour {
   sun: { hours: number; onSun: number; onShade: number; global: number };
   forecast: boolean;
 }
+/** UTCI の式を使える範囲：気温（℃）、平均放射温度 − 気温、湿度（%）、水蒸気圧（hPa）。外の値は使わない。 */
+const UTCI_RANGE = { temp: [-50, 50], warming: [-30, 70], humidity: [5, 100], vapour: [0, 50] } as const;
 const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo && v <= hi;
 type Parts = Readonly<Record<Factor, number>>;
 
