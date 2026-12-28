@@ -1,6 +1,6 @@
 // 言葉：体感が変わったわけの札（12/28 渡辺さん）。状態（shared/claims/feelReason.ts）の名前から文を選ぶだけで、数えない・比べない。
 // 気温の差と取り違えないよう、「気温が下がる」でなく「寒く感じられそう」と言い、注記で UTCI の差だと書く。
-import type { Exposure, Factor, FeelBand, FeelContrast, FeelSay, FeelSpan, FeltWord, Way } from "../claims/feelReason";
+import type { Exposure, Factor, FeelBand, FeelContrast, FeelFrom, FeelSay, FeelSpan, FeltWord, Way } from "../claims/feelReason";
 import { type Said, say, sayNumber } from "../said";
 
 export const FEEL_REASON_HEAD: Said = say`体感が変わったわけ`;
@@ -19,6 +19,9 @@ export const RAISE_KEY: Said = say`体感を上げる要因`;
 export const LOWER_KEY: Said = say`体感を下げる要因`;
 export const LEAD_KEY: Said = say`いちばん効いた要因`;
 export const FEEL_REASON_NOTE: Said = say`UTCI による体感温度の差で、気温の差ではありません。`;
+/** 比べる元の切り替え（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」）。 */
+export const BASIS_NAME = { yesterday: say`昨日の同じ時間と`, previous: say`1つ前の時間と` } as const;
+export const PREVIOUS_NOTE: Said = say`朝は昨日の夜と、ほかは今日の1つ前の時間と比べた差です。`;
 export const FEEL_REASON_WAIT: Said = say`昨日の1時間ごとの値を読み込んでいます`;
 export const FEEL_REASON_NONE: Said = say`1時間ごとの値がそろっていないので、比べられません`;
 
@@ -43,6 +46,15 @@ const FELT_THOUGH: Readonly<Record<FeltWord, Said>> = { warm: say`暖かくて�
 /** 時間帯の名前の下に、いつも添える時間（「11〜15時」）。 */
 export const hoursSaid = (b: FeelSpan): Said => say`${b.from}〜${b.to}時`;
 
+/** 比べる元の時間帯の名前（「昨日の夜」「朝」）。 */
+export const baseSaid = (b: FeelFrom): Said => say`${b.yesterday ? say`昨日の` : say``}${PART_NAME[b.id]}`;
+/** 1 つ前の時間と比べた一言（向きと大きさまで。要因は言わない）。 */
+export function stepSaid(s: FeelSay, base: FeelFrom, shade: boolean): readonly [Said, Said] {
+  const from = say`${shade ? say`日かげなら、` : say``}${baseSaid(base)}`;
+  if (s.kind === "same") return [say`${from}と比べて、`, say`体感はほぼ同じになりそう`];
+  if (s.kind === "unclear" || s.kind === "cancel") return [say`${from}と比べて`, say`暖かいか寒いか、はっきりしません`];
+  return [say`${from}より`, feltSaid({ ...s, by: null })];
+}
 /** 一言（2 行に分けて描く）。 */
 export function feelSaid(s: FeelSay, shade: boolean): readonly [Said, Said] {
   const than = shade ? say`日かげなら、昨日より` : say`昨日より`;
@@ -72,16 +84,18 @@ export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boole
 
 /** どの時間を比べたか。一部の時刻だけ・予報が入る・日が差さないときは、それも言う。 */
 export const spanSaid = (b: FeelBand, side: Exposure): Said =>
-  say`今日の${partSaid(b)}を昨日と比べて${b.forecast ? say`。予報が入る見込みです` : say``}${side === "sun" && b.noBeam ? say`。日は差しませんが、空からの明るさの分は入っています` : say``}`;
-const partSaid = (b: FeelBand): Said => say`${PART_NAME[b.id]}（${hoursSaid(b)}${b.only === null ? say`` : say`のうち${b.only}時間`}）`;
+  say`今日の${partSaid(b)}を${b.base ? say`${baseSaid(b.base)}（${withinSaid(b.base)}）` : say`昨日`}と比べて${b.forecast ? say`。予報が入る見込みです` : say``}${side === "sun" && b.noBeam ? say`。日は差しませんが、空からの明るさの分は入っています` : say``}`;
+const withinSaid = (b: FeelSpan & { only: number | null }): Said => say`${hoursSaid(b)}${b.only === null ? say`` : say`のうち${b.only}時間`}`;
+const partSaid = (b: FeelBand): Said => say`${PART_NAME[b.id]}（${withinSaid(b)}）`;
 /** 朝と昼過ぎの対比のとき：両方の時間を言う。 */
 export const spansSaid = (morning: FeelBand, noon: FeelBand): Said => say`今日の${partSaid(morning)}と${partSaid(noon)}を昨日と比べて${morning.forecast || noon.forecast ? say`。予報が入る見込みです` : say``}`;
 
-/** 実際の値（昨日 → 今日）と単位。 */
-export function valueSaid(f: Factor, v: { before: number; after: number }): { before: Said; after: Said; unit: Said } {
+/** 実際の値（昨日 → 今日）と単位。perHour＝日差しが 1 時間あたりの分（1 つ前の時間との比べ）。 */
+export function valueSaid(f: Factor, v: { before: number; after: number }, perHour = false): { before: Said; after: Said; unit: Said } {
   const { before, after } = v;
   switch (f) {
     case "sun":
+      if (perHour) return { before: sayNumber(before, 0), after: sayNumber(after, 0), unit: say`分/時` };
       return { before: sayNumber(before, 1), after: sayNumber(after, 1), unit: say`時間` };
     case "wind":
       return { before: sayNumber(before, 1), after: sayNumber(after, 1), unit: say`m/s` };

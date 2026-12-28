@@ -29,6 +29,7 @@ export const RANGES = {
   monthToDay: "月の初めからこの日まで",
   since1978month: "1978年からの同じ月の同じ日数",
   normalDay: "この日の平年",
+  prevPart: "1つ前の時間帯と",
   forecast17: "前の日17時の予報の同じ時刻と",
 } as const;
 export type RangeId = keyof typeof RANGES;
@@ -140,6 +141,7 @@ const OTHERS: readonly TypeId[] = [
   ...each("shared/claims/feelReason.ts#partsOf", "diff", ["hour.utci"], "prevDayHours", ["parts"]),
   ...each("shared/claims/feelReason.ts#cancelOf", "diff", ["hour.utci"], "prevDayHours", ["cancel"]),
   ...each("shared/claims/feelReason.ts#againstOf", "diff", ["hour.utci"], "prevDayHours", ["against"]),
+  ...each("shared/claims/feelReason.ts#feelStepsOf", "diff", ["hour.utci"], "prevPart"),
   ...each("shared/claims/prevHours.ts#hourStepOf", "diff", ["hour.temp", "hour.dew"], "thisDay", ["edge", "high"], ["edge", "low"]),
   ...each("shared/wpe/publicPeriod.ts#pairDiffOf", "diff", [...TEMPS, "day.rain", "day.sun"], "pairedPeriod"),
   ...each("shared/x1/near.ts#nearAll", "diff", ["day.max"], "nearDays"),
