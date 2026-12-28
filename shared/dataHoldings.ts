@@ -351,6 +351,7 @@ export const NOT_HELD_TABLES: Readonly<Record<string, string>> = {
   forecast_imports: "公開の記録の取り込みの記録",
   forecast_alerts: "取れない回の知らせの記録",
   forecast_type_log: "アプリの型の判定の記録（観測でも予報でもない）",
+  dry_advisory_log: "乾燥注意報の仮説の確かめの記録。元の電文は warning・outlook",
   forecast_move_log: "アプリの型の判定の記録（観測でも予報でもない）",
   lookback_articles: "公開した記事",
   typhoon_json_log: "台風の頁の形の見張り",

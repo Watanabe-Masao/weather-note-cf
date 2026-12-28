@@ -287,7 +287,7 @@
   "src/ui/todayAnswer/sunCards.tsx": 28,
   "src/ui/useSkyLook.ts": 34,
   "src/ui/useSummaryLines.ts": 25,
-  "worker/src/accounts/admin.ts": 97,
+  "worker/src/accounts/admin.ts": 99,
   "worker/src/accounts/mine.ts": 86,
   "worker/src/accounts/reports.ts": 36,
   "worker/src/accounts/research.ts": 27,

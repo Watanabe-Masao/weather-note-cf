@@ -134,6 +134,9 @@ def api(path, q):
         c2 = {"target": "2026-11-06", "lead": 2, "explain": {"day": "2026-11-04", "candidates": [cand("w11c", "2026-11-04T11:00:00+09:00", "VPFW50", None, 0, "訂正"), cand("x", "2026-11-04T11:00:00+09:00", "VPFW50", "取り消された", None)], "chosen": {"max": "w11c", "min": "w11c", "pop": "w11c"}, "forecast": {"max": 16, "min": 8, "pop": 30}},
               "logged": {"max": 17, "min": 8, "pop": 30}, "types": [{"id": "B-max-rain-L2-3", "matched": False, "bigMiss": None}], "observed": {"max": 13, "min": 9, "rainMm": 4.5}}
         return {"from": "2026-11-01", "to": "2026-11-07", "cases": [c1, c2]}
+    if path == "/api/admin/dry-advisory":
+        # 乾燥注意報の仮説の確かめ（2026-12-29）: 1日も溜まっていないときの形。
+        return {"from": "2026-12-29", "pass": {"minDays": 20, "minShare": 0.8}, "lines": {"effective": 60, "minimum": 40}, "status": "waiting", "days": 0, "reached": 0, "missed": 0, "expectedOnly": 0, "unknown": 0, "latest": None}
     if path == "/api/admin/forecast-types":
         # 予報が外れやすい型の確かめ（11/24）: made-up — 1回分の記録、型は固定した9つ（答え合わせはまだ）。
         ids = ["A-min-raised-L1", "B-max-rain-L2-3", "B-max-rain-L4-7", "G-rain-summer-cloudy-L2-3", "G-rain-summer-cloudy-L4-7", "E-min-turning-drop-L4-7", "C-max-moved-L2-3", "C-max-moved-L4-6", "W-max-autumn-falling-L1-3"]

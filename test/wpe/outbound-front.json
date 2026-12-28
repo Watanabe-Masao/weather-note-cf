@@ -14,6 +14,9 @@
     "n": 1,
     "why": "引数 get の既定値が fetch。呼ぶのは Worker の見張りだけ（画面からは呼ばない）。外の先は Worker 側の一覧（outbound.json）に登録"
   },
+  "src/account/AdminPage.tsx#DryAdvisorySection:api:/api/admin/dry-advisory": {
+    "n": 1
+  },
   "src/account/AdminPage.tsx#ForecastTypesSection:api:/api/admin/forecast-types": {
     "n": 1
   },

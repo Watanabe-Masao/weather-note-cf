@@ -11,6 +11,7 @@ import { archiveSummary } from "../typhoonArchive";
 import { alertSummary } from "../typhoonWatch";
 import { deleteAllPhotoFiles, deletePhoto, listAllPhotos } from "../skyPhotos";
 import { peekLongRange } from "../longRangeArchive";
+import { dryAdvisoryState } from "../dryAdvisoryWatch";
 import { warningList } from "../warningRead";
 import { listLookback, putLookback, removeLookback } from "../lookback";
 import { isDay, jstToday } from "../../../shared/dates";
@@ -134,6 +135,8 @@ export async function adminRoutes(c: AccountRequest, u: User): Promise<Response 
   if (path === "/api/admin/forecast-import" && !post) return json(await importSummary(db));
   // 予報が外れやすい型の確かめ（forecastTypeWatch.ts、11/24）：影の運用の記録と、型ごとのこれまで。読むだけ。
   if (path === "/api/admin/forecast-types" && !post) return json(await forecastTypesSummary(db));
+  // 乾燥注意報の仮説の確かめ（dryAdvisoryWatch.ts、2026-12-29）：これまでの日数と、いちばん新しい日。読むだけ。
+  if (path === "/api/admin/dry-advisory" && !post) return json(await dryAdvisoryState(db));
   // 事例の照らし合わせ（#494、12/9 の判断用）：対象日ごと・何日前ごとの発表の一覧と選んだ値、影の運用の記録。読むだけ。
   if (path === "/api/admin/forecast-types/cases" && !post) {
     const q = new URL(req.url).searchParams;
