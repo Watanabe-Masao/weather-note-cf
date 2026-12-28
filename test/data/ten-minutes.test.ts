@@ -83,6 +83,8 @@ describe("最高・最低が出た時刻", () => {
     expect(edge("min", null, day({ "06:00": { temp: 5 }, "24:00": { temp: 5 } }))).toEqual({ kind: "none", why: "both" });
     expect(edge("min", null, day())).toEqual({ kind: "none", why: "noTime" });
     expect(edge("min", null)).toEqual({ kind: "none", why: "noTime" });
+    // 並びのそろわない表からは、時刻を拾わない
+    expect(edge("min", null, day({ "23:40": { temp: 5 } }).slice(1))).toEqual({ kind: "none", why: "noTime" });
   });
   it("TM11 00:00 は、始まりか終わりか分からないので断る。日の値が無ければ断る", () => {
     expect(edge("min", "00:00")).toEqual({ kind: "none", why: "midnight" });

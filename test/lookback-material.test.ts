@@ -525,6 +525,21 @@ describe("予報とモデル", () => {
     const place = { area: "390010", point: "74182" };
     expect(forecastOf({ ...HISTORY, issues: HISTORY.issues.filter((i) => i.issue_id === "asa") }, DATE, place)).toBeNull();
   });
+  it("同じ時刻の発表に訂正があれば、訂正の値を使う（出し直しの並びも）", () => {
+    const place = { area: "390010", point: "74182" };
+    const issue = (issue_id: string, preferred: number) => ({ issue_id, kind: "VPFD51", issued_at: "2026-12-05T17:00:00+09:00", preferred });
+    const h = { issues: [issue("1", 0), issue("2", 1), issue("shiromatz:x", 0)], entries: ["1", "2", "shiromatz:x"].map((id, i) => entry(id, "temp_max", 9, ["16", "17", "15"][i], "PT9H", "74182")) };
+    expect([forecastOf(h, DATE, place).max, issuesOf(h, DATE, "2026-12-05", place).map((i: { max: string }) => i.max)]).toEqual([17, ["17"]]);
+  });
+  it("値の無い予報を 0℃・0% にしない。足りない時刻は、欠けの数に出る。本物の 0℃ は残す", () => {
+    const place = { area: "390010", point: "74182" };
+    const of = (value: string | null) => ({ ...HISTORY, entries: HISTORY.entries.map((e) => ((e.element === "temp" || e.element === "pop") && e.valid_from.slice(11, 13) === "06" ? { ...e, value } : e)) });
+    for (const v of [null, ""]) {
+      const f = forecastOf(of(v), DATE, place);
+      expect([f.threeHourly.temp.map((x: { hour: number }) => x.hour), f.pop.length, issuesOf(of(v), DATE, "2026-12-05", place)[0].pop.length]).toEqual([[0, 3, 9, 12, 15, 18, 21], 3, 3]);
+    }
+    expect(forecastOf(of("0"), DATE, place).threeHourly.temp[2]).toEqual({ hour: 6, v: 0 });
+  });
   it("モデルは 1〜24 時（24 時は次の日の 0 時）。値の無い欄は欠け", () => {
     expect(m.models.icon_global.temp).toEqual(Array.from({ length: 24 }, (_, i) => i + 1));
     expect(m.models.jma_gsm.radiation).toBeNull();

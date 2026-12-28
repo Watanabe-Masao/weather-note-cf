@@ -36,7 +36,8 @@ export function tenRowOf(x: { time: string; temp: string; rain: string; sun: str
 const minuteOf = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
 const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const startOf = (r: TenRow) => clockOf(minuteOf(r.time) - 10);
-const isFull = (rows: readonly TenRow[]) => rows.length === ROWS && rows.every((r, i) => minuteOf(r.time) === (i + 1) * 10);
+/** 00:10 から 24:00 までの 144 回が、1 つずつ順に並んでいるか。何番目かで時刻を数える型は、先にこれを確かめる（数だけを見ると、同じ時刻が 2 つで 1 つ抜けた表が通り、70 分を 1 時間と言う）。 */
+export const isFullTen = (rows: readonly Pick<TenRow, "time">[]) => rows.length === ROWS && rows.every((r, i) => r.time === clockOf((i + 1) * 10));
 
 /** 続き 1 つ。from は始まり、to は終わり、n は 10 分の回数。 */
 export interface TenSpan {
@@ -73,7 +74,7 @@ export type RainMarksClaim =
     }
   | None;
 export function rainMarksOf(rows: readonly TenRow[]): RainMarksClaim {
-  if (!isFull(rows)) return { kind: "none", why: "rows" };
+  if (!isFullTen(rows)) return { kind: "none", why: "rows" };
   const unknown = rows.filter((r) => r.rain === null).length;
   if (unknown === ROWS) return { kind: "none", why: "noValue" };
   const wet = rows.filter((r) => typeof r.rain === "number" && r.rain > 0);
@@ -106,7 +107,7 @@ export type SunMarksClaim =
   | None;
 const TEN = 10;
 export function sunMarksOf(rows: readonly TenRow[]): SunMarksClaim {
-  if (!isFull(rows)) return { kind: "none", why: "rows" };
+  if (!isFullTen(rows)) return { kind: "none", why: "rows" };
   const day = rows.filter((r) => r.sun !== "night");
   const unknown = day.filter((r) => r.sun === null).length;
   if (unknown === day.length) return { kind: "none", why: "noValue" };
@@ -139,7 +140,7 @@ export interface WindRun extends TenSpan {
 }
 export type WindRunsClaim = { kind: "ok"; runs: WindRun[]; /** 1 時間以上の続きに入らなかった回数（静穏を含む）。 */ loose: number; unknown: number } | None;
 export function windRunsOf(rows: readonly TenRow[]): WindRunsClaim {
-  if (!isFull(rows)) return { kind: "none", why: "rows" };
+  if (!isFullTen(rows)) return { kind: "none", why: "rows" };
   const unknown = rows.filter((r) => r.direction === null).length;
   if (unknown === ROWS) return { kind: "none", why: "noValue" };
   const runs = runsOf(rows, (r) => (r.direction === null || r.direction === "calm" ? null : SIDE_OF.get(r.direction)!))
@@ -169,7 +170,7 @@ export type EdgeTimeClaim =
 export function edgeTimeOf(x: { item: EdgeItem; v: number | null; minute: string | null; rows: readonly TenRow[] | null }): EdgeTimeClaim {
   if (x.v === null) return { kind: "none", why: "noValue" };
   if (x.minute === "00:00") return { kind: "none", why: "midnight" };
-  const at = x.minute ? [x.minute] : (x.rows ?? []).filter((r) => r.temp === x.v).map((r) => r.time);
+  const at = x.minute ? [x.minute] : (x.rows && isFullTen(x.rows) ? x.rows : []).filter((r) => r.temp === x.v).map((r) => r.time);
   if (!at.length) return { kind: "none", why: "noTime" };
   const { from, to } = edgeHoursOf(x.item);
   const outs = at.map((t) => minuteOf(t) < from * 60 || minuteOf(t) > to * 60);

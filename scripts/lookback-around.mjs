@@ -40,11 +40,10 @@ export const upperUrl = (u, date, hour) => { const [y, m, d] = ymd(date); return
 export const WIND_URL = "https://www.jma.go.jp/bosai/windprofiler/data/47893.json";
 
 /** 周りの 1 地点の、その日の 1 時間ごとの値（0 番目が 1 時）。値の無い欄は null。 */
-export function neighborOf(html, n, date, { parseTable, columnMap }) {
+export function neighborOf(html, n, date, { parseFullDay, columnMap }) {
   const [y, m, d] = ymd(date);
   if (!html.includes(`${y}年${m}月${d}日`)) throw new Error(`${n.name}：${date} の頁ではない`);
-  const rows = parseTable(html, true);
-  if (rows.length !== 24) throw new Error(`${n.name}：行が ${rows.length}（24 のはず）`);
+  const rows = parseFullDay(html);
   const col = (k) => rows.map((r) => (typeof r[k] === "number" ? r[k] : null));
   const v = { name: n.name, side: n.side, ...Object.fromEntries(["temp", "dew", "humidity", "rain", "sun", "wind"].map((k) => [k, col(k)])), direction: rows.map((r) => r.direction ?? null) };
   // アメダスの頁の風速は「風速・風向」の下の「平均風速」。アプリの読み取りが持っていない見出しなので、風向のすぐ左のマスを読む
@@ -245,15 +244,22 @@ export async function radarOf(date, dir, { p, appUrl, page, coast, note, kind = 
   return { hours, read: readRadar(frames, tiles, coast, p) };
 }
 
-/** その日に関わる府県天気予報の全部の回（前の日の 17 時から、その日の 17 時まで）。同じ発表が 2 つの出どころにあれば、気象庁の電文だけ。 */
+/** 府県天気予報を、使う順に。同じ時刻の発表が 2 つあれば、アプリが選んだ物（preferred：訂正の電文など、worker/src/forecastParse.ts）、気象庁の電文、外の記録の順。 */
+export const byUse = (issues) => issues.filter((i) => i.kind === "VPFD51").sort((a, b) => (b.preferred ?? 0) - (a.preferred ?? 0) || Number(a.issue_id.startsWith("shiro")) - Number(b.issue_id.startsWith("shiro")));
+/** 予報の数。値の無い電文の欄（null と空）は、0 にせず null。 */
+export const forecastNumber = (v) => (v == null || v === "" ? null : Number(v));
+/** 時刻ごとの予報の数。値の無い時刻は入れない（個数が足りないことが、欠けに出る）。 */
+export const numbersByHour = (entries) => entries.map((e) => ({ hour: +e.valid_from.slice(11, 13), v: forecastNumber(e.value) })).filter((x) => x.v !== null).sort((a, b) => a.hour - b.hour);
+
+/** その日に関わる府県天気予報の全部の回（前の日の 17 時から、その日の 17 時まで）。同じ時刻の発表が 2 つあれば、byUse の先の物だけ（訂正があれば訂正）。 */
 export function issuesOf(history, date, prev, { area, point }) {
   const seen = new Map();
-  for (const i of history.issues.filter((x) => x.kind === "VPFD51" && x.issued_at >= `${prev}T17:00` && x.issued_at < `${date}T18:00`).sort((a, b) => Number(a.issue_id.startsWith("shiro")) - Number(b.issue_id.startsWith("shiro")))) {
+  for (const i of byUse(history.issues).filter((x) => x.issued_at >= `${prev}T17:00` && x.issued_at < `${date}T18:00`)) {
     const at = i.issued_at.slice(0, 16);
     const mine = history.entries.filter((e) => e.issue_id === i.issue_id && e.valid_from.startsWith(date));
     if (seen.has(at) || !mine.length) continue;
     const one = (el, place, period) => mine.find((e) => e.element === el && e.place === place && (!period || e.period === period))?.value ?? null;
-    seen.set(at, { at, weather: one("weather_text", area) ?? one("weather", area), wind: one("wind_text", area), min: one("temp_min", point, "PT9H"), max: one("temp_max", point, "PT9H"), pop: mine.filter((e) => e.element === "pop" && e.place === area).map((e) => ({ hour: +e.valid_from.slice(11, 13), v: +e.value })).sort((a, b) => a.hour - b.hour) });
+    seen.set(at, { at, weather: one("weather_text", area) ?? one("weather", area), wind: one("wind_text", area), min: one("temp_min", point, "PT9H"), max: one("temp_max", point, "PT9H"), pop: numbersByHour(mine.filter((e) => e.element === "pop" && e.place === area)) });
   }
   return [...seen.values()].sort((a, b) => (a.at < b.at ? -1 : 1));
 }

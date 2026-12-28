@@ -38,9 +38,11 @@ export type ThreeHourlyClaim =
     }
   | { kind: "none"; why: "noForecast" };
 type Slot<V> = { hour: number; v: V };
+/** 0・3・…・21 時が 1 つずつ、順に並んでいるか。 */
+const isWhole = (slots: readonly Slot<unknown>[]) => slots.length === SLOTS && slots.every((s, i) => s.hour === i * SLOT_HOURS);
 /** rows：この日と前の日の、1 時間ごとの観測の行。 */
 export function threeHourlyOf(x: { date: string; temp: readonly Slot<number>[]; weather: readonly Slot<string>[]; rows: readonly WeatherRow[] }): ThreeHourlyClaim {
-  if (x.temp.length !== SLOTS || x.weather.length !== SLOTS) return { kind: "none", why: "noForecast" };
+  if (!isWhole(x.temp) || !isWhole(x.weather)) return { kind: "none", why: "noForecast" };
   const at = new Map(x.rows.map((r) => [`${r.date}/${r.n}`, r]));
   const row = (n: number) => at.get(n === 0 ? `${addDays(x.date, -1)}/24` : `${x.date}/${n}`);
   const num = (n: number, k: "temp" | "rain") => {

@@ -1730,7 +1730,7 @@
       "id": "TM-4",
       "kind": "行の抜けた表・順の違う表でも数える",
       "file": "shared/claims/tenMinutes.ts",
-      "from": "rows.length === ROWS && rows.every((r, i) => minuteOf(r.time) === (i + 1) * 10)",
+      "from": "rows.length === ROWS && rows.every((r, i) => r.time === clockOf((i + 1) * 10))",
       "to": "rows.length > 0",
       "tests": [
         "test/data/ten-minutes.test.ts"
@@ -2088,6 +2088,72 @@
         "test/data/ten-moves.test.ts"
       ],
       "expect": "MV8"
+    },
+    {
+      "id": "TT-4",
+      "kind": "1 時間ごとの表：時刻の並びを確かめない",
+      "file": "worker/src/jma-tables.ts",
+      "from": "r.n !== i + 1",
+      "to": "false && r.n !== i + 1",
+      "tests": [
+        "test/ten-table.test.ts"
+      ],
+      "expect": "TT4"
+    },
+    {
+      "id": "MV-5",
+      "kind": "10 分ごとの型：行の数だけを見て、時刻の並びを確かめない",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": " && rows.every((r, i) => r.time === clockOf((i + 1) * 10));",
+      "to": ";",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV12"
+    },
+    {
+      "id": "MV-6",
+      "kind": "予報と記録：予報の個数だけを見て、時刻の並びを確かめない",
+      "file": "shared/claims/threeHourly.ts",
+      "from": " && slots.every((s, i) => s.hour === i * SLOT_HOURS);",
+      "to": ";",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV13"
+    },
+    {
+      "id": "LM-1",
+      "kind": "記事の材料：訂正の電文があっても、訂正の前の値を使う",
+      "file": "scripts/lookback-around.mjs",
+      "from": "(b.preferred ?? 0) - (a.preferred ?? 0) || ",
+      "to": "",
+      "tests": [
+        "test/lookback-material.test.ts"
+      ],
+      "expect": "訂正の値を使う"
+    },
+    {
+      "id": "LM-2",
+      "kind": "記事の材料：値の無い予報を 0 にする",
+      "file": "scripts/lookback-around.mjs",
+      "from": "(v == null || v === \"\" ? null : Number(v))",
+      "to": "Number(v)",
+      "tests": [
+        "test/lookback-material.test.ts"
+      ],
+      "expect": "0% にしない"
+    },
+    {
+      "id": "TM-10",
+      "kind": "最高・最低の時刻：並びのそろわない 10 分ごとの表から拾う",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "(x.rows && isFullTen(x.rows) ? x.rows : [])",
+      "to": "(x.rows ?? [])",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM10"
     }
   ]
 }

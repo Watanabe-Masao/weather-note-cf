@@ -174,6 +174,15 @@ export function parseTable(html: string, hourly = false): ParsedRow[] {
   return out;
 }
 
+/** 終わった 1 日の、1 時間ごとの表。1〜24 時の行が 1 つずつ、順に並んでいなければ断る（数だけを見ると、同じ時刻が 2 つで 1 つ抜けた表が通る）。 */
+export function parseFullDay(html: string): ParsedRow[] {
+  const rows = parseTable(html, true);
+  if (rows.length !== 24) throw new Error(`1時間ごとの行が ${rows.length}（24 のはず）`);
+  const odd = rows.find((r, i) => r.n !== i + 1);
+  if (odd) throw new Error(`1時間ごとの時刻の並びが違う（${odd.n}時）`);
+  return rows;
+}
+
 export function tableUrl(station: Station, year: number, month: number, day?: number): string {
   const kind = day ? "hourly" : "daily";
   return (
