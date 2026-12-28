@@ -129,6 +129,7 @@ const OTHERS: readonly TypeId[] = [
   ...each("temp.change", "diff", ["hour.temp"], "thisDay"),
   ...each("shared/claims/prevHours.ts#nightFallOf", "diff", ["hour.temp"], "from17"),
   ...each("shared/claims/prevHours.ts#hourDiffOf", "diff", ["hour.temp", "hour.dew"], "prevDayHours"),
+  ...each("shared/claims/feelReason.ts#feelReasonOf", "diff", ["hour.utci"], "prevDayHours"),
   ...each("shared/claims/prevHours.ts#hourStepOf", "diff", ["hour.temp", "hour.dew"], "thisDay", ["edge", "high"], ["edge", "low"]),
   ...each("shared/wpe/publicPeriod.ts#pairDiffOf", "diff", [...TEMPS, "day.rain", "day.sun"], "pairedPeriod"),
   ...each("shared/x1/near.ts#nearAll", "diff", ["day.max"], "nearDays"),
