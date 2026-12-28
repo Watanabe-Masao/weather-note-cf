@@ -76,6 +76,11 @@
   "n": 1,
   "why": "上限つきの値（視程 20 km以上）の下の端どうしの差を、表の桁で切り捨てる（chartDiff の floorTo と同じ決まり。時刻ごとの読み取り・値の表で共通、12/12 R-01）"
  },
+ "shared/claims/tenMinutes.ts#clockOf:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "分から時計の時を出す（気象の値ではない）"
+ },
  "shared/conditions.ts#tempScale:Math.floor": {
   "kind": "unclassified",
   "n": 1

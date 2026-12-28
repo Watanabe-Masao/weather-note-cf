@@ -14,6 +14,7 @@ import { MEANINGS, type Meaning } from "./ledger";
 export const RANGES = {
   thisDay: "この日",
   midday: "この日の10〜14時",
+  tenMinutes: "この日の10分ごと",
   untilDay: "この日まで",
   prevDay: "前の日と",
   prevDayHours: "前の日の同じ時刻と",
@@ -108,6 +109,9 @@ const OTHERS: readonly TypeId[] = [
   ...each(SAME_SEASON, "rank", ["day.rain"], "since1978d7", ["rainDay", "high"]),
   ...each(MONTH_DAYS, "rank", ["day.rain"], "since1978month", ["rainDay", "high"], ["rainDay", "low"]),
   ...each("shared/claims/monthDays.ts#monthDryRunOf", "streak", ["day.rain"], "monthToDay", ["not.rainDay"]),
+  ...each("shared/claims/tenMinutes.ts#rainMarksOf", "streak", ["hour.rain"], "tenMinutes"),
+  ...each("shared/claims/tenMinutes.ts#sunMarksOf", "streak", ["hour.sun"], "tenMinutes"),
+  ...each("shared/claims/tenMinutes.ts#windRunsOf", "streak", ["hour.direction"], "tenMinutes"),
   ...each(RAIN_RANGE, "rank", ["day.rain"], "recent5d30", ["rainDay", "high"]),
   ...each(SEASON_SPREAD, "rank", SPREAD, "recent5d15", ...BOTH),
   ...each("shared/claims/share.ts#shareOf", "count", ["day.rain"], "period", ["rain10Day", "share"]),

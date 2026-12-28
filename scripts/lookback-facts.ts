@@ -19,6 +19,7 @@ import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp"
 import { dewMeanOf, type SeasonSpreadClaim, type SpreadStep, seasonSpreadOf } from "../shared/claims/seasonSpread";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
+import { type EdgeItem, edgeHoursOf, edgeTimeOf, type EdgeTimeClaim, type RainMarksClaim, rainMarksOf, type SunMarksClaim, sunMarksOf, type TenRow, tenRowOf, type TenSpan, WIND_RUN_MIN, type WindRunsClaim, windRunsOf, type WindSide } from "../shared/claims/tenMinutes";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
@@ -58,6 +59,10 @@ export interface FactsInput {
   normals: NormalsResponse | null;
   /** 1978 年からの、その日の前後の季節の日ごとの値（/api/season-history。取れなければ null）。後の日が入っていてもよい（読まない）。 */
   history?: readonly SeasonHistoryResponse[] | null;
+  /** その日の 10 分ごとの表の行（lookback-around.mjs の tenOf の rows。raw は表の元の字。取れなければ null）。 */
+  ten?: readonly { time: string; raw: { temp: string; rain: string; sunMin: string; direction: string } }[] | null;
+  /** 日の最高・最低の、分までの時刻（同じく timesOf。取れなければ null）。 */
+  times?: Partial<Record<EdgeItem, { at: string } | null>> | null;
 }
 /** 型の事実 1 つ。type は型の名前、ok でなければ why にわけ。said は言葉の層の文（言える文が無ければ無い）。 */
 export type Fact = { type: string; of: string; from?: string } & ({ ok: true; claim: unknown; lower?: readonly string[]; upper?: readonly string[]; unknown?: unknown; said?: string[] } | { ok: false; why: string });
@@ -183,6 +188,54 @@ function hourDiffLines(c: Extract<HourDiffClaim, { kind: "ok" }>): string[] {
   });
   const edges = ([["低い", c.lowest], ["高い", c.highest]] as const).flatMap(([word, e]) => (e ? [`${hoursText(e.at)}が${Math.abs(e.d).toFixed(1)}℃${word}`] : []));
   return [`前の日の同じ時刻より、24回のうち${sides.join("・")}`, `時刻の順：前の日の同じ時刻より、${spans.join("、")}`, ...(edges.length ? [`差がいちばん大きい時刻：${edges.join("、")}`] : [])];
+}
+const TEN_WHY: Record<Extract<RainMarksClaim, { kind: "none" }>["why"], string> = { rows: "10分ごとの表が取れていないか、144行そろっていない", noValue: "10分ごとの表に値が無い" };
+const tenSpan = (s: TenSpan) => `${s.from}〜${s.to}`;
+const tenGap = (unknown: number) => (unknown ? [`分からない（値が無い）10分が${unknown}回ある。続きはそこで切ってある`] : []);
+/** 雨の記録の続きを、書く役が読む形に。 */
+function rainMarkLines(c: Extract<RainMarksClaim, { kind: "ok" }>): string[] {
+  const n = c.trace + (c.wet?.n ?? 0);
+  if (!n) return ["10分ごとの雨の記録は1回も無い（0.5mmに届かない雨も無い）", ...tenGap(c.unknown)];
+  return [
+    `10分ごとの144回のうち、雨の記録は${n}回（0.5mmに届かない雨${c.trace}回・0.5mm以上${c.wet?.n ?? 0}回）`,
+    `雨の記録が続いた所：${c.spans.map((s) => `${tenSpan(s)}（${s.n}回）`).join("、")}`,
+    ...(c.wet ? [`0.5mm以上は${c.wet.from}〜${c.wet.to}のあいだの${c.wet.n}回で、合わせて${c.wet.mm.toFixed(1)}mm`] : []),
+    ...tenGap(c.unknown),
+  ];
+}
+/** 10 分に足りなかった所を 1 つずつ書くのは、この数まで（多い日は回数だけ。全部は JSON の short にある）。 */
+const SHORT_LIST = 6;
+/** 日が差した時間の続きを、書く役が読む形に。 */
+function sunMarkLines(c: Extract<SunMarksClaim, { kind: "ok" }>): string[] {
+  if (!c.n) return ["10分ごとの日照は、一日を通して0分", ...tenGap(c.unknown)];
+  const short = c.spans.flatMap((s) => s.short);
+  const least = short.length > SHORT_LIST ? `${short.length}回` : short.map((x) => `${x.to}までの10分は${x.min}分`).join("、");
+  return [
+    `日が差した10分は${c.n}回、合わせて${c.min}分`,
+    `日が差した所：${c.spans.map((s) => `${tenSpan(s)}（${s.n}回・${s.min}分）`).join("、")}`,
+    `そのうち10分に足りなかった所：${short.length ? least : "無い"}`,
+    ...(c.longest?.length ? [`10分とも日が差した記録がいちばん長く続いた所：${c.longest.map((s) => `${tenSpan(s)}（${s.n}回）`).join("、")}`] : []),
+    ...tenGap(c.unknown),
+  ];
+}
+const WIND_SIDE_NAME: Record<WindSide, string> = { north: "北寄り", east: "東寄り", south: "南寄り", west: "西寄り" };
+/** 風向の続きを、書く役が読む形に。 */
+function windRunLines(c: Extract<WindRunsClaim, { kind: "ok" }>): string[] {
+  const runs = c.runs.map((r) => `${tenSpan(r)}は${WIND_SIDE_NAME[r.side]}（${r.n}回：${r.dirs.map((d) => `${windDirName(d.id)}${d.n}`).join("・")}）`);
+  return [runs.length ? `同じ寄りの風が1時間以上続いた所：${runs.join("、")}` : "同じ寄りの風が1時間以上続いた所は無い", ...(c.loose ? [`1時間以上の続きに入らない10分（静穏を含む）：${c.loose}回`] : []), ...tenGap(c.unknown)];
+}
+const EDGE_NAME: Record<EdgeItem, string> = { max: "最高気温", min: "最低気温" };
+const EDGE_WHY: Record<Extract<EdgeTimeClaim, { kind: "none" }>["why"], string> = {
+  noValue: "日の値が無い",
+  noTime: "分までの時刻が無く、10分ごとの表にも日の値と同じ値が無い",
+  midnight: "時刻が00:00で、その日の始まりか終わりか分からない",
+  both: "10分ごとの表で、同じ値が時間帯の中と外の両方にある",
+};
+/** 最高・最低の時刻を、書く役が読む形に。 */
+function edgeLine(c: Extract<EdgeTimeClaim, { kind: "ok" }>): string {
+  const { from, to } = edgeHoursOf(c.item);
+  const at = c.by === "minute" ? c.at.join("・") : `${c.at.join("・")}（10分ごとの表で、日の値と同じ値だった時刻）`;
+  return `${EDGE_NAME[c.item]}${c.v.toFixed(1)}℃が出たのは${at}。気象庁の予報の${EDGE_NAME[c.item]}の時間帯（${from}〜${to}時）の${c.outside ? "外" : "中"}`;
 }
 /** 雨の無い日のいちばん長い続きを、書く役が読む形に。 */
 function monthDryRunLine(c: Extract<MonthDryRunClaim, { kind: "ok" }>): string {
@@ -416,6 +469,22 @@ export function factsOf(x: FactsInput): Fact[] {
     const hd = hourDiffOf({ station, date, item, rows: x.hours });
     const hdHead = { type: "hourDiffOf", of: `${HOUR_DIFF_NAME[item]}の、前の日の同じ時刻との差（1〜24時の毎正時）` };
     out.push(hd.kind === "ok" ? { ...hdHead, ok: true, claim: { ...hd, 言えること: hourDiffLines(hd) } } : { ...hdHead, ok: false, why: HOUR_DIFF_WHY[hd.why] });
+  }
+
+  // 10 分ごとの表から：雨の記録・日が差した時間・風向の続きと、最高・最低が出た時刻
+  const ten: TenRow[] = (x.ten ?? []).map((r) => tenRowOf({ time: r.time, temp: r.raw.temp, rain: r.raw.rain, sun: r.raw.sunMin, direction: r.raw.direction }));
+  const TEN_CLOCK = "10分ごとの表。時刻は10分の始まりと終わりで、表の時刻は終わりの方";
+  const tenFact = <C extends { kind: "ok" }>(type: string, of: string, c: C | { kind: "none"; why: keyof typeof TEN_WHY }, lines: (c: C) => string[]) =>
+    out.push(c.kind === "ok" ? { type, of, ok: true, claim: { ...c, 言えること: lines(c) } } : { type, of, ok: false, why: TEN_WHY[c.why] });
+  tenFact("rainMarksOf", `雨の始まり・終わり・回数（${TEN_CLOCK}）`, rainMarksOf(ten), rainMarkLines);
+  tenFact("sunMarksOf", `日が差した時間と途切れた時間（${TEN_CLOCK}）`, sunMarksOf(ten), sunMarkLines);
+  tenFact("windRunsOf", `風向の続きと変わった時刻（${TEN_CLOCK}。${WIND_RUN_MIN}回＝1時間から。北寄りは北西〜北東、南寄りは南東〜南西）`, windRunsOf(ten), windRunLines);
+  const dayRow = byDate.get(date);
+  for (const item of ["max", "min"] as const) {
+    const v = dayRow?.[item];
+    const e = edgeTimeOf({ item, v: typeof v === "number" && dayRow!.quality[item] !== "insufficient" ? v : null, minute: x.times?.[item]?.at ?? null, rows: ten });
+    const head = { type: "edgeTimeOf", of: `${EDGE_NAME[item]}が出た時刻と、予報の時間帯` };
+    out.push(e.kind === "ok" ? { ...head, ok: true, claim: { ...e, 言えること: edgeLine(e) } } : { ...head, ok: false, why: EDGE_WHY[e.why] });
   }
 
   // 1 時間ごとの並びから
