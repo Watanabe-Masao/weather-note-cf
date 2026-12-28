@@ -14,6 +14,7 @@
 .fwhy-arrow { fill: none; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linecap: round; stroke-linejoin: round; }
 .fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
 .fwhy-num.lead { font-size: var(--size-lg); }
+.fwhy-num.tight { font-size: var(--size-sm); }
 .fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
 .fwhy-before { fill: var(--surface-inset); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .fwhy-after { fill: var(--ink-primary); }

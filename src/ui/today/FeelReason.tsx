@@ -146,6 +146,8 @@ function Steps({ band, side }: { band: FeelBand; side: FeelSide }) {
         const { name, total, gap } = F.cols;
         const col = (w - name - total - gap * (steps.length + 1)) / steps.length;
         const x = (i: number) => name + gap + (col + gap) * i + col / 2;
+        // 狭い画面では、隣の数と重ならないよう、棒の数をどれも小さくそろえる
+        const tight = col < F.tight;
         const bar = Math.min(F.barMax, col * F.bar);
         const [x0, x1] = [name / 2, w - total / 2];
         const end = y(side.total);
@@ -166,7 +168,7 @@ function Steps({ band, side }: { band: FeelBand; side: FeelSide }) {
                 <g key={s.factor} data-step={s.factor} style={toneOf(s.factor)}>
                   <rect x={cx - bar / 2} y={top} width={bar} height={h} rx={Math.min(F.radius, h / 2)} className="fwhy-bar" />
                   {h > F.arrowFrom && <path d={`M${cx - F.arrow} ${cy - tip}L${cx} ${cy + tip}L${cx + F.arrow} ${cy - tip}`} className="fwhy-arrow" />}
-                  <text x={cx} y={rise ? top - F.num.above : top + h + (main ? F.num.lead : F.num.below)} textAnchor="middle" className={main ? "fwhy-num lead" : "fwhy-num"}>
+                  <text x={cx} y={rise ? top - F.num.above : top + h + (main ? F.num.lead : F.num.below)} textAnchor="middle" className={tight ? "fwhy-num tight" : main ? "fwhy-num lead" : "fwhy-num"}>
                     {signed(side.parts[s.factor])}
                   </text>
                 </g>
