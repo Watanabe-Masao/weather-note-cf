@@ -123,6 +123,11 @@
     "use": "outside",
     "why": "毎正時の観測が地点の JSON に初めて読めた時刻を残す（X1 の観測待ちの実測、画面には出さない。値は jma.amedas と同じ提供元）"
   },
+  "worker/src/computedDays.ts#(top):retrying": {
+    "n": 1,
+    "use": "outside",
+    "why": "体感温度・露点・水蒸気圧の計算の元になる、気象庁の過去の表（1 時間ごと・10 分ごと）を読む。計算した値だけを残し、画面にはまだ出さない（値は jma.hourly と同じ提供元）"
+  },
   "worker/src/dailyHistory.ts#(top):retrying": {
     "n": 1,
     "use": "outside",
