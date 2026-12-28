@@ -3,13 +3,16 @@
 //   （src/data/authority.ts：表が上、表に値が無ければ速報で埋める）で 1 つにする。Worker は画面のコードを読めないので、
 //   同じ答えになることは試験（test/card-facts.test.ts）が照らす。
 // - 予報：気象庁の発表の日ごとの値（forecastHistory.ts の forecastOfficial）。
+// - 過ぎた日：日ごとの記録の表（dailyHistory.ts、1978 年から）と、そのあとの日の daily_recent。同じ日は、気象庁の表の行を採り、無ければ締まった速報の値。
+//   表は 1 日に何度も変わらないので、読んだ物を同じ起動の中で PAST_KEEP_MS だけ使い回す（読むのは約 1.8 万行）。
 // 残していない地点・表がまだ無いときは空のまま（その札が出ないだけ）。読めなかったときも空にして、わけを呼ぶ側に渡す。
 import { addDays, jstToday } from "../../shared/dates";
-import { type Clock, clockOf, type Day, dayOf, type SeenDay, type StationId } from "../../shared/facts";
+import { type Clock, clockOf, type Day, dayOf, type PastDay, type SeenDay, type StationId } from "../../shared/facts";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts/types";
+import { ensureDailyHistorySchema } from "./dailyHistory";
 import { ensureDailyRecentSchema } from "./dailyRecent";
 import { forecastOfficial } from "./forecastHistory";
 
@@ -32,6 +35,45 @@ async function recentDays(db: Db, station: StationId, today: Day): Promise<SeenD
   return [...new Set(results.map((r) => r.date))].flatMap((d) => maxRowOf(seen(d, "JMA"), seen(d, "JMA-recent")) ?? []);
 }
 
+const PAST_KEEP_MS = 30 * 60_000;
+const ITEMS = ["max", "min", "rain"] as const;
+const pastKept = new WeakMap<Db, Map<string, { at: number; days: PastDay[] }>>();
+/** 日ごとの記録の表の全部の日（1978 年から、確定した月まで）。資料不足の値は null。 */
+async function historyDays(db: Db, station: StationId, now: Clock): Promise<PastDay[]> {
+  const kept = pastKept.get(db)?.get(station);
+  if (kept && now >= kept.at && now - kept.at < PAST_KEEP_MS) return kept.days;
+  await ensureDailyHistorySchema(db);
+  const { results } = await db
+    .prepare(`SELECT date, ${ITEMS.map((k) => `CASE WHEN json_extract(row, '$.quality.${k}') = 'insufficient' THEN NULL ELSE ${k} END AS ${k}`).join(", ")} FROM daily_history WHERE station = ? ORDER BY date`)
+    .bind(station)
+    .all<{ date: string; max: number | null; min: number | null; rain: number | null }>();
+  const days = results.map(({ date, max, min, rain }): PastDay => ({ date, max, min, rain, from: "table" }));
+  if (!pastKept.has(db)) pastKept.set(db, new Map());
+  pastKept.get(db)!.set(station, { at: now, days });
+  return days;
+}
+/** 速報の値のうち、一日が締まった物だけ（最高・最低は 24 時の記録から、雨は 24 時間そろった物）。 */
+const closedOf = (row: WeatherRow, k: (typeof ITEMS)[number]): number | null =>
+  row.quality?.[k] === "normal" && (k === "rain" || (row.coverage as Record<string, { of?: string }> | undefined)?.[k]?.of === "day") && typeof row[k] === "number" ? row[k] : null;
+async function pastDays(db: Db, station: StationId, today: Day, now: Clock): Promise<PastDay[]> {
+  const old = await historyDays(db, station, now);
+  await ensureDailyRecentSchema(db);
+  const { results } = await db
+    .prepare("SELECT date, provider, row FROM daily_recent WHERE station = ? AND date > ? AND date < ? ORDER BY date, provider DESC")
+    .bind(station, old.at(-1)?.date ?? "", today)
+    .all<{ date: string; provider: string; row: string }>();
+  // 同じ日は速報（JMA-recent）→ 気象庁の表（JMA）の順に来るので、表の行があればそれが残る。
+  const since = new Map(
+    results.map((r): [string, PastDay] => {
+      const row = JSON.parse(r.row) as WeatherRow;
+      const table = r.provider === "JMA";
+      const v = (k: (typeof ITEMS)[number]) => (!table ? closedOf(row, k) : typeof row[k] === "number" && row.quality?.[k] !== "insufficient" ? row[k] : null);
+      return [r.date, { date: r.date, max: v("max"), min: v("min"), rain: v("rain"), from: table ? "table" : "quick" }];
+    }),
+  );
+  return [...old.filter((d) => d.date < today), ...since.values()];
+}
+
 export async function cardFacts(db: Db | undefined, station: StationId, now: Clock, failed: (why: string) => void) {
   const today = dayOf(jstToday(now));
   const read = async <T>(what: () => Promise<readonly T[]>): Promise<readonly T[]> => {
@@ -44,14 +86,15 @@ export async function cardFacts(db: Db | undefined, station: StationId, now: Clo
   };
   const kept = db && STATION_PLACES[station] ? db : null;
   const nowIso = `${new Date(now + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-  const [recent, ahead] = kept
+  const [recent, ahead, past] = kept
     ? await Promise.all([
         read<SeenDay>(() => recentDays(kept, station, today)),
         read<OfficialDay>(async () => {
           const r = await forecastOfficial(kept, station, today, nowIso);
           return r.supported ? r.days : [];
         }),
+        read<PastDay>(() => pastDays(kept, station, today, now)),
       ])
-    : [[], []];
-  return { today, station, now, recent, ahead };
+    : [[], [], []];
+  return { today, station, now, recent, ahead, past };
 }

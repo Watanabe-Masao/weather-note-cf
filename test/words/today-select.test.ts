@@ -48,12 +48,14 @@ describe("今日の札の決まり", () => {
 
   it("TS8 全部成り立つ日でも 2 枚", () => {
     const s = selectToday(TODAY_CARDS.map((e) => on(e.id)));
-    expect(ids(s)).toEqual(["rainDry", "minLow"]);
+    expect(ids(s)).toEqual(["rainDry", "firstCold"]);
     expect(s.dropped).toEqual([
+      { card: "firstWarm", why: "same-item" },
+      { card: "minLow", why: "over-limit" },
       { card: "lastYearMax", why: "over-limit" },
       { card: "seasonTemp", why: "over-limit" },
       { card: "usualMax", why: "over-limit" },
-      { card: "usualMin", why: "same-item" },
+      { card: "usualMin", why: "over-limit" },
       { card: "monthRainDays", why: "same-item" },
       { card: "maxFlow", why: "over-limit" },
       { card: "solstice", why: "over-limit" },

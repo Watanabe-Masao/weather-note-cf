@@ -96,8 +96,12 @@ function scene(today: string) {
 const text = (s: Said | null | undefined) => (s == null ? null : readSaid(s));
 const old = (w: WordResult | null | undefined) => (w?.kind === "accepted" ? w.text : null);
 
+/** はじめから Worker だけが作る札（照らす画面の道が無い）。文と値は test/data/season-first-card.test.ts が手で数えた答えと照らす。 */
+const WORKER_ONLY = ["firstCold", "firstWarm"] as const satisfies readonly TodayCardId[];
+type OnScreen = Exclude<TodayCardId, (typeof WORKER_ONLY)[number]>;
+const onScreen = (id: TodayCardId): id is OnScreen => !(WORKER_ONLY as readonly TodayCardId[]).includes(id);
 /** 札ごとの [Worker の道の文, 今の画面の文]。台帳に札が増えたら、ここに書くまで型が合わない。 */
-const PATHS: Record<TodayCardId, (today: string, s: ReturnType<typeof scene>) => [(string | null)[], (string | null)[]]> = {
+const PATHS: Record<OnScreen, (today: string, s: ReturnType<typeof scene>) => [(string | null)[], (string | null)[]]> = {
   rainDry: (t, { store, agg }) => {
     const st = rainDryState(dayOf(t), PLACE, Array.from({ length: RAIN_DAYS }, (_, i) => agg(addDays(t, i - RAIN_DAYS))));
     const i = rainInputOf(store, STATION, t);
@@ -156,7 +160,7 @@ describe("Worker の札の道は、今の画面と同じ文を作る", () => {
   const scenes = DAYS.map((t) => [t, scene(t)] as const);
   /** どの日も言う札（言わない日が無くてよい）。 */
   const ALWAYS = new Set<TodayCardId>(["maxFlow", "usualMax", "usualMin"]);
-  for (const { id } of TODAY_CARDS)
+  for (const id of TODAY_CARDS.map((c) => c.id).filter(onScreen))
     it(`${id}：365 日の全部で同じ`, () => {
       let [said, quiet] = [0, 0];
       for (const [t, s] of scenes) {

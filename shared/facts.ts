@@ -44,6 +44,14 @@ export interface SeenDay {
   row: WeatherRow;
   observed_to: Clock | null;
 }
+/** 過ぎた日 1 日の値（1978 年からの日ごとの記録の表と、今月までの日の行から）。欠測・資料不足・まだ締まっていない値は null。from は気象庁の表（table）か、速報（quick）か。 */
+export interface PastDay {
+  date: string;
+  max: number | null;
+  min: number | null;
+  rain: number | null;
+  from: "table" | "quick";
+}
 /** 人が選んだ比べ方（前年の同じ日付・前年の同じ曜日・1日前・1週前・1週後・日付を選ぶ）。 */
 export type CompareMode = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
 /** 選んだ比べ方と、その比べ方での今日の相手の日（無ければ null）。 */

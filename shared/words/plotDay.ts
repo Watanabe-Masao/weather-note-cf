@@ -14,5 +14,9 @@ export const plotHowSaid = (how: "observed" | "forecast", upTo?: number): Said |
   if (how === "forecast") return say`予報`;
   return upTo === undefined ? null : say`〜${upTo}時`;
 };
+/** 年ごとの点の図の、昨日の線の字（「昨日 12/27」）。 */
+export const yearDotNowSaid = (date: string): Said => say`昨日 ${+date.slice(5, 7)}/${+date.slice(8, 10)}`;
+/** 札の印：昨日の観測を話す札。 */
+export const pastSourceSaid: Said = say`昨日までの観測`;
 /** 札の印：この先の予報も言う日は「観測と予報」。 */
 export const runSourceSaid = (ahead: boolean): Said => (ahead ? say`観測と予報` : say`観測`);
