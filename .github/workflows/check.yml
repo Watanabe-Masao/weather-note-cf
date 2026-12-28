@@ -16,7 +16,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  check:
+  # 本体の検査。必須の名前「check」は、下のまとめの仕事が持つ（e2e と同じ分け方、2026-12-28）。
+  check-main:
+    name: check (main)
     runs-on: ubuntu-latest
     # 止まったまま「実行中」にならないよう上限を置く（2026-11-30：e2e (360, app2) が 11/29 と 11/30 に2回止まり、
     # 上限が無いので GitHub の6時間まで実行中のままだった。その間に結果を待たずマージした誤りが出た、#594）。ふだんは約1分半。
@@ -44,6 +46,32 @@ jobs:
       # 知らせるだけで、落とさない（落とすのは版・指紋・golden の試験）。差分を取るため、元の枝との共通の祖先まで取りに行く。
       - if: github.event_name == 'pull_request'
         run: git fetch --unshallow --quiet origin || true; git fetch --quiet origin "${{ github.base_ref }}" && WPE_IMPACT_BASE="origin/${{ github.base_ref }}" WPE_IMPACT_OUT="$GITHUB_STEP_SUMMARY" npx vitest run test/wpe/impact.test.ts
+
+  # 素通りの型の見張り（2026-12-28 渡辺さん）：状態の型に状態を 1 つずつ足し、型の検査が何も止めない型が増えていないかを見る。
+  # 手元で約 2 分。check に続けると待ちが延びるので、並べて動かす。
+  silent-types:
+    name: check (silent types)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # PR では、元の枝の一覧と比べる（一覧に手で足して通すのを止める）。
+      - if: github.event_name == 'pull_request'
+        run: git fetch --depth=1 origin "+refs/heads/${{ github.base_ref }}:refs/remotes/origin/base" && echo "SILENT_BASE=origin/base" >> "$GITHUB_ENV"
+      - run: npm run silent-types
+
+  # 必須の「check」：本体と素通りの型の見張りの、両方が通ったときだけ通る。
+  check:
+    runs-on: ubuntu-latest
+    needs: [check-main, silent-types]
+    if: always()
+    steps:
+      - run: test "${{ needs.check-main.result }}" = success && test "${{ needs.silent-types.result }}" = success
 
   # The app in a real browser (e2e/e2e.py): every screen and the main flows, at two phone widths,
   # against the built app with made-up weather. Screenshots are kept when it fails.
