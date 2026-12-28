@@ -105,18 +105,29 @@ export interface FeelSpan {
   from: number;
   to: number;
 }
+/** 比べる元の時間帯（1 つ前の時間と比べるとき）。yesterday＝朝の元になる、昨日の夜。 */
+export interface FeelFrom extends FeelSpan {
+  yesterday: boolean;
+  /** 一部の時刻だけで計算したときの、使った時刻の数。 */
+  only: number | null;
+}
 export interface FeelBand extends FeelSpan {
+  /** 1 つ前の時間と比べたときの元。昨日の同じ時間と比べたときは null。 */
+  base: FeelFrom | null;
   /** 一部の時刻だけで計算したときの、使った時刻の数。全部そろえば null。 */
   only: number | null;
   /** 予報の時刻が入る。 */
   forecast: boolean;
-  /** 昨日と今日の実際の値（日差しは日照の時間の合計、ほかは平均）。 */
+  /** 昨日と今日の実際の値（日差しは日照の時間の合計、ほかは平均）。1 つ前の時間との比べでは、長さが違うので、日差しは 1 時間あたりの分。 */
   values: Readonly<Record<Factor, { before: number; after: number }>>;
   /** 昨日も今日も日が差さない（値は、空からの日射だけの開けた場所の値）。 */
   noBeam: boolean;
   sun: FeelSide;
   shade: FeelSide;
 }
+/** 1 つ前の時間との比べで、一言に言うこと：向きと大きさまで。要因は言わない（同じ日の中の比べは、いちばん効いた物がほぼ毎日同じ。昼過ぎ → 夜の日なたは 99% が日差し）。 */
+const plainSay = (s: FeelSay): FeelSay =>
+  s.kind === "cancel" ? { kind: "same" } : s.kind === "reason" || s.kind === "against" ? { kind: "change", way: s.way, felt: s.felt, slight: s.slight } : s;
 /** 計算できない時間帯。 */
 export interface FeelGap extends FeelSpan {
   gap: true;
@@ -208,36 +219,83 @@ function sideOf(pairs: readonly Pair[], exposure: Exposure, values: FeelBand["va
   return { parts, total, lead: first, say: { kind: "reason", way, felt, slight, by: first, flatTemp: first !== "temp" && Math.abs(dTemp) < L.flatTemp } };
 }
 
-function bandOf(window: { id: PartId; from: number; to: number }, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
-  const all = hoursOf(window);
-  const span: FeelSpan = { id: window.id, from: (all[0] ?? 1) - 1, to: all[all.length - 1] ?? 0 };
-  /** その日のその時刻の行。別の日の行は使わず、同じ時刻の行が 2 つあれば、どちらとも決めずに無いのと同じ（R3 ③）。 */
-  const rowAt = (rows: readonly WeatherRow[], date: string, n: number) => {
-    const found = rows.filter((r) => r.date === date && r.n === n);
+interface Slot extends FeelSpan {
+  date: string;
+  hours: readonly number[];
+}
+const slotOf = (w: { id: PartId; from: number; to: number }, date: string): Slot => {
+  const hours = hoursOf(w);
+  return { id: w.id, date, hours, from: (hours[0] ?? 1) - 1, to: hours[hours.length - 1] ?? 0 };
+};
+/** その日のその時刻の行。別の日の行は使わず、同じ時刻の行が 2 つあれば、どちらとも決めずに無いのと同じ（R3 ③）。 */
+const rowsAt = (rows: readonly WeatherRow[], slot: Slot) =>
+  slot.hours.map((n) => {
+    const found = rows.filter((r) => r.date === slot.date && r.n === n);
     return found.length === 1 ? found[0] : undefined;
-  };
-  const rowsAt = (rows: readonly WeatherRow[], date: string) => all.map((n) => rowAt(rows, date, n));
-  const [was, now] = [rowsAt(before, addDays(today, -1)), rowsAt(after, today)];
-  // 元にできるのは観測だけ：昨日の時間帯に予報が 1 つでも残っていれば、比べない。
-  if (was.some((r) => r?.type === "forecast")) return { ...span, gap: true };
-  const pairs = all.flatMap((_n, i) => {
-    const [a, b] = [hourOf(was[i], station), hourOf(now[i], station)];
-    // 高さの違う風速計どうしは比べない（予報は 10m の風）。
-    return a && b && (b.forecast || a.wind.height === b.wind.height) && swapFits(a, b) ? [[a, b] as const] : [];
   });
-  if (!pairs.length || pairs.length < all.length * FEEL_REASON_LINES.hours) return { ...span, gap: true };
-  const pair = (of: (h: Hour) => number, join: (v: readonly number[]) => number) => ({ before: join(pairs.map(([a]) => of(a))), after: join(pairs.map(([, b]) => of(b))) });
-  const values = { sun: pair((h) => h.sun.hours, sum), wind: pair((h) => at10m(h.wind), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
-  const forecast = now.some((r) => r?.type === "forecast");
-  const noBeam = window.id !== "night" && values.sun.before === 0 && values.sun.after === 0;
+/** 高さの違う風速計どうしは比べない（予報は 10m の風）。 */
+const sameGauge = (a: Hour, b: Hour) => a.forecast || b.forecast || a.wind.height === b.wind.height;
+const someForecast = (rows: readonly (WeatherRow | undefined)[]) => rows.some((r) => r?.type === "forecast");
+const valuesOf = (before: readonly Hour[], after: readonly Hour[], sunJoin: (v: readonly number[]) => number): FeelBand["values"] => {
+  const pair = (of: (h: Hour) => number, join: (v: readonly number[]) => number) => ({ before: join(before.map(of)), after: join(after.map(of)) });
+  return { sun: pair((h) => h.sun.hours, sunJoin), wind: pair((h) => at10m(h.wind), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
+};
+
+/** 昨日の同じ時間帯との比べ：同じ時刻どうし。 */
+function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
+  const span: FeelSpan = { id: now.id, from: now.from, to: now.to };
+  const [wasRows, nowRows] = [rowsAt(before, { ...now, date: addDays(today, -1) }), rowsAt(after, now)];
+  // 元にできるのは観測だけ：昨日の時間帯に予報が 1 つでも残っていれば、比べない。
+  if (someForecast(wasRows)) return { ...span, gap: true };
+  const pairs = now.hours.flatMap((_n, i) => {
+    const [a, b] = [hourOf(wasRows[i], station), hourOf(nowRows[i], station)];
+    return a && b && sameGauge(a, b) && swapFits(a, b) ? [[a, b] as const] : [];
+  });
+  if (!pairs.length || pairs.length < now.hours.length * FEEL_REASON_LINES.hours) return { ...span, gap: true };
+  const values = valuesOf(pairs.map(([a]) => a), pairs.map(([, b]) => b), sum);
+  const forecast = someForecast(nowRows);
   return {
     ...span,
-    only: pairs.length < all.length ? pairs.length : null,
+    base: null,
+    only: pairs.length < now.hours.length ? pairs.length : null,
     forecast,
     values,
-    noBeam,
+    noBeam: noBeamOf(now.id, values),
     sun: sideOf(pairs, "sun", values, forecast),
     shade: sideOf(pairs, "shade", values, forecast),
+  };
+}
+const noBeamOf = (id: PartId, v: FeelBand["values"]) => id !== "night" && v.sun.before === 0 && v.sun.after === 0;
+
+/** 1 つ前の時間帯との比べ。長さが違うので、すべての組を等しく平均する（足すと、2 つの時間帯の平均の体感の差にちょうど一致する）。 */
+function stepOf(was: Slot, now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
+  const span: FeelSpan = { id: now.id, from: now.from, to: now.to };
+  const yesterday = was.date !== today;
+  const [wasRows, nowRows] = [rowsAt(yesterday ? before : after, was), rowsAt(after, now)];
+  if (yesterday && someForecast(wasRows)) return { ...span, gap: true };
+  const hours = (rows: readonly (WeatherRow | undefined)[]) => rows.flatMap((r) => hourOf(r, station) ?? []);
+  const [from, to] = [hours(wasRows), hours(nowRows)];
+  const enough = (got: readonly Hour[], slot: Slot) => got.length > 0 && got.length >= slot.hours.length * FEEL_REASON_LINES.hours;
+  const pairs = from.flatMap((a) => to.map((b) => [a, b] as const));
+  // 組を 1 つでも落とすと、時間帯の平均の差に一致しなくなるので、全部が使えるときだけ
+  if (!enough(from, was) || !enough(to, now) || !pairs.every(([a, b]) => sameGauge(a, b) && swapFits(a, b))) return { ...span, gap: true };
+  const values = valuesOf(from, to, mean);
+  // 長さが違うので、日差しは 1 時間あたりの分で渡す
+  const shown = { ...values, sun: { before: values.sun.before * 60, after: values.sun.after * 60 } };
+  const forecast = someForecast(wasRows) || someForecast(nowRows);
+  const side = (e: Exposure): FeelSide => {
+    const made = sideOf(pairs, e, values, forecast);
+    return { ...made, say: plainSay(made.say) };
+  };
+  return {
+    ...span,
+    base: { id: was.id, from: was.from, to: was.to, yesterday, only: from.length < was.hours.length ? from.length : null },
+    only: to.length < now.hours.length ? to.length : null,
+    forecast,
+    values: shown,
+    noBeam: noBeamOf(now.id, values),
+    sun: side("sun"),
+    shade: side("shade"),
   };
 }
 
@@ -289,10 +347,25 @@ function headOf(bands: readonly FeelBand[], exposure: Exposure): FeelHead {
 
 /** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
 export function feelReasonOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
-  const bands = dayParts(today, station).map((w) => bandOf(w, today, before, after, station));
+  const bands = dayParts(today, station).map((w) => bandOf(slotOf(w, today), today, before, after, station));
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
   return { bands, head: { sun: headOf(ready, "sun"), shade: headOf(ready, "shade") } };
+}
+
+/** 1 つ前の時間と比べる（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」「朝なら前日の夜との比較」）。朝は昨日の夜（日暮れから 3 時間）と、ほかは今日の 1 つ前の時間帯と。 */
+export function feelStepsOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
+  const yesterday = addDays(today, -1);
+  const night = dayParts(yesterday, station).find((w) => w.id === "night");
+  const slots = dayParts(today, station).map((w) => slotOf(w, today));
+  const bands = slots.map((now, i) => {
+    const was = i ? slots[i - 1] : night && slotOf(night, yesterday);
+    return was ? stepOf(was, now, today, before, after, station) : { id: now.id, from: now.from, to: now.to, gap: true as const };
+  });
+  const ready = bands.filter((b): b is FeelBand => !isGap(b));
+  if (!ready.length) return null;
+  const widest = (e: Exposure): FeelHead => ({ band: [...ready].sort((a, b) => Math.abs(b[e].total) - Math.abs(a[e].total))[0]!.id, contrast: null });
+  return { bands, head: { sun: widest("sun"), shade: widest("shade") } };
 }
 
 /** 段の図：昨日の高さ（0）から、効いた順に上がり下がりして今日の高さに着くまでの、段の初めと終わり。 */

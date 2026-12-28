@@ -1,6 +1,6 @@
 // 体感が変わったわけ（12/28 渡辺さん、shared/claims/feelReason.ts）：分け方の性質・欠けと予報の扱い・日の差さない時間帯・一言の選び方。
 import { describe, expect, it } from "vitest";
-import { type FeelBand, FACTORS, feelReasonOf, isGap, stepsOf } from "../../shared/claims/feelReason";
+import { type FeelBand, FACTORS, feelReasonOf, feelStepsOf, isGap, stepsOf } from "../../shared/claims/feelReason";
 import { readSaid } from "../../shared/said";
 import type { WeatherRow } from "../../shared/types";
 import { contrastSaid, feelSaid, spanSaid, spansSaid } from "../../shared/words/feelReason";
@@ -130,6 +130,39 @@ describe("対比（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ�
     expect(b.sun.say).toMatchObject({ kind: "against", way: "warmer", by: "wind" });
     expect(text(b, "sun")).toMatch(/^気温は下がっても、風が弱まって(少し)?暖かく感じられそう$/);
     expect(band(of(day(BEFORE, () => ({ wind: 6 })), after.map((r) => ({ ...r, type: "forecast", wind: 0.3 }) as WeatherRow)), "night").sun.say.kind).toBe("change");
+  });
+});
+
+describe("1 つ前の時間との比べ（12/29 渡辺さん「朝なら前日の夜との比較」）", () => {
+  const steps = (before: WeatherRow[], after: WeatherRow[]) => feelStepsOf(KOCHI, TODAY, before, after)!;
+  const at = (r: ReturnType<typeof steps>, id: string) => r.bands.find((b) => b.id === id) as FeelBand;
+  const total = (p: FeelBand["sun"]["parts"]) => FACTORS.reduce((t, f) => t + p[f], 0);
+
+  it("朝は昨日の夜と、ほかは今日の 1 つ前の時間帯と比べる。昨日の夜のほかの時刻は効かない", () => {
+    const r = steps(day(BEFORE), day(TODAY));
+    expect(r.bands.map((b) => !isGap(b) && [b.id, b.base!.id, b.base!.yesterday])).toEqual([["morning", "night", true], ["forenoon", "morning", false], ["noon", "forenoon", false], ["evening", "noon", false], ["night", "evening", false]]);
+    const night = at(r, "morning").base!;
+    const other = steps(day(BEFORE, (n) => (n <= night.from || n > night.to ? { temp: 30 } : {})), day(TODAY));
+    expect(at(other, "morning")).toEqual(at(r, "morning"));
+    expect(at(steps(day(BEFORE, () => ({ temp: 25 })), day(TODAY)), "morning").values.temp.before).toBe(25);
+  });
+  it("長さの違う時間帯でも、4 つを足すと差に一致し、行って戻ると 0 になる", () => {
+    const r = steps(day(BEFORE), day(TODAY, (n) => ({ temp: 8 + n / 2, wind: 1 + (n % 4), humidity: 90 - 2 * n })));
+    for (const b of r.bands) if (!isGap(b)) for (const e of ["sun", "shade"] as const) expect(total(b[e].parts)).toBeCloseTo(b[e].total, 9);
+    // 夜どうしが同じ値なら、昨日の夜 → 朝 → … → 夜の差を足すと 0
+    const same = (n: number) => ({ temp: 8 + n / 2, wind: 1 + (n % 4), humidity: 90 - 2 * n });
+    const loop = steps(day(BEFORE, same), day(TODAY, same));
+    expect(loop.bands.reduce((t, b) => t + (isGap(b) ? NaN : b.shade.total), 0)).toBeCloseTo(0, 1);
+  });
+  it("一言は向きと大きさまで。要因は図と表の側（lead）だけ", () => {
+    const r = steps(day(BEFORE), day(TODAY, (n) => ({ temp: n < 12 ? 6 : 16 })));
+    expect(at(r, "noon").sun.lead).toBe("temp");
+    for (const b of r.bands) if (!isGap(b)) expect(["change", "same", "unclear"]).toContain(b.sun.say.kind);
+  });
+  it("元か先に予報が入れば見込み。昨日の夜に予報が残る・値が欠けるときは、朝だけ比べない", () => {
+    const r = steps(day(BEFORE), day(TODAY, (n) => (n > 11 ? { type: "forecast" } : {})));
+    expect(r.bands.map((b) => !isGap(b) && b.forecast)).toEqual([false, false, true, true, true]);
+    for (const over of [{ type: "forecast" }, { humidity: null }]) expect(steps(day(BEFORE, () => over), day(TODAY)).bands.map(isGap)).toEqual([true, false, false, false, false]);
   });
 });
 

@@ -38,6 +38,16 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, both, split)).toEqual(["朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられそう", "今日の朝（6〜8時）と昼過ぎ（11〜15時）を昨日と比べて"]);
     expect(draw((b) => row(b, "noon").querySelector("button")!.click(), both, split)).toEqual(["昨日より気温が下がって寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて"]);
   });
+  it("比べる元を 1 つ前の時間に替えると、開いている時間帯のまま、昨日の夜・1 つ前の時間と比べる", () => {
+    const press = (id: string) => (b: HTMLElement) => {
+      row(b, id).querySelector("button")!.click();
+      [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click();
+    };
+    const read = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent];
+    const s = store(hours(TODAY, (n) => (n < 9 ? { temp: 6, sun: 0 } : {})), cloudyMorning);
+    expect(draw(press("morning"), read, s)).toEqual(["昨日の夜より寒く感じられそう", "今日の朝（6〜8時）を昨日の夜（17〜20時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
+    expect(draw(press("forenoon"), read, s)).toEqual(["朝より暖かく感じられそう", "今日の昼前（8〜11時）を朝（6〜8時）と比べて", "昼前8〜11時"]);
+  });
   it("どの時間帯の名前にも時間を添える。値がそろわない時間帯も", () => {
     const got = draw(() => {}, (b) => [...b.querySelectorAll("[data-band]")].map((r) => r.querySelector("[role=rowheader]")?.textContent));
     expect(got).toEqual(["朝6〜8時", "昼前8〜11時", "昼過ぎ11〜15時", "夕方15〜17時", "夜17〜20時"]);
