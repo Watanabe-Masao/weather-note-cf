@@ -126,8 +126,9 @@
   grid-template-rows: 15px 18px 13px;
   justify-items: center;
   align-items: center;
-  height: 56px;
-  padding: 3px 0;
+  align-content: start; /* 下に「対象」「比較」の帯（.cal-other）の分を空ける。どの日も同じ高さで、日付の字がそろう。 */
+  height: 60px;
+  padding: var(--space-1) 0 0;
   border: none;
   border-radius: var(--radius-md);
   background: var(--surface-raised);
@@ -247,18 +248,16 @@
     var(--shadow-glow);
 }
 
-/* The other side's day: labelled. */
+/* The other side's day: labelled. マスの中の下の帯に書く（12/28。上の端に掛けた札は日付の数字の上半分を隠し、下の端に掛けると次の週の日の札に見えた）。 */
 .cal-other {
   position: absolute;
-  top: -5px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 0 var(--space-2);
-  border-radius: var(--radius-xs);
+  inset: auto 0 0;
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
   background: var(--surface-overlay);
-  box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong);
+  box-shadow: 0 0 0 var(--stroke-hair) var(--line-strong) inset;
   font-family: var(--font-family);
   font-size: var(--size-xs);
+  line-height: 12px;
   color: var(--ink-secondary);
   white-space: nowrap;
 }
@@ -273,8 +272,6 @@
   border-radius: 50%;
   background: var(--ink-primary);
 }
-/* 「比較」「対象」の札がある日は、札の下へよける。 */
-.cal-other + .cal-article { top: var(--space-6); }
 .cal-article-key .cal-article { position: static; }
 
 .calendar-foot {

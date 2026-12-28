@@ -8,7 +8,7 @@ import time
 import json, re, sys, datetime, threading, http.server, functools, os, traceback
 from playwright.sync_api import sync_playwright
 from typhoon_fixture import TYPHOON_TRACKS
-from tile_steps import tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions; from breaks import Breaks, plain_text  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
+from tile_steps import TAG_HITS, tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions; from breaks import Breaks, plain_text  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -2676,6 +2676,7 @@ with sync_playwright() as p:
         pg.click(".calendar-foot .primary"); calm()
         check("Q4 決定で前週になる", pg.locator(".side-compare select.mode").input_value() == "lastWeek" and txt(".side-compare .date-button") == "11/3（火）", txt(".side-compare .date-button"))
         pg.locator(".side-compare .date-button").click(); calm()
+        hits = pg.evaluate(TAG_HITS); check("Q4b 「対象」の札が、日付・天気・気温の字と記事の点に重ならない", hits == [], str(hits))
         pg.locator(".cal-day:not(:disabled)").nth(1).click(); calm()
         check("Q5 日を選ぶと「日付を選ぶ」と表示", "日付を選ぶ" in txt(".cal-pair-interval"), txt(".cal-pair-interval"))
         pg.click(".calendar-foot .primary"); calm()

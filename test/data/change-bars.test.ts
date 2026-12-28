@@ -34,8 +34,8 @@ describe("差のものさし（StandRulers の around）", () => {
   const s = renderToStaticMarkup(
     createElement(StandRulers, { rows, v: -4.2, forecast: false, color: "blue", label: "x", around: { self: "前の日から −4.2℃", tick: signedTick, ends: { low: "← 下がった", high: "上がった →", lowColor: "blue", highColor: "red" } } }),
   );
-  it("0 に点線、左右の言葉、この日の数は渡した書き方", () => {
-    expect(count(s, "data-zero")).toBe(1);
+  it("0 に点線（字をまたぐ所だけ切れる）、左右の言葉、この日の数は渡した書き方", () => {
+    expect(new Set([...s.matchAll(/data-zero="true" x1="([^"]+)"/g)].map((m) => m[1])).size).toBe(1);
     expect(s).toMatch(/data-end="low"[^>]*>← 下がった</);
     expect(s).toMatch(/data-end="high"[^>]*>上がった →</);
     expect(s).toMatch(/data-self-v[^>]*>前の日から −4\.2℃</);

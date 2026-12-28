@@ -12,9 +12,9 @@ import { usualOf, usualScaleAt } from "../../shared/usual";
 import type { WeatherRow } from "../../shared/types";
 import { FIGURE } from "../design/figure";
 import { num, UNIT } from "../design/format";
-import { STROKE } from "../design/tokens";
+import { STROKE, TYPE_SIZE } from "../design/tokens";
 import { Frame, share, tickWidth } from "./figures/figures";
-import { clearTexts, niceScale } from "./figures/scale";
+import { clearTexts, lineAround, niceScale, wordBox } from "./figures/scale";
 import { standOf } from "./TempStanding";
 import { placeWord, r1 } from "./tempStanding";
 import { axisOf } from "./todayAnswer/tiles";
@@ -67,10 +67,16 @@ export function StandRulers({ rows, v, forecast, color, label, around }: { rows:
         const last = ruled.ticks.length - 1;
         const marks = ruled.ticks.map((t, i) => ({ t, anchor: i === 0 ? ("start" as const) : i === last ? ("end" as const) : ("middle" as const), text: `${around ? around.tick(t) : formatNumber(t, 0)}${i === last ? UNIT.temp : ""}` }));
         const written = clearTexts(marks.map((m) => ({ x: x(m.t), anchor: m.anchor, width: tickWidth(m.text) })));
+        // 縦の線は、行の名前・日の数・言葉をまたぐ所だけ切る（12/28：寒い日は「この1週間」に、差が小さい日は「上がった方から4番目」に線がかかった）。
+        const words = rows.flatMap((r, i) => {
+          const y = D.top + D.row * i;
+          const right = (text: string, size: number, at: number) => wordBox(g.x1 - tickWidth(text, size), tickWidth(text, size), y + at);
+          return [wordBox(g.x0, tickWidth(r.name, TYPE_SIZE.sm), y + D.name), ...(r.say && r.count ? [right(r.count, TYPE_SIZE.xs, D.name)] : []), ...(r.say ? [right(r.say, TYPE_SIZE.sm, D.say)] : [])];
+        });
         return (
           <>
-            {around && <line data-zero x1={x(0)} x2={x(0)} y1={D.top} y2={bottom} className="fig-none" strokeDasharray={FIGURE.dash.none} />}
-            {v != null && <line data-self-line x1={x(v)} x2={x(v)} y1={D.top - D.gap} y2={bottom} stroke={color} strokeWidth={STROKE.select} />}
+            {around && lineAround(x(0), D.top, bottom, words).map(([a, b]) => <line key={a} data-zero x1={x(0)} x2={x(0)} y1={a} y2={b} className="fig-none" strokeDasharray={FIGURE.dash.none} />)}
+            {v != null && lineAround(x(v), D.top - D.gap, bottom, words).map(([a, b]) => <line key={a} data-self-line x1={x(v)} x2={x(v)} y1={a} y2={b} stroke={color} strokeWidth={STROKE.select} />)}
             {rows.map((r, i) => {
               const y = D.top + D.row * i + D.bar;
               return (

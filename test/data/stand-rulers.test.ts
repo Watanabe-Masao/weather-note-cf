@@ -13,12 +13,12 @@ const draw = (props: Partial<Parameters<typeof StandRulers>[0]> = {}) => renderT
 const count = (s: string, part: string) => s.split(part).length - 1;
 
 describe("統計のものさしの図（StandRulers）", () => {
-  it("行ごとに帯と真ん中の印、右に言葉。この日の点は行の数だけ、縦の線と数は 1 つ", () => {
+  it("行ごとに帯と真ん中の印、右に言葉。この日の点は行の数だけ、縦の線は 1 本（字をまたぐ所だけ切れる）、数は 1 つ", () => {
     const s = draw();
     expect(count(s, "data-ruler=")).toBe(2);
     expect(count(s, "data-box")).toBe(2);
     expect(count(s, "data-self=\"")).toBe(2);
-    expect(count(s, "data-self-line")).toBe(1);
+    expect(new Set([...s.matchAll(/data-self-line="true" x1="([^"]+)"/g)].map((m) => m[1])).size).toBe(1);
     expect(s).toMatch(/data-self-v[^>]*>20\.0(<!-- -->)?℃</);
     expect(s).toMatch(/data-count[^>]*>6日の中で</);
     expect(s).toMatch(/data-say[^>]*>いちばん低い</);
