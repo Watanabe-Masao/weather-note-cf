@@ -519,6 +519,11 @@ with sync_playwright() as p:
         check("TA0 開くと「今日」のページ：押さずに今日の答え（前年の同じ日と比べた最高・最低・降水）が画面の中に（段3 の 0 回）", first == "今日" and ta[0] and "前年の同じ日" in ta[1] and [re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t or "") and re.match(r"(?:今日ここまでの)?(最高|最低|降水)", t).group(1) for t in ta[2]] == ["最高", "最低", "降水"], (first, ta))
         check("TA2 前後 3 日のカードに、この先 3 日の答え（明日から 3 日の最高を前年の同じ日と比べた日の数）", re.match(r"^明日から3日(?:のうち比べられた\d日)?の最高は、", ta[3] or "") is not None and "見込み" in ta[3], ta[3])
         check("TA3 上に 2 つの日の帯、札は 最高・最低・降水・日照・風・湿度（気圧・空気は出さない、12/19 渡辺さん）、下の帯は出さない", ta[6] == 2 and all(any(h.startswith(k) for h in ta[4]) for k in ["最高", "最低", "降水", "日照", "風", "湿度"]) and not any(h.startswith("気圧") or h.startswith("空気") for h in ta[4]) and ta[5] == 0, ta[4:])
+        # 比べるのまとめを 1 行に畳んでいても、今日のページは畳まれない（12/28 外部レビュー T02：畳んだ覚え書きが共通で、今日の札が全部消えた）。
+        p2.evaluate("localStorage.setItem('weather-note:summary-collapsed', '1')"); p2.reload()
+        p2.wait_for_selector(".today-page .today-board .fact", timeout=15000)
+        check("TA7 比べるのまとめを畳んでいても、今日のページは札が出たまま（畳むボタンは無い）", p2.locator(".today-page .today-lookback").count() == 1 and p2.locator(".today-page .cs-toggle").count() == 0)
+        p2.evaluate("localStorage.removeItem('weather-note:summary-collapsed')")
         # 今月・今年の概要は、今日のページから 1 回で（段3「今月・今年の答えまで 1 回」、12/18 初見の予行のあと）。
         p2.locator(".today-lookback button", has_text="月の概要").click()
         p2.wait_for_selector(".month-review", timeout=15000); m_title = p2.locator(".month-review h2").first.inner_text().strip() if p2.locator(".month-review h2").count() else p2.locator(".month-review").first.inner_text()[:20]

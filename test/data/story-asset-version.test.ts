@@ -19,6 +19,8 @@ const DIGESTS: Record<number, string> = {
   4: "52482784543819a72f58f195c12472cf0ad7b17b4b1fdb3d970baf1058bbb399",
   // コールドムーンの、型抜き・ぼかし・色の重ね方を焼き込んだ絵を足した（既刊の絵はそのまま）。
   5: "834a437a9f971ef89e7e3716b241daa0f5014528ee9d753ce3a0925410b95059",
+  // 使わなくなった絵を 26 枚消した（#526。使っている絵はそのまま）。
+  6: "4f15e22a3f39ae0ff967517cce6f8fc26d1df971b41bc66c81b27604fe0357d7",
 };
 
 function walk(dir: string): string[] {

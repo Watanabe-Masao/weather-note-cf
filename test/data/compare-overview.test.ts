@@ -7,7 +7,7 @@ import { CompareSummary } from "../../src/ui/CompareSummary";
 import { GlanceTiles } from "../../src/ui/DayGlance";
 import { renderPart } from "../support/renderPart";
 import { day, STATION } from "../support/stage2Examples";
-import { FIXED, storeWith } from "../support/store";
+import { FIXED, fakeStore, storeWith } from "../support/store";
 
 vi.mock("../../src/data/air", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useAir: () => ({ r: null, unsupported: false }), useAirDays: () => new Map() }));
 
@@ -32,5 +32,20 @@ describe("比較のまとめの概要：表と同じ数と差を矢印で", () =
   });
   it("表の面は今までの表（概要の札は無い）", () => {
     expect(renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: "2026-11-10", all: true, face: "table", tiles: GlanceTiles } as never, null, (b) => String(b.querySelectorAll(".cs-overview").length))).toBe("0");
+  });
+  it("値が無い日は、読み込み中だけを骨組みに。取れなかった・記録が無い日は、そう言う（12/28 外部レビュー C04）", () => {
+    const at = (state: "empty" | "error" | "ready") =>
+      renderPart(CompareSummary as never, { store: Object.assign(fakeStore({ ...FIXED, days: {}, other: state }), { prefetch: () => {} }), station: STATION, target: A, other: B, today: "2026-11-10", all: true, face: "overview", tiles: GlanceTiles } as never, null, (b) => `${b.querySelectorAll(".cs-ov-wrap .skeleton").length}${b.querySelector(".cs-ov-wrap")?.textContent ?? ""}`);
+    expect(at("empty")).toBe("1");
+    expect(at("error")).toMatch(/^0.*取れませんでした/);
+    expect(at("ready")).toMatch(/^0.*記録/);
+  });
+  it("「今日」のページ（foldable=false）は、まとめを畳んだ覚え書きがあっても畳まれず、畳むボタンも無い（12/28 外部レビュー T02）", () => {
+    localStorage.setItem("weather-note:summary-collapsed", "1");
+    const at = (foldable?: boolean) =>
+      renderPart(CompareSummary as never, { store, station: STATION, target: A, other: B, today: A, all: true, face: "overview", top: "今日の答え", foldable } as never, null, (b) => `${b.textContent?.includes("今日の答え")} ${b.querySelectorAll(".cs-toggle").length}`);
+    expect(at()).toBe("false 1");
+    expect(at(false)).toBe("true 0");
+    localStorage.removeItem("weather-note:summary-collapsed");
   });
 });

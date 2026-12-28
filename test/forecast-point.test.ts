@@ -1,6 +1,6 @@
 // 時点に印を付ける（2026-11-24 渡辺さん）：shared/forecastPoint.ts。
 import { describe, expect, it } from "vitest";
-import { corrected, latestAt, pointIso, pointLabel, pointOptions, POINT_PRESETS } from "../shared/forecastPoint";
+import { corrected, latestAt, pointIso, pointLabel, pointOn, pointOptions, POINT_PRESETS } from "../shared/forecastPoint";
 import type { Slot, SlotState } from "../shared/forecastHistoryModel";
 
 const slot = (at: string, state: SlotState = "ok", info: string[] = ["発表"]): Slot =>
@@ -19,6 +19,11 @@ describe("時点に印", () => {
   it("訂正のある発表が分かる（いつ出たかは言わない）", () => {
     expect(corrected(slots[1])).toBe(true);
     expect(corrected(slots[0])).toBe(false);
+  });
+  it("日を移っても、同じ「前日 14時」のまま（月をまたいでも）", () => {
+    expect(pointOn(pointIso(day, 1, 14), day, "2026-12-01")).toBe("2026-11-30T14:00:00+09:00");
+    expect(pointOn(pointIso(day, 0, 9, 30), day, "2026-11-24")).toBe("2026-11-24T09:30:00+09:00");
+    expect(pointOn(pointIso(day, 2, 9), day, day)).toBe(pointIso(day, 2, 9));
   });
   it("言葉と選べる時刻", () => {
     expect(POINT_PRESETS.map((p) => pointLabel(day, pointIso(day, p.lead, p.h)))).toEqual(["前日 9時", "前日 14時", "前日 18時", "当日 7時"]);

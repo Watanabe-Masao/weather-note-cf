@@ -222,7 +222,7 @@
   "src/ui/ChangeBars.tsx": 33,
   "src/ui/Chart.tsx": 129,
   "src/ui/CompareBoard.tsx": 51,
-  "src/ui/CompareSummary.tsx": 45,
+  "src/ui/CompareSummary.tsx": 47,
   "src/ui/ConditionSheet.tsx": 72,
   "src/ui/DayBars.tsx": 21,
   "src/ui/DayDetail.tsx": 98,
