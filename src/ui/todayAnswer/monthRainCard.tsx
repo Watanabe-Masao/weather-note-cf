@@ -2,9 +2,11 @@
 // だから：いちばん上に数の無い一言（言葉の層の monthRainCardSaid の lead・leadWord）→ 雨の日 1 日にしずく 1 つの 2 列（今年＝塗り、前年＝枠だけ、左でそろえて長さで見せる。
 // 左に日数）→ 根拠の 1 行と「数えた日を見る」（日ごとの今年・前年、外した日、1 mm の定義）。
 // しずくは縮めない（大きさが変わると、別の月と見比べたときに長さの意味が変わる）。1 段 DROPS_PER_ROW で折り返し、2 段目も左端にそろえる。
+// 降った量（12/28 渡辺さん 案A「いまの札に量を足す」）：しずくの下に、合計の長さの棒を今年・前年で 2 本（同じ目盛り）。棒の区切りは 1 日ごとの量で、
+// 1 日でまとめて降ったのか、何日も降ったのかが見える。量を言えない日（now.amount が null）は、しずくだけの前の形。
 // 数は言葉の層を通った組の差（pair.counted）だけ。ここで数え直さない。主文（数の入った文）と読み上げは sr-only に残す。
 import { useState } from "react";
-import type { MonthRainInput } from "../../../shared/claims/monthRain";
+import type { MonthRainAmount, MonthRainInput, MonthRainSum } from "../../../shared/claims/monthRain";
 import type { Said } from "../../../shared/said";
 import type { MonthRainCardSaid } from "../../../shared/words/monthRainDays";
 import type { WordResult } from "../../../shared/words/rule";
@@ -60,8 +62,42 @@ function DropRow({ name, n, count, filled }: { name: string; n: number; count: S
   );
 }
 
+/** 棒の高さ（px）。 */
+const BAR = 12;
+
+function AmountRow({ name, sum, said, filled }: { name: string; sum: MonthRainSum; said: Said; filled: boolean }) {
+  return (
+    <div className="mr-amount" data-side={filled ? "a" : "b"}>
+      <span className="mr-name">{name}</span>
+      <span className="mr-n">
+        <SaidText said={said} />
+      </span>
+      {sum.total > 0 && (
+        <svg className="mr-bar" height={BAR} aria-hidden="true">
+          <rect x={filled ? 0 : 1} y={filled ? 0 : 1} height={filled ? BAR : BAR - 2} style={{ rx: "var(--radius-tick)", width: `max(2px, calc(${sum.bar.width}% - ${filled ? 0 : 2}px))` }} {...(filled ? { fill: DATA.rain } : { className: "mr-drop-line" })} />
+          {sum.bar.cuts.map((x) => (
+            <line key={x} x1={`${x}%`} x2={`${x}%`} y1={0} y2={BAR} className={filled ? "mr-cut" : "mr-drop-line"} />
+          ))}
+        </svg>
+      )}
+    </div>
+  );
+}
+
+function Amount({ of, said }: { of: MonthRainAmount; said: NonNullable<MonthRainCardSaid["amount"]> }) {
+  return (
+    <>
+      <span className="mr-head">
+        <SaidText said={said.head} />
+      </span>
+      <AmountRow name="今年" sum={of.a} said={said.a} filled />
+      <AmountRow name="前年" sum={of.b} said={said.b} filled={false} />
+    </>
+  );
+}
+
 /** 数えた日：今年の日ごとに、今年（塗り）と前年の同じ曜日の日（枠）の雨。組にできなかった日は「外す」。 */
-function CountedDays({ days }: { days: MonthRainCardSaid["days"] }) {
+function CountedDays({ days, amount }: Pick<MonthRainCardSaid, "days" | "amount">) {
   const [open, setOpen] = useState(false);
   return (
     <div className="nw-check">
@@ -92,6 +128,11 @@ function CountedDays({ days }: { days: MonthRainCardSaid["days"] }) {
             })}
           </ol>
           <p className="nw-legend">日の降水量 1 mm 以上を「雨の日」として数えます（気象庁の観測）。左のしずく＝今年、右の枠のしずく＝前年（下の日付が前年の同じ曜日の日）。前年の相手の記録が無い日は両方から外します。</p>
+          {amount && (
+            <p className="nw-legend">
+              <SaidText said={amount.more} />
+            </p>
+          )}
         </>
       )}
     </div>
@@ -99,12 +140,13 @@ function CountedDays({ days }: { days: MonthRainCardSaid["days"] }) {
 }
 
 export function MonthRainTile({ input, result, words }: { input: MonthRainInput; result: Extract<WordResult, { kind: "accepted" }>; words: MonthRainCardSaid }) {
+  const { amount } = input.now;
   return (
     <div className="nw-tile" data-key="rainMonth">
       <FactCard
         wide
         tone={DATA.rain}
-        label="今月の雨の日"
+        label="今月の雨"
         tag={<span className="nw-src">観測</span>}
         answer={
           <span className="mr-lead">
@@ -117,8 +159,14 @@ export function MonthRainTile({ input, result, words }: { input: MonthRainInput;
         }
         figure={
           <span className="mr-rows">
+            {words.amount && (
+              <span className="mr-head">
+                <SaidText said={words.amount.daysHead} />
+              </span>
+            )}
             <DropRow name="今年" n={input.pair.a} count={words.counts.a} filled />
             <DropRow name="前年" n={input.pair.b} count={words.counts.b} filled={false} />
+            {amount && words.amount && <Amount of={amount} said={words.amount} />}
             <span className="sr-only">
               <SaidText said={words.speech} />
             </span>
@@ -129,10 +177,15 @@ export function MonthRainTile({ input, result, words }: { input: MonthRainInput;
             <span>
               <SaidText said={words.scope} />
             </span>
+            {words.amount && (
+              <span>
+                <SaidText said={words.amount.legend} />
+              </span>
+            )}
           </span>
         }
       >
-        <CountedDays days={words.days} />
+        <CountedDays days={words.days} amount={words.amount} />
       </FactCard>
     </div>
   );

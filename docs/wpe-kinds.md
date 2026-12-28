@@ -241,7 +241,7 @@
 | 差-01 | ● | `temp.change@2` | `src/ui/rainCool.ts`<br>`src/ui/tempFall.ts` |
 | 値-03 | ● | `radiation.midday@1` | `src/metrics.ts` |
 | 値-04 | ● | `agg.mean@1` | `src/monthStats.ts`<br>`src/monthWeek.ts` |
-| 値-05 | ● | `agg.sum@1` | `shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>`src/monthStats.ts`<br>ほか 1 |
+| 値-05 | ● | `agg.sum@1` | `shared/claims/monthRain.ts`<br>`shared/claims/period.ts`<br>`shared/claims/periodRain.ts`<br>ほか 3 |
 | 数え-01 | ● | `agg.count@2` | `shared/claims/monthRain.ts`<br>`shared/words/monthRainDays.ts`<br>`src/monthStats.ts`<br>ほか 1 |
 | 続き-01 | ● | `agg.streak@1` | `shared/claims/rainDry.ts`<br>`shared/words/rainDry.ts` |
 | 順位-02 | ● | `agg.extreme@2` | `shared/claims/lastYearMax.ts`<br>`shared/claims/periodLow.ts` |
