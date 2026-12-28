@@ -31,6 +31,20 @@ describe("体感が変わったわけの札", () => {
     expect(asked[0]).toEqual(["2026-11-25", TODAY]);
     expect(got).toEqual(["平均気温はほぼ同じでも、日差しが減って寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて", "昼過ぎ11〜15時", "sun"]);
   });
+  it("図の棒・見出し・実際の値・表のますは、同じ順の 4 列で、印と名前は 1 回だけ", () => {
+    const got = draw(() => {}, (b) => [
+      [...b.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-step")),
+      [...b.querySelectorAll(".fwhy-col b")].map((e) => e.textContent),
+      [...b.querySelectorAll("[data-value]")].map((e) => [...e.children].map((c) => c.textContent)),
+      [...row(b, "noon").querySelectorAll("[role=cell]")].map((c) => c.className),
+    ]);
+    expect(got).toEqual([
+      ["sun", "wind", "temp", "humidity"],
+      ["日差し", "風", "気温", "湿度"],
+      [["昨日", "4.0", "1.8", "13.0", "50"], ["今日", "0.0", "1.8", "13.0", "50"]],
+      ["fwhy-cell", "fwhy-cell", "fwhy-cell", "fwhy-cell", "fwhy-total"],
+    ]);
+  });
   it("時間帯を押すと、図と一言が替わる。予報の時間帯は「見込み」で、わけは言わない", () => {
     const got = draw((b) => row(b, "night").querySelector("button")!.click(), (b) => [say(b), b.querySelector(".fwhy-span")?.textContent, row(b, "night").querySelector("small + small, b small")?.textContent, row(b, "night").querySelectorAll("[data-lead]").length]);
     expect(got).toEqual(["昨日より寒く感じられそう", "今日の夜（17〜20時）を昨日と比べて。予報が入る見込みです", "見込み", 0]);
