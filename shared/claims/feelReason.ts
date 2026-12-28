@@ -8,14 +8,17 @@
 //   日なた … 空が全部見える開けた場所。日かげは空が 4 割だけ見える建物や木のかげ（SKY_VIEW）。曇りの日も空からの日射は届くので、日なたに日かげの値は入れない
 //             （日照 0 の 9〜15 時で、日かげは体感が平均 2.3 低い。高知の 5 年。12/28 渡辺さんの問い「日射を計算に含めてないが適切？」）。
 //             昨日も今日も日照が 0 の時間帯は、直射が無いことを印（noBeam）で伝える。夜には付けない
-//   予報   … 予報の時刻が入る時間帯は、いちばん効いた物を決めない（予報では 60〜72% しか合わなかった）
+//   予報   … 予報の時刻が入る時間帯は、いちばん効いた物を決めない（予報では 60〜72% しか合わなかった）。予報が入るかは、欠けた時刻を除く前の、
+//             時間帯の全部の時刻で見る（除いてから見ると、値の欠けた予報の時刻が消えて、観測だけの答えに見える。12/28 外部レビュー R3 ①）
+//   範囲   … ありえない値（1 時間の日照が 1 より大きい、負の雨など）と、UTCI の式が使える範囲の外は、欠けと同じ（R3 ④）
 import { anemometerHeightOn } from "../availability";
+import { addDays } from "../dates";
 import { dayParts, type PartId } from "../dayParts";
 import { apparentTemperature, FORECAST_WIND_HEIGHT, sunWarming, windAtPerson } from "../feel";
 import { hourRadiation } from "../mrt";
 import { hoursOf } from "../timeBands";
 import type { WeatherRow } from "../types";
-import { utci } from "../utci";
+import { UTCI_RANGE, saturationHpa, utci } from "../utci";
 import { WORD_BOUNDS } from "../wpe/ledger";
 
 /** 画面の並びの順（効きやすい物から）。 */
@@ -55,6 +58,7 @@ interface Hour {
   sun: { hours: number; onSun: number; onShade: number; global: number };
   forecast: boolean;
 }
+const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo && v <= hi;
 type Parts = Readonly<Record<Factor, number>>;
 
 /** 画面の一言が言うこと。reason＝わけまで、change＝暖かい・寒いまで、same＝ほぼ同じ、unclear＝向きを決められない。 */
@@ -112,15 +116,17 @@ function valueOf(row: WeatherRow, key: string): number | null {
 function hourOf(row: WeatherRow | undefined, station: string): Hour | null {
   if (!row) return null;
   const [temp, humidity, wind] = [valueOf(row, "temp"), valueOf(row, "humidity"), valueOf(row, "wind")];
-  if (temp == null || humidity == null || wind == null || humidity < 0 || humidity > 100 || wind < 0) return null;
+  if (temp == null || humidity == null || wind == null || !within(temp, UTCI_RANGE.temp) || !within(humidity, UTCI_RANGE.humidity) || wind < 0) return null;
   const forecast = row.type === "forecast";
   const height = forecast ? FORECAST_WIND_HEIGHT : anemometerHeightOn(row.date).height;
   // 太陽がずっと沈んでいる 1 時間：日照の空欄は 0。
   const night = hourRadiation(row.date, row.n, station, 1)?.ghi === 0;
   const [hours, rain] = night ? [0, 0] : [valueOf(row, "sun"), valueOf(row, "rain")];
-  if (hours == null || rain == null || hours < 0) return null;
+  if (hours == null || rain == null || !within(hours, [0, 1]) || rain < 0) return null;
   const r = hourRadiation(row.date, row.n, station, hours, rain);
-  return r && { temp, humidity, wind: { v: wind, height }, sun: { hours, onSun: r.dmrtSun, onShade: r.dmrtShade, global: r.ghi }, forecast };
+  // 4 つの値は 1 つずつ入れ替えるので、気温と日差しがそれぞれ範囲の中なら、入れ替えた組も範囲の中（風は式の側で端に寄せる）。水蒸気圧だけは組で見る（swapFits）。
+  if (!r || !within(r.dmrtSun, UTCI_RANGE.warming) || !within(r.dmrtShade, UTCI_RANGE.warming)) return null;
+  return { temp, humidity, wind: { v: wind, height }, sun: { hours, onSun: r.dmrtSun, onShade: r.dmrtShade, global: r.ghi }, forecast };
 }
 
 const at10m = (w: Hour["wind"], exponent: number) => w.v * (FORECAST_WIND_HEIGHT / w.height) ** exponent;
@@ -130,6 +136,9 @@ const feelOn = (exposure: Exposure): Feel => (h) => utci(h.temp, h.temp + (expos
 /** 照らし合わせる別の式。 */
 const otherOn = (exposure: Exposure): Feel => (h) =>
   apparentTemperature(h.temp, h.humidity, windAtPerson(h.wind.v, h.wind.height, OTHER.alpha)) + (exposure === "sun" ? sunWarming(h.sun.global, at10m(h.wind, OTHER.alpha), OTHER.absorb) : 0);
+
+/** 気温と湿度を入れ替えた組（昨日の気温に今日の湿度、など）も、水蒸気圧が式の範囲に入るか。いちばん高い組で見る。 */
+const swapFits = (a: Hour, b: Hour) => within((saturationHpa(Math.max(a.temp, b.temp)) * Math.max(a.humidity, b.humidity)) / 100, UTCI_RANGE.vapour);
 
 /** 先に入れ替えた物の数ごとの重み：|S|!(3−|S|)! ÷ 4!（24 通りの順番の平均）。 */
 const WEIGHTS = [6 / 24, 2 / 24, 2 / 24, 6 / 24] as const;
@@ -181,19 +190,27 @@ function sideOf(pairs: readonly Pair[], exposure: Exposure, values: FeelBand["va
   return { parts, total, lead: first, say: { kind: "reason", way, felt, slight, by: first, flatTemp: first !== "temp" && Math.abs(values.temp.after - values.temp.before) < L.flatTemp } };
 }
 
-function bandOf(window: { id: PartId; from: number; to: number }, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
+function bandOf(window: { id: PartId; from: number; to: number }, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
   const all = hoursOf(window);
   const span: FeelSpan = { id: window.id, from: (all[0] ?? 1) - 1, to: all[all.length - 1] ?? 0 };
-  const at = (rows: readonly WeatherRow[], n: number) => hourOf(rows.find((r) => r.n === n), station);
-  const pairs = all.flatMap((n) => {
-    const [a, b] = [at(before, n), at(after, n)];
-    // 比べる相手は観測だけ。高さの違う風速計どうしも比べない（予報は 10m の風）。
-    return a && b && !a.forecast && (b.forecast || a.wind.height === b.wind.height) ? [[a, b] as const] : [];
+  /** その日のその時刻の行。別の日の行は使わず、同じ時刻の行が 2 つあれば、どちらとも決めずに無いのと同じ（R3 ③）。 */
+  const rowAt = (rows: readonly WeatherRow[], date: string, n: number) => {
+    const found = rows.filter((r) => r.date === date && r.n === n);
+    return found.length === 1 ? found[0] : undefined;
+  };
+  const rowsAt = (rows: readonly WeatherRow[], date: string) => all.map((n) => rowAt(rows, date, n));
+  const [was, now] = [rowsAt(before, addDays(today, -1)), rowsAt(after, today)];
+  // 元にできるのは観測だけ：昨日の時間帯に予報が 1 つでも残っていれば、比べない。
+  if (was.some((r) => r?.type === "forecast")) return { ...span, gap: true };
+  const pairs = all.flatMap((_n, i) => {
+    const [a, b] = [hourOf(was[i], station), hourOf(now[i], station)];
+    // 高さの違う風速計どうしは比べない（予報は 10m の風）。
+    return a && b && (b.forecast || a.wind.height === b.wind.height) && swapFits(a, b) ? [[a, b] as const] : [];
   });
   if (!pairs.length || pairs.length < all.length * FEEL_REASON_LINES.hours) return { ...span, gap: true };
   const pair = (of: (h: Hour) => number, join: (v: readonly number[]) => number) => ({ before: join(pairs.map(([a]) => of(a))), after: join(pairs.map(([, b]) => of(b))) });
   const values = { sun: pair((h) => h.sun.hours, sum), wind: pair((h) => at10m(h.wind, WIND_EXPONENT), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
-  const forecast = pairs.some(([, b]) => b.forecast);
+  const forecast = now.some((r) => r?.type === "forecast");
   const noBeam = window.id !== "night" && values.sun.before === 0 && values.sun.after === 0;
   return {
     ...span,
@@ -217,7 +234,7 @@ function firstBand(bands: readonly FeelBand[], exposure: Exposure): PartId {
 
 /** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
 export function feelReasonOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
-  const bands = dayParts(today, station).map((w) => bandOf(w, before, after, station));
+  const bands = dayParts(today, station).map((w) => bandOf(w, today, before, after, station));
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
   return { bands, first: { sun: firstBand(ready, "sun"), shade: firstBand(ready, "shade") } };

@@ -11,8 +11,8 @@
  },
  "shared/claims/feelReason.ts#hourOf:field": {
   "cls": "not-threshold",
-  "why": "値の守り（湿度 0〜100・風と日照は負でない）と、太陽が沈んでいる時間の日射 0。外れた時刻は計算しない",
-  "n": 3
+  "why": "値の守り（風と雨は負でない）と、太陽が沈んでいる時間の日射 0。外れた時刻は計算しない",
+  "n": 2
  },
  "shared/claims/feelReason.ts#shownWay:field": {
   "cls": "not-threshold",
