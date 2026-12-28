@@ -12,7 +12,7 @@ import { DRY_DROP, NORTH_DRY_BASE, type NorthDryClaim, northDryOf } from "../sha
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
-import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, sameSeasonOf } from "../shared/claims/sameSeason";
+import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, type SameSeasonItem, sameSeasonOf } from "../shared/claims/sameSeason";
 import { AGO_MIN, FIRST_RUN, type FirstLineClaim, type FirstLineId, ORDER_TOP, seasonFirstOf } from "../shared/claims/seasonFirst";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
 import { dewMeanOf, type SeasonSpreadClaim, type SpreadStep, seasonSpreadOf } from "../shared/claims/seasonSpread";
@@ -92,15 +92,21 @@ function skyLineOf(c: Extract<SkyFlowClaim, { kind: "ok" }>): string[] {
   return [...parts, ...turns, ...missing].sort((a, b) => a.from - b.from).map((x) => x.text);
 }
 
+/** 項目ごとの、順位の側の言い方と、数えた日の前置き（雨は 1mm 以上の日だけを数える）。 */
+const SAME_SEASON_SAID: Readonly<Record<SameSeasonItem, { sides: readonly (readonly ["high" | "low", string])[]; among: (n: number) => string }>> = {
+  max: { sides: [["high", "高い"], ["low", "低い"]], among: () => "" },
+  min: { sides: [["high", "高い"], ["low", "低い"]], among: () => "" },
+  rain: { sides: [["high", "多い"]], among: (n) => `1mm以上の雨の日${n}日のうち、` },
+};
 /** 1978 年からの前後 7 日の順位を、書く役が読む形に。言う線（SAME_SEASON_TOP）に入らない側は出さない。 */
 function sameSeasonLines(c: Extract<SameSeasonClaim, { kind: "ok" }>): string[] {
   const gap = c.missing ? `（値の無い日が${c.missing}日あり、順位はその分下がるかもしれない）` : "";
-  const sides = c.item === "rain" ? ([["high", "多い"]] as const) : ([["high", "高い"], ["low", "低い"]] as const);
+  const { sides, among } = SAME_SEASON_SAID[c.item];
   return sides.flatMap(([k, word]) => {
     const { rank, years } = c[k];
     if (rank > SAME_SEASON_TOP) return [];
     const tie = c.same ? `に並ぶ（同じ値の日がほかに${c.same}日）` : "";
-    return [`${c.item === "rain" ? `1mm以上の雨の日${c.n}日のうち、` : ""}${word}方から${rank}番目${tie}。もっと${word}日があった年は、これまでの${c.years}年${years ? `のうち${years}年` : "に無い"}${gap}`];
+    return [`${among(c.n)}${word}方から${rank}番目${tie}。もっと${word}日があった年は、これまでの${c.years}年${years ? `のうち${years}年` : "に無い"}${gap}`];
   });
 }
 /** 季節の始まりの線の呼び名（書く役が読む材料の印。画面の言葉ではない）。 */

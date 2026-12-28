@@ -56,7 +56,12 @@ with sync_playwright() as p:
             pg.goto(f"http://127.0.0.1:{srv.server_address[1]}/")
             pg.locator(".day-detail .dg-lead-btn").first.click()
             pg.locator(".day-text-sheet .dd-sum-line", has_text="振り返り").first.click()
-            pg.wait_for_selector(".msheet.lb-sheet .lb-pos", timeout=15000)
+            try: pg.wait_for_selector(".msheet.lb-sheet .lb-pos", timeout=15000)
+            except Exception:  # 開かなかったときの画面を残す（2026-12-28、わけが記録から分からなかった）
+                os.makedirs(os.path.join(HERE, "shots"), exist_ok=True)
+                pg.screenshot(path=os.path.join(HERE, "shots", f"lookback-{width}-miss.png"))
+                print(f"  NG LB 幅{width}・{name}：記事の面が開かない。開いている面：", pg.evaluate("[...document.querySelectorAll('.msheet')].map((e) => e.className + '：' + e.innerText.slice(0, 80))"), flush=True)
+                raise
             pg.evaluate("document.querySelectorAll('.lb-sheet details').forEach((d) => (d.open = true))")
             pg.evaluate("window.__calm(8000, 300)")
             figs = pg.locator(".lb-sheet .lb-fig").count()

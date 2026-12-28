@@ -1,152 +1,82 @@
 {
-  "shared/claims/day.ts#DayTarget": {
-    "def": "8fb1f9a7daf3"
-  },
-  "shared/claims/dayDiff.ts#DayScope": {
-    "def": "355696c79cff"
-  },
-  "shared/claims/dayFlow.ts#FlowBasis": {
-    "def": "8fb1f9a7daf3"
-  },
-  "shared/claims/dayFlow.ts#FlowState": {
-    "def": "941231ea4151"
-  },
   "shared/claims/dayFlow.ts#FlowWeight": {
-    "def": "5eabda69c747"
-  },
-  "shared/claims/dayFlow.ts#FlowItem": {
-    "def": "fc2736b944f7"
+    "def": "5eabda69c747",
+    "why": "読む所がまだ無い（試験だけが呼ぶ）。読む所を足すときは、この行を消して、default の無い switch か表で読む"
   },
   "shared/claims/dayFlow.ts#FlowTrend": {
-    "def": "813955c079df"
-  },
-  "shared/claims/dayTile.ts#DayRainSeen": {
-    "def": "72df57e4ab8c"
-  },
-  "shared/claims/diffBars.ts#OutlookRows": {
-    "def": "56206e967516"
-  },
-  "shared/claims/diffBars.ts#GapLink": {
-    "def": "a721bcc93447"
-  },
-  "shared/claims/fetched.ts#WxMiss": {
-    "def": "8f93ffbefc18"
-  },
-  "shared/claims/flowInput.ts#FlowValueOf": {
-    "def": "6780f2eb3d1e"
+    "def": "813955c079df",
+    "why": "読む所がまだ無い（試験だけが呼ぶ）。読む所を足すときは、この行を消して、default の無い switch か表で読む"
   },
   "shared/claims/flowInput.ts#FlowInputResult": {
-    "def": "e46899b343c1"
+    "def": "e46899b343c1",
+    "why": "ok のときだけ文を作り、ほかは何も言わない。新しい状態も、言わない側に入る"
   },
   "shared/claims/flowWhy.ts#FlowRefusal": {
-    "def": "6f41e073bc6c"
+    "def": "6f41e073bc6c",
+    "why": "わけの名前を運ぶだけで、読む側は名前で分けない（言わないことは status で決まる）"
   },
   "shared/claims/flowWhy.ts#FlowEdgeWhy": {
-    "def": "50d82808e899"
+    "def": "50d82808e899",
+    "why": "わけの名前を運ぶだけで、読む側は名前で分けない（言わないことは status で決まる）"
   },
   "shared/claims/flowWhy.ts#FlowAheadWhy": {
-    "def": "c22c407de837"
+    "def": "c22c407de837",
+    "why": "わけの名前を運ぶだけで、読む側は名前で分けない（言わないことは status で決まる）"
   },
   "shared/claims/flowWhy.ts#TrendWhy": {
-    "def": "e33f1c04c6b7"
+    "def": "e33f1c04c6b7",
+    "why": "わけの名前を運ぶだけで、読む側は名前で分けない（言わないことは status で決まる）"
   },
   "shared/claims/forecastMove.ts#MoveClueId": {
-    "def": "9d0974e7ec7c"
+    "def": "9d0974e7ec7c",
+    "why": "記録の表（forecastMove）に名前のまま残すだけで、画面にも文にも出さない。名前で分ける所が無い"
   },
   "shared/claims/forecastMove.ts#MoveMissing": {
-    "def": "5de1388cdf53"
+    "def": "5de1388cdf53",
+    "why": "記録の表（forecastMove）に名前のまま残すだけで、画面にも文にも出さない。名前で分ける所が無い"
   },
   "shared/claims/forecastMove.ts#MoveLevel": {
-    "def": "41385a616686"
+    "def": "41385a616686",
+    "why": "記録の表（forecastMove）に名前のまま残すだけで、画面にも文にも出さない。名前で分ける所が無い"
   },
   "shared/claims/forecastMove.ts#MoveLook": {
-    "def": "284b1c2c58bc"
+    "def": "284b1c2c58bc",
+    "why": "記録の表に status を残し、値は ok のときだけ入れる。新しい状態は、値が空の行として残る"
   },
   "shared/claims/grounds.ts#Grounds": {
-    "def": "38738480b76c"
+    "def": "38738480b76c",
+    "why": "文を出してよいのは、名指しした状態（確かめた物など）のときだけ。新しい状態は名指しに無く、何も言わない"
   },
   "shared/claims/lastYearMax.ts#LastYearSide": {
-    "def": "a8a819123c9c"
-  },
-  "shared/claims/lastYearMax.ts#LastYearMaxClaim": {
-    "def": "2d10156a3c48"
-  },
-  "shared/claims/monthDays.ts#MonthDaysClaim": {
-    "def": "28dd7da5e223"
-  },
-  "shared/claims/monthDays.ts#MonthDryRunClaim": {
-    "def": "00e5c59ef0a5"
-  },
-  "shared/claims/northDry.ts#NorthDryClaim": {
-    "def": "d8c290f06002"
+    "def": "a8a819123c9c",
+    "why": "below・above のときだけ言う。新しい側はどちらにも合わず、何も言わない"
   },
   "shared/claims/rainDry.ts#DryShape": {
-    "def": "65580be2ef8b"
-  },
-  "shared/claims/rainRange.ts#RainStep": {
-    "def": "32b14e2fb73c"
-  },
-  "shared/claims/rainRange.ts#RainRangeClaim": {
-    "def": "2ea896291fdb"
+    "def": "65580be2ef8b",
+    "why": "同じ名前の条件に合うときだけ言う形で読む。新しい状態はどの条件にも合わず、何も言わない"
   },
   "shared/claims/rainShape.ts#Beyond": {
-    "def": "e8bfaea883cb"
+    "def": "e8bfaea883cb",
+    "why": "dry かどうかだけを見る。新しい状態は「続きが乾いているとは言えない」側に入り、短い雨と言い切らない"
   },
   "shared/claims/rainShape.ts#RainShapeRefusal": {
-    "def": "793cf24178e1"
-  },
-  "shared/claims/rainShape.ts#RainShapeClaim": {
-    "def": "bc4cea566f6b"
-  },
-  "shared/claims/sameSeason.ts#SameSeasonItem": {
-    "def": "5fee13145ca0"
-  },
-  "shared/claims/sameSeason.ts#SameSeasonClaim": {
-    "def": "61065062ec4f"
-  },
-  "shared/claims/seasonFirst.ts#SeasonFirstClaim": {
-    "def": "f9380f07728c"
-  },
-  "shared/claims/seasonSpread.ts#SpreadStep": {
-    "def": "35f99560ed20"
-  },
-  "shared/claims/seasonSpread.ts#SeasonSpreadClaim": {
-    "def": "b6ba94c7b58f"
-  },
-  "shared/claims/seasonTemp.ts#SeasonTempClaim": {
-    "def": "93326681ffb2"
-  },
-  "shared/claims/skyFlow.ts#SkyFlowClaim": {
-    "def": "8aa186e72101"
-  },
-  "shared/claims/solstice.ts#SolsticeClaim": {
-    "def": "2b1c5e905d46"
-  },
-  "shared/claims/todayMaxHeld.ts#TodayMaxHeld": {
-    "def": "21a2f30994bf"
-  },
-  "shared/claims/todayPair.ts#PairLater": {
-    "def": "fbd8d0c9aabb"
+    "def": "793cf24178e1",
+    "why": "わけの名前を、記事の材料にそのまま書き出すだけで、名前で分けない"
   },
   "shared/claims/types.ts#Grain": {
-    "def": "bfdc8bf2713e"
+    "def": "bfdc8bf2713e",
+    "why": "意味の鍵の文字に、名前のまま入れるだけ。違う名前なら違う鍵になる"
   },
   "shared/claims/types.ts#NearPartner": {
-    "def": "f88776220241"
+    "def": "f88776220241",
+    "why": "意味の鍵の文字に、名前のまま入れるだけ。違う名前なら違う鍵になる"
   },
   "shared/claims/types.ts#LowestPartner": {
-    "def": "97cb7d80693c"
+    "def": "97cb7d80693c",
+    "why": "意味の鍵の文字に、名前のまま入れるだけ。違う名前なら違う鍵になる"
   },
   "shared/claims/types.ts#Direction": {
-    "def": "b8126b9ecf15"
-  },
-  "shared/claims/types.ts#ClaimGuarantee": {
-    "def": "aa9d63f04337"
-  },
-  "shared/claims/usualTemp.ts#UsualTempClaim": {
-    "def": "ad78d26720d3"
-  },
-  "shared/facts.ts#DayState": {
-    "def": "886990474dcb"
+    "def": "b8126b9ecf15",
+    "why": "同じ名前の条件に合うときだけ言う形で読む。新しい状態はどの条件にも合わず、何も言わない"
   }
 }

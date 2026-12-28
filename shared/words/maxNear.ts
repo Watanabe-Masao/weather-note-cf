@@ -63,11 +63,12 @@ const bind = (i: MaxNearInput): Record<string, Slot> => {
   return { x: sayNumber(i.shown, 1), ...(q.quantity.q === "upToT" ? { T: q.quantity.T } : {}) };
 };
 // 明日と今日：今日の側（今日の予報の最高）が、今日の観測に越えられていない（越えたかの比べは shared/claims/todayMaxHeld.ts）。
+const HELD_VERDICT: Readonly<Record<NonNullable<MaxNearInput["todayHeld"]>, Verdict>> = { held: "satisfied", exceeded: "violated", unknown: "unknown" };
 const HELD: Condition<MaxNearInput> = {
   id: "today.forecastHeld",
   says: "今日の最高の予報が、今日ここまでの観測に越えられていない（越えたあとは今日の側の予報が事実とずれる）",
   risks: ["K04", "K11"],
-  evaluate: (i) => (i.todayHeld === "held" ? "satisfied" : i.todayHeld === "exceeded" ? "violated" : "unknown"),
+  evaluate: (i) => HELD_VERDICT[i.todayHeld ?? "unknown"],
 };
 const rule = (id: string, p: Pair, want: ">" | "<" | "=", text: string): WordRule<MaxNearInput> => ({
   id,

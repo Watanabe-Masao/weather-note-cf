@@ -78,6 +78,9 @@ export const ZIGZAG_MIN = 4;
 /** 6 つの状態の名前：続く・変わる・繰り返す・動き出す・横ばい・分からない（並びの表 docs/day-flow.md の見出しは試験が付ける）。 */
 export const FLOW_STATES = ["run", "turn", "zigzag", "start", "flat", "unknown"] as const satisfies readonly FlowState["state"][];
 
+/** つなぎの後の日が、これからのこと（予報）か。 */
+const IS_AHEAD: Readonly<Record<FlowBasis, boolean>> = { observed: false, soFar: false, forecast: true };
+
 type Way = "up" | "down";
 /** さかのぼった数。exact でなければ下限（「以上」）。 */
 export interface FlowCount {
@@ -162,15 +165,30 @@ export interface FlowSplit {
   ahead: number;
 }
 
+/** その状態が、終わりから何本のつなぎを数えたか。 */
+function spanOf(s: FlowState): number {
+  switch (s.state) {
+    case "run":
+    case "zigzag":
+    case "flat":
+      return s.n;
+    case "turn":
+      return s.before.n + 1;
+    case "start":
+      return 2;
+    case "unknown":
+      return 0;
+  }
+}
+
 /** つなぎの並びから状態（向きは flowDirOf）。forecast は状態の数えに予報の日が入るか（言葉の「見込み」）、split はその内訳。 */
 export function flowStateOf(edges: readonly FlowEdge[]): { state: FlowState; dirs: FlowDir[]; forecast: boolean; split: FlowSplit } {
   const tail = edges.slice(-FLOW_LOOKBACK);
   for (let i = 1; i < tail.length; i++) if (tail[i - 1]!.to !== tail[i]!.from) throw new Error(`流れの状態：つなぎが続いていない ${tail[i - 1]!.to}→${tail[i]!.from}`);
   const dirs = tail.map(flowDirOf);
   const state = flowStateOfDirs(dirs);
-  const span = state.state === "run" || state.state === "zigzag" || state.state === "flat" ? state.n : state.state === "turn" ? state.before.n + 1 : state.state === "start" ? 2 : 0;
-  const counted = tail.slice(tail.length - span);
-  const ahead = counted.filter((e) => e.basis === "forecast").length;
+  const counted = tail.slice(tail.length - spanOf(state));
+  const ahead = counted.filter((e) => IS_AHEAD[e.basis]).length;
   return { state, dirs, forecast: ahead > 0, split: { seen: counted.length - ahead, ahead } };
 }
 
@@ -186,6 +204,8 @@ export const TREND_SUM = 2;
 export const TREND_MOVES = 3;
 
 export type FlowItem = "max" | "min";
+/** 今日ここまでの値の印：最高はこれより下がらない（下限）、最低はこれより上がらない（上限）。 */
+export const SOFAR_BOUND = { max: "atLeast", min: "atMost" } as const satisfies Record<FlowItem, FlowEdge["bound"]>;
 export type FlowTrend =
   | { trend: "up" | "down"; sum: number; forecast: boolean; grounds: Grounds; groundsId: GroundsId }
   | { trend: "none" }
@@ -285,7 +305,7 @@ export function flowSayOf(i: FlowSayInput): FlowSay {
   if (past.length > 0 && past.at(-1)!.to !== y) return refused("pastNotToYesterday");
   const at = (e: FlowEdge | undefined, from: string, to: string, basis: FlowBasis) => e == null || (e.from === from && e.to === to && e.basis === basis);
   if (!at(i.soFar, y, b, "soFar")) return refused("soFarMismatch");
-  if (i.soFar && i.soFar.bound !== (i.item === "max" ? "atLeast" : "atMost")) return refused("soFarBound");
+  if (i.soFar && i.soFar.bound !== SOFAR_BOUND[i.item]) return refused("soFarBound");
   if (i.soFar && i.today) return refused("soFarAndToday");
   if (!at(i.today, y, b, "observed")) return refused("todayMismatch");
   if (i.today?.bound) return refused("todayBound");

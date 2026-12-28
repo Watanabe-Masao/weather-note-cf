@@ -48,7 +48,12 @@ export const versusOutlookSaid = (basis: Said, here: HereDay, outlook: BarValue)
 /** 差の言葉の前（「今日より 」「今日の予報と」）。 */
 export function gapHeadSaid(here: HereDay, side: "value" | "outlook", link: GapLink): Said {
   const base = side === "outlook" ? say`${hereSaid(here)}の予報` : hereSaid(here);
-  return link === "level" ? say`${base}と` : say`${base}より `;
+  switch (link) {
+    case "level":
+      return say`${base}と`;
+    case "apart":
+      return say`${base}より `;
+  }
 }
 
 /** 最高の差の棒の説明。T は、昨日・先週と何時までの最高どうしで比べるか（時刻で切らないときは null）。 */
@@ -57,10 +62,12 @@ export function nearCaptionSaid(here: HereDay, T: number | null): Said {
   const past = T === null ? say`` : say`昨日・先週とは${T}時までの最高どうし、`;
   return say`真ん中の線が${name}。左は${name}より低い日、右は高い日。${past}明日とは予報どうし（斜線）`;
 }
+/** 予報の行の描き方の説明（予報どうしの組だけ・予報の行がある・無い）。 */
+const OUTLOOK_TAIL: Readonly<Record<OutlookRows, Said>> = { paired: say`。明日とは予報どうし（斜線）`, some: say`。予報は斜線`, none: say`` };
 /** 最低・平均の差の棒の説明。rest は、今日ここまでの値に添える「このあと」の一言。 */
 export function dayCaptionSaid(here: HereDay, key: TempKey, outlook: OutlookRows, rest: Said | null): Said {
   const lines = say`真ん中の線が${hereSaid(here)}の${itemSaid(key)}。左は低い日、右は高い日`;
-  const full = outlook === "paired" ? say`${lines}。明日とは予報どうし（斜線）` : outlook === "some" ? say`${lines}。予報は斜線` : lines;
+  const full = say`${lines}${OUTLOOK_TAIL[outlook]}`;
   return rest ? say`${full}。${rest}` : full;
 }
 /** 読み上げの初め（「今日（予報）の最低 8.0」）。 */
