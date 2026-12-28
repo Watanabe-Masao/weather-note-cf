@@ -10,7 +10,7 @@ import { isComputedItem } from "../../shared/computedItems";
 import { addDays, daysBetween, FIRST_DAY, FORECAST_DAYS, isDay, isMonth, jstToday, lastDayOfMonth, monthOf } from "../../shared/dates";
 import { correctionRev } from "../../shared/corrections";
 import { inRevalidation, isFixedHourlyDay, isFixedMonth } from "../../shared/fixed";
-import type { DailyMonthResponse, HourlyDay, HourlyResponse, Station } from "../../shared/types";
+import type { DailyMonthResponse, HourlyDay, HourlyResponse, Station, WeatherRow } from "../../shared/types";
 import { observations } from "./amedas";
 import { cachedFor, cachedJson, cachedValue, jsonResponse, RECHECK_TTL, storeValue } from "./cache";
 import { SourceError } from "./errors";
@@ -57,6 +57,7 @@ import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, keepError, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
+import { feelAskKey, feelAskOf, feelCompareAnswer, type FeelSources } from "./answers/feelCompare";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { copyOffsite, wakeShelf } from "./offsite";
 import { collectTyphoons } from "./typhoonArchive";
@@ -111,6 +112,21 @@ async function mapLimit<T, R>(items: T[], limit: number, fn: (item: T) => Promis
   return out;
 }
 
+/** 終わった日の 1 時間ごとの値（気象庁の表）。確定した日は端に置く。読めなければ、わけつきで空。 */
+async function hourlyDay(origin: string, station: Station, day: string, today: string, waitUntil: (p: Promise<unknown>) => void): Promise<HourlyDay> {
+  const key = `${CACHE_VERSION}/hourly/${station.blockNo}/${day}/r${correctionRev(station.blockNo, day, day)}`;
+  const hit = await cachedValue<HourlyDay>(origin, key);
+  if (hit) return hit;
+  try {
+    const { rows } = await fetchHourlyDay(station, day);
+    const result: HourlyDay = { date: day, rows, fixed: isFixedHourlyDay(day, rows, today) };
+    if (result.fixed) storeValue(origin, key, result, waitUntil, inRevalidation(day, today) ? RECHECK_TTL : undefined);
+    return result;
+  } catch (e) {
+    return { date: day, rows: [], fixed: false, error: publicMessage(e) };
+  }
+}
+
 async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: AccountsEnv = {}): Promise<Response> {
   const url = new URL(req.url);
   const q = url.searchParams;
@@ -123,6 +139,31 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
   if (url.pathname.startsWith("/api/wxchart-file/")) return wxchartFile(url.pathname, env.ARCHIVE);
   // 保存した雨雲レーダー・解析雨量の絵（R2、radarArchive.ts）。読むだけ。名前が1つの時刻なので変わらない。
   if (url.pathname.startsWith("/api/radar-file/")) return radarFile(url.pathname, env.ARCHIVE);
+
+  // 観測の速報と予報の返事：それぞれの道と、体感を比べる API が、同じ端の置き場の同じ値を使う。
+  const recentOf = (station: Station, day: string) => {
+    return cachedFor(url.origin, `${CACHE_VERSION}/recent/${station.blockNo}/${day}`, CURRENT_TTL, waitUntil, async () => ({
+      ...(await observations(station, day)),
+      fetchedAt: new Date().toISOString(),
+    }));
+  };
+  const currentOf = (station: Station) => {
+    // 今日のキー：日付が変わったら別のもの（1分の枠でも、0時をまたいで前の日の答えを返さない）。
+    return cachedFor(url.origin, `${CACHE_VERSION}/current/${station.blockNo}/${today}`, CURRENT_TTL, waitUntil, async () => ({
+      ...(await observations(station)),
+      fetchedAt: new Date().toISOString(),
+    }));
+  };
+  const forecastOf = (station: Station) => {
+    // The forecast (and its 51-member ensemble) changes a few times a day: share one fetch per
+    // station for 30 minutes, so opening the app does not call Open-Meteo every time.
+    // 受け取った予報は、空の答え合わせのための予報の履歴にも残す（skyHistory.ts、#540：画面と同じ取得の値を、受け取った時刻で）。
+    return cachedFor(url.origin, `${CACHE_VERSION}/forecast/${station.blockNo}`, FORECAST_TTL, waitUntil, async () => {
+      const f = await fetchForecast(station);
+      if (db) waitUntil(recordForecastReceipt(db, station, f).catch((e) => console.error("weather-note: sky history", e)));
+      return { ...f, fetchedAt: f.receivedAt };
+    });
+  };
 
   switch (url.pathname) {
     case "/api/rain-now": {
@@ -160,19 +201,7 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
         throw new BadRequest("期間の指定が正しくありません（今日より前の日）。");
       const ds = daysBetween(from, to);
       if (ds.length > MAX_HOURLY_DAYS) throw new BadRequest(`一度に取得できるのは${MAX_HOURLY_DAYS}日までです。`);
-      const days = await mapLimit(ds, HOURLY_CONCURRENCY, async (day): Promise<HourlyDay> => {
-        const key = `${CACHE_VERSION}/hourly/${station.blockNo}/${day}/r${correctionRev(station.blockNo, day, day)}`;
-        const hit = await cachedValue<HourlyDay>(url.origin, key);
-        if (hit) return hit;
-        try {
-          const { rows } = await fetchHourlyDay(station, day);
-          const result: HourlyDay = { date: day, rows, fixed: isFixedHourlyDay(day, rows, today) };
-          if (result.fixed) storeValue(url.origin, key, result, waitUntil, inRevalidation(day, today) ? RECHECK_TTL : undefined);
-          return result;
-        } catch (e) {
-          return { date: day, rows: [], fixed: false, error: publicMessage(e) };
-        }
-      });
+      const days = await mapLimit(ds, HOURLY_CONCURRENCY, (day) => hourlyDay(url.origin, station, day, today, waitUntil));
       const body: HourlyResponse = { station: station.blockNo, days, fetchedAt: new Date().toISOString() };
       return jsonResponse(body);
     }
@@ -182,31 +211,17 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       const day = q.get("date");
       if (!isDay(day) || day < addDays(today, -2) || day >= today)
         throw new BadRequest("速報値は直近2日分が対象です。");
-      return cachedFor(url.origin, `${CACHE_VERSION}/recent/${station.blockNo}/${day}`, CURRENT_TTL, waitUntil, async () => ({
-        ...(await observations(station, day)),
-        fetchedAt: new Date().toISOString(),
-      }));
+      return recentOf(station, day);
     }
 
     case "/api/current": {
       const station = findStation(q.get("station"));
-      // 今日のキー：日付が変わったら別のもの（1分の枠でも、0時をまたいで前の日の答えを返さない）。
-      return cachedFor(url.origin, `${CACHE_VERSION}/current/${station.blockNo}/${today}`, CURRENT_TTL, waitUntil, async () => ({
-        ...(await observations(station)),
-        fetchedAt: new Date().toISOString(),
-      }));
+      return currentOf(station);
     }
 
     case "/api/forecast": {
       const station = findStation(q.get("station"));
-      // The forecast (and its 51-member ensemble) changes a few times a day: share one fetch per
-      // station for 30 minutes, so opening the app does not call Open-Meteo every time.
-      // 受け取った予報は、空の答え合わせのための予報の履歴にも残す（skyHistory.ts、#540：画面と同じ取得の値を、受け取った時刻で）。
-      return cachedFor(url.origin, `${CACHE_VERSION}/forecast/${station.blockNo}`, FORECAST_TTL, waitUntil, async () => {
-        const f = await fetchForecast(station);
-        if (db) waitUntil(recordForecastReceipt(db, station, f).catch((e) => console.error("weather-note: sky history", e)));
-        return { ...f, fetchedAt: f.receivedAt };
-      });
+      return forecastOf(station);
     }
 
     case "/api/health": {
@@ -302,6 +317,22 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       if (!items.every(isComputedItem)) throw new BadRequest("台帳に無い値です。");
       if (!db) return jsonResponse({ v: 1, station: COMPUTED_STATION, supported: false });
       return cachedFor(url.origin, `${CACHE_VERSION}/computed/${items.join(",")}/${from}/${to}`, 30 * 60, waitUntil, () => computedItemsOf(db, items, from, to));
+    }
+    case "/api/feel-compare": {
+      // 体感を比べる（answers/feelCompare.ts、2026-12-29）：違う日の同じ時間の体感の差と、4 つに分けた分と、「言えるか」。高知だけ。
+      const ask = feelAskOf(q, today);
+      if (typeof ask === "string") throw new BadRequest(ask);
+      const station = findStation(ask.station);
+      const read = async <T>(r: Promise<Response>) => (await (await r).json()) as T;
+      const sources: FeelSources = {
+        table: (day) => hourlyDay(url.origin, station, day, today, waitUntil),
+        recent: async (day) => (await read<{ rows: WeatherRow[] }>(recentOf(station, day))).rows,
+        current: async () => (await read<{ rows: WeatherRow[] }>(currentOf(station))).rows,
+        forecast: async () => (await read<{ hourlyRows: WeatherRow[] }>(forecastOf(station))).hourlyRows,
+      };
+      const rev = [ask.base.date, ask.target.date].map((d) => correctionRev(station.blockNo, d, d)).join("-");
+      // 両日とも確定した答えだけ、端に 1 日置く。今日・予報の入る答えは置かない（元の観測と予報は、上の道が置いている）。
+      return cachedJson(url.origin, `${CACHE_VERSION}/feel-compare/${feelAskKey(ask)}/r${rev}`, waitUntil, async () => ({ ...(await feelCompareAnswer(ask, sources, today, Date.now())), ttl: RECHECK_TTL }));
     }
     case "/api/season-history": {
       // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。

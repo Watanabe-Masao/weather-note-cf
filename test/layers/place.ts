@@ -11,10 +11,11 @@
 //   door   … 札の出口（worker/src/cardDoor.ts）と、端末までの道の名前と形（shared/cardWire.ts）。札を端末へ返す所はここだけ
 //   notice … 使う人への知らせの置き場（worker/src/notices/）。状態を言葉に渡して送れる形にするだけ
 //   record … 判定の記録の置き場（worker/src/records/）。画面に出さず、事実を状態に渡して答えを表に残すだけ。呼ぶのは定時処理だけ
+//   answer … 状態の出口（worker/src/answers/）。事実を状態に渡し、状態の答えを文にせずそのまま返す API。言葉・札・知らせは読まない。呼ぶのは道の入口（index.ts）だけ
 //   join   … 気づきに文を付ける所（shared/insightText.ts）。端末と、AI の言い回しを作る Worker が同じ文を持つための 1 か所。状態を言葉に渡すだけ
 //   fact   … 事実（取得した値の形・暦・単位・書き方）。言葉と札の状態を読まない
 //   server … Worker の取得・保存・知らせ。言葉と札の状態を読まない
-export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "record" | "join" | "fact" | "server";
+export type Place = "words" | "state" | "weight" | "wpe" | "insights" | "select" | "card" | "door" | "notice" | "record" | "answer" | "join" | "fact" | "server";
 
 const FOLDERS: readonly [RegExp, Place][] = [
   [/^shared\/words\//, "words"],
@@ -29,12 +30,13 @@ const FOLDERS: readonly [RegExp, Place][] = [
   [/^(worker\/src\/cardDoor|shared\/cardWire)\.ts$/, "door"],
   [/^worker\/src\/notices\//, "notice"],
   [/^worker\/src\/records\//, "record"],
+  [/^worker\/src\/answers\//, "answer"],
   [/^worker\/src\/accounts\//, "server"],
 ];
 /** shared の直下の、事実のファイル。 */
 const FACT = new Set([
   "airDay", "airQuality", "airSchedule", "airStandards", "airUsual", "amedasWeather", "availability", "brightness", "budgets", "calendar", "closing", "computedItems",
-  "conditions", "confidence", "corrections", "dataHoldings", "dates", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "dryAdvisory", "dryAir", "feel", "feelHour", "feelsLike", "fixed", "forecastChanges",
+  "conditions", "confidence", "corrections", "dataHoldings", "dates", "dayHours", "dayKinds", "dayParts", "daySplit", "dayWeather", "declination", "facts", "dryAdvisory", "dryAir", "feel", "feelHour", "feelsLike", "fixed", "forecastChanges",
   "forecastCompare", "forecastHistory", "forecastHistoryModel", "forecastPoint", "forecastSchedule", "forecastShiromatz", "forecastTypes", "forecastXml", "forecastModels", "frost",
   "fullMoonNames", "healthJudge", "holidays", "jmaCell", "jmaOfficial", "judgement", "koyomiSeason", "lightShift", "liveExtremes", "longestRun", "lookback", "monthForecast",
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar", "satellite",

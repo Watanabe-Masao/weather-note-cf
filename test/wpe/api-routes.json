@@ -41,6 +41,7 @@
     "exact /api/csp-report",
     "exact /api/current",
     "exact /api/daily",
+    "exact /api/feel-compare",
     "exact /api/forecast",
     "exact /api/forecast-history",
     "exact /api/forecast-issue",

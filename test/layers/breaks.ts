@@ -297,6 +297,22 @@ export const BREAKS: readonly Break[] = [
     ],
   },
   {
+    id: "D28t",
+    how: "取得のファイルが、状態の出口を読む",
+    rules: ["answer.only"],
+    edits: [
+      { file: "worker/src/typhoonNotify.ts", after: "\nexport { feelAskOf as zz } from \"./answers/feelCompare\";\n" },
+    ],
+  },
+  {
+    id: "D28u",
+    how: "状態の出口が、札選びを読む",
+    rules: ["answer.only"],
+    edits: [
+      { file: "worker/src/answers/zz.ts", create: "export { selectToday as zz } from \"../../../shared/todaySelect\";\n" },
+    ],
+  },
+  {
     id: "D29",
     how: "Worker の取得のファイルが、向きの文を作る",
     rules: ["worker.sentence"],

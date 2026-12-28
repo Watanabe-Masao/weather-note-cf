@@ -300,7 +300,7 @@
   "worker/src/dailyHistory.ts": 25,
   "worker/src/forecastImport.ts": 20,
   "worker/src/health.ts": 48,
-  "worker/src/index.ts": 132,
+  "worker/src/index.ts": 129,
   "worker/src/open-meteo.ts": 20,
   "worker/src/skyPhotos.ts": 44,
   "worker/src/soramame.ts": 23,
