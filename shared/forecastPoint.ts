@@ -18,10 +18,15 @@ const pad = (n: number) => String(n).padStart(2, "0");
 /** 対象日 `day` の `lead` 日前の h:m（日本時間の ISO）。 */
 export const pointIso = (day: string, lead: number, h: number, m = 0) => `${addDays(day, -lead)}T${pad(h)}:${pad(m)}:00+09:00`;
 
+/** 時点 `iso` は、対象日 `day` の何日前か。 */
+const leadOf = (day: string, iso: string) => Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${iso.slice(0, 10)}T00:00:00Z`)) / 86_400_000);
+
+/** 対象日 `from` で選んだ時点を、対象日 `day` の同じ時点に（「前日 14時」は、日を移っても「前日 14時」）。 */
+export const pointOn = (iso: string, from: string, day: string) => pointIso(day, leadOf(from, iso), Number(iso.slice(11, 13)), Number(iso.slice(14, 16)));
+
 /** 時点の言葉：「前日 14時」「2日前 9:30」「当日 7時」。 */
 export function pointLabel(day: string, iso: string): string {
-  const d = iso.slice(0, 10);
-  const lead = Math.round((Date.parse(`${day}T00:00:00Z`) - Date.parse(`${d}T00:00:00Z`)) / 86_400_000);
+  const lead = leadOf(day, iso);
   const h = Number(iso.slice(11, 13));
   const m = Number(iso.slice(14, 16));
   return `${leadLabel(lead)} ${m ? `${h}:${pad(m)}` : `${h}時`}`;

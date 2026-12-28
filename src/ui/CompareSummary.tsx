@@ -17,7 +17,8 @@ import { Fragment, type ReactNode, useContext, useEffect, useLayoutEffect, useRe
 import type { CalendarSide } from "./CalendarModal";
 import type { TempHead } from "../../shared/claims/dayTile";
 import type { ComfortMiss } from "../../shared/claims/fetched";
-import { comfortMissSaid } from "../fetchedSaid";
+import { comfortMissSaid, missingSaid } from "../fetchedSaid";
+import { claimMissingOf, dayClaimOf } from "../data/dayClaimOf";
 import { formatNumber } from "../../shared/numbers";
 import { createPortal } from "react-dom";
 import { addDays } from "../../shared/dates";
@@ -93,6 +94,11 @@ interface Props {
   tiles?: typeof GlanceTiles;
   /** 概要の札の下に置く物（前後の日との言葉）。 */
   bottom?: ReactNode;
+  /**
+   * 1 行に畳めるか（既定は畳める）。「今日」のページは畳まない：畳むと top と bottom ごと消え、しかも畳んだ覚え書きは「比べる」と共通なので、
+   * 比べるのまとめを畳むと、次に開いた「今日」が日付の行だけになっていた（12/28 外部レビュー T02。今日の答えは押さずに見える、段3）。
+   */
+  foldable?: boolean;
 }
 
 const COLLAPSED = "weather-note:summary-collapsed";
@@ -149,7 +155,7 @@ function useCollapsed(): [boolean, (v: boolean) => void] {
   ];
 }
 
-export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, pickSides = ["target", "compare"], all = false, face = "table", top, bottom, tiles }: Props) {
+export function CompareSummary({ store, station, target, other, today, metric, onStep, pick, pickSides = ["target", "compare"], all = false, face = "table", top, bottom, tiles, foldable = true }: Props) {
   const swipe = useSwipeDays(onStep);
   /** A date that opens its calendar when tapped (a button only when picking is offered). */
   const dateButton = (side: "target" | "compare", children: ReactNode) =>
@@ -170,7 +176,8 @@ export function CompareSummary({ store, station, target, other, today, metric, o
   const swipeDock = useSwipeDays(onStep);
   // The day a sideways pull goes to, shown in the space it opens.
   const hint = (pull: number) => <SwipeHint pull={pull} prev={addDays(target, -1)} next={addDays(target, 1)} />;
-  const [collapsed, setCollapsed] = useCollapsed();
+  const [folded, setCollapsed] = useCollapsed();
+  const collapsed = foldable && folded;
   const full = useRef<HTMLElement>(null);
   const heads = useRef<HTMLDivElement>(null);
   const [pinned, setPinned] = useState(false);
@@ -306,7 +313,7 @@ export function CompareSummary({ store, station, target, other, today, metric, o
     );
   };
 
-  const toggle = (
+  const toggle = foldable && (
     <button
       className="cs-toggle"
       onClick={() => setCollapsed(!collapsed)}
@@ -539,7 +546,11 @@ export function CompareSummary({ store, station, target, other, today, metric, o
  */
 const VS_KEYS: Partial<Record<GlanceItem, string[]>> = { rain: ["rain"], sun: ["sun"], wind: ["wind"], humidity: ["humidity"], pressure: ["pMin", "pMax"], air: ["pmMean"] };
 function Overview({ Tiles, store, row, station, date, today, rows, cells, hasOther, answered }: { Tiles: typeof GlanceTiles; store: WeatherStore | null; row: WeatherRow | null; station: string; date: string; today: string; rows: Row[]; cells: (r: Row) => ReturnType<typeof summaryCells>; hasOther: boolean; answered: boolean }) {
-  if (!row) return <div className="dg-empty skeleton" />;
+  // 行が無いわけ（S-03）：読み込み中だけを骨組みに。失敗・記録なしは、日ごとの概要（DayGlance）と同じ言葉で言う（12/28 外部レビュー C04）。
+  if (!row) {
+    const why = claimMissingOf(dayClaimOf(store, station, date, today, "max"), today);
+    return why ? <p className="dg-empty dd-hint"><SaidText said={missingSaid(why)} /></p> : <div className="dg-empty skeleton" />;
+  }
   // 今日の答えが上にあるとき（「今日」のページ）は、答えと同じ差（気温・降水）の札を出さない（同じ差を 2 か所で言わない）。
   const vs = (it: GlanceItem, k?: string) => {
     const keys = k ? [k] : (VS_KEYS[it] ?? []);
