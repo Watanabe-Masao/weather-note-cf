@@ -41,8 +41,14 @@ export const comfortMissSaid = (m: ComfortMiss): Said => COMFORT_MISS[m];
 
 /** 天気の印が無い時刻の説明（印の読み上げの名前につなぐので、文字で返す）。 */
 export function wxMissText(m: WxMiss): string {
-  if (m.kind === "codes") return `気象庁の天気の番号 ${m.codes.join("・")} は届きましたが、表示の文字に変換できない番号です（まだ確かめていない番号）`;
-  if (m.kind === "absent") return "気象庁の記録で、この時刻の天気は欠測（×）";
-  if (m.kind === "unobserved") return "気象庁の記録で、この時刻の天気は欠測または未観測を示す記号（///）";
-  return "この時刻の天気の記録が空欄です。まだ出ていないのか、観測していないのかは、記録からは決められません";
+  switch (m.kind) {
+    case "codes":
+      return `気象庁の天気の番号 ${m.codes.join("・")} は届きましたが、表示の文字に変換できない番号です（まだ確かめていない番号）`;
+    case "absent":
+      return "気象庁の記録で、この時刻の天気は欠測（×）";
+    case "unobserved":
+      return "気象庁の記録で、この時刻の天気は欠測または未観測を示す記号（///）";
+    case "blank":
+      return "この時刻の天気の記録が空欄です。まだ出ていないのか、観測していないのかは、記録からは決められません";
+  }
 }

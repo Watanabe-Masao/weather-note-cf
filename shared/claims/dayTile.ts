@@ -25,10 +25,16 @@ export function tempHeadOf(row: WeatherRow, station: string, date: string, today
 }
 
 /** 比べのまとめの行の見出し：値の範囲（shared/claims/dayDiff.ts dayScope）から、札と同じ決め方で。「見込み」は今日の気温の予報の値にだけ。 */
-export const rowHeadOf = (key: "max" | "min" | "rain", target: DayScope["target"], isToday: boolean): TempHead => ({
-  key,
-  as: target === "soFar" ? "soFar" : key !== "rain" && isToday && target === "forecast" ? "outlook" : "plain",
-});
+export function rowHeadOf(key: "max" | "min" | "rain", target: DayScope["target"], isToday: boolean): TempHead {
+  switch (target) {
+    case "soFar":
+      return { key, as: "soFar" };
+    case "forecast":
+      return { key, as: key !== "rain" && isToday ? "outlook" : "plain" };
+    case "settled":
+      return { key, as: "plain" };
+  }
+}
 
 /** 1 行に畳んだまとめの、2 つの見出し。最高と最低がそろって同じ添え方なら一度に言える（soFar・outlook）。ほかは 1 つずつ（each）。 */
 export type HeadPair = { as: "soFar" } | { as: "outlook" } | { as: "each"; first: TempHead; second: TempHead };

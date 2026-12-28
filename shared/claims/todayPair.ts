@@ -109,6 +109,8 @@ const versusOf = (today: Day, mode: PairVersus["mode"], date: Day | null): PairV
 /** 比べ方と、その比べ方での今日の相手。 */
 export const pairVersus = (today: Day, { mode, partnerOfToday }: ChosenCompare): Stated<OnDay<PairVersus>> => stated({ day: today, of: versusOf(today, mode, partnerOfToday) });
 
+/** 相手の日に行が無いわけ。 */
+const ABSENT_WHY: Readonly<Record<FetchedDay["state"], "failed" | "noRecord">> = { error: "failed", ready: "noRecord", empty: "noRecord", outside: "noRecord" };
 /** 今日を相手の日と比べた状態。a は今日、b は相手の日（相手の日が無ければ null）、hours は今日の時間の行（まだ無ければ null）。 */
 export function todayPair(today: Day, chosen: ChosenCompare, a: FetchedDay, b: FetchedDay | null, hours: readonly WeatherRow[] | null, now: Clock): TodayPairAnswer {
   const partner = chosen.partnerOfToday;
@@ -116,7 +118,7 @@ export function todayPair(today: Day, chosen: ChosenCompare, a: FetchedDay, b: F
   const none = { max: null, min: null, rain: null };
   if (partner == null) return { state: answer({ kind: "noPartner" }), ...none };
   // 取れなかった（error）と、読めたが記録が無い（ready で行なし）を言い分ける（Q4「無い」と「確かめられなかった」）。
-  if (!b?.row) return { state: answer({ kind: "partnerAbsent", why: b?.state === "error" ? "failed" : "noRecord", from: partner > today ? "future" : "past" }), ...none };
+  if (!b?.row) return { state: answer({ kind: "partnerAbsent", why: b ? ABSENT_WHY[b.state] : "noRecord", from: partner > today ? "future" : "past" }), ...none };
   if (!a.row) return { state: answer({ kind: "todayAbsent" }), ...none };
   const [ra, rb] = [a.row, b.row];
   const rest = restTempOf(hours, jstHour(now));

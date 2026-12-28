@@ -28,7 +28,8 @@ export const monthSpanSaid = ({ lo, hi }: { lo: number; hi: number }): Said => s
 export const inMonthSpanSaid = (span: { lo: number; hi: number }): Said => say`${monthSpanSaid(span)} の中`;
 
 /** 雨の札の言葉。「雨なし」は実績で気象庁の表が「--」（品質 none）のときだけ（DS-10、#1011）。 */
-export const dayRainSaid = (r: DayRainSeen): Said | null => (r === null ? null : r === "seen" ? say`雨あり` : say`雨なし`);
+const DAY_RAIN: Readonly<Record<Exclude<DayRainSeen, null>, Said>> = { seen: say`雨あり`, none: say`雨なし` };
+export const dayRainSaid = (r: DayRainSeen): Said | null => (r === null ? null : DAY_RAIN[r]);
 
 /** 日照の札：昼の長さに対する割合。 */
 export const sunShareSaid = (percent: number): Said => say`昼の ${sayNumber(percent, 0)}%`;

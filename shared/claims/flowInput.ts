@@ -39,7 +39,7 @@
 import { addDays, isDay } from "../dates";
 import { FORECAST_GRACE_MS, FORECAST_SCHEDULE } from "../forecastSchedule";
 import { roundJma } from "../numbers";
-import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, flowDirOf, TODAY_SETTLED_HOUR } from "./dayFlow";
+import { FLOW_LOOKBACK, type FlowEdge, type FlowItem, type FlowSayInput, flowDirOf, SOFAR_BOUND, TODAY_SETTLED_HOUR } from "./dayFlow";
 import type { FlowEdgeWhy, FlowRefusal } from "./flowWhy";
 import type { TodayMaxHeld } from "./todayMaxHeld";
 
@@ -63,6 +63,8 @@ export interface FlowDay {
 }
 
 export type FlowValueOf = "day" | "running" | "sampled";
+/** その値を、締めた日の値として読めるか（whole）と、その時点までの本当の最高・最低と言えるか（top）。 */
+const READ_AS: Readonly<Record<FlowValueOf, { whole: boolean; top: boolean }>> = { day: { whole: true, top: true }, running: { whole: false, top: true }, sampled: { whole: false, top: false } };
 
 export interface FlowSource {
   station: string;
@@ -104,7 +106,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   if (s.tomorrowFc && s.tomorrowFc.date !== t1) return { status: "refused", why: "tomorrowFcDate" };
   if (s.today?.upTo != null && (!Number.isInteger(s.today.upTo) || s.today.upTo < 0 || s.today.upTo > 24)) return { status: "refused", why: "badUpTo" };
   if (s.today?.upTo != null && s.today.upTo > s.hour) return { status: "refused", why: "upToAhead" };
-  const fcNotDay = [s.todayFc, s.tomorrowFc].find((d) => d != null && d.of !== "day");
+  const fcNotDay = [s.todayFc, s.tomorrowFc].find((d) => d != null && !READ_AS[d.of].whole);
   if (fcNotDay) return { status: "refused", why: "fcNotDay" };
   const byDate = new Map<string, FlowDay>();
   for (const d of s.observed) {
@@ -115,7 +117,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     const d = byDate.get(date);
     if (d == null) return undefined;
     if (d.how !== "observed") return { ...d, v: null, why: "notObserved" };
-    return d.of === "day" ? d : { ...d, v: null, why: "notClosed" };
+    return READ_AS[d.of].whole ? d : { ...d, v: null, why: "notClosed" };
   };
   const y = addDays(b, -1);
   const past: FlowEdge[] = [];
@@ -136,11 +138,11 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
   // 出そろったかは観測の時刻で決める（最高だけ）。時計が過ぎたのに観測がそろわない夕方は、今日のつなぎを分からないにする
   // 出そろったとするのは、気象庁のその時点の最高（running）か日の値だけ。10 分ごと・毎正時の値の極値（sampled）は夕方も下限（必須 2）
   const upToLate = today?.upTo != null && today.upTo >= TODAY_SETTLED_HOUR;
-  const settled = s.item === "max" && upToLate && today?.of !== "sampled";
+  const settled = s.item === "max" && today != null && upToLate && READ_AS[today.of].top;
   const lateWithout = s.item === "max" && !settled && s.hour >= TODAY_SETTLED_HOUR;
   // 18 時の観測を待つ間も、もう確かめた上がりは残す（12/24 外部レビュー）：その時点の最高は下限なので、このあと高くなっても上がりは変わらない。
   // 昨日までが上がりで続くときだけ。下がり・切れたかは待つ間は決まらないので、今までどおり言わない。明日もまだ比べない（下の lateTomorrow）。
-  const soFarEdge = today?.upTo != null && today.of !== "sampled" ? flowEdgeOf(obs(y), today, y, b, "soFar") : undefined;
+  const soFarEdge = today?.upTo != null && READ_AS[today.of].top ? flowEdgeOf(obs(y), today, y, b, "soFar") : undefined;
   const keepsRise = lateWithout && !upToLate && soFarEdge != null && flowDirOf({ ...soFarEdge, bound: "atLeast" }) === "up" && flowDirOf(past.at(-1)!) === "up";
   const lateWhy = upToLate ? "todaySampled" : "todayLate";
   const todayEdge = keepsRise
@@ -150,7 +152,7 @@ export function flowInputOf(s: FlowSource): FlowInputResult {
     : today
       ? flowEdgeOf(obs(y), today, y, b, settled ? "observed" : "soFar")
       : undefined;
-  const bound = s.item === "max" ? ("atLeast" as const) : ("atMost" as const);
+  const bound = SOFAR_BOUND[s.item];
   const input: FlowSayInput = {
     item: s.item,
     baseDate: b,

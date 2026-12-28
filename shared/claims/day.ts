@@ -18,7 +18,8 @@ const num = (v: unknown): number | null => (typeof v === "number" && Number.isFi
  * 日時が進んで観測が増えるのは、同じ対象の別の入力（取得時刻や極値は鍵に足さない）。
  */
 export type DayTarget = "observed" | "soFar" | "forecast";
-export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => (t === "observed" ? `day.${item}` : `day.${item}.${t}`);
+const DEF_TAIL: Readonly<Record<DayTarget, string>> = { observed: "", soFar: ".soFar", forecast: ".forecast" };
+export const dayDef = (item: "max" | "min" | "rain", t: DayTarget): string => `day.${item}${DEF_TAIL[t]}`;
 
 /** その行のその項目が、どの対象の値か。今日の行で観測に替えた最高・最低は、行が予報でも「今日ここまでの観測」（MK-06）。 */
 export function dayTargetOf(row: WeatherRow, item: "max" | "min" | "rain"): DayTarget {
