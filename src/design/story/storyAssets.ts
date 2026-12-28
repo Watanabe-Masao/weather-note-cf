@@ -46,9 +46,10 @@ const perWolf = (make: (k: (typeof WOLF_PACK)[number]) => Record<string, StoryAs
  * 3：#530 で A-11（hole-sleep）を外側をぼかした版に替えたのに 2 のままで、iPhone で 8P の幹に古い A-11 の四角い縁が残っていた（#525）。
  * 4：ウルフムーンの絵を足した（既刊の絵は変えていない）。
  * 5：コールドムーンの、型抜き・ぼかし・色の重ね方を焼き込んだ絵を足した（既刊の絵は変えていない）。
+ * 6：使わなくなった絵を 26 枚消した（#526。使っている絵は変えていない。元の絵は design-src に残した）。
  * 上げ忘れは test/data/story-asset-version.test.ts が落とす。
  */
-export const STORY_ASSET_VERSION = 5;
+export const STORY_ASSET_VERSION = 6;
 
 export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
   // どの満月にも使う物。本棚（11/20 18:50 渡辺さんの絵、1199×1312、外は透けている）。
@@ -70,24 +71,11 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
       file: "design-src/story/beaver/pack/hero-move.png",
       width: 400,
     },
-    // A-01（11/21 渡辺さんの素材、承認済み）：泳ぎながら細い枝をくわえた姿。beaver-swim は置き換えず、別に足す。
-    // 絵本の2・3・7ページ（Project「ビーバームーン_絵コンテと本文」v0.3）。尾と枝が入るぶん、beaver-swim より横に広い。
-    "beaver-swim-branch": {
-      file: "design-src/story/beaver/pack/hero-move-branch.png",
-      width: 480,
-    },
     // 11/21 02:22 渡辺さんの追加素材（絵コンテ v0.3「追加で欲しい素材」A-02〜A-08）。白・市松の地は透かし、光のにじみは
     // 落として design-src/story/beaver/pack2/ に置いた。どの場面で使うかは場面の PR（PR-4b・4c）で決める。
     twig: { file: "design-src/story/beaver/pack2/a02-twig.png", width: 240 },
     "nest-snow": { file: "design-src/story/beaver/pack2/a03-snow-lodge.png", width: 480 },
     "beaver-dive": { file: "design-src/story/beaver/pack2/a04-dive.png", width: 360 },
-    "beaver-mud": { file: "design-src/story/beaver/pack2/a05-mud-lodge.png", width: 520 },
-    "beaver-mud-pile": { file: "design-src/story/beaver/pack2/a05-mud-pile.png", width: 520 },
-    "beaver-pat": { file: "design-src/story/beaver/pack2/a05-pat-sticks.png", width: 520 },
-    "beaver-mudball": { file: "design-src/story/beaver/pack2/a05-mudball.png", width: 520 },
-    "pile-small": { file: "design-src/story/beaver/pack2/a06-pile-small.png", width: 480 },
-    "pile-mid": { file: "design-src/story/beaver/pack2/a06-pile-mid.png", width: 480 },
-    "pile-large": { file: "design-src/story/beaver/pack2/a06-pile-large.png", width: 480 },
     "beaver-swim-branch-blue": { file: "design-src/story/beaver/pack2/a08-swim-branch-blue.png", width: 480 },
     // 11/21 17:35・17:45 渡辺さんの追加素材（Project「ビーバームーン_素材の依頼_追加」v0.2 の B-01〜B-07）。いまの姿に
     // 毛の明るさを合わせて（0.88 倍）、うすいもやを落とし、透けていない所で切り詰めて design-src/story/beaver/pack3/ に置いた。
@@ -101,10 +89,6 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
     "beaver-peek": { file: "design-src/story/beaver/pack3/b07-peek.png", width: 480 },
     // 閉じた本の表の型押し（11/21 渡辺さんの素材：紺の革に金で押した月とビーバー。丸く切り抜き、まわりは透明）。
     "emboss-medal": { file: "design-src/story/beaver/pack3/b08-emboss-medal.png", width: 520 },
-    "beaver-nest": {
-      file: "design-src/story/beaver/pack/prop.png",
-      width: 480,
-    },
     nest: { file: "design-src/story/beaver/pack/prop.png", width: 480 },
     "leaf-large": {
       file: "design-src/story/beaver/pack/float-1.png",
@@ -129,11 +113,6 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
       width: 400,
     },
     reed: { file: "design-src/story/beaver/pack/grass.png", width: 300 },
-    foreground: {
-      file: "design-src/story/beaver/pack/foreground.png",
-      width: 600,
-    },
-    pines: { rect: [1424, 732, 84, 64], key: true },
   },
   // コールドムーン（11/22 渡辺さんの素材、検収済み。design-src/story/cold/pack/README.md）。幅は「納品の決まり」の
   // 画素の目安（画面で表示する最大の大きさの3倍）と元の大きさの小さい方。背景の3枚は寄るとぼけてよい（遠いので）。
@@ -141,34 +120,17 @@ export const STORY_ASSETS: Record<string, Record<string, StoryAsset>> = {
     moon: { file: "design-src/story/common/moon.png", width: 512 },
     emboss: { file: "design-src/story/common/emboss.png", width: 160 },
     perch: { file: "design-src/story/cold/pack/c01-perch.png", width: 640 },
-    "perch-berry": { file: "design-src/story/cold/pack/c01b-perch-berry.png", width: 520 },
-    "seed-trunk": { file: "design-src/story/cold/pack/c03-seed-trunk.png", width: 900, quality: 0.8 },
-    "trunk-empty": { file: "design-src/story/cold/pack/c03b-trunk-empty.png", width: 900, quality: 0.8 },
     seed: { file: "design-src/story/cold/pack/c04-seed.png", width: 240 },
-    "trunk-hole": { file: "design-src/story/cold/pack/c05-trunk-hole.png", width: 1024, quality: 0.8 },
-    "trunk-plain": { file: "design-src/story/cold/pack/c05b-trunk-plain.png", width: 1024, quality: 0.8 },
-    "trunk-dawn": { file: "design-src/story/cold/pack/c05c-trunk-dawn.png", width: 1024, quality: 0.8 },
-    "trunk-fork": { file: "design-src/story/cold/pack/c05d-trunk-fork.png", width: 1024, quality: 0.8 },
-    cling: { file: "design-src/story/cold/pack/c03c-cling.png", width: 480 },
     bough: { file: "design-src/story/cold/pack/c09c-bough.png", width: 900, quality: 0.8 },
-    air: { file: "design-src/story/cold/pack/c12-air.png", width: 512, quality: 0.8 },
     "moon-air": { file: "design-src/story/cold/pack/c12b-moon-air.png", width: 512, quality: 0.8 },
-    mist: { file: "design-src/story/cold/pack/c12c-mist.png", width: 1000, quality: 0.8 },
     "fluff-open": { file: "design-src/story/cold/pack/c06-fluff-open.png", width: 720 },
     "fluff-closed": { file: "design-src/story/cold/pack/c06-fluff-closed.png", width: 720 },
     song: { file: "design-src/story/cold/pack/c07-song.png", width: 560 },
     fly: { file: "design-src/story/cold/pack/c11-fly.png", width: 560 },
-    far: { file: "design-src/story/cold/pack/c08-far.png", width: 1400, quality: 0.8 },
-    middle: { file: "design-src/story/cold/pack/c08-middle.png", width: 1400, quality: 0.8 },
-    // 第3次品質改善（2026-11-27 承認）。7P の月の明暗だけを戻すための、月の濃淡（灰色、明暗を強めた版。かけ算で重ねる）。
-    "moon-relief": { file: "design-src/story/cold/pack/moon-relief.png", width: 512 },
-    // 上へのびる二本の枝の樹皮（c05b の幹を縦に3つ、つなぎ目をぼかして重ねた）。
-    limb: { file: "design-src/story/cold/pack/c05e-limb.png", width: 240, quality: 0.8 },
     // いちばん手前の雪と枯れ草の、下の端と左右の端を雪へぼかした版（引いた構図で切り口を見せない）。
     "near-c3": { file: "design-src/story/cold/pack/c08-near-c3.png", width: 1400, quality: 0.8 },
     // 背景 C2 の中景。c08-middle の彩度・明暗差・鮮明さを抑えた版（遠くなるほど情報が減る）。
     "middle-c2": { file: "design-src/story/cold/pack/c08-middle-c2.png", width: 1400, quality: 0.8 },
-    near: { file: "design-src/story/cold/pack/c08-near.png", width: 1400, quality: 0.8 },
     branch: { file: "design-src/story/cold/pack/c09-branch.png", width: 1000, quality: 0.8 },
     "branch-berry": { file: "design-src/story/cold/pack/c09b-branch-berry.png", width: 520 },
     "emboss-medal": { file: "design-src/story/cold/pack/c10-emboss-medal.png", width: 520 },

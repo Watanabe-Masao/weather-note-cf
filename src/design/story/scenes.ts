@@ -54,11 +54,6 @@ export type StoryScene = {
    */
   linePause?: Record<number, number[]>;
   /**
-   * 一枚の絵の金の枠を、最後のページの文が消えてから出す（11/23 渡辺さん「枠が現れるタイミングはこれが適切？」：文を読んで
-   * いる間に枠が出ていた）。無ければ、いままでどおり最後のページの 0.25 から。
-   */
-  frameAfterText?: boolean;
-  /**
    * 文の出し方と時間を秒で決める本（第2次品質改善、11/26 確定。ビーバームーン）：本文（ページごとの行、組版の印つき）と
    * 結末の作品名から、一冊の演出を作る。あれば、ページの時間・字の出る時刻・消える時刻・額縁は、これから決める
    * （lineAt・linePause・rest は使わない）。無い場面は今までの計算のまま。
@@ -158,7 +153,6 @@ export const STORY_SCENES: Record<string, StoryScene> = {
     stills: {
       7: { src: storyAsset("cold", "sleep-still"), alt: "シラカバの幹の穴の中で、丸くなって眠るコガラ。月の光が顔をやわらかく照らしている。" },
     },
-    frameAfterText: true,
     capShade: true,
     still: 6.78,
     bookSky: { start: BOOK.coldStart, end: BOOK.coldDawn, after: BOOK.coldAfter },
