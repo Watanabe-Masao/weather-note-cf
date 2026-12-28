@@ -29,14 +29,16 @@ const storeOf = (a: WeatherRow, b: WeatherRow) => storeWith(FIXED, { [TODAY]: a,
 type Store = ReturnType<typeof storeOf>;
 
 function todayPage(store: Store): Read {
-  const t = renderPart(TodayBoard, { store, station: STATION, today: TODAY });
   const names: Record<Item, string> = { max: "最高", min: "最低", rain: "降水", sun: "日照", wind: "風", humidity: "湿度" };
   return Object.fromEntries(
     ITEMS.map((k) => {
-      const m = t.match(new RegExp(` ${names[k]} 予報 (${N})(?:℃|mm|h|m/s|%) (↑|↓|＝|) ?([\\d.]*).*?○ (${N})`));
-      if (!m) return [k, "取り出せない"];
-      const diff = m[2] === "" ? "—" : m[2] === "＝" ? zero(m[1]) : `${m[2] === "↑" ? "+" : "−"}${m[3]}`;
-      return [k, `${m[1]}｜${diff}｜${m[4]}`];
+      // 値と差はチップに、相手の値は選んだときの根拠の行に出る（12/28 6 つの値を 1 枚に）。
+      const t = renderPart(TodayBoard, { store, station: STATION, today: TODAY }, (b) => b.querySelector<HTMLElement>(`[data-tile="${k}"]`)!.click());
+      const m = t.match(new RegExp(` ${names[k]} (?:(↑|↓|＝) ?([\\d.]*) )?(${N})(?:℃|mm|h|m/s|%) `));
+      const other = t.slice(t.indexOf("今日の値")).match(new RegExp(`○ (${N})`));
+      if (!m || !other) return [k, "取り出せない"];
+      const diff = m[1] === undefined ? "—" : m[1] === "＝" ? zero(m[3]) : `${m[1] === "↑" ? "+" : "−"}${m[2]}`;
+      return [k, `${m[3]}｜${diff}｜${other[1]}`];
     }),
   );
 }

@@ -1,0 +1,120 @@
+// 体感が変わったわけ（12/28 渡辺さん、shared/claims/feelReason.ts）：分け方の性質・欠けと予報の扱い・日の差さない時間帯・一言の選び方。
+import { describe, expect, it } from "vitest";
+import { type FeelBand, FACTORS, feelReasonOf, isGap, stepsOf } from "../../shared/claims/feelReason";
+import { readSaid } from "../../shared/said";
+import type { WeatherRow } from "../../shared/types";
+import { feelSaid, spanSaid } from "../../shared/words/feelReason";
+
+const KOCHI = "47893";
+const [BEFORE, TODAY] = ["2026-11-25", "2026-11-26"];
+type Over = Partial<Record<string, unknown>>;
+const day = (date: string, over: (n: number) => Over = () => ({})): WeatherRow[] =>
+  Array.from({ length: 24 }, (_, i) => {
+    const n = i + 1;
+    const light = n > 7 && n < 17;
+    return { date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: light ? 1 : null, ...over(n) } as WeatherRow;
+  });
+const of = (before: WeatherRow[], after: WeatherRow[]) => feelReasonOf(KOCHI, TODAY, before, after)!;
+const band = (r: ReturnType<typeof of>, id: string) => {
+  const b = r.bands.find((x) => x.id === id)!;
+  expect(isGap(b)).toBe(false);
+  return b as FeelBand;
+};
+const text = (b: FeelBand, e: "sun" | "shade") => feelSaid(b[e].say, e === "shade").map(readSaid).join("");
+const dull = (n: number) => (n > 7 && n < 17 ? { sun: 0 } : {});
+
+describe("分け方", () => {
+  const r = of(day(BEFORE), day(TODAY, (n) => ({ temp: 9, humidity: 70, wind: 6, ...dull(n) })));
+  it("4 つを足すと、体感の差にちょうど一致する", () => {
+    for (const b of r.bands as FeelBand[]) for (const e of ["sun", "shade"] as const) expect(FACTORS.reduce((s, f) => s + b[e].parts[f], 0)).toBeCloseTo(b[e].total, 9);
+  });
+  it("昨日と今日を入れ替えると、符号だけが逆になる", () => {
+    const back = of(day(BEFORE, (n) => ({ temp: 9, humidity: 70, wind: 6, ...dull(n) })), day(TODAY));
+    // 太陽の高さが 1 日でわずかに違う分だけ、日差しは同じにならない。
+    for (const f of FACTORS) expect(band(back, "noon").shade.parts[f]).toBeCloseTo(-band(r, "noon").shade.parts[f], 0);
+  });
+  it("昨日と同じ物は、体感を動かさない", () => {
+    const b = band(of(day(BEFORE), day(TODAY, () => ({ wind: 6 }))), "night");
+    expect([b.shade.parts.temp, b.shade.parts.humidity, b.shade.parts.sun]).toEqual([0, 0, 0]);
+    expect(b.shade.parts.wind).toBeLessThan(0);
+  });
+  it("段の図は、昨日の高さ（0）から始まり、今日の高さで終わり、途中で切れない", () => {
+    const steps = stepsOf(band(r, "noon").sun);
+    expect(steps[0]!.from).toBe(0);
+    steps.slice(1).forEach((s, i) => expect(s.from).toBeCloseTo(steps[i]!.to, 9));
+    expect(steps.at(-1)!.to).toBeCloseTo(band(r, "noon").sun.total, 9);
+  });
+});
+
+describe("一言", () => {
+  it("日差しだけが減った日は、わけまで言う。日かげの側では言わない", () => {
+    const b = band(of(day(BEFORE), day(TODAY, dull)), "noon");
+    expect(b.sun.lead).toBe("sun");
+    expect(text(b, "sun")).toBe("平均気温はほぼ同じでも、日差しが減って寒く感じられそう");
+    expect(b.shade.lead).toBeNull();
+    expect(text(b, "shade")).toBe("日かげなら、昨日とほぼ同じ体感になりそう");
+  });
+  it("気温が下がった日は「ほぼ同じでも」と言わない", () => {
+    expect(text(band(of(day(BEFORE), day(TODAY, () => ({ temp: 7 }))), "noon"), "sun")).toBe("昨日より気温が下がって寒く感じられそう");
+  });
+  it("暑い時季は、暖かい側を「暑く」と言う", () => {
+    const b = band(of(day(BEFORE, () => ({ temp: 28 })), day(TODAY, () => ({ temp: 33 }))), "night");
+    expect(text(b, "sun")).toBe("昨日より気温が上がって暑く感じられそう");
+  });
+  it("2 つの物が同じくらい効いた日は、わけを決めない", () => {
+    const b = band(of(day(BEFORE, () => ({ wind: 1.5 })), day(TODAY, () => ({ temp: 11, wind: 3.5 }))), "night");
+    expect(Math.abs(b.sun.parts.temp - b.sun.parts.wind)).toBeLessThan(1);
+    expect(b.sun.lead).toBeNull();
+    expect(text(b, "sun")).not.toMatch(/て(少し)?寒く/);
+  });
+});
+
+describe("日の差さない時間帯（12/28 渡辺さんの問い「日射を計算に含めてないが適切？」）", () => {
+  it("昨日も今日も日照が 0 でも、日なたは開けた場所の値のまま（空からの日射が入る）。日かげの値は入れず、印で伝える", () => {
+    const b = band(of(day(BEFORE, dull), day(TODAY, (n) => ({ temp: 9, rain: 5, ...dull(n) }))), "noon");
+    expect(b.noBeam).toBe(true);
+    // 今日は雨で空が暗いので、開けた場所のほうが日差しの分だけ余計に下がる。
+    expect(b.sun.parts.sun).toBeLessThan(b.shade.parts.sun);
+    expect(readSaid(spanSaid(b, "sun"))).toContain("日は差しません");
+    expect(readSaid(spanSaid(b, "shade"))).not.toContain("日は差しません");
+  });
+  it("どちらかの日に日が差せば印を付けない。夜にも付けない", () => {
+    const r = of(day(BEFORE), day(TODAY, dull));
+    expect(band(r, "noon").noBeam).toBe(false);
+    expect(band(r, "night").noBeam).toBe(false);
+    expect(band(r, "night").sun.total).toBeCloseTo(band(r, "night").shade.total, 9);
+    expect(r.first.sun).toBe("noon");
+  });
+});
+
+describe("欠けと予報", () => {
+  const noon = [13, 14, 15];
+  it("欠けた時刻は計算に入れず、使った時間を言う。半分に満たなければ出さない", () => {
+    const one = band(of(day(BEFORE), day(TODAY, (n) => (n === noon[0] ? { humidity: null } : {}))), "noon");
+    expect(readSaid(spanSaid(one, "sun"))).toContain(`のうち${one.only}時間`);
+    const most = of(day(BEFORE), day(TODAY, (n) => (n > 12 ? { wind: null } : {})));
+    expect(isGap(most.bands.find((b) => b.id === "noon")!)).toBe(true);
+  });
+  it("資料不足の値と、予報から借りた値は、欠けと同じ", () => {
+    for (const bad of [{ quality: { temp: "insufficient" } }, { origin: { temp: "forecast" } }]) expect(feelReasonOf(KOCHI, TODAY, day(BEFORE), day(TODAY, () => bad))).toBeNull();
+  });
+  it("日が出ている時間の日照の空欄は埋めない", () => {
+    expect(isGap(of(day(BEFORE), day(TODAY, () => ({ sun: null }))).bands.find((b) => b.id === "noon")!)).toBe(true);
+  });
+  it("予報が入る時間帯は、差は出すが、いちばん効いた物を決めない。予報の風は 10m の風のまま比べる", () => {
+    const b = band(of(day(BEFORE), day(TODAY, (n) => ({ type: "forecast", ...dull(n) }))), "noon");
+    expect(b.forecast).toBe(true);
+    expect(b.sun.lead).toBeNull();
+    expect(b.values.wind.after).toBe(3);
+    expect(b.values.wind.before).toBeLessThan(3);
+    expect(text(b, "sun")).toBe("昨日より寒く感じられそう");
+    expect(readSaid(spanSaid(b, "sun"))).toContain("見込み");
+  });
+  it("昨日が予報のままの時刻は比べない", () => {
+    expect(feelReasonOf(KOCHI, TODAY, day(BEFORE, () => ({ type: "forecast" })), day(TODAY))).toBeNull();
+  });
+  it("風速計を移した日（2023-03-02）をまたぐ比べは出さない", () => {
+    expect(feelReasonOf(KOCHI, "2023-03-02", day("2023-03-01"), day("2023-03-02"))).toBeNull();
+    expect(feelReasonOf(KOCHI, "2023-03-03", day("2023-03-02"), day("2023-03-03"))).not.toBeNull();
+  });
+});

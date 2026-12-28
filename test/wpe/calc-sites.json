@@ -578,6 +578,16 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/today/FeelReason.tsx#Steps:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "段の図の縦の範囲（いちばん高い段と低い段）。値そのものは状態（shared/claims/feelReason.ts）が出す"
+  },
+  "src/ui/today/FeelReason.tsx#Steps:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "段の図の縦の範囲（いちばん高い段と低い段）。値そのものは状態（shared/claims/feelReason.ts）が出す"
+  },
   "src/ui/todayAnswer/RunCard.tsx#RunFlow:Math.max": {
     "n": 1,
     "cls": "draw"

@@ -1,0 +1,48 @@
+/* 体感が変わったわけの札（12/28）：一言 → 段の図 → 時間帯の表。色は 2 つの役を分ける：段の図の棒＝項目の色、表のます＝暖かい側・寒い側。 */
+.fwhy-say { line-height: 1.45; }
+/* 前半と後半は、入れば 1 行に、入らなければ間で折る。 */
+.fwhy-say > span { display: inline-block; }
+.fact .tb-feel-wait { display: block; }
+.fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
+.fwhy-span { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.5; }
+.fwhy-zero { stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; }
+.fwhy-link { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
+.fwhy-bar { fill: var(--fwhy-tone); }
+.fwhy-arrow { fill: none; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linecap: round; stroke-linejoin: round; }
+.fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
+.fwhy-num.lead { font-size: var(--size-lg); }
+.fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
+.fwhy-before { fill: var(--surface-inset); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.fwhy-after { fill: var(--ink-primary); }
+.fwhy-after-line { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+
+.fwhy-values { display: grid; font-size: var(--size-xs); color: var(--ink-secondary); }
+.fwhy-value { display: grid; justify-items: center; align-content: start; gap: var(--space-1); min-width: 0; }
+.fwhy-value b { font-size: var(--size-sm); color: var(--ink-primary); }
+.fwhy-value .item-icon, .fwhy-col .item-icon { color: var(--fwhy-tone); }
+.fwhy-move { display: flex; flex-wrap: wrap; justify-content: center; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+
+/* 列は 時間帯・体感の差・4 つの要素。行ごとの格子でも列がそろうよう、はじめの 2 列は字の幅で決める。 */
+.fwhy-table { margin-top: var(--space-4); display: grid; gap: var(--space-1); }
+.fwhy-row { position: relative; display: grid; grid-template-columns: 4.4em 3.7em repeat(4, minmax(0, 1fr)); gap: var(--space-1); align-items: stretch; }
+.fwhy-col { display: grid; justify-items: center; align-content: end; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-row .fwhy-part, .fwhy-row .btn.fwhy-part { display: grid; align-content: center; justify-content: start; justify-items: start; text-align: left; gap: 0; width: 100%; height: 100%; min-height: 0; padding: var(--space-2); border: 0; border-radius: var(--radius-sm); font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1.3; color: var(--ink-primary); white-space: nowrap; }
+.fwhy-row .fwhy-part small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.fwhy-row .fwhy-part[aria-pressed="true"] { background: var(--accent-base); color: var(--surface-base); }
+.fwhy-row .fwhy-part[aria-pressed="true"] small { color: inherit; }
+/* 行のどこを押しても、その時間帯に替わる。 */
+.fwhy-row .btn.fwhy-part::after { content: ""; position: absolute; inset: 0; }
+.fwhy-row .fwhy-part.none { color: var(--ink-secondary); }
+.fwhy-gap { grid-column: 2 / -1; align-self: center; font-size: var(--size-xs); color: var(--ink-secondary); }
+.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-total { align-self: center; text-align: center; line-height: 1.3; font-family: var(--font-numeric); font-size: var(--size-md); }
+.fwhy-cell { display: grid; place-items: center; min-height: 32px; border-radius: var(--radius-xs); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-base); }
+.fwhy-cell[data-way="warmer"], .fwhy-keys i[data-way="warmer"] { background: color-mix(in srgb, var(--data-hot) calc(10% + 50% * var(--heat)), transparent); }
+.fwhy-cell[data-way="colder"], .fwhy-keys i[data-way="colder"] { background: color-mix(in srgb, var(--data-cold) calc(10% + 50% * var(--heat)), transparent); }
+.fwhy-cell[data-lead] { font-weight: var(--weight-bold); box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }
+
+.fwhy-keys { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); }
+.fwhy-keys > span { display: inline-flex; align-items: center; gap: var(--space-2); }
+.fwhy-keys i { width: var(--space-4); height: var(--space-4); border-radius: var(--radius-tick); --heat: 1; }
+.fwhy-keys i[data-lead] { box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }
+.fwhy-keys .fwhy-note { flex: 1 0 100%; }

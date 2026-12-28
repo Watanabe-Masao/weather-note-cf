@@ -501,6 +501,7 @@ function files(dir: string): string[] {
 }
 /** まだ登録しない所（手で書いた。どれも差を作る関数を呼ぶが、共通の場面の入力＝今日の日の行・資料不足の日の値を、この形では読まない）。 */
 const NOT_REGISTERED: Record<string, string> = {
+  "src/ui/today/FeelReason.tsx": "体感（UTCI）の差の分け方（splitFeel）の数の符号。時間の値から作り、資料不足の時刻は計算に入れない（試験 test/data/feel-reason.test.ts）",
   "shared/claims/shownDiff.ts": "見せる差の状態そのもの（pairDiffState）。呼ぶ所の側で登録する",
   "shared/words/shownDiff.ts": "見せる差の書き方そのもの（diffSaid）。呼ぶ所の側で登録する",
   "src/shownDiff.ts": "見せる差の入口（shownDiffOf）。呼ぶ所の側で登録する",

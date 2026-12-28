@@ -33,6 +33,7 @@ const codeOf = (src: string) =>
     .join("\n");
 const WORD = /ほぼ同じ|ほぼ予報どおり/;
 const EXCEPT: Record<string, string> = {
+  "shared/words/feelReason.ts": "体感が変わったわけ。平均気温の「ほぼ同じ」は状態（shared/claims/feelReason.ts）が WORD_BOUNDS.nearSame.run で決めて渡す。体感のほうは UTCI の差が 2 未満で、気温の差の言葉ではない",
   "src/ui/MoonSheet.tsx": "月の暦の値が場所でほぼ変わらないという説明。気温の差の言葉ではない",
   "src/flows/screenFlows.ts": "β の好みの指数の、前の自分との差（PAST_DIFF_MIN）。気温の差の言葉ではない",
   "src/koyomi/KoyomiRing.tsx": "暦のページの昼の長さの、前の日との差が 0 秒のとき（計算の値そのもの）。気温の差の言葉ではない",
