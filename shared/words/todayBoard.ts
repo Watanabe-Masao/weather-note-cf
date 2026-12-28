@@ -9,7 +9,9 @@ export const NOW_NAME = "いま";
 /** 気温の流れの線の読み方。partner は比べる日の名前（時間ごとの値が無ければ null）。 */
 export const flowLinesSaid = (partner: Said | null): Said => (partner === null ? say`●＝今日` : say`実線・●＝今日　破線・○＝${partner}`);
 
-/** 日ごとの値の札の見出し。 */
+/** 6 つの値をまとめた札の見出し。 */
+export const DECK_HEAD: Said = say`今日の値`;
+/** 日ごとの値の名前。 */
 export const DAY_LABEL: Readonly<Record<"sun" | "wind" | "humidity", Said>> = { sun: say`日照`, wind: say`風`, humidity: say`湿度` };
 /** 日照の札の条件：昼の長さ（時間）。 */
 export const dayLengthSaid = (hours: number): Said => say`昼の長さ ${sayNumber(hours, 1)}h`;

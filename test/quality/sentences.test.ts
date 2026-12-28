@@ -24,7 +24,9 @@ import type { Claim } from "../../shared/claims/types";
 import { claimValueText, dayMaxHead } from "../../src/claimWords";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
-import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
+import { feelReasonOf, isGap } from "../../shared/claims/feelReason";
+import { feelSaid, spanSaid, valueSaid } from "../../shared/words/feelReason";
+import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
 import { yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
 import { sinceMax } from "../../worker/src/cards/sinceMax";
@@ -273,7 +275,20 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     // 12/24：今日のページの札の見出しと添え書き。気象の値を言うのは昼の長さ（計算）だけで、予報・差・資料不足の場面は無い。
     name: "今日のページの札の見出しと添え書き（shared/words/todayBoard.ts）",
     files: ["shared/words/todayBoard.ts"],
-    scenes: () => ({ plain: [FLOW_HEAD, flowLinesSaid(null), flowLinesSaid(DAY_MEAN), ...Object.values(DAY_LABEL), dayLengthSaid(9.96), DAY_MEAN, AHEAD_WAIT].map(readSaid) }),
+    scenes: () => ({ plain: [DECK_HEAD, FLOW_HEAD, flowLinesSaid(null), flowLinesSaid(DAY_MEAN), ...Object.values(DAY_LABEL), dayLengthSaid(9.96), DAY_MEAN, AHEAD_WAIT].map(readSaid) }),
+  },
+  {
+    // 12/28：体感が変わったわけ。体感の差は文に書かず（図と表の数）、文の数は実際の値と時間。
+    name: "体感が変わったわけ（shared/words/feelReason.ts、状態は shared/claims/feelReason.ts）",
+    files: ["shared/words/feelReason.ts"],
+    scenes: () => {
+      const hours = (date: string, type: "actual" | "forecast", o: Record<string, unknown>) => Array.from({ length: 24 }, (_, i) => ({ ...R(date, type, { temp: 13.04, humidity: 50, wind: 3.04, rain: 0, sun: i > 6 && i < 17 ? 1 : 0, ...o }), n: i + 1 }) as WeatherRow);
+      const texts = (after: WeatherRow[]) =>
+        feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
+          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp); return [...feelSaid(b[e].say, e === "shade"), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
+      const cold = { temp: 6.04, sun: 0 };
+      return { plain: texts(hours(TODAY, "actual", cold)), observed: texts(hours(TODAY, "actual", cold)), forecast: texts(hours(TODAY, "forecast", cold)) };
+    },
   },
   {
     // 段3 の最初の条件 4（12/14）：月の報告の目立った日（第7版 3 章 4 の急ぐ所）。材料は月の行（資料不足は standoutsOf が外す）。

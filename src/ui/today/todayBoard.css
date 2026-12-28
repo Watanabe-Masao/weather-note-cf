@@ -1,9 +1,21 @@
 /* 「今日」のページの配置（12/19）：札は 2 列、全幅のカードは .fact.wide。面は札の面だけ（面を 3 重にしない）。 */
 .today-board { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-3); min-width: 0; }
 .today-board > .wide { grid-column: 1 / -1; }
+/* 体感が変わったわけの札を読むあいだの置き場所（札の高さ。下の札が動かないように）。 */
+.tb-feel-wait { min-height: 36rem; }
 .tb-wait { display: block; height: var(--space-8); }
 /* いまの 1 行（12/20 渡辺さん「上に『いま』の1行を置く」）：全幅で、見出しと 4 つの値を 1 行に並べる。形は日ごとの「いま」（.dd-now）のまま、数だけ小さく。 */
 .today-board > .dd-now { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
 .today-board > .dd-now .dd-now-head { margin: 0; }
 .today-board > .dd-now .dd-now-vals { gap: var(--space-1) var(--space-4); }
 .today-board > .dd-now .dd-now-val b { font-size: var(--size-lg); }
+/* 6 つの値の札：チップは 3 列 2 段。名前と差を上に、値を下に（幅 320 でも 1 行ずつに収まる）。 */
+.deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
+.deck .btn.deck-chip { display: grid; justify-content: stretch; gap: var(--space-1); width: 100%; height: auto; min-width: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: nowrap; }
+.deck .btn.deck-chip[aria-pressed="true"] { border-color: var(--tile-tone); box-shadow: 0 0 0 var(--stroke-hair) var(--tile-tone) inset; }
+.deck-top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--size-xs); }
+.deck-top b { color: var(--tile-tone); }
+.deck-delta { font-family: var(--font-numeric); font-weight: var(--weight-bold); }
+.deck-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); line-height: 1.2; }
+.deck-v small { margin-left: var(--space-1); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); }
+.deck-v.none { color: var(--ink-disabled); }
