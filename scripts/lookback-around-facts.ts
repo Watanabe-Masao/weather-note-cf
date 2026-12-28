@@ -48,8 +48,17 @@ function levelText(l: UpperDiffLevel): string {
   const pair = (k: "temp" | "humidity" | "dew", digits: number) => `${signed(l.round[k], digits)}／${signed(l.day[k], digits)}`;
   return `${l.hPa}hPa 気温(℃) ${pair("temp", 1)}・湿度(%の差) ${pair("humidity", 0)}・露点(℃${l.now.dew === null ? "" : `、この回${l.now.dew.toFixed(1)}`}) ${pair("dew", 1)}`;
 }
+/** 比べた結果の文。default を書かない：状態を足すと、ここが型の検査で止まる。 */
+function changeLines(c: UpperDiffClaim): string[] {
+  switch (c.kind) {
+    case "ok":
+      return c.levels.map(levelText);
+    case "none":
+      return ["前の回も前の日も値が無いので、比べられない"];
+  }
+}
 /** 上空の 1 回：前の回と、前の日の同じ時刻との差。 */
 export function upperChangeOf(x: { name: string; hour: number; now: readonly UpperLevel[]; round: readonly UpperLevel[] | null; day: readonly UpperLevel[] | null }) {
-  const claim: UpperDiffClaim = upperDiffOf(x);
-  return { name: x.name, hour: x.hour, claim, lines: claim.kind === "ok" ? claim.levels.map(levelText) : ["前の回も前の日も値が無いので、比べられない"] };
+  const claim = upperDiffOf(x);
+  return { name: x.name, hour: x.hour, claim, lines: changeLines(claim) };
 }
