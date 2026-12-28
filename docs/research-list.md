@@ -11,7 +11,7 @@
 | 2027-01-09 | [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 「様子を見る」の型と、古くなった注の値を見直す |
 | 2027-01-15 | [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 毎年の確かめ：2年続けて3%以上悪ければ見直す |
 | 2027-01-17 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 本番の記録を数えて、待つ時間を決める（SQL は渡辺さんに頼む） |
-| 2027-01-25 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 12月分に抜けが無いか。PDF がまだなら1週間あと。警報のある月で合わなければ、読み方を直すか、やめるか |
+| 2027-01-25 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 12月分に差が無いか。PDF がまだなら1週間あと。警報の出た月で合わなければ、読み方を直すか、やめるか |
 | 2027-01-31 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数を数え直し、検証を始められるか |
 | 2027-01-31 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 採用の基準を決める |
 | 2027-01-31 | [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | 写真が足りるか。照合するか、やめるか |
@@ -82,7 +82,7 @@
 | [typhoon](../research/typhoon/README.md) | 過去の台風の発表は、どこで読めるか（TY-02） | 電文の形を読み、発表ごとの保存に使った | 使った：`shared/typhoonXml.ts` |
 | [views](../research/views/README.md) | 予報士の見方は、高知の記録でも合うか（7つ） | 合った物・合わない物・届かない物に分かれた（上の表）。見方の蓄えの「確かめたか」の欄に書いた | 使った：`docs/lookback.md` |
 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 見本だけ。霞んだ日には差が出るが、澄んだ日は見分けられない | 待つ：春の霞んだ夜に、渡辺さんに実際の月と見比べてもらうのを待つ（12/27 渡辺さん）。合えば霞んだ日だけ月の色に使い、見比べる機会が無ければやめる |
-| [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 照らせる。11月は抜けなし（48行が全部そろい、市町村の数も同じ） | 使った：月に1回の点検 `research/warning-typhoon-history/wh03.mjs`。見る日が来たら前の月の分を照らし、日付を翌月へ進める |
+| [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 照らせる。11月は、変わりのあった発表（Ｒ０６）48行が、34市町村の1マスずつまで一致。定時の VPWW53 の抜けは、この方法では分からない | 使った：月に1回の点検 `research/warning-typhoon-history/wh03.mjs`。見る日が来たら前の月の分を照らし、日付を翌月へ進める |
 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 台風の発表も照らせるか | 発表1回ずつの別の記録は見つからなかった | やめた：台風は年に数個で、今の見張りで足りる |
 | [warnings](../research/warnings/README.md) | 警報・注意報の履歴を、どう保存し読むか | 電文を発表ごとに保存する | 使った：`worker/src/warningArchive.ts` |
 | [warnings-timeseries](../research/warnings-timeseries/README.md) | 警報の時系列と早期注意情報を保存できるか | できる | 使った：`worker/src/warningOutlook.ts` |
