@@ -7,14 +7,14 @@ import { type Plotted, readPlotted } from "../../../shared/plotted";
 import { pastSourceSaid, yearDotNowSaid } from "../../../shared/words/plotDay";
 import { seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { FIGURE } from "../../design/figure";
-import { DATA } from "../../design/tokens";
+import { DATA, lineLook } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { Frame, share } from "../figures/figures";
 import { SaidText } from "../SaidText";
 
 const F = FIGURE.yearDots;
-/** 季節の数え始めの日（目盛りにする、うるう日のある 1 年）と色（札の名前で決まる）。 */
-const SIDES = { firstCold: { start: "2023-08-01", color: DATA.cold }, firstWarm: { start: "2024-01-01", color: DATA.hot } } as const;
+/** 季節の数え始めの日（目盛りにする、うるう日のある 1 年）と色の名前（札の名前で決まる）。 */
+const SIDES = { firstCold: { start: "2023-08-01", color: "cold" }, firstWarm: { start: "2024-01-01", color: "hot" } } as const;
 type FirstCard = SaidCard & { card: keyof typeof SIDES };
 export const isFirst = (c: SaidCard): c is FirstCard => c.card in SIDES;
 const MONTHS = Array.from({ length: 12 }, (_, i) => `${String(i + 1).padStart(2, "0")}-01`);
@@ -44,7 +44,7 @@ export function YearDots({ figure, start, color, label }: { figure: Plotted; sta
             {cols.map((c, i) => (
               <circle key={i} data-point="year" cx={c * F.step} cy={F.axis - F.r - 2 - rise * count(i)} r={F.r} fill="var(--ink-tertiary)" />
             ))}
-            <line x1={nx} x2={nx} y1={F.line} y2={F.axis} stroke={color} strokeWidth={2} />
+            <line x1={nx} x2={nx} y1={F.line} y2={F.axis} stroke={color} strokeWidth={lineLook("target", color).strokeWidth} />
             <circle data-point="now" cx={nx} cy={F.axis} r={F.now} fill={color} />
             <text x={nx} y={F.name} textAnchor={anchor} className="chart-tick" style={{ fill: color, fontWeight: "var(--weight-bold)" }}>
               <SaidText said={yearDotNowSaid(now.date)} />
@@ -62,7 +62,8 @@ export function YearDots({ figure, start, color, label }: { figure: Plotted; sta
 }
 
 export function FirstTile({ card }: { card: FirstCard }) {
-  const { start, color } = SIDES[card.card];
+  const { start, color: name } = SIDES[card.card];
+  const color = DATA[name];
   return (
     <div className="nw-tile" data-key="first">
       <FactCard
