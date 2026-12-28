@@ -8,7 +8,7 @@
 
 import { observedExtremes } from "../../../shared/claims/observedSoFar";
 import { hoursStateOf } from "../../data/dayStates";
-import { lazy, type ReactNode, Suspense, useMemo, useState } from "react";
+import { lazy, type ReactNode, Suspense, useEffect, useMemo, useState } from "react";
 import { addDays } from "../../../shared/dates";
 import { ForecastHistory as Model, hourOf, issueLabel, leadLabel, oneSource, type Slot } from "../../../shared/forecastHistoryModel";
 import { type ActualRange, actualRange, forecastFact } from "../../../shared/forecastCompare";
@@ -32,7 +32,7 @@ import { FactCard } from "../figures/FactCard";
 import { DATA } from "../../design/tokens";
 import { FIGURE } from "../../design/figure";
 import { PointPicker } from "./PointPicker";
-import { corrected, latestAt, pointLabel } from "../../../shared/forecastPoint";
+import { corrected, latestAt, pointLabel, pointOn } from "../../../shared/forecastPoint";
 import { RainAsOfCard } from "../RainAsOfCard";
 import { rainReceivedAt, useRainAsOf } from "../../data/rainAsOf";
 import { LookbackEntry } from "../lookback/LookbackEntry";
@@ -66,7 +66,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   const checked = h.at == null ? null : h.loading ? `${hm(h.at)} の分・確かめています…` : h.failed ? `${hm(h.at)} の分（取り直せませんでした）` : `${hm(h.at)} に確認`;
 
   // 選んだ回は時間帯のグラフと共有（src/data/forecastPick.ts）：ここで押した回の3時間ごとの気温がグラフに出る。
-  const sel = usePickedIssue(station, date);
+  const picked = usePickedIssue(station, date);
   const setSel = (k: string | null) => pickIssue(station, date, k);
   const [scrub, setScrub] = useState<string | null>(null);
   const [pop, setPop] = useState<"detail" | "simple">("simple");
@@ -81,16 +81,21 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
   const changes = useMemo(() => shownChanges(all), [all]);
   const pairs = useMemo(() => comparablePairs(all), [all]);
   // 時点に印（2026-11-24）：選んだ時刻までのいちばん新しい発表を選び（上の枠・グラフ・天気図もその発表に）、後の発表は薄く。
-  const [point, setPoint] = useState<string | null>(null);
+  // 日を移っても「前日 14時」は「前日 14時」のまま（選んだ日も覚え、その日の時点に直す。前は時刻だけを持ち越し、次の日で「2日前 14時」になった）。
+  const [pointPick, setPointPick] = useState<{ iso: string; day: string } | null>(null);
+  const point = pointPick && pointOn(pointPick.iso, pointPick.day, date);
   const pointLatest = useMemo(() => (point ? latestAt(slots, point) : null), [point, slots]);
-  const onPoint = (iso: string | null) => {
-    setPoint(iso);
-    const l = iso ? latestAt(slots, iso) : null;
-    if (l) setSel(l.key);
-  };
+  // 時点を選んでいる間の発表は、いつも時点から決める（選んだときに 1 度だけ決めると、日を移ったとき・あとから発表が届いたときに、
+  // 印と上の枠・天気図・雨の量が別の発表になった。12/28 外部レビュー F03）。時間帯のグラフにも同じ発表を渡す。
+  const sel = point ? (pointLatest?.key ?? null) : picked;
+  const pointKey = pointLatest?.key ?? null;
+  useEffect(() => {
+    if (pointKey) pickIssue(station, date, pointKey);
+  }, [station, date, pointKey]);
+  const onPoint = (iso: string | null) => setPointPick(iso ? { iso, day: date } : null);
   // 時点を選んでいる間に、ほかの発表を選んだら時点の印を外す（印と上の枠が食い違わないように、2026-11-24）。
   const pickByHand = (k: string | null) => {
-    if (point && k !== pointLatest?.key) setPoint(null);
+    if (point && k !== pointLatest?.key) setPointPick(null);
     setSel(k);
   };
   // 時点を選んで、その時刻までの発表が無いとき：上の枠・グラフ・天気図に別の発表を出したままにしない。

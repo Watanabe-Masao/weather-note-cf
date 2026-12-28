@@ -116,9 +116,10 @@
   "kind": "unclassified",
   "n": 1
  },
- "shared/forecastPoint.ts#pointLabel:Math.round": {
-  "kind": "unclassified",
-  "n": 1
+ "shared/forecastPoint.ts#leadOf:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "2 つの日付の差を、何日前か（日の数）にする"
  },
  "shared/forecastPoint.ts#pointOptions:Math.floor": {
   "kind": "unclassified",
