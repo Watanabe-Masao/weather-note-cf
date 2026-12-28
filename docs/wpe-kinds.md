@@ -39,7 +39,7 @@
 | 数え-01 | ● | `agg.count@2` | 線を満たす日の数 | 雨・雪・気温・日照・日射 | あり |
 | 数え-02 | ◆ | `shareOf` | 日数の割合（数えの答えから。分母は確かめられた日と期間全体の 2 つ、言い方は SHARE_WORDS） | 雨・雪 | なし |
 | 数え-03 | ◆ | `tallyKinds` | 日の天気の種類ごとの日数（概況の初めの言葉で 晴れ・くもり・雨・雪。いちばん多かった天気の言い方は MOST_KIND_WORDS） | 天気・空 | なし |
-| 数え-04 | ◆ | `monthDaysOf` | 月の初めからの日数（雨の日・最低 5℃ 未満など 8 つの線）と日付、1978 年からの同じ月・同じ日数の中の順位（12/26、記事から出た型の候補。毎日の記事の材料のため） | 気温・雨・雪 | なし |
+| 数え-04 | ◆ | `monthDaysOf` | 月の初めからの日数（雨の日・最低 5℃ 未満など 8 つの線）と日付、1978 年からの同じ月・同じ日数の中の順位（12/26、記事から出た型の候補。毎日の記事の材料のため） | 気温・雨・雪 | あり |
 | 差-01 | ● | `temp.change@2` | 気温の変化（ちょうど win 時間の組ごと：いちばん大きな上がり・下がり、いつもより大きい上がり） | 気温 | あり |
 | 差-02 | ● | `day.delta@1` | 前の日との差 | 気温 | あり |
 | 差-03 | ◆ | `pairDiffOf` | 2 つの期間の差（同じ日をそろえて比べる） | 気温・雨・雪・日照・日射 | あり |
@@ -199,8 +199,8 @@
 | 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`<br>◆ `seasonFirstOf` | ● `agg.streak@1`<br>◆ `rainShapeOf`（画面なし）<br>◆ `monthDryRunOf`（画面なし）<br>◆ `rainMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `sunMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `windRunsOf`（画面なし） | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4` |
 | 傾向 | ◆ `flowStateOf`<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
 | 出来事 | ◆ `seasonFirstOf`<br>◆ `edgeTimeOf`（画面なし） | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし） | ◆ `northDryOf`（画面なし）<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
-| 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `seasonFirstOf`<br>◆ `monthDaysOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◆ `monthDryRunOf`（画面なし） | ● `standing.rank@3`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし） | — | — | ● `series.features@4` |
-| 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◆ `rainMarksOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `sunMarksOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`（画面なし）<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
+| 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `seasonFirstOf`<br>◆ `monthDaysOf`<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `monthDryRunOf`（画面なし） | ● `standing.rank@3`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし） | — | — | ● `series.features@4` |
+| 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `monthDaysOf`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `rainMarksOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `sunMarksOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`（画面なし）<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◆ `nightFallOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◆ `northDryOf`（画面なし）<br>◐ `summaryCells` | ◆ `northDryOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◐ `summaryCells` | — | — | ● `series.features@4` |
 | 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `rainRangeOf`（画面なし）<br>○ 雨と風のこの時季の幅 | ◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし）<br>○ 雨と風のこの時季の幅 | — | — | — |
 | 類似 | ○ 似た日 | ○ 似た日 | — | — | ○ 似た日 | — | — |
@@ -262,7 +262,7 @@
 | 番号 | 印 | 演算・正本 | 使っている所 |
 |---|---|---|---|
 | 位置-01 | ● | `standing.stats@2` | `src/ui/TempStanding.tsx` |
-| 順位-01 | ● | `standing.rank@3` | `shared/claims/recentRank.ts`<br>`shared/claims/sameSeason.ts`<br>`src/ui/tempStanding.ts` |
+| 順位-01 | ● | `standing.rank@3` | `shared/claims/monthDays.ts`<br>`shared/claims/recentRank.ts`<br>`shared/claims/sameSeason.ts`<br>ほか 1 |
 | 値-01 | ● | `hour.mean@4` | `src/hourAverage.ts` |
 | 値-02 | ● | `hour.median@4` | `src/hourAverage.ts` |
 | 出来事-01 | ● | `series.features@4` | `src/ui/rainCool.ts` |
@@ -292,7 +292,7 @@
 | 位置-05 | ◆ | `rainRangeOf` | 画面なし |
 | 位置-06 | ◆ | `seasonSpreadOf` | 画面なし |
 | 出来事-04 | ◆ | `seasonFirstOf` | `shared/claims/seasonFirstCard.ts` |
-| 数え-04 | ◆ | `monthDaysOf` | 画面なし |
+| 数え-04 | ◆ | `monthDaysOf` | `shared/claims/monthRainRankCard.ts` |
 | 続き-04 | ◆ | `monthDryRunOf` | 画面なし |
 | 出来事-07 | ◆ | `northDryOf` | 画面なし |
 | 差-05 | ◆ | `nightFallOf` | 画面なし |

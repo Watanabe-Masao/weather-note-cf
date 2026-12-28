@@ -80,7 +80,6 @@
  "layerCrossings": [],
  "unusedFiles": {
   "onlyOutside": [
-   "shared/claims/monthDays.ts",
    "shared/claims/mostKind.ts",
    "shared/claims/northDry.ts",
    "shared/claims/prevHours.ts",
@@ -279,7 +278,7 @@
   "src/ui/rainNow/RainNowMap.tsx": 37,
   "src/ui/storyPager.ts": 29,
   "src/ui/today/TodayBoard.tsx": 31,
-  "src/ui/todayAnswer/NearWords.tsx": 35,
+  "src/ui/todayAnswer/NearWords.tsx": 36,
   "src/ui/todayAnswer/seasonCard.tsx": 39,
   "src/ui/todayAnswer/sunCards.tsx": 28,
   "src/ui/useSkyLook.ts": 34,
