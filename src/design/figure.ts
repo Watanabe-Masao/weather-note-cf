@@ -69,8 +69,8 @@ export const FIGURE = {
   /** ヒートマップの濃さの段（面の色に項目の色を混ぜる割合 %、薄い → 濃い）。 */
   heat: { 3: [30, 62, 100], 5: [18, 38, 58, 78, 100] },
   /** 体感が変わったわけの段（昨日の高さから今日の高さまで）：描く所の高さ、上下の字の行、いちばん小さい目盛りの幅（体感の差がこれより小さい日も、これで描く）、
-   * 左右の端の列の幅の割合（まん中の 4 列は 1 ずつ）、棒の幅の割合と上限、角、向きの印を付ける高さ、昨日・今日の点。 */
-  feelSteps: { plot: 128, room: { end: 46, start: 28 }, least: 4, side: 0.62, bar: 0.64, barMax: 40, radius: 5, arrowFrom: 30, arrow: 6, before: 6, after: 7, num: { above: 7, below: 16, lead: 18 }, day: { near: 14, far: 24, value: 17 } },
+   * 列（下の表と同じ：時間帯・体感の差の幅と、列の間。まん中の 4 列は残りを等分）、棒の数を小さくする列の幅、棒の幅の割合と上限、角、向きの印を付ける高さ、昨日・今日の点。 */
+  feelSteps: { plot: 128, room: { end: 46, start: 28 }, least: 4, cols: { name: 56, total: 44, gap: 3 }, tight: 44, bar: 0.72, barMax: 40, radius: 5, arrowFrom: 30, arrow: 6, before: 6, after: 7, num: { above: 7, below: 16, lead: 18 }, day: { near: 14, far: 24, value: 17 } },
 } as const;
 
 /** ヒートマップの 1 ますの色：level 1..steps（0 は「無い」で、ますの地の色）。 */

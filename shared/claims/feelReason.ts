@@ -368,16 +368,15 @@ export function feelStepsOf(station: string, today: string, before: readonly Wea
   return { bands, head: { sun: widest("sun"), shade: widest("shade") } };
 }
 
-/** 段の図：昨日の高さ（0）から、効いた順に上がり下がりして今日の高さに着くまでの、段の初めと終わり。 */
+/** 段の図：昨日の高さ（0）から、FACTORS の順（下の表と同じ列）に上がり下がりして今日の高さに着くまでの、段の初めと終わり。 */
 export interface FeelStep {
   factor: Factor;
   from: number;
   to: number;
 }
 export function stepsOf(side: FeelSide): FeelStep[] {
-  const order = byWeight(side.parts);
-  return order.map((factor, i) => {
-    const from = sum(order.slice(0, i).map((f) => side.parts[f]));
+  return FACTORS.map((factor, i) => {
+    const from = sum(FACTORS.slice(0, i).map((f) => side.parts[f]));
     return { factor, from, to: from + side.parts[factor] };
   });
 }
