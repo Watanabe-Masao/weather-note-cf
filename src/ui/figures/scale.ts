@@ -26,6 +26,23 @@ export function linePath(points: { x: number; y: number }[], smooth = true): str
   return (smooth ? gen.curve(curveMonotoneX) : gen)(points) ?? "";
 }
 
+/** linePath の滑らかな曲線が通る点（字の置き場を探すとき、点の間を直線で結ばず、描く線そのものを避けるため）。値と値の間を CURVE_CUTS に分ける。 */
+const CURVE_CUTS = 8;
+export function curvePoints(points: Spot[]): Spot[] {
+  const out: Spot[] = [];
+  const put = (x: number, y: number) => void out.push({ x, y });
+  const bend = (x1: number, y1: number, x2: number, y2: number, x3: number, y3: number) => {
+    const from = out[out.length - 1]!;
+    for (let k = 1; k <= CURVE_CUTS; k++) {
+      const [t, u] = [k / CURVE_CUTS, 1 - k / CURVE_CUTS];
+      const mix = (a: number, b: number, c: number, d: number) => u * u * u * a + 3 * u * u * t * b + 3 * u * t * t * c + t * t * t * d;
+      put(mix(from.x, x1, x2, x3), mix(from.y, y1, y2, y3));
+    }
+  };
+  line<Spot>().x((p) => p.x).y((p) => p.y).curve(curveMonotoneX).context({ moveTo: put, lineTo: put, bezierCurveTo: bend, closePath: () => {} } as unknown as CanvasRenderingContext2D)(points);
+  return out;
+}
+
 /**
  * 帯の濃さの段（見せ方の刻み。気象の判定ではない）：0〜top を steps 等分して 1..steps、0 以下は 0（地の色）、top 以上はいちばん濃い段。
  * 値が無ければ null。top と段の数は呼ぶ側が渡し、図の下に端の数を書く。
@@ -65,7 +82,7 @@ function through(a: Spot, b: Spot, box: Box): boolean {
 
 /**
  * 点の数の字を、線とほかの数に重ならない所に置く。ふだんは点の真上（low の点は真下）。重なるときだけ、横へ寄せる → 点の反対側（上なら下）→ その横、の順に
- * 空いている所を探す。どこも空いていなければ、重なりのいちばん少ない所。lines は図の線（折れ線）、half は字の幅の半分。moved は、反対側へ移したか。
+ * 空いている所を探す。どこも空いていなければ、重なりのいちばん少ない所。lines は図の線（折れ線の点。滑らかな曲線で描く図は curvePoints で渡す）、half は字の幅の半分。moved は、反対側へ移したか。
  */
 export function numbersAt(points: readonly (Spot & { half?: number; low?: boolean })[], lines: readonly (readonly Spot[])[], within: { x0: number; x1: number }): (Spot & { anchor: (typeof SIDES)[number]; moved: boolean })[] {
   const taken: Box[] = [];
@@ -95,17 +112,17 @@ export const wordBox = (left: number, width: number, y: number): Box => ({ l: le
 
 /**
  * 点に付ける言葉（「予報 15時 18℃」など、数より長い字）の置き場所。字は図の外に出さず、ほかの字に重ねない。その中で、線をまたがず、点に近い所を選ぶ：
- * 点の上（low の点は下）から、横へ寄せる → 1 段ずつ離す → 反対側、の順。返すのは字の真ん中の x と下端の y。words は先に置いてある字の場所。
+ * 点の上（low の点は下）から、横へ寄せる → 1 段ずつ離す → 反対側、の順。返すのは字の真ん中の x と下端の y。words は先に置いてある字の場所。off は、点が大きいとき（この日の点）に、上でも下でも余分に離す分。
  * 数だけの短い字で、点のすぐ横に置く物は numbersAt。
  */
-export function wordsAt(points: readonly (Spot & { width: number; low?: boolean })[], lines: readonly (readonly Spot[])[], words: readonly Box[], within: { x0: number; x1: number; y0: number; y1: number }): Spot[] {
+export function wordsAt(points: readonly (Spot & { width: number; low?: boolean; off?: number })[], lines: readonly (readonly Spot[])[], words: readonly Box[], within: { x0: number; x1: number; y0: number; y1: number }): Spot[] {
   const taken: Box[] = [...words];
   return points.map((p) => {
     const tries = [!p.low, !!p.low].flatMap((up, side) =>
       WORD.steps.flatMap((step, far) =>
         [0, 1, -1, 2, -2].map((aside, turn) => {
           const x = midWithin(p.x + (aside * p.width) / 2, p.width, within.x0, within.x1);
-          const y = p.y + (up ? -WORD.above - step : WORD.below + step);
+          const y = p.y + (up ? -WORD.above - step - (p.off ?? 0) : WORD.below + step + (p.off ?? 0));
           const box = wordBox(x - p.width / 2, p.width, y);
           const covers = taken.filter((o) => o.l < box.r && box.l < o.r && o.t < box.b && box.t < o.b).length + (box.t < within.y0 || box.b > within.y1 ? 1 : 0);
           const hits = lines.filter((line) => line.some((q, i) => i > 0 && through(line[i - 1]!, q, box))).length;
@@ -156,8 +173,8 @@ export function clearTexts(texts: readonly { x: number; anchor: "start" | "middl
 export function lineAround(x: number, y0: number, y1: number, words: readonly Box[]): [number, number][] {
   const out: [number, number][] = [];
   let from = y0;
-  for (const w of words.filter((o) => x > o.l - FIGURE.tickText.gap && x < o.r + FIGURE.tickText.gap).sort((a, b) => a.t - b.t)) {
-    if (w.t > from) out.push([from, Math.min(w.t, y1)]);
+  for (const w of words.filter((o) => o.t < y1 && x > o.l - FIGURE.tickText.gap && x < o.r + FIGURE.tickText.gap).sort((a, b) => a.t - b.t)) {
+    if (w.t > from) out.push([from, w.t]);
     from = Math.max(from, w.b);
   }
   if (from < y1) out.push([from, y1]);

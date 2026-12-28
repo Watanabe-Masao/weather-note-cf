@@ -80,7 +80,8 @@ export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["d
   const heads: [number, string, number][] = compact ? [] : [[0, W.figTemp, BAND + 14]];
   const hiText = `${clock(iHi)}${formatNumber(hi, 1)}℃`, loText = `${clock(iLo)}${formatNumber(lo, 1)}℃`;
   const zeroText = firstSun > 0 && day.rad[firstSun - 1] === 0 ? W.radZeroUntil(firstSun) : null;
-  const zeroX = (firstSun - 1) * CELL - 2;
+  // 夏（高知は 4 月下旬〜8 月下旬）は 5 時まで 0 で、棒の左に字の幅が無い。左の端で止める。
+  const zeroX = Math.max((firstSun - 1) * CELL - 2, zeroText ? tickWidth(zeroText) : 0);
   const radHeads: [number, string, number][] = [[0, W.figRad, radTop], ...(zeroText ? [[zeroX - tickWidth(zeroText), zeroText, radBase - 5] as [number, string, number]] : [])];
 
   const runs = skyRuns(day.sky);
