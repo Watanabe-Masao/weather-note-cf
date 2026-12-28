@@ -2,6 +2,8 @@
 // 画面にはつながない（毎日の記事の材料が使う）。
 //   nightFallOf：17 時から 24 時までにどれだけ下がったか、そのあと 9 時までにどれだけ下がったか。17〜24 時は、前の日とこの日の 2 つを並べる。
 //   hourDiffOf ：気温か露点の、24 回の「前の日の同じ時刻との差」。低い・高い・同じの回数と、時刻の順の並び、いちばん大きい差。
+//   hourStepOf ：気温か露点が、1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。0 時から 1 時の動きは、前の日の 24 時から数える。
+// どれも高知のほか、周りの地点にも使う（天気の記録の無い地点では、天気の回数は「分からない」になる）。
 // 決まり（何が壊れるか、から）：
 //   - 17 時は時計で決めた線（記事が数えてきた時刻）。冬は日の入りのころ、夏はまだ日が高い。日の入りからの下がりとは言わず、時刻で書く。
 //   - 24 時は、その日の終わりの値（次の日の 0 時）。前の日の 24 時の続きが、この日の 1 時。
@@ -132,4 +134,40 @@ export function hourDiffOf(x: { station: string; date: string; item: HourDiffIte
   const edge = (v: number) => ({ d: v, at: d.flatMap((w, i) => (w === v ? [i + 1] : [])) });
   const full = counts.unknown === 0;
   return { kind: "ok", station: x.station, date: x.date, item: x.item, d, counts, spans, lowest: full && counts.low ? edge(Math.min(...known)) : null, highest: full && counts.high ? edge(Math.max(...known)) : null };
+}
+
+/** 1 時間の動き。at 時の値と、その 1 時間前の値の差。 */
+export interface HourStep {
+  at: number;
+  d: number;
+  /** 1 時間前と、その時刻の風向（無ければ null）。 */
+  wind: [string | null, string | null];
+}
+export type HourStepClaim =
+  | {
+      kind: "ok";
+      station: string;
+      date: string;
+      item: HourDiffItem;
+      /** いちばん大きく下がった・上がった所（同じ大きさなら全部）。下がった・上がった時刻が無ければ空。 */
+      fall: HourStep[];
+      rise: HourStep[];
+    }
+  | { kind: "none"; why: "gap" };
+
+/** rows：その日と前の日の、1 時間ごとの観測の行。24 回の動きのどれかが分からなければ、いちばんは言わない。 */
+export function hourStepOf(x: { station: string; date: string; item: HourDiffItem; rows: readonly WeatherRow[] }): HourStepClaim {
+  const at = rowsAt(x.rows);
+  const row = (n: number) => (n === 0 ? at(addDays(x.date, -1), HOURS) : at(x.date, n));
+  const windOf = (n: number) => (typeof row(n)?.direction === "string" ? (row(n)?.direction as string) : null);
+  const steps: HourStep[] = [];
+  for (let n = 1; n <= HOURS; n++) {
+    const a = valueOf(row(n - 1), x.item);
+    const b = valueOf(row(n), x.item);
+    if (a === null || b === null) return { kind: "none", why: "gap" };
+    steps.push({ at: n, d: minus(b, a), wind: [windOf(n - 1), windOf(n)] });
+  }
+  const low = Math.min(...steps.map((s) => s.d));
+  const high = Math.max(...steps.map((s) => s.d));
+  return { kind: "ok", station: x.station, date: x.date, item: x.item, fall: low < 0 ? steps.filter((s) => s.d === low) : [], rise: high > 0 ? steps.filter((s) => s.d === high) : [] };
 }

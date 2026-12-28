@@ -117,7 +117,7 @@ const errorsOf = (cwd, config) =>
     }),
   );
 /** 記事の材料を作る台本。ふだんは、これを読む試験の型の検査（tsconfig.test.json）で一緒に見られている。写しの中だけの設定で見る。 */
-const SCRIPTS = { name: "tsconfig.scripts-only.json", body: { extends: "./tsconfig.worker.json", compilerOptions: { types: ["node"], noUnusedLocals: false }, include: ["scripts/lookback-facts.ts"] } };
+const SCRIPTS = { name: "tsconfig.scripts-only.json", body: { extends: "./tsconfig.worker.json", compilerOptions: { types: ["node"], noUnusedLocals: false }, include: ["scripts/lookback-facts.ts", "scripts/lookback-around-facts.ts"] } };
 /** 画面・Worker・記事の台本の順に見て、どこかで止まれば、残りは見なくてよい。 */
 const errors = async (cwd) => (await errorsOf(cwd, "tsconfig.app.json")) || (await errorsOf(cwd, "tsconfig.worker.json")) || (await errorsOf(cwd, SCRIPTS.name));
 

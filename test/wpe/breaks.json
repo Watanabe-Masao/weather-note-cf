@@ -1650,6 +1650,149 @@
       "expect": "PH6"
     },
     {
+      "id": "NR-1",
+      "kind": "0 時から 1 時の動きを、この日の 24 時から数える",
+      "file": "shared/claims/prevHours.ts",
+      "from": "n === 0 ? at(addDays(x.date, -1), HOURS)",
+      "to": "n === 0 ? at(x.date, HOURS)",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR1"
+    },
+    {
+      "id": "NR-2",
+      "kind": "前の回と前の日を取り違える",
+      "file": "shared/claims/upperDiff.ts",
+      "from": "round: diff(now, at(x.round, l.hPa))",
+      "to": "round: diff(now, at(x.day, l.hPa))",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR6"
+    },
+    {
+      "id": "NR-3",
+      "kind": "差の向きを逆にする（前 − 今）",
+      "file": "shared/claims/upperDiff.ts",
+      "from": "roundJma(a - b, DIGITS)",
+      "to": "roundJma(b - a, DIGITS)",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR6"
+    },
+    {
+      "id": "NR-4",
+      "kind": "露点の式の係数を別の組にする",
+      "file": "shared/vapor.ts",
+      "from": "const B = 237.3;",
+      "to": "const B = 243.12;",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR4"
+    },
+    {
+      "id": "TM-1",
+      "kind": "降っていない「--」を、0.5mm に届かない雨と同じ 0 にする",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "? \"dry\" : num(x.rain)",
+      "to": "? 0 : num(x.rain)",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM1"
+    },
+    {
+      "id": "TM-2",
+      "kind": "続きの始まりを、最初の 10 分の終わりの時刻で書く",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "clockOf(minuteOf(r.time) - 10)",
+      "to": "clockOf(minuteOf(r.time))",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM2"
+    },
+    {
+      "id": "TM-3",
+      "kind": "欠けた 10 分をまたいで続きをつなぐ",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "open = key !== null;",
+      "to": "open = true;",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM3"
+    },
+    {
+      "id": "TM-4",
+      "kind": "行の抜けた表・順の違う表でも数える",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "rows.length === ROWS && rows.every((r, i) => minuteOf(r.time) === (i + 1) * 10)",
+      "to": "rows.length > 0",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM4"
+    },
+    {
+      "id": "TM-5",
+      "kind": "欠けがあっても、いちばん長い日照の続きを言う",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "longest: unknown ? null : full",
+      "to": "longest: full",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM6"
+    },
+    {
+      "id": "TM-6",
+      "kind": "1 時間に届かない風の続きも出す",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "WIND_RUN_MIN = 6",
+      "to": "WIND_RUN_MIN = 5",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM7"
+    },
+    {
+      "id": "TM-7",
+      "kind": "端の時刻（9 時・18 時）を時間帯の外にする",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "minuteOf(t) > to * 60",
+      "to": "minuteOf(t) >= to * 60",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM9"
+    },
+    {
+      "id": "TM-8",
+      "kind": "中と外の両方に同じ値があっても、最初の時刻で決める",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "if (new Set(outs).size > 1) return { kind: \"none\", why: \"both\" };",
+      "to": "",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM10"
+    },
+    {
+      "id": "TM-9",
+      "kind": "00:00 を、その日の始まりと決める",
+      "file": "shared/claims/tenMinutes.ts",
+      "from": "if (x.minute === \"00:00\") return { kind: \"none\", why: \"midnight\" };",
+      "to": "",
+      "tests": [
+        "test/data/ten-minutes.test.ts"
+      ],
+      "expect": "TM11"
+    },
+    {
       "id": "SA-1",
       "kind": "期間に値の無い日があっても「はじめて」と言う",
       "file": "shared/claims/seasonFirst.ts",

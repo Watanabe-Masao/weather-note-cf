@@ -312,17 +312,32 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     return v;
   };
   const ten = await look("obs-10min", "高知の10分ごとの観測", async () => tenOf((await take("10分ごとの観測", `ten/${STATION}/${date}`, p.tableUrl(station, +date.slice(0, 4), +date.slice(5, 7), +date.slice(8)).replace("/hourly_s1", "/10min_s1"), JMA)).body, date, p));
+  const eve = addDays(date, -1);
+  const nearOf = async (n, d) => neighborOf((await take(`1時間ごとの観測 ${n.name}${d === date ? "" : ` ${d}`}`, `near/${n.block}/${d}`, neighborUrl(n, d), JMA)).body, n, d, p);
   const neighbors = [];
+  const neighborDiffs = [];
   for (const n of NEIGHBORS) {
-    const v = await look("neighbors", `周りの地点 ${n.name}`, async () => neighborOf((await take(`1時間ごとの観測 ${n.name}`, `near/${n.block}/${date}`, neighborUrl(n, date), JMA)).body, n, date, p));
-    if (v) neighbors.push(v);
+    const v = await look("neighbors", `周りの地点 ${n.name}`, () => nearOf(n, date));
+    if (!v) continue;
+    neighbors.push(v);
+    // 前の日の分は比べるためだけ。取れなくても、この日の値は使える
+    const w = await maybe(`周りの地点 ${n.name} の前の日`, () => nearOf(n, eve));
+    if (w) neighborDiffs.push(p.neighborDiffOf({ name: n.name, station: n.block, date, rows: [...w.rows, ...v.rows] }));
   }
+  const soundOf = async (u, d, hour) => upperOf((await take(`高層の観測 ${u.name} ${d === date ? "" : `${d} `}${hour}時`, `upper/${u.block}/${d}/${hour}`, upperUrl(u, d, hour), JMA)).body, u, d, hour, p);
   const upper = [];
-  for (const u of UPPER)
+  const upperDiffs = [];
+  for (const u of UPPER) {
+    const old = {};
+    for (const hour of [9, 21]) old[hour] = await maybe(`高層の観測 ${u.name} 前の日の${hour}時`, () => soundOf(u, eve, hour));
+    const now = {};
     for (const hour of [9, 21]) {
-      const v = await look("upper-air", `高層の観測 ${u.name} ${hour}時`, async () => upperOf((await take(`高層の観測 ${u.name} ${hour}時`, `upper/${u.block}/${date}/${hour}`, upperUrl(u, date, hour), JMA)).body, u, date, hour, p));
-      if (v) upper.push(v);
+      now[hour] = await look("upper-air", `高層の観測 ${u.name} ${hour}時`, () => soundOf(u, date, hour));
+      if (!now[hour]) continue;
+      upper.push(now[hour]);
+      upperDiffs.push(p.upperChangeOf({ name: u.name, hour, now: now[hour].levels, round: (hour === 9 ? old[21] : now[9])?.levels ?? null, day: old[hour]?.levels ?? null }));
     }
+  }
   // 高知の沖の海面水温：行は毎回出し、使うかは書き手が決める（リストの topic）。表は毎日変わるので、残した物も「何日の分のために取ったか」まで名前に入れる
   const sea = await look("sea-temp", "海面水温", async () => {
     const [body, stat] = [await take("海面水温", `sea/${date}`, seaUrl(), SEA), await take("海面水温の平年値", `sea-stat/${date}`, seaUrl(true), SEA)].map((x) => x.body);
@@ -416,7 +431,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
   const data = dataOf(date, today0, got, failed, p, out);
 
   // いちばん早く取った時刻で確かめる（取った時にはまだ終わっていなかった日を、終わった日として数えない）
-  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history });
+  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history, ten: ten?.rows ?? null, times });
   const peak = (xs, f) => (xs.some((v) => v == null) ? null : f(...xs));
   const h = today.values;
   return {
@@ -442,7 +457,9 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     ten: ten?.peaks ?? null,
     times,
     neighbors,
+    neighborDiffs,
     upper,
+    upperDiffs,
     aloft,
     sea,
     warnings,
@@ -479,6 +496,10 @@ const BRIEF = {
   northDryOf: pick("言えること"),
   nightFallOf: pick("言えること"),
   hourDiffOf: pick("言えること"),
+  rainMarksOf: pick("言えること"),
+  sunMarksOf: pick("言えること"),
+  windRunsOf: pick("言えること"),
+  edgeTimeOf: pick("言えること"),
   "run.": runOf,
   "streak.": (c) => ({ ...runOf(c), edge: c.edge }),
   "period.": pick("v", "t", "same", "unknownDays"),

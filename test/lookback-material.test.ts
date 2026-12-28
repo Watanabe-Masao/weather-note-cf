@@ -417,6 +417,24 @@ describe("型の事実", () => {
     expect(at("北", 6).claim.言えること[0], "湿った日").toMatch(/前の日より1\.0℃高い$/);
     expect(at("西", 1.5).claim.言えること).toBe("昼の風は、北寄りに変わっていない");
   });
+  it("10分ごとの表の続きと、最高・最低が出た時刻：始まりと終わりの時刻で書き、表が無い日は分からない", () => {
+    const at = (i: number) => `${String(Math.floor(i / 6)).padStart(2, "0")}:${(i % 6) * 10 || "00"}`;
+    const ten = Array.from({ length: 144 }, (_, i) => ({ time: at(i + 1), raw: { temp: "10.0", rain: i === 5 ? "0.0" : i === 6 ? "0.5" : "--", sunMin: i < 40 || i > 100 ? "" : i === 60 ? "4" : i > 60 && i < 70 ? "10" : "0", direction: i < 80 ? "西" : i < 84 ? "北" : i === 84 ? "×" : "南南東" } }));
+    const day = { date: DATE, n: 6, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 15.6, min: 5 } as unknown as WeatherRow;
+    const said = (x: Partial<Parameters<typeof factsOf>[0]>) =>
+      Object.fromEntries((factsOf({ station: "47893", date: DATE, days: [day], hours: [], fetchedAt: NOW, normals: null, ...x }) as unknown as { type: string; of: string; ok: boolean; why?: string; claim?: { 言えること: string | string[] } }[])
+        .filter((f) => /^(rainMarks|sunMarks|windRuns|edgeTime)Of$/.test(f.type)).map((f) => [f.type === "edgeTimeOf" ? f.of.slice(0, 4) : f.type, f.ok ? f.claim!.言えること : `×${f.why}`]));
+    expect(said({ ten, times: { max: { at: "00:11" }, min: { at: "07:18" } } })).toEqual({
+      rainMarksOf: ["10分ごとの144回のうち、雨の記録は2回（0.5mmに届かない雨1回・0.5mm以上1回）", "雨の記録が続いた所：00:50〜01:10（2回）", "0.5mm以上は01:00〜01:10のあいだの1回で、合わせて0.5mm"],
+      sunMarksOf: ["日が差した10分は10回、合わせて94分", "日が差した所：10:00〜11:40（10回・94分）", "そのうち10分に足りなかった所：10:10までの10分は4分", "10分とも日が差した記録がいちばん長く続いた所：10:10〜11:40（9回）"],
+      windRunsOf: ["同じ寄りの風が1時間以上続いた所：00:00〜13:20は西寄り（80回：西80）、14:10〜24:00は南寄り（59回：南南東59）", "1時間以上の続きに入らない10分（静穏を含む）：4回", "分からない（値が無い）10分が1回ある。続きはそこで切ってある"],
+      最高気温: "最高気温15.6℃が出たのは00:11。気象庁の予報の最高気温の時間帯（9〜18時）の外",
+      最低気温: "最低気温5.0℃が出たのは07:18。気象庁の予報の最低気温の時間帯（0〜9時）の中",
+    });
+    const none = "×10分ごとの表が取れていないか、144行そろっていない";
+    const noTime = "×分までの時刻が無く、10分ごとの表にも日の値と同じ値が無い";
+    expect(said({ ten: null, times: null })).toEqual({ rainMarksOf: none, sunMarksOf: none, windRunsOf: none, 最高気温: noTime, 最低気温: noTime });
+  });
   it("夜の冷え方と、前の日の同じ時刻との差：時刻で書き、欠けた所は分からないと書く", () => {
     const row = (date: string, n: number, temp: number | null, weather: string) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp, dew: 5, weather }) as unknown as WeatherRow;
     const at = (gap: number | null) => {
@@ -590,6 +608,18 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(m.issues[0].weather, "同じ発表が2つあれば、気象庁の電文").toBe("くもり　時々　雨");
     expect(text).toContain("\n周り 安芸（高知の東の海沿い）：");
     expect(text).toContain("日照の合計2.7時間");
+  });
+  it("周りの地点・上空の、前の日との差の行。その場所の名前を書いた文だけが数を使える", async () => {
+    expect(m.neighborDiffs.map((n: { name: string }) => n.name)).toEqual(m.neighbors.map((n: { name: string }) => n.name));
+    expect(m.upperDiffs.length).toBe(6);
+    expect(text).toContain("\n周り 安芸（前の日と比べて）：気温は前の日の同じ時刻より低い0回・高い0回・同じ24回");
+    expect(text).toContain("\n上空 潮岬 9時（この回 − 12時間前／この回 − 前の日の9時。露点は気温と湿度からの計算）：925hPa 気温(℃) 同じ／同じ");
+    const nums = scopedNumbers("周り 後免（前の日と比べて）：14時が20.6℃低い\n上空 潮岬 9時（この回 − 12時間前）：850hPa 気温(℃) -9.1／-11.2");
+    expect([nums("高知は").has(20.6), nums("後免は").has(20.6), nums("潮岬は").has(9.1)]).toEqual([false, true, true]);
+    // 前の日の頁だけ取れなくても、この日の値は残り、欠けに書く
+    const x = await go(web((u) => (u.pathname.endsWith("/hourly_a1.php") && u.searchParams.get("day") === "5" ? new Response("", { status: 404 }) : null)));
+    expect([x.neighbors.length, x.neighborDiffs.length]).toEqual([8, 2]);
+    expect(x.missing.map((v: { what: string }) => v.what)).toContain("周りの地点 後免 の前の日");
   });
   it("海面水温：その日の値と、最近5年・平年値との差（丸めた値どうし）。行は出すが、見た行を足すまで「使った」にしない", async () => {
     expect(m.sea).toEqual({ area: "土佐湾", date: DATE, temp: 22.5, quick: true, normal: 21.6, gap: 0.9, recent: { from: 2021, to: 2025, mean: 22.7, max: 23.3, min: 22, gap: -0.2 } });

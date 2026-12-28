@@ -15,5 +15,6 @@ export { radarKey, rasrfKey } from "../worker/src/radarArchive";
 export { satKey } from "../worker/src/satelliteArchive";
 export { windOfDay } from "../worker/src/missMaterials";
 export { KOCHI_CITY, readWarning } from "../worker/src/warningRead";
+export { neighborDiffOf, upperChangeOf } from "./lookback-around-facts";
 export { factsOf } from "./lookback-facts";
 export * from "./shelf-parts.mjs";
