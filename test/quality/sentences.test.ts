@@ -24,6 +24,9 @@ import type { Claim } from "../../shared/claims/types";
 import { claimValueText, dayMaxHead } from "../../src/claimWords";
 import { rainShapeOf } from "../../shared/claims/rainShape";
 import { readSaid } from "../../shared/said";
+import { dryDayOf } from "../../shared/claims/dryDay";
+import { DRY_LINES } from "../../shared/dryAir";
+import { drySaid, dryWhySaid } from "../../shared/words/dryDay";
 import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason";
 import { contrastSaid, feelSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
@@ -276,6 +279,18 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     name: "今日のページの札の見出しと添え書き（shared/words/todayBoard.ts）",
     files: ["shared/words/todayBoard.ts"],
     scenes: () => ({ plain: [DECK_HEAD, FLOW_HEAD, flowLinesSaid(null), flowLinesSaid(DAY_MEAN), ...Object.values(DAY_LABEL), dayLengthSaid(9.96), DAY_MEAN, AHEAD_WAIT].map(readSaid) }),
+  },
+  {
+    // 2026-12-29：空気がよく乾いた日。値は最小湿度と実効湿度だけ。
+    name: "空気がよく乾いた日（shared/words/dryDay.ts、状態は shared/claims/dryDay.ts）",
+    files: ["shared/words/dryDay.ts"],
+    scenes: () => {
+      const texts = (type: "actual" | "forecast") => {
+        const d = dryDayOf(R(TODAY, type, { humidity: 50, humidityMin: 30.4 }), Array.from({ length: DRY_LINES.days }, () => R("2025-12-13", "actual", { humidity: 50 })))!;
+        return [[drySaid(d), dryWhySaid(d)].map(readSaid).join("、")];
+      };
+      return { plain: texts("actual"), observed: texts("actual"), forecast: texts("forecast") };
+    },
   },
   {
     // 12/28：体感が変わったわけ。体感の差は文に書かず（図と表の数）、文の数は実際の値と時間。

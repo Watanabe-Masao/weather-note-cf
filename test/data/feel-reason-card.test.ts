@@ -1,20 +1,23 @@
 // @vitest-environment jsdom
 // 体感が変わったわけの札（src/ui/today/FeelReason.tsx）：表の行を押すと図が替わる・日かげへの切り替え・時間・印・値がそろわない行。
 import { describe, expect, it } from "vitest";
+import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
-import type { WeatherStore } from "../../src/data/store";
 import { FeelReason } from "../../src/ui/today/FeelReason";
 import { renderPart } from "../support/renderPart";
+import { storeWith, VARIABLE } from "../support/store";
 
 const TODAY = "2026-11-26";
 const hours = (date: string, over: (n: number) => Record<string, unknown> = () => ({})) =>
   Array.from({ length: 24 }, (_, i) => ({ date, n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: i > 6 && i < 16 ? 1 : 0, ...over(i + 1) }) as WeatherRow);
 const asked: string[][] = [];
-const store = (after: WeatherRow[] | null, before = hours("2026-11-25")) =>
-  ({
-    wantHours: (_s: string, days: string[]) => void asked.push(days),
-    getHours: (_s: string, d: string) => (d !== TODAY ? { state: "ready", rows: before } : after ? { state: "ready", rows: after } : { state: "empty" }),
-  }) as unknown as WeatherStore;
+/** humidity＝日ごとの平均湿度（空気の乾きの一言。無ければ決められない）。 */
+const store = (after: WeatherRow[] | null, before = hours("2026-11-25"), humidity: number | null = null) => {
+  const days = Array.from({ length: 11 }, (_, i) => addDays(TODAY, -i));
+  const rows = Object.fromEntries(days.map((date) => [date, { date, n: 0, type: date === TODAY ? "forecast" : "actual", provider: "JMA", raw: {}, quality: {}, humidity, humidityMin: 30 } as WeatherRow]));
+  const s = storeWith(VARIABLE, rows, { "2026-11-25": before, ...(after ? { [TODAY]: after } : {}) });
+  return Object.assign(s, { wantHours: (_s: string, want: string[]) => void asked.push(want) });
+};
 /** 朝は両方の日が曇り、昼は今日だけ曇り、夜は予報で風が強い。夕方は値が無い。 */
 const mixed = hours(TODAY, (n) => ({ ...(n < 17 ? { sun: 0 } : {}), ...(n > 17 ? { type: "forecast", wind: 9 } : {}), ...(n > 15 && n < 18 ? { temp: null } : {}) }));
 const cloudyMorning = hours("2026-11-25", (n) => (n < 9 ? { sun: 0 } : {}));
@@ -58,6 +61,14 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, mark)).toBe("直射なし");
     const shade = (b: HTMLElement) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "日かげ")!.click();
     expect(draw(shade, (b) => [mark(b) ?? null, say(b)?.startsWith("日かげなら、")])).toEqual([null, true]);
+  });
+  it("空気がよく乾く日だけ、はじめの一言の下に別の文で添える。時間帯を押すか、1 つ前の時間と比べると消える", () => {
+    const air = (b: HTMLElement) => b.querySelector(".fwhy-air")?.textContent ?? null;
+    const dry = store(mixed, cloudyMorning, 50);
+    expect(draw(() => {}, air, dry)).toBe("空気はよく乾く見込み最小湿度30%・実効湿度50%");
+    expect(draw(() => {}, air, store(mixed, cloudyMorning, 70))).toBeNull();
+    expect(draw((b) => row(b, "noon").querySelector("button")!.click(), air, dry)).toBeNull();
+    expect(draw((b) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click(), air, dry)).toBeNull();
   });
   it("読み込み中・値がそろわない日は、わけを書く。高知のほかの地点では出さない", () => {
     expect(draw(() => {}, (b) => b.textContent, store(null))).toContain("読み込んでいます");

@@ -280,7 +280,7 @@
   "src/ui/rainNow/RainNowGraph.tsx": 32,
   "src/ui/rainNow/RainNowMap.tsx": 37,
   "src/ui/storyPager.ts": 29,
-  "src/ui/today/FeelReason.tsx": 22,
+  "src/ui/today/FeelReason.tsx": 24,
   "src/ui/today/TodayBoard.tsx": 31,
   "src/ui/todayAnswer/NearWords.tsx": 36,
   "src/ui/todayAnswer/seasonCard.tsx": 39,

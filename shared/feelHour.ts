@@ -28,7 +28,7 @@ const UTCI_RANGE = { temp: [-50, 50], warming: [-30, 70], humidity: [5, 100], va
 const within = (v: number, [lo, hi]: readonly [number, number]) => v >= lo && v <= hi;
 
 /** 行の値。資料不足・予報から借りた値・まだ出ていない値は、無いのと同じ。 */
-function valueOf(row: WeatherRow, key: string): number | null {
+export function valueOf(row: WeatherRow, key: string): number | null {
   const v = row[key];
   if (typeof v !== "number" || !Number.isFinite(v) || row.quality?.[key] === "insufficient") return null;
   const origin = row.origin as Partial<Record<string, string>> | undefined;
