@@ -8,8 +8,9 @@ import { formatNumber } from "../../shared/numbers";
 import type { WeatherRow } from "../../shared/types";
 import { FIGURE } from "../design/figure";
 import { dateLabel, monthDay, UNIT } from "../design/format";
+import { TYPE_SIZE } from "../design/tokens";
 import { FloatNote } from "./figures/FloatNote";
-import { Frame, share } from "./figures/figures";
+import { Frame, share, tickWidth } from "./figures/figures";
 import { DayWeatherIcon } from "./WeatherIcon";
 
 /** 1 日ぶん：前の日との差（作れない日は null）、その日の値、その日の行（吹き出しの天気の絵）。 */
@@ -59,6 +60,11 @@ export function ChangeBars({
           const half = (D.height - D.axis) / 2 - D.pad;
           const zero = D.pad + half;
           const len = (d: number) => share(d < 0 ? -d : d, { lo: 0, hi: reach }) * half;
+          // この日の数は棒の先に、右をそろえて書く。字が左の日の棒にもかかるので、字の幅に入る棒のうち、いちばん長い棒の先に置く（12/28：12/5 の「+1.3」が隣の棒に重なった）。
+          const tip = (i: number, d: number) => {
+            const wide = tickWidth(signed(d), TYPE_SIZE.base);
+            return Math.max(...days.slice(0, i + 1).map((x, k) => (x.d != null && (x.d > 0) === (d > 0) && (i - k) * step < wide ? len(x.d) : 0)));
+          };
           return (
             <>
               <line data-base x1={g.x0} x2={g.x1} y1={zero} y2={zero} className="fig-track" />
@@ -77,7 +83,7 @@ export function ChangeBars({
                       <rect data-change={up ? "up" : "down"} data-self={on || undefined} x={left + (step - bw) / 2} y={up ? zero - h : zero} width={bw} height={h} rx={FIGURE.cell.radius / 2} fill={up ? upColor : downColor} fillOpacity={on || open ? undefined : D.dim} />
                     )}
                     {on && x.d != null && !pick && (
-                      <text data-self-v x={left + step} y={up ? zero - h - D.pad / 4 : zero + h + D.pad - 2} textAnchor="end" className="day-curve-num" fill={up ? upColor : downColor}>
+                      <text data-self-v x={left + step} y={up ? zero - tip(i, x.d) - D.pad / 4 : zero + tip(i, x.d) + D.pad - 2} textAnchor="end" className="day-curve-num" fill={up ? upColor : downColor}>
                         {signed(x.d)}
                       </text>
                     )}

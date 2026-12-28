@@ -158,6 +158,10 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/ChangeBars.tsx#ChangeBars.tip:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/Chart.tsx#Chart:Math.max": {
     "n": 2,
     "cls": "draw"

@@ -148,3 +148,18 @@ export function clearTexts(texts: readonly { x: number; anchor: "start" | "middl
     return ok;
   });
 }
+
+/**
+ * 縦の線（x、y0 から y1 まで）を、またぐ字の所だけ切った残り（上から順）。この日の線のように場所が値で決まる線は、字の側をよけられない日があるので、
+ * 線を字の手前で止めて続きを下から描く。words は字の場所（wordBox）。
+ */
+export function lineAround(x: number, y0: number, y1: number, words: readonly Box[]): [number, number][] {
+  const out: [number, number][] = [];
+  let from = y0;
+  for (const w of words.filter((o) => x > o.l - FIGURE.tickText.gap && x < o.r + FIGURE.tickText.gap).sort((a, b) => a.t - b.t)) {
+    if (w.t > from) out.push([from, Math.min(w.t, y1)]);
+    from = Math.max(from, w.b);
+  }
+  if (from < y1) out.push([from, y1]);
+  return out;
+}

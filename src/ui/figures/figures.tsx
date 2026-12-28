@@ -18,7 +18,7 @@
 // 受け取って渡す。ここで平均・最大・差を作らない（test/wpe/calc-sites が見張る）。
 import { type ReactNode, useId, useRef } from "react";
 import { FIGURE, type FigureSize, heatFill } from "../../design/figure";
-import { barLook, barPath, lineLook, STROKE } from "../../design/tokens";
+import { barLook, barPath, lineLook, STROKE, TYPE_SIZE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
 import { type NowPoint, withNow } from "../../nowPoint";
 import { linePath } from "./scale";
@@ -82,11 +82,11 @@ export function withBandNote(basis: ReactNode, band: unknown, name: string): Rea
   return basis == null || basis === "" ? note : <>{basis}<br />{note}</>;
 }
 
-/** ものさしの字の幅の見積もり（px）。全角（かな・漢字・記号）と半角（数・英字）で分ける。 */
-export function tickWidth(text: string): number {
+/** 図の字の幅の見積もり（px）。全角（かな・漢字・記号）と半角（数・英字）で分ける。size は字の大きさ（書かなければ目盛りの 11）。 */
+export function tickWidth(text: string, size: number = TYPE_SIZE.xs): number {
   let w = 0;
   for (const c of text) w += c.charCodeAt(0) > 0xff ? FIGURE.tickText.wide : FIGURE.tickText.narrow;
-  return w;
+  return (w * size) / TYPE_SIZE.xs;
 }
 
 /**
