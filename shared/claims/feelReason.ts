@@ -14,6 +14,7 @@
 //             打ち消し（cancel）と、気温と体感が逆（against）は 1 つの時間帯の一言。日なたと日かげ（exposures）・朝と昼過ぎ（parts）は、
 //             はじめに出す一言（head）の候補で、どれを出すかは差の大きさで決める（1 つだけ）
 //   範囲   … ありえない値（1 時間の日照が 1 より大きい、負の雨など）と、UTCI の式が使える範囲の外は、欠けと同じ（R3 ④）
+import { anemometerHeightOn } from "../availability";
 import { addDays } from "../dates";
 import { dayParts, type PartId } from "../dayParts";
 import { apparentTemperature, FORECAST_WIND_HEIGHT, sunWarming, windAtPerson } from "../feel";
@@ -228,7 +229,7 @@ const slotOf = (w: { id: PartId; from: number; to: number }, date: string): Slot
   return { id: w.id, date, hours, from: (hours[0] ?? 1) - 1, to: hours[hours.length - 1] ?? 0 };
 };
 /** その日のその時刻の行。別の日の行は使わず、同じ時刻の行が 2 つあれば、どちらとも決めずに無いのと同じ（R3 ③）。 */
-const rowsAt = (rows: readonly WeatherRow[], slot: Slot) =>
+const rowsAt = (rows: readonly WeatherRow[], slot: Pick<Slot, "date" | "hours">) =>
   slot.hours.map((n) => {
     const found = rows.filter((r) => r.date === slot.date && r.n === n);
     return found.length === 1 ? found[0] : undefined;
@@ -241,29 +242,54 @@ const valuesOf = (before: readonly Hour[], after: readonly Hour[], sunJoin: (v: 
   return { sun: pair((h) => h.sun.hours, sunJoin), wind: pair((h) => at10m(h.wind), mean), temp: pair((h) => h.temp, mean), humidity: pair((h) => h.humidity, mean) };
 };
 
-/** 昨日の同じ時間帯との比べ：同じ時刻どうし。 */
-function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
-  const span: FeelSpan = { id: now.id, from: now.from, to: now.to };
-  const [wasRows, nowRows] = [rowsAt(before, { ...now, date: addDays(today, -1) }), rowsAt(after, now)];
-  // 元にできるのは観測だけ：昨日の時間帯に予報が 1 つでも残っていれば、比べない。
-  if (someForecast(wasRows)) return { ...span, gap: true };
-  const pairs = now.hours.flatMap((_n, i) => {
+/** 比べられないわけ：元の時間に予報が入る・風速計が移った（2023-03-02 をまたぐ）・そろう時刻が半分に満たない。 */
+export type FeelRefusal = "baseForecast" | "gauge" | "few";
+/** 比べる時間：日付と、初めと終わり（時）。 */
+export interface FeelHours {
+  date: string;
+  from: number;
+  to: number;
+}
+export interface FeelCompared {
+  /** 計算に使った時刻（1〜24。その時刻までの 1 時間）。 */
+  used: readonly number[];
+  /** 求めた時間に予報の時刻がある（要因を言わない）。 */
+  forecast: boolean;
+  /** 計算に使った時刻に予報がある。 */
+  usedForecast: boolean;
+  /** 実際の値（日差しは日照の時間の合計、ほかは平均）。 */
+  values: FeelBand["values"];
+  sun: FeelSide;
+  shade: FeelSide;
+}
+/** 違う日の同じ時間の比べ：同じ時刻どうし。札（feelReasonOf）と、体感を比べる API（worker/src/answers/feelCompare.ts）が、同じこれを使う。 */
+export function feelCompareOf(station: string, base: FeelHours, target: FeelHours, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelCompared | { refused: FeelRefusal } {
+  if (base.date === target.date || base.from !== target.from || base.to !== target.to) throw new RangeError("違う日の同じ時間だけ");
+  const hours = Array.from({ length: target.to - target.from }, (_, i) => target.from + 1 + i);
+  const [wasRows, nowRows] = [rowsAt(before, { date: base.date, hours }), rowsAt(after, { date: target.date, hours })];
+  // 元にできるのは観測だけ：元の時間に予報が 1 つでも残っていれば、値が欠けていても比べない。
+  if (someForecast(wasRows)) return { refused: "baseForecast" };
+  // 風速計の高さは日付で決まるので、値を読む前に断る。比べる時間が全部予報なら 10m の風なので比べられる。
+  const allForecast = nowRows.every((r) => r?.type === "forecast");
+  if (!allForecast && anemometerHeightOn(base.date).height !== anemometerHeightOn(target.date).height) return { refused: "gauge" };
+  const met = hours.flatMap((n, i) => {
     const [a, b] = [hourOf(wasRows[i], station), hourOf(nowRows[i], station)];
-    return a && b && sameGauge(a, b) && swapFits(a, b) ? [[a, b] as const] : [];
+    return a && b && swapFits(a, b) ? [{ n, pair: [a, b] as const }] : [];
   });
-  if (!pairs.length || pairs.length < now.hours.length * FEEL_REASON_LINES.hours) return { ...span, gap: true };
+  if (!met.length || met.length < hours.length * FEEL_REASON_LINES.hours) return { refused: "few" };
+  const pairs = met.map((x) => x.pair);
   const values = valuesOf(pairs.map(([a]) => a), pairs.map(([, b]) => b), sum);
   const forecast = someForecast(nowRows);
-  return {
-    ...span,
-    base: null,
-    only: pairs.length < now.hours.length ? pairs.length : null,
-    forecast,
-    values,
-    noBeam: noBeamOf(now.id, values),
-    sun: sideOf(pairs, "sun", values, forecast),
-    shade: sideOf(pairs, "shade", values, forecast),
-  };
+  return { used: met.map((x) => x.n), forecast, usedForecast: pairs.some(([, b]) => b.forecast), values, sun: sideOf(pairs, "sun", values, forecast), shade: sideOf(pairs, "shade", values, forecast) };
+}
+
+/** 昨日の同じ時間帯との比べ。 */
+function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
+  const span: FeelSpan = { id: now.id, from: now.from, to: now.to };
+  const r = feelCompareOf(station, { ...span, date: addDays(today, -1) }, { ...span, date: today }, before, after);
+  if ("refused" in r) return { ...span, gap: true };
+  const { used, forecast, values, sun, shade } = r;
+  return { ...span, base: null, only: used.length < now.hours.length ? used.length : null, forecast, values, noBeam: noBeamOf(now.id, values), sun, shade };
 }
 const noBeamOf = (id: PartId, v: FeelBand["values"]) => id !== "night" && v.sun.before === 0 && v.sun.after === 0;
 

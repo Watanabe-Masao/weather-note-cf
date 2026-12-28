@@ -1,0 +1,139 @@
+// 体感を比べる API（worker/src/answers/feelCompare.ts）と、今日の 1 時間ごとの決まり（shared/dayHours.ts）。設計書の 8 章の試験。
+import { describe, expect, it } from "vitest";
+import { type FeelBand, FACTORS, feelReasonOf, isGap } from "../shared/claims/feelReason";
+import { addDays } from "../shared/dates";
+import { dayHoursOf } from "../shared/dayHours";
+import type { WeatherRow } from "../shared/types";
+import { feelAskOf, feelCompareAnswer, type FeelCompareBody, type FeelSources } from "../worker/src/answers/feelCompare";
+
+const KOCHI = "47893";
+const TODAY = "2026-11-26";
+const YESTERDAY = addDays(TODAY, -1);
+type Over = Partial<Record<string, unknown>>;
+const rows = (date: string, over: (n: number) => Over = () => ({}), hours = Array.from({ length: 24 }, (_, i) => i + 1)): WeatherRow[] =>
+  hours.map((n) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: n > 7 && n < 17 ? 1 : null, ...over(n) }) as WeatherRow);
+const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
+const at = (h: number, m = 5) => Date.parse(`${TODAY}T00:00:00+09:00`) + h * 3_600_000 + m * 60_000;
+const none = () => Promise.reject(new Error("読まないはず"));
+const sources = (over: Partial<FeelSources> = {}): FeelSources => ({
+  table: async (date) => ({ date, rows: rows(date), fixed: true }),
+  recent: none,
+  current: none,
+  forecast: none,
+  ...over,
+});
+const query = (base: string, target: string, station = KOCHI) => feelAskOf(new URLSearchParams({ station, base, target }), TODAY);
+const ask = async (base: string, target: string, src: FeelSources, now = at(20)) => {
+  const q = query(base, target);
+  if (typeof q === "string") throw new Error(q);
+  return feelCompareAnswer(q, src, TODAY, now);
+};
+const answered = (b: FeelCompareBody) => {
+  if ("refused" in b) throw new Error(b.refused);
+  return b;
+};
+const cloudy = (n: number) => (n > 7 && n < 17 ? { sun: 0, temp: 12, wind: 5, humidity: 60 } : { temp: 12, wind: 5, humidity: 60 });
+const PAST: [string, string] = ["2026-11-10T11-15", "2026-11-11T11-15"];
+
+describe("答え", () => {
+  it("4 つの数の合計が、体感の差に一致する。同じ値どうしは、日差しのほかは 0", async () => {
+    const src = sources({ table: async (date) => ({ date, rows: rows(date, date === "2026-11-11" ? cloudy : undefined), fixed: true }) });
+    const { body, fixed } = await ask(...PAST, src);
+    const b = answered(body);
+    for (const side of [b.open, b.shade]) expect(FACTORS.reduce((s, f) => s + side.parts[f], 0)).toBeCloseTo(side.total, 9);
+    expect(b.used).toEqual([12, 13, 14, 15]);
+    expect(b.values.sunHours).toEqual([4, 0]);
+    expect(b.values.temp).toEqual([13, 12]);
+    expect([fixed, b.forecast, b.usedForecast]).toEqual([true, false, false]);
+    const same = answered((await ask(...PAST, sources())).body);
+    expect([same.shade.parts.temp, same.shade.parts.wind, same.shade.parts.humidity]).toEqual([0, 0, 0]);
+    expect(same.open.say).toEqual({ kind: "same" });
+  });
+  it("札が画面で計算した答えと、どの時間帯も同じ（観測だけの時間も、予報の入る時間も）", async () => {
+    const seen = rows(TODAY, cloudy, upTo(13));
+    const coming = rows(TODAY, (n) => ({ ...cloudy(n), type: "forecast", temp: 18 }));
+    const src = sources({ current: async () => seen, forecast: async () => coming });
+    const card = feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), [...seen, ...coming.filter((r) => r.n > 13)])!;
+    const bands = card.bands.filter((b): b is FeelBand => !isGap(b));
+    expect(bands).toHaveLength(5);
+    expect(new Set(bands.map((b) => b.forecast))).toEqual(new Set([true, false]));
+    for (const b of bands) {
+      const { open, shade, forecast } = answered((await ask(`${YESTERDAY}T${b.from}-${b.to}`, `${TODAY}T${b.from}-${b.to}`, src, at(13))).body);
+      const of = ({ total, parts, say }: FeelBand["sun"]) => ({ total, parts, say });
+      expect({ open, shade, forecast }).toEqual({ open: of(b.sun), shade: of(b.shade), forecast: b.forecast });
+    }
+  });
+  it("値の欠けた時刻は使わず、使った時刻の一覧に出る", async () => {
+    const src = sources({ table: async (date) => ({ date, rows: rows(date, (n) => (n === 13 && date === "2026-11-11" ? { wind: null } : {})), fixed: true }) });
+    expect(answered((await ask(...PAST, src)).body).used).toEqual([12, 14, 15]);
+  });
+  it("値の欠けた予報の時刻があっても、予報が入ることは消えない。要因は言わない", async () => {
+    const coming = rows(TODAY, (n) => ({ type: "forecast", temp: n === 15 ? null : 5 }));
+    const src = sources({ current: async () => rows(TODAY, () => ({ temp: 5 }), upTo(14)), forecast: async () => coming });
+    const b = answered((await ask(`${YESTERDAY}T11-15`, `${TODAY}T11-15`, src, at(14))).body);
+    expect([b.used, b.forecast, b.usedForecast]).toEqual([[12, 13, 14], true, false]);
+    expect(b.open.say.kind).toBe("change");
+  });
+});
+
+describe("断る", () => {
+  it("入口：地点・日付・時間の範囲・許した比べ方", () => {
+    const ok = `${YESTERDAY}T11-15`;
+    expect(query(ok, `${TODAY}T11-15`)).toMatchObject({ base: { date: YESTERDAY, from: 11, to: 15 } });
+    expect(query(ok, `${TODAY}T11-15`, "47662")).toContain("高知");
+    for (const bad of ["2026-02-30T11-15", "2026-11-26T15-11", "2026-11-26T11-25", "2026-11-26T11-11", "2026-11-26", ""]) expect(query(ok, bad), bad).toContain("指定が正しくありません");
+    expect(query(ok, "2027-11-26T11-15")).toContain("範囲の外");
+    expect(query(ok, `${YESTERDAY}T11-15`)).toContain("違う日の同じ時間だけ");
+    expect(query(ok, `${TODAY}T11-16`)).toContain("違う日の同じ時間だけ");
+  });
+  it("風速計の移設をまたぐ日は、値が欠けていても先に断る。比べる時間が全部予報なら比べる", async () => {
+    const before = "2023-03-01T11-15";
+    const empty = sources({ table: async (date) => ({ date, rows: rows(date, () => ({ temp: null })), fixed: true }) });
+    expect((await ask(before, "2023-03-02T11-15", empty)).body).toMatchObject({ refused: "gauge" });
+    const src = sources({ forecast: async () => rows(addDays(TODAY, 1), () => ({ type: "forecast" })) });
+    expect(answered((await ask(before, `${addDays(TODAY, 1)}T11-15`, src)).body).usedForecast).toBe(true);
+  });
+  it("元の時間に予報が入れば、予報の値が無くても断る", async () => {
+    const src = sources({ current: async () => rows(TODAY, undefined, upTo(14)), forecast: async () => rows(addDays(TODAY, 1), () => ({ type: "forecast" })) });
+    expect((await ask(`${TODAY}T11-15`, `${addDays(TODAY, 1)}T11-15`, src, at(14))).body).toMatchObject({ refused: "baseForecast" });
+  });
+  it("そろう時刻が半分に満たなければ「値が足りない」。取れなかったときは、足りないと言わずに投げる", async () => {
+    const thin = sources({ table: async (date) => ({ date, rows: rows(date, (n) => (n > 12 ? { humidity: null } : {})), fixed: true }) });
+    expect((await ask(...PAST, thin)).body).toMatchObject({ refused: "few" });
+    await expect(ask(...PAST, sources({ table: async (date) => ({ date, rows: [], fixed: false, error: "取得に失敗しました。" }) }))).rejects.toThrow("取得に失敗しました。");
+  });
+  it("別の日の行と、2 つある時刻は使わない", async () => {
+    const other = sources({ table: async (date) => ({ date, rows: rows("2026-11-01"), fixed: true }) });
+    expect((await ask(...PAST, other)).body).toMatchObject({ refused: "few" });
+    const twice = sources({ table: async (date) => ({ date, rows: [...rows(date), ...rows(date, undefined, [12])], fixed: true }) });
+    expect(answered((await ask(...PAST, twice)).body).used).toEqual([13, 14, 15]);
+  });
+});
+
+describe("元の観測", () => {
+  it("昨日の表がまだ出ていない時刻だけ、速報で読む。その答えは端に置かない", async () => {
+    const src = sources({
+      table: async (date) => ({ date, rows: rows(date, (n) => (n > 13 ? { temp: null, unpublished: ["temp"] } : {})), fixed: true }),
+      recent: async (date) => rows(date, () => ({ temp: 20 })),
+      current: async () => rows(TODAY),
+    });
+    const { body, fixed } = await ask(`${YESTERDAY}T11-15`, `${TODAY}T11-15`, src);
+    expect(answered(body).values.temp[0]).toBe((13 + 13 + 20 + 20) / 4);
+    expect(fixed).toBe(false);
+  });
+});
+
+describe("今日の 1 時間ごと", () => {
+  it("5 つの状態のどれか 1 つに決める", () => {
+    const seen = rows(TODAY, (n) => (n === 2 ? { temp: null } : {}), [1, 2]);
+    const coming = rows(TODAY, () => ({ type: "forecast" }), [1, 2, 3, 4]);
+    const hours = dayHoursOf(TODAY, seen, coming, at(3), (r) => r.temp != null);
+    expect(hours.slice(0, 5).map((h) => h.state)).toEqual(["observed", "missing", "waiting", "forecast", "none"]);
+    expect(hours.slice(0, 5).map((h) => h.row?.type ?? null)).toEqual(["actual", "actual", null, "forecast", "forecast"]);
+    expect(hours[4]!.row!.temp).toBeUndefined();
+  });
+  it("時刻ちょうどからは過ぎた時刻で、1 ミリ秒前まではこれから", () => {
+    const state = (now: number) => dayHoursOf(TODAY, [], rows(TODAY, () => ({ type: "forecast" })), now, () => true)[2]!.state;
+    expect([state(at(3, 0) - 1), state(at(3, 0))]).toEqual(["forecast", "waiting"]);
+  });
+});
