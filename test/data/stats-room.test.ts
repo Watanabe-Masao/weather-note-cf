@@ -2,7 +2,8 @@
 // 12/13 は「この1週間」に、12/5 は「上がった方から4番目」に縦の線がかかり、12/13 の「13.4℃」は日々の流れの線の下、12/5 の「+1.3」は隣の棒の上だった。
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
+import { usualScaleAt } from "../../shared/usual";
 import { TYPE_SIZE } from "../../src/design/tokens";
 import { ChangeBars, signed, signedTick } from "../../src/ui/ChangeBars";
 import { tickWidth } from "../../src/ui/figures/figures";
@@ -10,9 +11,15 @@ import { lineAround } from "../../src/ui/figures/scale";
 import { type FlowDay, StandFlow } from "../../src/ui/StandFlow";
 import { type RulerRow, StandRulers } from "../../src/ui/StandRulers";
 
+/** 図の幅：画面の幅 320・360・390 の統計の面での、おおよその幅。 */
+const WIDTHS = [205, 240, 270];
+let drawn = WIDTHS[0]!;
+vi.mock("../../src/ui/useDrawnWidth", async (orig) => ({ ...(await orig<Record<string, unknown>>()), useDrawnWidth: () => drawn }));
+
 type Tag = { at: Record<string, string>; text: string };
 const tags = (html: string, name: string): Tag[] => [...html.matchAll(new RegExp(`<${name}([^>]*)>([^<]*)`, "g"))].map((m) => ({ at: Object.fromEntries([...m[1]!.matchAll(/([\w-]+)="([^"]*)"/g)].map((a) => [a[1], a[2]])), text: m[2]! }));
 const sizeOf = (cls = "") => (cls.includes("day-curve-num") ? TYPE_SIZE.base : /stand-(name|say)/.test(cls) ? TYPE_SIZE.sm : TYPE_SIZE.xs);
+const dateAt = (i: number) => `2026-11-${String(i + 1).padStart(2, "0")}`;
 /** 字の場所（数字の高さ＝字の大きさの 7 割で見る。e2e の overlaps.js と同じ）。 */
 const boxOf = ({ at, text }: Tag) => {
   const w = tickWidth(text, sizeOf(at.class)), x = Number(at.x), y = Number(at.y);
@@ -56,18 +63,19 @@ it("前の日との差の棒：この日の数は、隣の長い棒にも重な�
 
 it("日々の流れ：この日・高い日・低い日の数は、線にも、ほかの数にも、縦の目盛りの字にも重ならない", () => {
   const out: string[] = [];
-  // 終わりの下がり方・上がり方と、いちばん高い日・低い日の場所（左端も）を振る。
-  for (const end of [-8, -4, 0, 4, 8]) for (const at of [0, 3, 14, 26, 28]) for (const spike of [-7, 7]) {
-    const days: FlowDay[] = Array.from({ length: 30 }, (_, i) => ({ date: `2026-11-${String(i + 1).padStart(2, "0")}`, v: i === 29 ? 18 + end : i === at ? 18 + spike : 18 + (i % 3), ins: false, ahead: false, scale: null, word: null, row: null }));
-    const s = html(createElement(StandFlow, { days, self: "2026-11-30", selfName: "この日", name: "最高", station: null, color: "red", label: "x" }));
+  // 図の幅（狭い画面では、帯の名前がどこに置いても数に触れることがある）・帯のあるなし・終わりの下がり方・上がり方と、いちばん高い日・低い日の場所（左端も）を振る。
+  for (const px of WIDTHS) for (const n of [7, 30]) for (const banded of [false, true]) for (const end of [-8, -4, 0, 4, 8]) for (const at of [0, 3, n >> 1, n - 4, n - 2]) for (const spike of [-7, 7]) {
+    drawn = px;
+    const days: FlowDay[] = Array.from({ length: n }, (_, i) => ({ date: dateAt(i), v: i === n - 1 ? 18 + end : i === at ? 18 + spike : 18 + (i % 3), ins: false, ahead: false, scale: banded ? usualScaleAt("47893", "max", dateAt(i)) : null, word: null, row: null }));
+    const s = html(createElement(StandFlow, { days, self: dateAt(n - 1), selfName: "この日", name: "最高", station: null, color: "red", label: "x" }));
     const all = tags(s, "text");
     const nums = all.filter((t) => "data-self-v" in t.at || "data-end" in t.at).map(boxOf);
     const rest = all.map(boxOf);
-    const why = `終わり ${end}・${at + 1}日目 ${spike}`;
+    const why = `幅 ${px}・${n}日・帯 ${banded}・終わり ${end}・${at + 1}日目 ${spike}`;
     for (const n of nums) for (const o of rest) if (n.text !== o.text && n.l < o.r && o.l < n.r && n.t < o.b && o.t < n.b) out.push(`${why}：${n.text} と ${o.text}`);
     const d = /<path data-line="true" d="([^"]+)"/.exec(s)![1]!;
     const pts = [...d.matchAll(/(-?[\d.]+),(-?[\d.]+)(?=[CL]|$)/g)].map((m) => ({ x: Number(m[1]), y: Number(m[2]) }));
-    expect(pts.length).toBe(30);
+    expect(pts.length).toBe(n);
     for (const n of nums) for (let i = 1; i < pts.length; i++) for (let k = 0; k <= 20; k++) {
       const [x, y] = [pts[i - 1]!.x + ((pts[i]!.x - pts[i - 1]!.x) * k) / 20, pts[i - 1]!.y + ((pts[i]!.y - pts[i - 1]!.y) * k) / 20];
       if (x > n.l && x < n.r && y > n.t && y < n.b) out.push(`${why}：${n.text} に線`);

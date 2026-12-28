@@ -13,13 +13,15 @@ import { dateLabel, monthDay, UNIT } from "../design/format";
 import { STROKE, TYPE_SIZE } from "../design/tokens";
 import { FloatNote } from "./figures/FloatNote";
 import { Frame, share, tickWidth, YRuler } from "./figures/figures";
-import { linePath, niceScale, wordBox, wordsAt } from "./figures/scale";
+import { type Box, linePath, niceScale, wordBox, wordsAt } from "./figures/scale";
 import { axisOf } from "./todayAnswer/tiles";
 import { DayWeatherIcon } from "./WeatherIcon";
 
 /** 1 日ぶん：その日の値（0.1℃）、資料不足か、先の日（予報）か、その日の物差しと段の名前（無ければ null）、天気の絵の行。 */
 export type FlowDay = { date: string; v: number | null; ins: boolean; ahead: boolean; scale: UsualScale | null; word: UsualWord | null; row: WeatherRow | null };
 
+/** 帯の名前。 */
+const BAND_NAME = "ふつう（最近5年のこの時季）";
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
 
 export function StandFlow({ days, self, selfName, name, station, color, label }: { days: FlowDay[]; self: string; selfName: string; name: string; station: string | null; color: string; label: string }) {
@@ -62,8 +64,8 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
             ...(top && top !== selfDay ? [{ day: top, text: formatNumber(top.v!, 1), size: TYPE_SIZE.xs, low: false, off: 0 }] : []),
             ...(low && low !== selfDay && low !== top ? [{ day: low, text: formatNumber(low.v!, 1), size: TYPE_SIZE.xs, low: true, off: 0 }] : []),
           ].map((s) => ({ ...s, width: tickWidth(s.text, s.size) }));
-          const places = wordsAt(said.map((s) => ({ x: xOf(days.indexOf(s.day)), y: yOf(s.day.v!) - s.off, width: s.width, low: s.low })), lines, [], { x0: g.x0, x1: g.x1, y0: 0, y1: D.bottom + D.text });
-          const nums = places.map((at, i) => wordBox(at.x - said[i].width / 2, said[i].width, at.y));
+          const numbersIn = (words: Box[]) => wordsAt(said.map((s) => ({ x: xOf(days.indexOf(s.day)), y: yOf(s.day.v!) - s.off, width: s.width, low: s.low })), lines, words, { x0: g.x0, x1: g.x1, y0: 0, y1: D.bottom + D.text });
+          const nums = numbersIn([]).map((at, i) => wordBox(at.x - said[i].width / 2, said[i].width, at.y));
           // 帯の名前の置き場：帯のすぐ上か下で、線・数にいちばん触れない所（左から順に試す）。線の上に描き、字のふちは面の色で抜く。
           const dots = days.flatMap((x, i) => (x.v == null ? [] : [{ x: xOf(i), y: yOf(x.v) }]));
           const spots = banded.flatMap((p) => [yOf(p.s.usual[1]) - 5, yOf(p.s.usual[0]) + D.text].map((y) => ({ x: xOf(p.i) + 4, y }))).filter((s) => s.x + D.bandName <= g.x1 && s.y > D.top && s.y < D.bottom);
@@ -72,6 +74,8 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
             return dots.filter((q) => inside(q)).length + nums.filter((b) => b.l < s.x + D.bandName && b.r > s.x && b.t < s.y + 4 && b.b > s.y - D.text).length * days.length;
           };
           const nameAt = spots.map((s) => ({ ...s, n: hits(s) })).sort((a, b) => a.n - b.n)[0] ?? { x: g.x0 + 4, y: D.top };
+          // 狭い幅では、帯の名前がどこに置いても数に触れることがある。そのときは数の側がよける（触れていなければ、場所は変わらない）。
+          const places = numbersIn(band ? [wordBox(nameAt.x, tickWidth(BAND_NAME), nameAt.y)] : []);
           return (
             <>
               <YRuler g={g} ticks={ticks} yOf={yOf} />
@@ -93,7 +97,7 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
               })}
               {band && (
                 <text data-band-name x={nameAt.x} y={nameAt.y} className="chart-tick stand-band-name">
-                  ふつう（最近5年のこの時季）
+                  {BAND_NAME}
                 </text>
               )}
               {picked && picked.v != null && <circle data-picked cx={xOf(days.indexOf(picked))} cy={yOf(picked.v)} r={D.self - 1} fill={color} stroke="var(--ink-primary)" strokeWidth={STROKE.hair} />}
