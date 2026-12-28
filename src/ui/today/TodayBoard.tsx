@@ -37,8 +37,6 @@ import "./todayBoard.css";
 
 // 体感が変わったわけ（12/28）は、式の分だけあとから読む（最初に読む JS の上限）。読むあいだも置き場所は空けておく。
 const FeelReason = lazy(() => import("./FeelReason").then((m) => ({ default: m.FeelReason })));
-// 空気の乾きの一言（2026-12-29）も同じ。当たる日だけ描くので、置き場所は空けない。
-const DryLine = lazy(() => import("./DryLine").then((m) => ({ default: m.DryLine })));
 
 const f1 = (v: number) => formatNumber(v, 1);
 /** mode・partnerOf を渡さないときは前年の同じ日付（試験の入口）。 */
@@ -106,7 +104,6 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
           <TileDeck
             label={<SaidText said={DECK_HEAD} />}
             tag={tag}
-            answer={<Suspense><DryLine store={store} station={station} today={today} /></Suspense>}
             tiles={[
               ...pairTiles({ cards, figures: answer.figures, station, today, id: sayId }),
               dayCard("sun", UNIT.hours, DATA.sun, (x, y) => <AmountPair size="m" color={DATA.sun} max={dayLen} ticks={sunTicks} maxLabel={`${f1(dayLen)}${UNIT.hours}`} target={x} compare={y} label="日照時間" />, <SaidText said={dayLengthSaid(dayLen)} />),

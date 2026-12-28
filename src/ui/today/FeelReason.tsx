@@ -17,10 +17,11 @@ import { Frame } from "../figures/figures";
 import { ItemIcon } from "../icons";
 import { Button, Segmented } from "../kit";
 import { SaidText } from "../SaidText";
+import { DryLine } from "./DryLine";
 import "./feelReason.css";
 
 /** 日ごとの観測所のうち、風の高さと式を確かめた所（高知だけ、12/28 渡辺さん）。 */
-export const STATION = "47893";
+const STATION = "47893";
 type Basis = keyof typeof W.BASIS_NAME;
 const OWNER = "feel-reason";
 const LOOK: Readonly<Record<Factor, { icon: string; color: keyof typeof DATA }>> = {
@@ -84,6 +85,8 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
               </span>
             </>
           )}
+          {/* 今日一日の話なので、時間帯を押している間は出さない */}
+          {!at(picked.band) && basis === "yesterday" && <DryLine store={store} station={station} today={today} />}
         </span>
       }
       figure={

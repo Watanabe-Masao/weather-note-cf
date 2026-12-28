@@ -2,6 +2,9 @@
 .fwhy-say { line-height: 1.45; }
 /* 前半と後半は、入れば 1 行に、入らなければ間で折る。 */
 .fwhy-say > span { display: inline-block; }
+/* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
+.fwhy-say > .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin-top: var(--space-1); font-size: var(--size-base); }
+.fwhy-air > small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: nowrap; }
 .fact .tb-feel-wait { display: block; }
 .fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
 .fwhy-span { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.5; }
@@ -19,7 +22,7 @@
 .fwhy-values { display: grid; font-size: var(--size-xs); color: var(--ink-secondary); }
 .fwhy-value { display: grid; justify-items: center; align-content: start; gap: var(--space-1); min-width: 0; }
 .fwhy-value b { font-size: var(--size-sm); color: var(--ink-primary); }
-.fwhy-value .item-icon, .fwhy-col .item-icon { color: var(--fwhy-tone); }
+.fwhy-value .item-icon, .fwhy-air .item-icon, .fwhy-col .item-icon { color: var(--fwhy-tone); }
 .fwhy-move { display: flex; flex-wrap: wrap; justify-content: center; font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
 
 /* 列は 時間帯・体感の差・4 つの要素。行ごとの格子でも列がそろうよう、はじめの 2 列は字の幅で決める。 */

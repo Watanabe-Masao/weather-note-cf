@@ -20,7 +20,7 @@ export interface DeckTile {
   say?: { id: string; text: ReactNode };
 }
 
-export function TileDeck({ label, tiles, tag, answer }: { label: ReactNode; tiles: readonly DeckTile[]; tag?: ReactNode; answer?: ReactNode }) {
+export function TileDeck({ label, tiles, tag }: { label: ReactNode; tiles: readonly DeckTile[]; tag?: ReactNode }) {
   const [picked, setPicked] = useState<string | null>(null);
   const on = tiles.find((t) => t.id === picked) ?? tiles[0];
   if (!on) return null;
@@ -29,7 +29,7 @@ export function TileDeck({ label, tiles, tag, answer }: { label: ReactNode; tile
       wide
       label={label}
       tag={tag}
-      answer={answer}
+      answer={null}
       figure={
         <>
           <div className="deck" role="group" aria-label="見る値を選ぶ">

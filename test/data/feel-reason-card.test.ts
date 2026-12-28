@@ -10,8 +10,10 @@ const TODAY = "2026-11-26";
 const hours = (date: string, over: (n: number) => Record<string, unknown> = () => ({})) =>
   Array.from({ length: 24 }, (_, i) => ({ date, n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: i > 6 && i < 16 ? 1 : 0, ...over(i + 1) }) as WeatherRow);
 const asked: string[][] = [];
-const store = (after: WeatherRow[] | null, before = hours("2026-11-25")) =>
+const store = (after: WeatherRow[] | null, before = hours("2026-11-25"), humidity: number | null = null) =>
   ({
+    prefetch: () => {},
+    getDay: (_s: string, date: string) => ({ row: { date, n: 0, type: date === TODAY ? "forecast" : "actual", raw: {}, quality: {}, humidity, humidityMin: 30 } }),
     wantHours: (_s: string, days: string[]) => void asked.push(days),
     getHours: (_s: string, d: string) => (d !== TODAY ? { state: "ready", rows: before } : after ? { state: "ready", rows: after } : { state: "empty" }),
   }) as unknown as WeatherStore;
@@ -58,6 +60,14 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, mark)).toBe("直射なし");
     const shade = (b: HTMLElement) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "日かげ")!.click();
     expect(draw(shade, (b) => [mark(b) ?? null, say(b)?.startsWith("日かげなら、")])).toEqual([null, true]);
+  });
+  it("空気がよく乾く日だけ、はじめの一言の下に別の文で添える。時間帯を押すか、1 つ前の時間と比べると消える", () => {
+    const air = (b: HTMLElement) => b.querySelector(".fwhy-air")?.textContent ?? null;
+    const dry = store(mixed, cloudyMorning, 50);
+    expect(draw(() => {}, air, dry)).toBe("空気はよく乾く見込み最小湿度30%・実効湿度50%");
+    expect(draw(() => {}, air, store(mixed, cloudyMorning, 70))).toBeNull();
+    expect(draw((b) => row(b, "noon").querySelector("button")!.click(), air, dry)).toBeNull();
+    expect(draw((b) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click(), air, dry)).toBeNull();
   });
   it("読み込み中・値がそろわない日は、わけを書く。高知のほかの地点では出さない", () => {
     expect(draw(() => {}, (b) => b.textContent, store(null))).toContain("読み込んでいます");

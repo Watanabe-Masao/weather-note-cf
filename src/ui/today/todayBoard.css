@@ -19,6 +19,3 @@
 .deck-v { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-lg); line-height: 1.2; }
 .deck-v small { margin-left: var(--space-1); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); }
 .deck-v.none { color: var(--ink-disabled); }
-/* 6 つの値の札の見出しに出す空気の乾きの一言（当たる日だけ。無い日は段ごと消す）。 */
-.today-board .fact-answer:has(> .fact-v:empty) { display: none; }
-.fact-answer .fact-v small.tb-dry-why { display: block; margin: var(--space-1) 0 0; line-height: 1.5; white-space: normal; }
