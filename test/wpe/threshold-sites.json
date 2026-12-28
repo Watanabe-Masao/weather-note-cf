@@ -24,6 +24,11 @@
   "why": "雨量計が 1 目盛り（0.5mm）を数えたか（0.0 は、降ったが目盛りに届かない記録）。雨の強さの線ではない",
   "n": 1
  },
+ "shared/claims/threeHourly.ts#threeHourlyOf:callback": {
+  "cls": "not-threshold",
+  "why": "雨量計が 1 目盛り（0.5mm）を数えた 1 時間か。雨の強さの線ではない",
+  "n": 1
+ },
  "shared/dayWeather.ts#estimateDayWeather:field": {
   "cls": "kept",
   "why": "台帳に無い shared の気象の解釈（候補、正本ではない）：天気の値の推定の雪 > 0。天気の値と雲量の段（P11、K1）で扱う",

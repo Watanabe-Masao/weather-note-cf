@@ -26,10 +26,11 @@ export interface TenRow {
   sun: number | "night" | null;
   direction: WindDirId | "calm" | null;
 }
+/** 表の字から数。準正常（ )）は使い、資料不足（ ]）と知らない書き方は欠けにする。 */
+export const tenNumber = (s: string): number | null => (/^-?\d+(\.\d+)?( ?\))?$/.test(s) ? parseFloat(s) : null);
 /** 表の字から 1 行を作る。知らない書き方は欠けにする。 */
 export function tenRowOf(x: { time: string; temp: string; rain: string; sun: string; direction: string }): TenRow {
-  const num = (s: string) => (/^-?\d+(\.\d+)?( ?\))?$/.test(s) ? parseFloat(s) : null);
-  return { time: x.time, temp: num(x.temp), rain: /^--( ?\))?$/.test(x.rain) ? "dry" : num(x.rain), sun: x.sun === "" ? "night" : num(x.sun), direction: windDirOfWord(x.direction) };
+  return { time: x.time, temp: tenNumber(x.temp), rain: /^--( ?\))?$/.test(x.rain) ? "dry" : tenNumber(x.rain), sun: x.sun === "" ? "night" : tenNumber(x.sun), direction: windDirOfWord(x.direction) };
 }
 
 const minuteOf = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);

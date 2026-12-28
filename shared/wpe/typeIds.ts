@@ -29,6 +29,7 @@ export const RANGES = {
   monthToDay: "月の初めからこの日まで",
   since1978month: "1978年からの同じ月の同じ日数",
   normalDay: "この日の平年",
+  forecast17: "前の日17時の予報の同じ時刻と",
 } as const;
 export type RangeId = keyof typeof RANGES;
 
@@ -112,6 +113,10 @@ const OTHERS: readonly TypeId[] = [
   ...each("shared/claims/tenMinutes.ts#rainMarksOf", "streak", ["hour.rain"], "tenMinutes"),
   ...each("shared/claims/tenMinutes.ts#sunMarksOf", "streak", ["hour.sun"], "tenMinutes"),
   ...each("shared/claims/tenMinutes.ts#windRunsOf", "streak", ["hour.direction"], "tenMinutes"),
+  ...each("shared/claims/tenMoves.ts#stillOf", "streak", ["hour.temp"], "tenMinutes"),
+  ...each("shared/claims/monthTop.ts#monthTopOf", "rank", ["day.range", "day.windMax", "day.gust"], "monthToDay", ...BOTH),
+  ...each("shared/claims/tenMoves.ts#dewMoveOf", "diff", ["hour.dew"], "tenMinutes", ["edge", "high"], ["edge", "low"]),
+  ...each("shared/claims/threeHourly.ts#threeHourlyOf", "diff", ["hour.temp"], "forecast17"),
   ...each(RAIN_RANGE, "rank", ["day.rain"], "recent5d30", ["rainDay", "high"]),
   ...each(SEASON_SPREAD, "rank", SPREAD, "recent5d15", ...BOTH),
   ...each("shared/claims/share.ts#shareOf", "count", ["day.rain"], "period", ["rain10Day", "share"]),
