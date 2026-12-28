@@ -1934,7 +1934,7 @@
   "n": 1,
   "why": "場面の時間からコマの番号"
  },
- "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.round": {
+ "src/ui/todayAnswer/pastCard.tsx#DotStrip:Math.round": {
   "kind": "geom",
   "why": "点を積む列の番号（図の横の座標）",
   "n": 1

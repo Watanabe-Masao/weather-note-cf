@@ -612,11 +612,23 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.max": {
-    "n": 2,
+  "src/ui/todayAnswer/pastCard.tsx#DotStrip:Math.max": {
+    "n": 1,
     "cls": "draw"
   },
-  "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.min": {
+  "src/ui/todayAnswer/pastCard.tsx#FirstDots:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/pastCard.tsx#FirstDots:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/pastCard.tsx#ValueDots:Math.max": {
+    "n": 1,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/pastCard.tsx#ValueDots:Math.min": {
     "n": 1,
     "cls": "draw"
   },
