@@ -9,10 +9,9 @@
 import { roundJma } from "../numbers";
 import { digitsOf } from "../shownDigits";
 import { dewPointOf } from "../vapor";
-import type { TenRow } from "./tenMinutes";
+import { isFullTen, type TenRow } from "./tenMinutes";
 
 const DIGITS = digitsOf("℃");
-const ROWS = 144;
 const STEP_MIN = 10;
 export type TenValueRow = Pick<TenRow, "time" | "temp" | "direction"> & { humidity: number | null };
 type None = { kind: "none"; why: "rows" | "gap" };
@@ -40,7 +39,7 @@ export type DewMoveClaim =
     }
   | None;
 export function dewMoveOf(rows: readonly TenValueRow[]): DewMoveClaim {
-  if (rows.length !== ROWS) return { kind: "none", why: "rows" };
+  if (!isFullTen(rows)) return { kind: "none", why: "rows" };
   const dew: number[] = [];
   for (const r of rows) {
     const v = r.temp === null || r.humidity === null ? null : dewPointOf(r.temp, r.humidity);
@@ -69,7 +68,7 @@ export interface StillSpan {
 export type StillClaim = { kind: "ok"; longest: StillSpan[] } | None;
 /** 気温が STILL_WIDTH の幅の中にとどまった、いちばん長い続き（同じ長さなら全部）。 */
 export function stillOf(rows: readonly TenValueRow[]): StillClaim {
-  if (rows.length !== ROWS) return { kind: "none", why: "rows" };
+  if (!isFullTen(rows)) return { kind: "none", why: "rows" };
   const temps: number[] = [];
   for (const r of rows) {
     if (r.temp === null) return { kind: "none", why: "gap" };
@@ -77,7 +76,7 @@ export function stillOf(rows: readonly TenValueRow[]): StillClaim {
   }
   const spans: StillSpan[] = [];
   let i = 0;
-  for (let j = 0; j < ROWS; j++) {
+  for (let j = 0; j < temps.length; j++) {
     const width = () => {
       const part = temps.slice(i, j + 1);
       return [Math.min(...part), Math.max(...part)] as const;

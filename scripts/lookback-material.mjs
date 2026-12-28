@@ -14,13 +14,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gunzipSync } from "node:zlib";
-import { aroundText, chartsOf, cloudsOf, dataOf, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, overviewsOf, radarOf, seaOf, seaUrl, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
+import { aroundText, byUse, chartsOf, cloudsOf, dataOf, forecastNumber, fromArchive, issuesOf, NEIGHBORS, neighborOf, neighborUrl, numbersByHour, overviewsOf, radarOf, seaOf, seaUrl, sheetOf, tenOf, timesOf, UPPER, upperOf, upperUrl, WIND_URL, windAloftOf, wrongCopies } from "./lookback-around.mjs";
 import { changedOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { BACK_DAYS, dayAdd, hasStart, outlookOf, outNames, typhoonsOf, warningsOf } from "./lookback-warnings.mjs";
 import { recordsOf, recordsText, recordsUrl } from "./lookback-records.mjs";
 import { filesOfTar, safeOut } from "./archive.mjs";
-import { fetchPage, GAP_MS, load, newest, shelfReader, tagOf } from "./shelf.mjs";
+import { fetchPage, GAP_MS, load, newest, readDay, shelfReader, tagOf } from "./shelf.mjs";
 
 const STATION = "47893";
 const HOUR_KEYS = ["temp", "rain", "sun", "radiation", "wind", "pressure", "humidity", "dew"];
@@ -91,22 +91,21 @@ export function dayOf(row, dirs) {
 /** 前の日 17 時の気象庁の発表から、その日の分。無ければ null（ほかの時刻の発表で代えない）。 */
 export function forecastOf(history, date, { area, point }) {
   const at = `${addDays(date, -1)}T17:00`;
-  // 同じ発表が 2 つの出どころで入っていることがある。気象庁の電文を先に使う
-  const ids = history.issues.filter((i) => i.kind === "VPFD51" && i.issued_at.startsWith(at)).map((i) => i.issue_id).sort((a, b) => a.startsWith("shiro") - b.startsWith("shiro"));
+  const ids = byUse(history.issues).filter((i) => i.issued_at.startsWith(at)).map((i) => i.issue_id);
   for (const id of ids) {
     const mine = history.entries.filter((e) => e.issue_id === id && e.valid_from.startsWith(date));
     if (!mine.length) continue;
     const one = (el, place, period) => mine.find((e) => e.element === el && e.place === place && (!period || e.period === period))?.value ?? null;
-    const byHour = (el, place) => mine.filter((e) => e.element === el && e.place === place).map((e) => ({ hour: +e.valid_from.slice(11, 13), v: e.value })).sort((a, b) => a.hour - b.hour);
-    const n = (v) => (v == null || v === "" ? null : Number(v));
+    const at3 = (el, place) => mine.filter((e) => e.element === el && e.place === place);
+    const words = (el) => at3(el, area).filter((e) => e.value).map((e) => ({ hour: +e.valid_from.slice(11, 13), v: e.value })).sort((a, b) => a.hour - b.hour);
     return {
       issuedAt: `${at}+09:00`,
       weather: one("weather_text", area, "P1D") ?? one("weather", area, "P1D"),
       wind: one("wind_text", area, "P1D"),
-      min: n(one("temp_min", point, "PT9H")),
-      max: n(one("temp_max", point, "PT9H")),
-      pop: byHour("pop", area).map((x) => ({ hour: x.hour, v: Number(x.v) })),
-      threeHourly: { weather: byHour("weather_3h", area), windDir: byHour("wind_dir_3h", area), windClass: byHour("wind_speed_3h", area), temp: byHour("temp", point).map((x) => ({ hour: x.hour, v: Number(x.v) })) },
+      min: forecastNumber(one("temp_min", point, "PT9H")),
+      max: forecastNumber(one("temp_max", point, "PT9H")),
+      pop: numbersByHour(at3("pop", area)),
+      threeHourly: { weather: words("weather_3h"), windDir: words("wind_dir_3h"), windClass: words("wind_speed_3h"), temp: numbersByHour(at3("temp", point)) },
     };
   }
   return null;
@@ -194,8 +193,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
     const x = await take(`1時間ごとの観測 ${d}`, `hourly/${STATION}/${d}`, p.tableUrl(station, +d.slice(0, 4), +d.slice(5, 7), +d.slice(8)), JMA);
     const [y, m, dd] = d.split("-").map(Number);
     if (!x.body.includes(`${y}年${m}月${dd}日`)) throw new Error(`${d} の頁ではない`);
-    const rows = p.parseTable(x.body, true).map((r) => ({ ...r, date: d, type: "actual", provider: "JMA" }));
-    if (rows.length !== 24) throw new Error(`${d} の1時間ごとの行が ${rows.length}（24 のはず）`);
+    const rows = readDay(d, () => p.parseFullDay(x.body)).map((r) => ({ ...r, date: d, type: "actual", provider: "JMA" }));
     taken.push(x.at);
     return { rows, values: hoursOf(rows, x.body.includes("蒸気圧") ? cellsAfter(x.body, "dew", { ...p, hourly: true }) : new Map()) };
   };

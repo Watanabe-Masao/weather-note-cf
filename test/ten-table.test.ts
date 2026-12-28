@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { tenOf } from "../scripts/lookback-around.mjs";
-import { parseTenTable } from "../worker/src/jma-tables";
+import { parseFullDay, parseTenTable } from "../worker/src/jma-tables";
 
 const D = "2026-12-09";
 const tr = (tag: string, xs: string[]) => `<tr>${xs.map((x) => `<${tag}>${x}</${tag}>`).join("")}</tr>`;
@@ -13,6 +13,16 @@ type Over = Partial<Record<"time" | "rain" | "temp" | "gust" | "sun", string>>;
 const page = (over: Record<number, Over> = {}) =>
   `2026年12月9日<table class="data2_s">${tr("th", ["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"])}${tr("th", ["現地", "海面", "平均", "風向", "最大瞬間", "風向"])}${Array.from({ length: 144 }, (_, k) => k + 1).map((i) => tr("td", [over[i]?.time ?? clock(i), "1000.0", "1001.0", over[i]?.rain ?? "--", over[i]?.temp ?? "4.0", "50", "1.0", "北", over[i]?.gust ?? "2.0", "北", over[i]?.sun ?? ""])).join("")}</table>`;
 const peaks = (over: Record<number, Over>) => tenOf(page(over), D, { parseTenTable }).peaks;
+
+/** 1 時間ごとの表。hours は並べる時刻。 */
+const hourly = (hours: number[]) => `<table id="tablefix1">${tr("th", ["時", "降水量(mm)", "気温(℃)"])}${hours.map((h) => tr("td", [String(h), "--", "10.0"])).join("")}</table>`;
+const HOURS = Array.from({ length: 24 }, (_, i) => i + 1);
+it("TT4 1 時間ごとの表：24 行あっても、時刻が重なり 1 つ抜けた表・逆の順の表は断る", () => {
+  expect(parseFullDay(hourly(HOURS)).map((r) => r.n)).toEqual(HOURS);
+  expect(() => parseFullDay(hourly(HOURS.map((h) => (h === 5 ? 4 : h))))).toThrow("並びが違う（4時）");
+  expect(() => parseFullDay(hourly([...HOURS].reverse()))).toThrow("並びが違う");
+  expect(() => parseFullDay(hourly(HOURS.slice(1)))).toThrow("23（24 のはず）");
+});
 
 describe("10 分ごとの表", () => {
   it("TT1 印の前に空白があっても、値と品質を読む。元の字は残す。数の途中の空白はつなげない", () => {

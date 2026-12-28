@@ -295,7 +295,6 @@
   "worker/src/airQuality.ts": 24,
   "worker/src/amedas.ts": 27,
   "worker/src/clientErrors.ts": 21,
-  "worker/src/computedItems.ts": 20,
   "worker/src/dailyDigest.ts": 49,
   "worker/src/dailyGaps.ts": 20,
   "worker/src/dailyHistory.ts": 25,

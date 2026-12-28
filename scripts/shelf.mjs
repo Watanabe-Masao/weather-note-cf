@@ -49,6 +49,14 @@ const cellsOf = (r, date, columns) => [
   ...columns.map((c) => r[c] ?? ""),
   Object.entries(r.raw).filter(([k, v]) => columns.includes(k) && v !== "" && !/^-?\d+(\.\d+)?$/.test(v) && !/eather|irection/.test(k)).map(([k, v]) => `${k}=${v}`).join(";"),
 ];
+/** 読めなければ、どの日の頁かを添えて投げる。 */
+export const readDay = (date, f) => {
+  try {
+    return f();
+  } catch (e) {
+    throw new Error(`${date}：${e.message}`, { cause: e });
+  }
+};
 const observed = (kind, first, read, count, urlOf, columns) => ({
   ...JMA,
   first,
@@ -61,7 +69,7 @@ const observed = (kind, first, read, count, urlOf, columns) => ({
   check(body, { date }, p) {
     const [y, m, d] = date.split("-").map(Number);
     if (!body.includes(`${y}年${m}月${d}日`)) throw new Error(`${date} の頁ではない`);
-    const n = read(body, p).length;
+    const n = readDay(date, () => read(body, p)).length;
     if (n !== count) throw new Error(`${date} の行が ${n}（${count} のはず）`);
   },
   columns: ["date", "time", ...columns, "marks"],
@@ -260,7 +268,7 @@ export const SHELVES = {
   },
   "obs-hourly": {
     name: "高知の1時間ごとの観測（天気・気温・露点・湿度・雨・風・日照・日射・気圧・視程）",
-    ...observed("obs-hourly", "2016-01", (html, p) => p.parseTable(html, true), 24, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d), HOURLY),
+    ...observed("obs-hourly", "2016-01", (html, p) => p.parseFullDay(html), 24, (p, month, d) => p.tableUrl(station(p), +month.slice(0, 4), +month.slice(5), d), HOURLY),
   },
   "obs-10min": {
     name: "高知の10分ごとの観測（雨・気温・湿度・風・日照・気圧）",

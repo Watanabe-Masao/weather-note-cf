@@ -25,7 +25,7 @@ import { roundJma } from "../../shared/numbers";
 import type { Station, WeatherRow } from "../../shared/types";
 import { dewPointOf, vaporPressureOf } from "../../shared/vapor";
 import type { Db } from "./accounts/types";
-import { parseTable, parseTenTable, tableUrl, type TenTableRow } from "./jma-tables";
+import { parseFullDay, parseTenTable, tableUrl, type TenTableRow } from "./jma-tables";
 import { type ArchiveEnv, GitHubStore, offsiteConfigured } from "./offsite";
 import { doneOnce } from "./once";
 import { gunzip, sha256 } from "./r2Files";
@@ -115,7 +115,6 @@ export function readTenPage(html: string): { time: string; temp: Num; humidity: 
   return parseTenTable(html).map((r) => ({ time: r.time, temp: num(r, "temp"), humidity: num(r, "humidity") }));
 }
 
-const HOURS = Array.from({ length: 24 }, (_, i) => i + 1);
 /** その日の頁か（気象庁は、無い日に別の日や空の頁を返すことがある）。 */
 function mustBeDay(html: string, date: string): void {
   const [y, m, d] = date.split("-").map(Number);
@@ -126,8 +125,7 @@ const USED = ["temp", "humidity", "wind", "rain", "sun"] as const;
 /** 1 日分の計算。ten は 10 分ごとの頁（TEN_FIRST_DAY より前の日は null）。 */
 export function computeDay(date: string, hourly: string, ten: string | null): ComputedDay {
   mustBeDay(hourly, date);
-  const rows = parseTable(hourly, true);
-  if (rows.map((r) => r.n).join() !== HOURS.join()) throw new Error(`1時間ごとの行が ${rows.length}（1〜24 時の 24 のはず）`);
+  const rows = parseFullDay(hourly);
   const { height } = anemometerHeightOn(date);
   const wind = { windHeight: height, windTo10: Math.round(windTo10(height) * 1000) / 1000, windExponent: WIND_EXPONENT };
   const made = (item: ComputedItemId, conditions: ItemDay["conditions"] = {}): ItemDay => ({ item, vals: [], missing: {}, conditions });

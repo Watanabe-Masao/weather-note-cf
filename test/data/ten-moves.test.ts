@@ -32,6 +32,13 @@ describe("露点の動き", () => {
   });
 });
 
+/** 144 行のまま、01:00 が抜けて 00:50 が 2 つある表（数だけを見ると通り、00:50〜02:00 の 70 分を 1 時間と言う）。 */
+const twice = (rows: TenValueRow[]) => rows.map((r) => (r.time === "01:00" ? { ...r, time: "00:50" } : r));
+it("MV12 144 行あっても、時刻が重なり 1 つ抜けた表・逆の順の表は断る", () => {
+  const rows = day((i) => (i === 6 ? 20 : i === 12 ? 0 : 10));
+  expect([dewMoveOf(twice(rows)), stillOf(twice(rows)), dewMoveOf([...rows].reverse())]).toEqual(Array(3).fill({ kind: "none", why: "rows" }));
+});
+
 describe("気温が動かなかった時間", () => {
   it("MV4 0.5℃ の幅の中のいちばん長い続き。ちょうど 0.5℃ は入れ、0.6℃ は入れない", () => {
     // 1 回ごとに 0.6 ずつ動く中に、10.0〜10.5 が 7 回（1 時間）
@@ -71,6 +78,12 @@ describe("3 時間ごとの予報と記録", () => {
       { hour: 0, forecast: "雨", sky: ["雨", "晴れ", "雨"], wet: { n: 2, mm: 2 } },
       { n: 1, mm: 9 },
     ]);
+  });
+  it("MV13 予報が 8 つあっても、時刻が重なり 1 つ抜けていれば断る", () => {
+    const off = (xs: { hour: number }[]) => xs.map((s) => (s.hour === 3 ? { ...s, hour: 0 } : s));
+    const none = { kind: "none", why: "noForecast" };
+    expect(threeHourlyOf({ date: DATE, temp: off(TEMP) as typeof TEMP, weather: SKY, rows: rows() })).toEqual(none);
+    expect(threeHourlyOf({ date: DATE, temp: TEMP, weather: off(SKY) as typeof SKY, rows: rows() })).toEqual(none);
   });
   it("MV9 記録の無い時刻は分からないまま残し、いちばん大きい差を言わない。予報が 8 つそろわなければ断る", () => {
     const c = threeHourlyOf({ date: DATE, temp: TEMP, weather: SKY, rows: rows({ 6: { temp: null, rain: null, weather: null } }) });
