@@ -399,7 +399,7 @@ const WAKE_TO = 3 * H;
 
 /**
  * 終わった日のモデルの計算（棚 model-days）を取る倉庫の回を、1日に1回、夜中に動かす（2026-12-29）。
- * GitHub の予定の実行は何時間も遅れることがあり（12/27・28 は3時間半、12/29 は5時間半たっても始まらず）、記事に間に合わないため。
+ * GitHub の予定の実行は何時間も遅れることがあり（12/27・28 は3時間半、その次の日は5時間半たっても始まらず）、記事に間に合わないため。
  * 動かしたら true。取ること自体は倉庫の Actions がする（docs/archive.md 5章）。
  */
 export async function wakeShelf(db: Db, env: ArchiveEnv, now: number, store?: Pick<GitHubStore, "wake">): Promise<boolean> {
