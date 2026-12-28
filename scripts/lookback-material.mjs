@@ -477,6 +477,8 @@ const BRIEF = {
   monthDaysOf: pick("言えること"),
   monthDryRunOf: pick("言えること"),
   northDryOf: pick("言えること"),
+  nightFallOf: pick("言えること"),
+  hourDiffOf: pick("言えること"),
   "run.": runOf,
   "streak.": (c) => ({ ...runOf(c), edge: c.edge }),
   "period.": pick("v", "t", "same", "unknownDays"),

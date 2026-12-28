@@ -417,6 +417,27 @@ describe("型の事実", () => {
     expect(at("北", 6).claim.言えること[0], "湿った日").toMatch(/前の日より1\.0℃高い$/);
     expect(at("西", 1.5).claim.言えること).toBe("昼の風は、北寄りに変わっていない");
   });
+  it("夜の冷え方と、前の日の同じ時刻との差：時刻で書き、欠けた所は分からないと書く", () => {
+    const row = (date: string, n: number, temp: number | null, weather: string) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp, dew: 5, weather }) as unknown as WeatherRow;
+    const at = (gap: number | null) => {
+      const hours = [...Array.from({ length: 24 }, (_, i) => row("2026-12-05", i + 1, i < 16 ? 12 : 17 - i / 2, "晴れ")), ...Array.from({ length: 24 }, (_, i) => row(DATE, i + 1, i + 1 === gap ? null : i < 9 ? 5 : i < 20 ? 12 : 13, i < 20 ? "曇" : "雨"))];
+      const facts = factsOf({ station: "47893", date: DATE, days: [], hours, fetchedAt: NOW, normals: null }) as unknown as { type: string; claim: { 言えること: string[] } }[];
+      return (type: string) => facts.filter((f) => f.type === type).map((f) => f.claim.言えること);
+    };
+    expect(at(null)("nightFallOf")).toEqual([[
+      "前の日の17時9.0℃から24時5.5℃：3.5℃下がった",
+      "この日の1〜9時の毎正時でいちばん低い値は5.0℃（1時・2時・3時・4時・5時・6時・7時・8時・9時）：前の日の24時より0.5℃低い。前の日の17時より4.0℃低い",
+      "この日の17時12.0℃から24時13.0℃：1.0℃上がった",
+      "17時から24時の8回の天気の記録：前の日は晴れ8回、この日はくもり4回・雨4回",
+    ]]);
+    expect(at(null)("hourDiffOf")).toEqual([
+      ["前の日の同じ時刻より、24回のうち低い9回・高い8回・同じ7回", "時刻の順：前の日の同じ時刻より、1〜9時は7.0℃低い、10〜16時は同じ、17〜24時は3.0〜7.5℃高い", "差がいちばん大きい時刻：1時・2時・3時・4時・5時・6時・7時・8時・9時が7.0℃低い、24時が7.5℃高い"],
+      ["前の日の同じ時刻より、24回のうち同じ24回", "時刻の順：前の日の同じ時刻より、1〜24時は同じ"],
+    ]);
+    expect(at(3)("nightFallOf")[0][1]).toBe("この日の1〜9時のいちばん低い値と、そこまでの下がり：分からない（値が無い時刻がある）");
+    expect(at(3)("hourDiffOf")[0]).toEqual(["前の日の同じ時刻より、24回のうち低い8回・高い8回・同じ7回・分からない（値が無い）1回", "時刻の順：前の日の同じ時刻より、1〜2時は7.0℃低い、3時は分からない（値が無い）、4〜9時は7.0℃低い、10〜16時は同じ、17〜24時は3.0〜7.5℃高い"]);
+    expect(at(17)("nightFallOf")[0][2]).toBe("この日の17時から24時：分からない（値が無い）");
+  });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */
     const skyFor = (pat: string) => {

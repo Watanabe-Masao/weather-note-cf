@@ -9,6 +9,7 @@ import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
 import { monthDaysOf, type MonthDaysLine, type MonthDryRunClaim, monthDryRunOf, type MonthLineId } from "../shared/claims/monthDays";
 import { DRY_DROP, NORTH_DRY_BASE, type NorthDryClaim, northDryOf } from "../shared/claims/northDry";
+import { type EveningFall, type HourDiffClaim, type HourDiffItem, hourDiffOf, type HourSide, NIGHT_FALL, type NightFallClaim, nightFallOf } from "../shared/claims/prevHours";
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
@@ -152,6 +153,36 @@ function northDryLines(c: Extract<NorthDryClaim, { kind: "ok" }>): string[] {
     `晴れが続く中で、昼（11〜13時）の風が${windDirName(c.wind.before)}から${windDirName(c.wind.after)}へ、北寄りに変わった。昼（12〜15時）の露点の平均は${before.toFixed(1)}℃から${after.toFixed(1)}℃で、${moved}`,
     `高知の${from}〜${to}では、晴れが2日以上続く中で昼の風が北寄りに変わった日は、${turned.n}日のうち${turned.dry}日で昼の露点が前の日より${DRY_DROP}℃以上下がった。ほかの晴れの続きの日は、${other.n}日のうち${other.dry}日`,
   ];
+}
+const NIGHT_FALL_WHY: Record<Extract<NightFallClaim, { kind: "none" }>["why"], string> = { noValue: `前の日もこの日も、${NIGHT_FALL.from}時か${NIGHT_FALL.to}時の気温が無い` };
+const HOUR_DIFF_WHY: Record<Extract<HourDiffClaim, { kind: "none" }>["why"], string> = { noValue: "2日とも値のある時刻が無い" };
+const HOUR_SIDE_NAME: Record<HourSide, string> = { low: "低い", high: "高い", same: "同じ", unknown: "分からない（値が無い）" };
+const HOUR_DIFF_NAME: Record<HourDiffItem, string> = { temp: "気温", dew: "露点" };
+const hoursText = (at: readonly number[]) => at.map((h) => `${h}時`).join("・");
+/** 17時からの下がりを、書く役が読む形に。天気の記録は並べるだけで、わけにしない。 */
+function nightFallLines(c: Extract<NightFallClaim, { kind: "ok" }>): string[] {
+  const { from, to, until } = NIGHT_FALL;
+  const moved = (d: number) => (d === 0 ? "変わらない" : `${Math.abs(d).toFixed(1)}℃${d > 0 ? "下がった" : "上がった"}`);
+  const than = (d: number) => (d === 0 ? "と同じ" : `より${Math.abs(d).toFixed(1)}℃${d > 0 ? "低い" : "高い"}`);
+  const evening = (day: string, e: EveningFall | null) => (e ? `${day}の${from}時${e.from.toFixed(1)}℃から${to}時${e.to.toFixed(1)}℃：${moved(e.d)}` : `${day}の${from}時から${to}時：分からない（値が無い）`);
+  const sky = (day: string, e: EveningFall | null) => (e ? [`${day}は${[...DAY_KINDS.filter((k) => e.sky[k]).map((k) => `${DAY_KIND_NAME[k]}${e.sky[k]}回`), ...(e.unknown ? [`記録なし${e.unknown}回`] : [])].join("・")}`] : []);
+  return [
+    evening("前の日", c.before),
+    c.low ? `この日の1〜${until}時の毎正時でいちばん低い値は${c.low.v.toFixed(1)}℃（${hoursText(c.low.at)}）：前の日の${to}時${than(c.low.d)}。前の日の${from}時${than(c.low.all)}` : `この日の1〜${until}時のいちばん低い値と、そこまでの下がり：分からない（値が無い時刻がある）`,
+    evening("この日", c.after),
+    `${from}時から${to}時の${to - from + 1}回の天気の記録：${[...sky("前の日", c.before), ...sky("この日", c.after)].join("、")}`,
+  ];
+}
+/** 前の日の同じ時刻との差を、書く役が読む形に。24回の差そのものは JSON の d にある。 */
+function hourDiffLines(c: Extract<HourDiffClaim, { kind: "ok" }>): string[] {
+  const sides = (["low", "high", "same", "unknown"] as const).filter((k) => c.counts[k]).map((k) => `${HOUR_SIDE_NAME[k]}${c.counts[k]}回`);
+  const spans = c.spans.map((s) => {
+    const hours = s.from === s.to ? `${s.from}時` : `${s.from}〜${s.to}時`;
+    const size = s.side === "same" || s.side === "unknown" ? "" : s.least === s.most ? `${s.most.toFixed(1)}℃` : `${s.least.toFixed(1)}〜${s.most.toFixed(1)}℃`;
+    return `${hours}は${size}${HOUR_SIDE_NAME[s.side]}`;
+  });
+  const edges = ([["低い", c.lowest], ["高い", c.highest]] as const).flatMap(([word, e]) => (e ? [`${hoursText(e.at)}が${Math.abs(e.d).toFixed(1)}℃${word}`] : []));
+  return [`前の日の同じ時刻より、24回のうち${sides.join("・")}`, `時刻の順：前の日の同じ時刻より、${spans.join("、")}`, ...(edges.length ? [`差がいちばん大きい時刻：${edges.join("、")}`] : [])];
 }
 /** 雨の無い日のいちばん長い続きを、書く役が読む形に。 */
 function monthDryRunLine(c: Extract<MonthDryRunClaim, { kind: "ok" }>): string {
@@ -376,6 +407,16 @@ export function factsOf(x: FactsInput): Fact[] {
   const nd = northDryOf({ station, date, rows: x.hours });
   const ndHead = { type: "northDryOf", of: "晴れが続く中で昼の風が北寄りに変わった日の、昼の露点（風が乾かしたとは言えない。2つを並べて書く）" };
   out.push(nd.kind === "ok" ? { ...ndHead, ok: true, claim: { ...nd, 言えること: nd.turned ? northDryLines(nd) : "昼の風は、北寄りに変わっていない" } } : { ...ndHead, ok: false, why: NORTH_DRY_WHY[nd.why] });
+
+  // 夜の冷え方と、前の日の同じ時刻との差（前の日の行も使う）
+  const nf = nightFallOf({ station, date, rows: x.hours });
+  const nfHead = { type: "nightFallOf", of: `夜の冷え方（${NIGHT_FALL.from}時から${NIGHT_FALL.to}時、そのあと${NIGHT_FALL.until}時までの気温の下がり。毎正時の値。天気の記録は並べるだけで、冷えたわけとは言えない）` };
+  out.push(nf.kind === "ok" ? { ...nfHead, ok: true, claim: { ...nf, 言えること: nightFallLines(nf) } } : { ...nfHead, ok: false, why: NIGHT_FALL_WHY[nf.why] });
+  for (const item of ["temp", "dew"] as const) {
+    const hd = hourDiffOf({ station, date, item, rows: x.hours });
+    const hdHead = { type: "hourDiffOf", of: `${HOUR_DIFF_NAME[item]}の、前の日の同じ時刻との差（1〜24時の毎正時）` };
+    out.push(hd.kind === "ok" ? { ...hdHead, ok: true, claim: { ...hd, 言えること: hourDiffLines(hd) } } : { ...hdHead, ok: false, why: HOUR_DIFF_WHY[hd.why] });
+  }
 
   // 1 時間ごとの並びから
   const hourDays = [{ date, rows: x.hours.filter((r) => r.date === date) }];
