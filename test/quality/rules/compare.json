@@ -1930,7 +1930,7 @@
      "id": "C25-f",
      "why": "取れなかった日を「記録が無い」と言う（Q4）",
      "file": "shared/claims/todayPair.ts",
-     "find": "why: b?.state === \"error\" ? \"failed\" : \"noRecord\"",
+     "find": "why: b ? ABSENT_WHY[b.state] : \"noRecord\"",
      "replace": "why: \"noRecord\"",
      "catch": [
       {

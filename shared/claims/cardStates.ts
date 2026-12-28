@@ -27,7 +27,8 @@ import { type UsualTempClaim, usualTempClaimOf } from "./usualTemp";
 type Ok<T> = Extract<T, { kind: "ok" }>;
 type State<T> = Stated<OnDay<T>>;
 const on = <T>(day: string, of: T | null): State<T> | null => (of == null ? null : stated({ day, of }));
-const ok = <T extends { kind: string }>(day: string, c: T): State<Ok<T>> | null => (c.kind === "ok" ? stated({ day, of: c as Ok<T> }) : null);
+/** 札に出す答え（ok）と、出さない答え（none・まだの loading）だけを受ける。答えの種類が増えたら、呼ぶ所が型の検査で止まる。 */
+const ok = <T extends { kind: "ok" } | { kind: "none" | "loading" }>(day: string, c: T): State<Ok<T>> | null => (c.kind === "ok" ? stated({ day, of: c as Ok<T> }) : null);
 
 /** 最高気温：流れと、2 日ずつの比べ（明日と今日・今日 T 時までと昨日・昨日と一昨日）。 */
 export interface MaxStates {

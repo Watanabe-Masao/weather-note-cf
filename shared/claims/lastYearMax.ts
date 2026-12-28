@@ -152,6 +152,9 @@ export interface LastYearMaxInput {
   now?: string;
 }
 
+/** 今日の最高を、予報と観測のどちらとして読むか。日の値の保証は observed か forecast だけで、ほかは作られない（来たら前から観測の側に入れている）。 */
+const SEEN_AS: Readonly<Record<Claim["guarantee"], "observed" | "forecast">> = { observed: "observed", forecast: "forecast", estimate: "observed", convention: "observed", computed: "observed" };
+
 export function lastYearMaxClaimOf(p: LastYearMaxInput): LastYearMaxClaim {
   const no = (code: Extract<LastYearMaxClaim, { kind: "none" }>["code"], why: string): LastYearMaxClaim => ({ kind: "none", code, why });
   const t = p.target;
@@ -188,7 +191,7 @@ export function lastYearMaxClaimOf(p: LastYearMaxInput): LastYearMaxClaim {
   if (series.length !== want.length || series.some((s) => !onGrid(s.v))) return no("grid", "去年の日の値に 0.1℃ の刻みでない値がある");
 
   const v = r1(t.value.v);
-  const guarantee = t.guarantee === "forecast" ? "forecast" : "observed";
+  const guarantee = SEEN_AS[t.guarantee];
   const soFar = guarantee === "forecast" && typeof p.soFar === "number" && Number.isFinite(p.soFar) ? r1(p.soFar) : null;
   return withLastYearNow({
     kind: "ok",

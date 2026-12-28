@@ -116,8 +116,10 @@ const errorsOf = (cwd, config) =>
       else done(n);
     }),
   );
-/** 画面の側で止まれば、Worker の側は見なくてよい。 */
-const errors = async (cwd) => (await errorsOf(cwd, "tsconfig.app.json")) || (await errorsOf(cwd, "tsconfig.worker.json"));
+/** 記事の材料を作る台本。ふだんは、これを読む試験の型の検査（tsconfig.test.json）で一緒に見られている。写しの中だけの設定で見る。 */
+const SCRIPTS = { name: "tsconfig.scripts-only.json", body: { extends: "./tsconfig.worker.json", compilerOptions: { types: ["node"], noUnusedLocals: false }, include: ["scripts/lookback-facts.ts"] } };
+/** 画面・Worker・記事の台本の順に見て、どこかで止まれば、残りは見なくてよい。 */
+const errors = async (cwd) => (await errorsOf(cwd, "tsconfig.app.json")) || (await errorsOf(cwd, "tsconfig.worker.json")) || (await errorsOf(cwd, SCRIPTS.name));
 
 /** 写しに状態を足して、型の検査が止まるかを見る。見たら元に戻す。 */
 async function stops(w, states) {
@@ -141,7 +143,8 @@ async function findSilent(states, expected) {
   try {
     const workers = Array.from({ length: Math.max(1, Math.min(4, availableParallelism()) - 1) }, (_, i) => join(top, String(i)));
     for (const w of workers) {
-      for (const p of ["src", "shared", "worker", "package.json", "worker-configuration.d.ts", "tsconfig.app.json", "tsconfig.worker.json"]) cpSync(p, join(w, p), { recursive: true });
+      for (const p of ["src", "shared", "worker", "scripts", "package.json", "worker-configuration.d.ts", "tsconfig.app.json", "tsconfig.worker.json"]) cpSync(p, join(w, p), { recursive: true });
+      writeFileSync(join(w, SCRIPTS.name), JSON.stringify(SCRIPTS.body));
       symlinkSync(resolve("node_modules"), join(w, "node_modules"));
     }
     if (await errors(workers[0])) throw new Error("何も足す前から型の誤りがある。先に npm run typecheck を通す");

@@ -1213,8 +1213,8 @@
      "id": "D13-a",
      "why": "日の主張の対象を定義に入れない（予報・今日ここまで・1 日の観測が同じ鍵。MK-06）",
      "file": "shared/claims/day.ts",
-     "find": "export const dayDef = (item: \"max\" | \"min\" | \"rain\", t: DayTarget): string => (t === \"observed\" ? `day.${item}` : `day.${item}.${t}`);",
-     "replace": "export const dayDef = (item: \"max\" | \"min\" | \"rain\", t: DayTarget): string => (t === t ? `day.${item}` : `day.${item}.${t}`);",
+     "find": "`day.${item}${DEF_TAIL[t]}`",
+     "replace": "`day.${item}${DEF_TAIL[t] && \"\"}`",
      "catch": [
       {
        "file": "test/data/claims-so-far.test.ts",
@@ -1860,7 +1860,7 @@
      "id": "D19-c",
      "why": "比べのまとめの行の見出しに、今日の予報でも「見込み」を付けない（前の形：札と言葉が違う）",
      "file": "shared/claims/dayTile.ts",
-     "find": "key !== \"rain\" && isToday && target === \"forecast\" ? \"outlook\" : \"plain\"",
+     "find": "key !== \"rain\" && isToday ? \"outlook\" : \"plain\"",
      "replace": "\"plain\"",
      "catch": [
       {

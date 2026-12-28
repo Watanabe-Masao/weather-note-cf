@@ -71,7 +71,14 @@ function shortSaid({ mode, date, year }: PairVersus): Said {
 const LABEL: Record<PairItem, Said> = { max: say`最高`, min: say`最低`, rain: say`降水` };
 const UNIT: Record<PairItem, Said> = { max: say`℃`, min: say`℃`, rain: say`mm` };
 const wayWord = (item: PairItem, way: "more" | "less"): Said => (item === "rain" ? (way === "more" ? say`多い` : say`少ない`) : way === "more" ? say`高い` : say`低い`);
-const laterWord = (item: PairItem, later: Exclude<PairLater, null>): Said => (later === "open" ? say`このあと変わることがある` : item === "min" ? say`まだ下がりそう` : say`まだ上がりそう`);
+function laterWord(item: PairItem, later: Exclude<PairLater, null>): Said {
+  switch (later) {
+    case "open":
+      return say`このあと変わることがある`;
+    case "crosses":
+      return item === "min" ? say`まだ下がりそう` : say`まだ上がりそう`;
+  }
+}
 
 /** 札に出す値。資料不足なら、表と同じ「]」を添える（DS-10、12/25 渡辺さん）。 */
 const shownSaid = (v: number, short: boolean): Said => (short ? say`${sayNumber(v, 1)}]` : sayNumber(v, 1));
