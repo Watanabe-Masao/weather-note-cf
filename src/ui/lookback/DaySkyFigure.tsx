@@ -4,7 +4,7 @@
 import type { LookbackArticle, LookbackSky } from "../../../shared/lookback";
 import { formatNumber } from "../../../shared/numbers";
 import { tickWidth } from "../figures/figures";
-import { wordBox, wordsAt } from "../figures/scale";
+import { midWithin, wordBox, wordsAt } from "../figures/scale";
 import { SKY_WORD, LOOKBACK_WORDS as W } from "./words";
 
 const WIDTH = 320;
@@ -31,6 +31,9 @@ export function skyRuns(sky: readonly (LookbackSky | null)[]): { from: number; t
 
 const x = (i: number) => i * CELL + CELL / 2;
 
+/** いちばん高い棒が図の名前（「雨（1時間）」など）の下に来る日は、棒を 1 行ぶん下げて、数を棒のすぐ上に置く（12/14 の「4.0mm」が棒に重なった）。 */
+const roomUnder = (name: string, i: number, text: string) => (midWithin(x(i), tickWidth(text), 0, WIDTH) - tickWidth(text) / 2 < tickWidth(name) ? LABEL : 0);
+
 export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["day"]; compact?: boolean }) {
   const temps = day.temp.filter((v): v is number => v != null);
   const lo = temps.length ? Math.min(...temps) : 0;
@@ -52,9 +55,10 @@ export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["d
 
   const hasRad = !compact && day.rad.some((v) => v != null);
   const radTop = TEMP_TOP + TEMP_H + 30;
-  const radBase = radTop + LABEL + RAD_H;
   const rads = day.rad.map((v) => v ?? 0);
   const iRad = rads.indexOf(Math.max(...rads));
+  const radText = `${iRad + 1}時 ${formatNumber(rads[iRad]!, 0)}W/㎡`;
+  const radBase = radTop + LABEL + RAD_H + (rads[iRad]! > 0 ? roomUnder(W.figRad, iRad, radText) : 0);
   const firstSun = day.rad.findIndex((v) => v != null && v > 0);
 
   const rains = day.rain.map((v) => v ?? 0);
@@ -62,7 +66,8 @@ export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["d
   const iRain = rains.indexOf(Math.max(...rains));
   const hasRain = !compact && (rains[iRain] > 0 || day.trace.some(Boolean));
   const rainTop = (hasRad ? radBase : TEMP_TOP + TEMP_H + 14) + 16;
-  const rainBase = rainTop + LABEL + RAIN_H;
+  const rainText = `${formatNumber(rains[iRain]!, 1)}mm`;
+  const rainBase = rainTop + LABEL + RAIN_H + (rains[iRain]! > 0 ? roomUnder(W.figRain, iRain, rainText) : 0);
   const base = hasRain ? rainBase : hasRad ? radBase : TEMP_TOP + TEMP_H + 18;
   const H = base + 14;
 
@@ -74,10 +79,9 @@ export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["d
   };
   const heads: [number, string, number][] = compact ? [] : [[0, W.figTemp, BAND + 14]];
   const hiText = `${clock(iHi)}${formatNumber(hi, 1)}℃`, loText = `${clock(iLo)}${formatNumber(lo, 1)}℃`;
-  const radText = `${iRad + 1}時 ${formatNumber(rads[iRad]!, 0)}W/㎡`, zeroText = firstSun > 0 && day.rad[firstSun - 1] === 0 ? W.radZeroUntil(firstSun) : null;
+  const zeroText = firstSun > 0 && day.rad[firstSun - 1] === 0 ? W.radZeroUntil(firstSun) : null;
   const zeroX = (firstSun - 1) * CELL - 2;
   const radHeads: [number, string, number][] = [[0, W.figRad, radTop], ...(zeroText ? [[zeroX - tickWidth(zeroText), zeroText, radBase - 5] as [number, string, number]] : [])];
-  const rainText = `${formatNumber(rains[iRain]!, 1)}mm`;
 
   const runs = skyRuns(day.sky);
   const label = `1時間ごとの天気：${runs.map((r) => `${r.from === r.to ? `${r.from}時` : `${r.from}時から${r.to}時`} ${SKY_WORD[r.sky]}`).join("、")}。${temps.length ? `1時間ごとの気温は${lo}℃から${hi}℃。` : ""}`;

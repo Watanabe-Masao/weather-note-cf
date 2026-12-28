@@ -31,6 +31,22 @@ function bad(el: ReactElement): string[] {
   });
   return out;
 }
+/** 値の字（.lb-num）が、棒か気温の線に重なっている所。 */
+function covered(el: ReactElement): string[] {
+  const html = renderToStaticMarkup(el).replace(/\u200b/g, "");
+  const get = (attrs: string, k: string) => new RegExp(`(?:^| )${k}="([^"]*)"`).exec(attrs)?.[1];
+  const bars = [...html.matchAll(/<rect( class="lb-(?:rain|rad)[^>]*)>/g)].map(([, a]) => ({ l: Number(get(a!, "x")), t: Number(get(a!, "y")), r: Number(get(a!, "x")) + Number(get(a!, "width")), b: Number(get(a!, "y")) + Number(get(a!, "height")) }));
+  const dots = [...html.matchAll(/ points="([^"]*)"/g)].flatMap(([, p]) => {
+    const q = p!.split(" ").map((s) => s.split(",").map(Number) as [number, number]);
+    return q.slice(1).flatMap(([x, y], i) => Array.from({ length: 21 }, (_, k) => [q[i]![0] + ((x - q[i]![0]) * k) / 20, q[i]![1] + ((y - q[i]![1]) * k) / 20] as const));
+  });
+  const words = [...html.matchAll(/<text( class="lb-num[^>]*)>([^<]*)</g)].map(([, a, text]) => ({ text: text!, x: Number(get(a!, "x")), b: Number(get(a!, "y")), half: tickWidth(text!) / 2 }));
+  expect(words.length).toBeGreaterThan(1);
+  return words.flatMap(({ text, x, b, half }) => [
+    ...(bars.some((r) => Math.min(x + half, r.r) - Math.max(x - half, r.l) > 0.5 && Math.min(b, r.b) - Math.max(b - TALL, r.t) > 0.5) ? [`「${text}」と棒`] : []),
+    ...(dots.some(([dx, dy]) => dx > x - half && dx < x + half && dy > b - TALL && dy < b) ? [`「${text}」と線`] : []),
+  ]);
+}
 /** 決まった並びの乱数（毎回同じ）。 */
 const rand = (seed: number) => () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 const r1 = (v: number) => Math.round(v * 10) / 10;
@@ -116,6 +132,20 @@ describe("記事の面の図の字の置き場", () => {
       const fcTop = Math.floor(next() * 8);
       const fc = { ...made.article.forecast!, three: made.article.forecast!.three.map((t, i) => ({ ...t, temp: Math.round(15 + next() * 4 - Math.abs(i - fcTop)) })) };
       out.push(...bad(createElement(DaySkyFigure, { day })), ...bad(createElement(ForecastAxisFig, { fc, day })));
+    }
+    expect(out).toEqual([]);
+  });
+  it("一日の空：値の字は、棒にも気温の線にも重ねない（12/14 は、1 時の雨の「4.0mm」が棒に重なった）", () => {
+    const next = rand(17), out: string[] = [];
+    for (let k = 0; k < 24 * 30; k++) {
+      const wet = k % 24, top = Math.floor(next() * 24), wide = 1 + next() * 14, sun = 7 + Math.floor(next() * 9), most = 10 + next() * 900;
+      const day: LookbackArticle["day"] = {
+        ...made.article.day,
+        temp: Array.from({ length: 24 }, (_, i) => r1(16 - (Math.abs(i - top) / 24) * wide + next())),
+        rain: Array.from({ length: 24 }, (_, i) => (i === wet ? r1(4 + next() * 40) : next() < 0.5 ? 0 : r1(next() * 4))),
+        rad: Array.from({ length: 24 }, (_, i) => (i < 7 || i > 17 ? 0 : Math.round((most * (i === sun ? 1 : next()))))),
+      };
+      out.push(...covered(createElement(DaySkyFigure, { day })), ...bad(createElement(DaySkyFigure, { day })));
     }
     expect(out).toEqual([]);
   });
