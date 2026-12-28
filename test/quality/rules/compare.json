@@ -1379,9 +1379,9 @@
      "expect": "xは、晴れの見込みです。"
     },
     {
-     "module": "shared/insights/month.ts",
-     "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()",
-     "expect": 20
+     "module": "shared/insightText.ts",
+     "expr": "(()=>{const D=(i)=>new Date(Date.UTC(2026,10,16+i)).toISOString().slice(0,10);const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>i>=28?R(D(i),'forecast',30):R(D(i),'actual',20));return M.dayInsights({date:'2026-12-16',today:'2026-12-13',row:R('2026-12-16','forecast',21),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[]}).find(i=>i.kind==='day.trend').text.match(/平均は([0-9.]+)℃/)[1]})()",
+     "expect": "20.0"
     },
     {
      "module": "shared/insightText.ts",
@@ -1599,8 +1599,8 @@
      "id": "C23-i5",
      "why": "この1か月の流れに予報の日を混ぜる（12/14 渡辺さん b の前に戻す）",
      "file": "shared/insights/month.ts",
-     "find": "const obs = before.filter((r) => r.type !== \"forecast\");",
-     "replace": "const obs = before;",
+     "find": "trendOf(observedRows(before), max, x.date)",
+     "replace": "trendOf(before as ObservedRow[], max, x.date)",
      "catch": [
       {
        "file": "test/insights/trend-observed.test.ts",
@@ -1610,8 +1610,8 @@
       }
      ],
      "probe": {
-      "module": "shared/insights/month.ts",
-      "expr": "(()=>{const B=Array.from({length:30},(_,i)=>({date:'d',n:1,type:i>=28?'forecast':'actual',provider:'JMA',raw:{},quality:{},max:i>=28?30:20,min:10}));return M.trendOf(B,21).line.mean})()"
+      "module": "shared/insightText.ts",
+      "expr": "(()=>{const D=(i)=>new Date(Date.UTC(2026,10,16+i)).toISOString().slice(0,10);const R=(d,t,m)=>({date:d,n:1,type:t,provider:'JMA',raw:{},quality:{},max:m,min:10});const B=Array.from({length:30},(_,i)=>i>=28?R(D(i),'forecast',30):R(D(i),'actual',20));return M.dayInsights({date:'2026-12-16',today:'2026-12-13',row:R('2026-12-16','forecast',21),prev:null,next:null,prevWeek:null,nextWeek:null,before:B,after:[]}).find(i=>i.kind==='day.trend').text.match(/平均は([0-9.]+)℃/)[1]})()"
      }
     },
     {

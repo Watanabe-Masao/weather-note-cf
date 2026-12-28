@@ -30,6 +30,11 @@ export function clockOf(ms: number): Clock {
   return ms as Clock;
 }
 
+/** 観測の行。予報かもしれない行（WeatherRow）は、このままでは渡せない。作るのは observedRows。 */
+export type ObservedRow = WeatherRow & { type: "actual" };
+/** 観測の行だけを残す（予報の行を落とす）。 */
+export const observedRows = (rows: readonly WeatherRow[]): ObservedRow[] => rows.filter((r): r is ObservedRow => r.type !== "forecast");
+
 /** 今日ここまでの観測の最高。まだ無ければ null。 */
 export interface SoFarMax {
   soFar: number | null;

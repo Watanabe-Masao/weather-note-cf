@@ -3,6 +3,7 @@ import { addDays } from "../dates";
 import { P } from "./params";
 import type { Mark, Rank } from "../claims/dayInsight";
 import { restOutlook } from "../restTemp";
+import { type ObservedRow, observedRows } from "../facts";
 import type { WeatherRow } from "../types";
 import type { DayInput, Finding } from "./types";
 import { cap, diff, n, nearSame } from "./words";
@@ -94,7 +95,7 @@ export function dayMonth(x: DayInput): Finding[] {
     }
   }
   // 流れ：前の30日の最高に直線を当てる。1週間あたりの傾きと、その線からのずれ。
-  const { line, perWeek, off, clear, obsDays } = trendOf(before, max, x.date);
+  const { line, perWeek, off, clear, obsDays } = trendOf(observedRows(before), max, x.date);
   if (obsDays < P.month.minDays) {
     // 観測した日が足りなければ、流れの文は出さない（予報の日で埋めない）。
   } else if (clear) {
@@ -125,11 +126,10 @@ export function dayMonth(x: DayInput): Finding[] {
 /**
  * 前の30日の最高（key で最低も）の流れ（1週間あたりの傾き）と、その日の線からのずれ。はっきりした流れか（params.ts の境目）も。
  * 流れは観測した日だけで作る（12/14 渡辺さん b：先の日を見ると前の 30 日に予報の日が入り、「この1か月…平均は20.0℃」に予報が混ざっていた。
- * 過ぎた日の様子を言う文なので予報を混ぜない）。線は見ている日（date）の位置まで延ばす（予報の日・欠けた日は横軸の日数に入るだけ）。
+ * 過ぎた日の様子を言う文なので予報を混ぜない）。観測の行しか受け取らないので、予報の混ざった並びを渡すと型の検査で止まる。線は見ている日（date）の位置まで延ばす（予報の日・欠けた日は横軸の日数に入るだけ）。
  * obsDays：流れに使った観測の日の数（呼ぶ側が要る日数を確かめる）。
  */
-export function trendOf(before: WeatherRow[], max: number, date: string, key: "max" | "min" | "temp" = "max") {
-  const obs = before.filter((r) => r.type !== "forecast");
+export function trendOf(obs: readonly ObservedRow[], max: number, date: string, key: "max" | "min" | "temp" = "max") {
   // 横軸は見ている日からの日数（保守 12/20 ⚠4）：前は並びの番号で引いたので、欠けた日があると時間が詰まり「1週間に◯℃」の 1 週間が
   // 実際より長い期間になっていた。欠けの無い前の 30 日なら、並びの番号と同じ答え。その日の位置は 0（線をそこまで延ばす）。
   const line = fitLineAt(obs.map((r) => daysFrom(date, r.date)), obs.map((r) => n(r[key])!), 0);
