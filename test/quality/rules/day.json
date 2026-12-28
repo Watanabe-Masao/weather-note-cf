@@ -2848,7 +2848,7 @@
      "why": "流れの横軸を並びの番号に戻す",
      "file": "shared/insights/month.ts",
      "find": "fitLineAt(obs.map((r) => daysFrom(date, r.date)), obs.map((r) => n(r[key])!), 0)",
-     "replace": "fitLine(obs.map((r) => n(r[key])!), 1 + before.length - obs.length)",
+     "replace": "fitLine(obs.map((r) => n(r[key])!), 1)",
      "catch": [
       {
        "file": "test/insights/week-month-gaps.test.ts",

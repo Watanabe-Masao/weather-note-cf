@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import { addDays } from "../../shared/dates";
 import { dayInsights } from "../../shared/insightText";
 import { type DayInput, pairInsights, type PairInput } from "../../shared/insights";
+import { observedRows } from "../../shared/facts";
 import { fitLine, fitLineAt, trendOf } from "../../shared/insights/month";
 import type { WeatherRow } from "../../shared/types";
 
@@ -60,7 +61,7 @@ describe("⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは�
   const lineDays = Array.from({ length: 30 }, (_, i) => i - 30).filter((k) => k < -18 || k > -14);
   const rising = lineDays.map((k) => R(addDays(D, k), 20 + 0.5 * k));
   it("欠けがあっても、流れの傾きと線からのずれは日付で引いた値", () => {
-    const t = trendOf(rising, 20, D);
+    const t = trendOf(observedRows(rising), 20, D);
     const ref = fitLineAt(lineDays, lineDays.map((k) => 20 + 0.5 * k), 0);
     expect(t.perWeek).toBe(3.5);
     expect(t.perWeek).toBe(+(ref.slope * 7).toFixed(1));
@@ -69,7 +70,7 @@ describe("⚠4 前後1か月：差の列は暦で隣り合う 2 日、流れは�
   });
   it("欠けの無い入力では、並びの番号で引いた前の答えと同じ", () => {
     const all = Array.from({ length: 30 }, (_, i) => R(addDays(D, i - 30), 20 + 0.3 * i + (i % 3)));
-    const t = trendOf(all, 25, D);
+    const t = trendOf(observedRows(all), 25, D);
     const ys = all.map((r) => r.max as number);
     const byIndex = fitLine(ys); // 前の引き方（並びの番号、次の点はその日）
     expect(t.perWeek).toBe(+(byIndex.slope * 7).toFixed(1));
