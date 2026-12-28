@@ -119,6 +119,14 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect("pos" in r.wire || "data" in r.wire || "by" in r.wire).toBe(false);
     expect(readLookbackArticle(r.wire)).toEqual({ ok: true, article: r.wire });
   });
+  it("0 時の気温は、材料の前の日の 24 時の値から移す。無い・読めない日は付けない", () => {
+    const prev = (last: unknown) => wireOf(source(), { ...material(), prevHours: { temp: [...Array(23).fill(5), last] } }).wire;
+    expect(prev(9.8).day.temp0).toBe(9.8);
+    expect(readLookbackArticle(prev(9.8))).toEqual({ ok: true, article: prev(9.8) });
+    expect("temp0" in prev(null).day).toBe(false);
+    expect("temp0" in wireOf(source(), { ...material(), prevHours: { temp: [9.8] } }).wire.day).toBe(false);
+    expect(readLookbackArticle({ ...prev(9.8), day: { ...prev(9.8).day, temp0: "9.8" } })).toEqual({ ok: false, why: "day.temp0" });
+  });
   it("雨が降っていない日（--）は、0.0 の雨と分ける", () => {
     expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "none" } }).wire.nums).toMatchObject({ rain: 0, dry: true });
     expect(wireOf(source(), { ...material(), day: { ...material().day, rain: 0, rainMark: "trace" } }).wire.nums).toMatchObject({ rain: 0, dry: false });

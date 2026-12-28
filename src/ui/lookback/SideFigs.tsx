@@ -23,7 +23,9 @@ const faintRain = (day: LookbackArticle["day"], i: number) => day.sky[i] === "ra
 export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: LookbackArticle["day"] }) {
   const ROW2 = 34, TEMP_TOP = 100, TEMP_H = 64;
   const pts = fc.three.filter((t): t is LookbackForecast["three"][number] & { temp: number } => t.temp !== undefined);
-  const obs = day.temp.filter((v): v is number => v != null);
+  // 記録は 0 時から：予報の線も 0 時から始まる。0 時の値（前の日の 24 時）が無い記事では、1 時から（2026-12-28）。
+  const temps = [day.temp0 ?? null, ...day.temp];
+  const obs = temps.filter((v): v is number => v != null);
   const all = obs.concat(pts.map((t) => t.temp));
   const lo = Math.min(...all), hi = Math.max(...all);
   const span = Math.max(hi - lo, 1);
@@ -32,16 +34,16 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
   // 記録の気温は「その時刻まで」の値なので、時刻の線の上に置く。値の無い時刻で線を切る。
   const lines: string[] = [];
   let cur: string[] = [];
-  day.temp.forEach((v, i) => {
+  temps.forEach((v, i) => {
     if (v == null) {
       if (cur.length > 1) lines.push(cur.join(" "));
       cur = [];
-    } else cur.push(`${formatNumber(X(i + 1), 1)},${formatNumber(y(v), 1)}`);
+    } else cur.push(`${formatNumber(X(i), 1)},${formatNumber(y(v), 1)}`);
   });
   if (cur.length > 1) lines.push(cur.join(" "));
   const top = pts.reduce((a, b) => (b.temp > a.temp ? b : a), pts[0]!);
   const obsHi = obs.length ? Math.max(...obs) : null;
-  const iHi = obsHi == null ? -1 : day.temp.indexOf(obsHi);
+  const hHi = obsHi == null ? -1 : temps.indexOf(obsHi);
   const H = TEMP_TOP + TEMP_H + 28;
   // 縦の目盛り：5℃ごとの線（図の座標）。
   const marks: number[] = [];
@@ -49,16 +51,16 @@ export function ForecastAxisFig({ fc, day }: { fc: LookbackForecast; day: Lookba
   // 予報と記録のいちばん高い所の字：2 本の線・互いの字・目盛りの字のすぐ左に重ならない所へ（予報は点の上、記録は点の下から探す）。
   const HEAD = TEMP_TOP - 26;
   const words = [wordBox(0, tickWidth(W.figTemp), HEAD), ...marks.map((t) => wordBox(PLOT - 8, RIGHT + 8, y(t) + 4))];
-  const fcText = W.axisFcTop(top.h, top.temp), obsText = obsHi == null ? null : W.axisObsTop(iHi + 1, obsHi);
-  const curves = [pts.map((t) => ({ x: X(t.h), y: y(t.temp) })), day.temp.flatMap((v, i) => (v == null ? [] : [{ x: X(i + 1), y: y(v) }]))];
+  const fcText = W.axisFcTop(top.h, top.temp), obsText = obsHi == null ? null : W.axisObsTop(hHi, obsHi);
+  const curves = [pts.map((t) => ({ x: X(t.h), y: y(t.temp) })), temps.flatMap((v, i) => (v == null ? [] : [{ x: X(i), y: y(v) }]))];
   const [fcAt, obsAt] = wordsAt(
-    [{ x: X(top.h), y: y(top.temp), width: tickWidth(fcText) }, ...(obsHi == null || obsText == null ? [] : [{ x: X(iHi + 1), y: y(obsHi), width: tickWidth(obsText), low: true }])],
+    [{ x: X(top.h), y: y(top.temp), width: tickWidth(fcText) }, ...(obsHi == null || obsText == null ? [] : [{ x: X(hHi), y: y(obsHi), width: tickWidth(obsText), low: true }])],
     curves,
     words,
     { x0: 0, x1: PLOT, y0: ROW2 + 14 + BAND + 6, y1: TEMP_TOP + TEMP_H + 14 },
   );
   return (
-    <svg className="lb-fig" viewBox={`0 0 ${WIDTH} ${H}`} role="img" aria-label={W.axisLabel(top.h, top.temp, iHi + 1, obsHi)}>
+    <svg className="lb-fig" viewBox={`0 0 ${WIDTH} ${H}`} role="img" aria-label={W.axisLabel(top.h, top.temp, hHi, obsHi)}>
       <text className="lb-axis" x={0} y={9}>
         {W.axisFc}
       </text>
