@@ -119,6 +119,13 @@
 .mr-drops { display: grid; gap: var(--space-1); justify-items: start; }
 .mr-drops svg { display: block; }
 .mr-drop-line { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+/* 降った量（12/28）：名前と合計の下に、同じ目盛りの棒。区切りは札の面の色の線。 */
+.mr-head { font-size: var(--size-xs); color: var(--ink-secondary); }
+.mr-rows .mr-head:not(:first-child) { margin-top: var(--space-1); }
+.mr-amount { display: grid; grid-template-columns: 2.4em 1fr; align-items: center; row-gap: var(--space-1); }
+.mr-amount[data-side="b"] .mr-n { color: var(--ink-secondary); }
+.mr-bar { grid-column: 2; display: block; width: 100%; }
+.mr-cut { stroke: var(--surface-inset); stroke-width: var(--stroke-select); }
 .mr-dot { fill: var(--ink-tertiary); }
 /* 季節の中の最高気温（seasonCard.tsx）：一言は今月の雨の日と同じ大きさ、旬（言い切りの言葉）だけ項目の色で太字。 */
 .st-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 1.4; color: var(--ink-primary); }

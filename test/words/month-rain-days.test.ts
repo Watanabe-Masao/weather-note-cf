@@ -31,10 +31,14 @@ function inputOf(today: string, a: Cell[], b: Cell[], o: { provisional?: string[
   const A = da.map((d, i) => day(d, i < a.length ? a[i]! : 0));
   const B = db.map((d, i) => day(d, i < b.length ? b[i]! : 0));
   const fr = (ds: string[]) => ({ from: ds[0]!, to: addDays(ds[ds.length - 1]!, 1) });
-  const r = pairDiffOf("period.rainDays", ST, { a: A, b: B }, { a: fr(da), b: fr(db) }, { now: `${addDays(today, 3)}T12:00:00+09:00` });
+  const ask = (m: string) => pairDiffOf(m, ST, { a: A, b: B }, { a: fr(da), b: fr(db) }, { now: `${addDays(today, 3)}T12:00:00+09:00` });
+  const r = ask("period.rainDays");
+  const t = ask("period.rainTotal");
   if (!r.result || !("d" in r.result)) throw new Error(JSON.stringify(r));
   const partial = [...r.result.used.a, ...r.result.used.b].filter((d) => ((o.fetched ?? after)(d) ?? 0) < Date.parse(`${addDays(d, 1)}T00:00:00+09:00`));
-  return withMonthRainNow({ meaning: "period.rainDays", where: ST, plan: { partner: o.partner ?? "sameWeekday", a: da, b: db }, pair: r.result, partial });
+  if (!t.result || !("d" in t.result)) throw new Error(JSON.stringify(t));
+  const mm = new Map([...A, ...B].flatMap((d) => (typeof d.row?.rain === "number" ? [[d.date, d.row.rain] as const] : [])));
+  return withMonthRainNow({ meaning: "period.rainDays", where: ST, plan: { partner: o.partner ?? "sameWeekday", a: da, b: db }, pair: r.result, total: { pair: t.result, mm }, partial });
 }
 /** 重さの段の名前を添える（画面と Worker がするのと同じ）。 */
 const weigh = (i: MonthRainInput) => ({ ...i, weight: monthRainWeightOf(i) });
@@ -206,28 +210,83 @@ describe("条件を外すと誤りが出る（T7）", () => {
   });
 });
 
+/** 1 日目・2 日目の量だけがある 18 日。 */
+const rainOf = (...v: number[]): Cell[] => [...v, ...Array(18 - v.length).fill(0)];
+
+describe("降った量（12/28 案A）", () => {
+  const D = "2026-12-19";
+  const leadText = (i: MonthRainInput) => more(i).lead + more(i).leadWord;
+  it("一言：両方が同じ向き・逆向き・雨の日だけ・量だけ", () => {
+    expect(leadText(inputOf(D, rainOf(30, 5, 5, 5), rainOf(5)))).toBe("今月は、前年より雨の日も量も多い");
+    expect(leadText(inputOf(D, rainOf(5), rainOf(30, 5, 5, 5)))).toBe("今月は、前年より雨の日も量も少ない");
+    expect(leadText(inputOf(D, rainOf(2, 2, 2, 2), rainOf(60)))).toBe("今月は、前年より雨の日は多いが、量は少ない");
+    expect(leadText(inputOf(D, rainOf(60), rainOf(2, 2, 2, 2)))).toBe("今月は、前年より雨の日は少ないが、量は多い");
+    expect(leadText(inputOf(D, rainOf(2, 2, 2, 2), rainOf(5)))).toBe("今月は、前年より雨の日が多い");
+    expect(leadText(inputOf(D, rainOf(60), rainOf(5)))).toBe("今月は、前年より降った量が多い");
+  });
+  it("主文：雨の日の数で言えない日だけ、量で言う", () => {
+    expect(textOf(inputOf(D, rainOf(60.5), rainOf(5)))).toBe("今月はもう 60.5 mm の雨が降りました。前年の同じころは 5.0 mm でした");
+    expect(textOf(inputOf(D, rainOf(5), rainOf(60.5)))).toBe("今月、降った雨はまだ 5.0 mm。前年の同じころは 60.5 mm でした");
+    expect(textOf(inputOf(D, rainOf(60, 1, 1, 1), rainOf(5)))).toBe("今月はもう 4 日雨が降りました。前年の同じころは 1 日でした");
+  });
+  it("線の境目：差 20 mm ちょうど・2 倍ちょうどで言い、届かなければ言わない", () => {
+    expect(textOf(inputOf(D, rainOf(20), rainOf(0)))).not.toBeNull();
+    expect(textOf(inputOf(D, rainOf(19.9), rainOf(0)))).toBeNull();
+    expect(textOf(inputOf(D, rainOf(80), rainOf(40)))).not.toBeNull();
+    expect(textOf(inputOf(D, rainOf(79.9), rainOf(40)))).toBeNull();
+    expect(textOf(inputOf(D, rainOf(40), rainOf(80)))).not.toBeNull();
+    expect([WEIGHT_LINES["monthRain.amountDiff"].value.mm, WEIGHT_LINES["monthRain.amountTimes"].value.times]).toEqual([20, 2]);
+  });
+  it("合計は 1 mm に届かない日も足し、読み上げでも言う", () => {
+    const i = inputOf(D, rainOf(30, 0.5, 5, 5), rainOf(0.5));
+    expect(i.now.amount).toMatchObject({ a: { total: 40.5 }, b: { total: 0.5 }, d: 40, way: "more" });
+    expect(i.now.amount!.a.days.map((x) => x.v)).toEqual([30, 0.5, 5, 5]);
+    expect(i.pair.a).toBe(3);
+    expect(more(i).speech).toContain("降った量は、今年 40.5 mm、前年 0.5 mm。");
+  });
+  it("前年の側だけ欠けた日の量は、今年の合計にも入れない", () => {
+    const i = inputOf(D, rainOf(100, 30), [null, ...rainOf(5).slice(1)]);
+    expect(i.now.amount!.a.total).toBe(30);
+    expect(leadText(i)).toBe("比べられた日では、前年より降った量が多い");
+  });
+  it("雨の日と違う組・日ごとの和と合わない合計・組が無いときは、量を言わない（雨の日の札だけに戻る）", () => {
+    const i = inputOf(D, rainOf(30, 5, 5, 5), rainOf(5));
+    const t = i.total!;
+    for (const total of [null, { ...t, mm: new Map() }, { ...t, pair: { ...t.pair, a: 99 } }, { ...t, pair: { ...t.pair, used: { ...t.pair.used, a: t.pair.used.a.slice(1) } } }]) {
+      const x = withMonthRainNow({ ...i, total });
+      expect(x.now.amount).toBeNull();
+      expect(leadText(x)).toBe("今月は、前年より雨の日が多い");
+      expect(monthRainCardSaid(weigh(x))!.amount).toBeNull();
+      expect(textOf(withMonthRainNow({ ...inputOf(D, rainOf(60), rainOf(5)), total: null }))).toBeNull();
+    }
+  });
+});
+
 describe("札の一言（lead・leadWord・scope、12/19 見本 第 3 版）", () => {
   it("少ない・多いだけを言い、数を入れない（欠けなし＝今月は）", () => {
     const f = more(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B)));
-    expect([f.lead, f.leadWord]).toEqual(["今月は、前年より雨の日が", "少ない"]);
+    expect([f.lead, f.leadWord]).toEqual(["今月は、前年より雨の日も量も", "少ない"]);
     const m = more(inputOf("2026-12-19", pat(MANY_A), pat(MANY_B)));
-    expect([m.lead, m.leadWord]).toEqual(["今月は、前年より雨の日が", "多い"]);
+    expect([m.lead, m.leadWord]).toEqual(["今月は、前年より雨の日も量も", "多い"]);
     expect(String(f.lead) + String(f.leadWord)).not.toMatch(/[0-9０-９]/);
     expect(f.scope).toBe("12/1〜12/18、前年は同じ曜日の日");
   });
   it("欠けがあれば「比べられた日では」と限り、根拠の行に比べた日と外した日の数（MR-01）", () => {
     const b = more(inputOf("2026-12-19", pat("101000001000000100"), pat("10x110010010100110")));
-    expect([b.lead, b.leadWord]).toEqual(["比べられた日では、前年より雨の日が", "少ない"]);
+    expect([b.lead, b.leadWord]).toEqual(["比べられた日では、前年より雨の日も量も", "少ない"]);
     expect(b.scope).toBe("比べられた 17 日（1 日は記録が無く外した）");
   });
   it("速報値を含めば根拠の行に添える", () => {
     const b = more(inputOf("2026-12-19", pat(FEW_A), pat(FEW_B), { provisional: ["2026-12-18"] }));
     expect(b.scope).toBe("12/1〜12/18、前年は同じ曜日の日・速報値を含む");
   });
-  it("一言の向きは主文の向きと同じ（4 つの主文すべて）", () => {
+  it("一言の向きは主文の向きと同じ（8 つの主文すべて）", () => {
     const seen = new Set<string>();
-    for (const [a, b] of [[FEW_A, FEW_B], [MANY_A, MANY_B], ["101000001000000100", "10x110010010100110"], ["110110110010100110", "x01000100001000100"]] as const) {
-      const i = inputOf("2026-12-19", pat(a), pat(b));
+    const days = ([[FEW_A, FEW_B], [MANY_A, MANY_B], ["101000001000000100", "10x110010010100110"], ["110110110010100110", "x01000100001000100"]] as const).map(([a, b]) => [pat(a), pat(b)] as const);
+    const [big, small] = [rainOf(40, 10), rainOf(5, 5)];
+    const mm = [[small, big], [big, small], [small, [...big.slice(0, 17), null]], [big, [...small.slice(0, 17), null]]] as const;
+    for (const [a, b] of [...days, ...mm]) {
+      const i = inputOf("2026-12-19", [...a], [...b]);
       const r = say(i);
       if (r.kind !== "accepted") throw new Error(r.kind);
       expect(more(i).leadWord).toBe(r.wordId.endsWith("fewer") ? "少ない" : "多い");
@@ -271,7 +330,7 @@ describe("分ける前の条件と同じ答え", () => {
       if (how === 2) i = withMonthRainNow({ ...i, partial: [i.plan.a[0]!] });
       const base = how === 3 ? addDays(today, 1) : today;
       const r = say(i, base);
-      const id = r.kind === "accepted" ? r.wordId : null;
+      const id = r.kind === "accepted" && !r.wordId.startsWith("rainTotal.") ? r.wordId : null; // 量の主文（12/28）は、前は言わなかった日にだけ出る
       if (id !== before(i, base)) throw new Error(`${t}: ${id} ≠ ${before(i, base)}`);
       seen.set(id, (seen.get(id) ?? 0) + 1);
     }

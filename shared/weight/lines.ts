@@ -23,5 +23,9 @@ export const WEIGHT_LINES = {
   "monthRain.pairs": { says: "今月の雨の日の札に出す、前年と比べられた日の数の下限（日）", value: { days: 6 }, version: 1, grounds: "provisional", ref: "12/19 外部設計レビュー 第 2 版 MR-09・PR #1172", oneDegree: "unused" },
   // 今月の雨の日の札：前年との差の下限（言葉の境目の取り決め。意味のある差の検定ではない。月の概要の WORD_BOUNDS と同じ扱い、判断 3）。
   "monthRain.diff": { says: "今月の雨の日の札に出す、前年との日数の差の下限（日）", value: { days: 3 }, version: 1, grounds: "provisional", ref: "12/19 外部設計レビュー 第 2 版 判断 3・PR #1172", oneDegree: "unused" },
+  // 今月の雨の札の、降った量：差と倍の両方を越えたときだけ「多い・少ない」と言う（差だけだと梅雨のころの小さな割合の差、倍だけだと冬の数 mm の差で言ってしまう）。
+  // 高知の 2017-01〜2026-12 で、月の 7 日目から数えた 2,929 日のうち 48%。日数の線（monthRain.diff）は 44%。
+  "monthRain.amountDiff": { says: "今月の雨の札で、降った量が前年より多い・少ないと言う、差の下限（mm）", value: { mm: 20 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん 案A（見本に添えた線）", oneDegree: "unused" },
+  "monthRain.amountTimes": { says: "今月の雨の札で、降った量が前年より多い・少ないと言う、多い方が少ない方の何倍以上か（倍）", value: { times: 2 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん 案A（見本に添えた線）", oneDegree: "unused" },
 } as const satisfies Record<string, WeightLine>;
 export type WeightLineId = keyof typeof WEIGHT_LINES;

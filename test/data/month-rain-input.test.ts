@@ -41,6 +41,14 @@ describe("入力", () => {
     if (!i || i === "loading" || !pr.rainDays) throw new Error("no");
     expect([i.pair.a, i.pair.b, i.pair.d, i.pair.pairs, i.pair.expected]).toEqual([pr.rainDays.a, pr.rainDays.b, pr.rainDays.d, pr.rainDays.pairs, pr.rainDays.expected]);
   });
+  it("降った量も、月の概要の pairsOf の雨の合計と同じ答え", () => {
+    const s = store();
+    const i = monthRainInputOf(s, ST, TODAY);
+    const pr = pairsOf(s, ST, a, b);
+    if (!i || i === "loading" || !pr.rain) throw new Error("no");
+    expect([i.now.amount!.a.total, i.now.amount!.b.total, i.now.amount!.d]).toEqual([pr.rain.a, pr.rain.b, pr.rain.d]);
+    expect([i.now.amount!.a.total, i.now.amount!.b.total]).toEqual([12, 32]);
+  });
   it("T5 読み込み中の日があれば loading（欠けと取り違えない）", () => {
     expect(monthRainInputOf(store({ states: { "2025-12-10": "empty" } }), ST, TODAY)).toBe("loading");
   });

@@ -19,6 +19,8 @@ describe("線の表", () => {
       "rainDry.card": [{ days: 3 }, 1, "provisional", "unused"],
       "monthRain.pairs": [{ days: 6 }, 1, "provisional", "unused"],
       "monthRain.diff": [{ days: 3 }, 1, "provisional", "unused"],
+      "monthRain.amountDiff": [{ mm: 20 }, 1, "provisional", "unused"],
+      "monthRain.amountTimes": [{ times: 2 }, 1, "provisional", "unused"],
     });
   });
   it("どの行も、根拠の場所と、人が読む説明を持つ", () => {

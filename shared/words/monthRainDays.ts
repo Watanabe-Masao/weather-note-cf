@@ -2,9 +2,10 @@
 // 前年の同じ曜日の日々（364 日前、月の概要と同じ比べ方の計画）と、組でそろえて比べる。主張は公開の入口 pairDiffOf（period.rainDays）の答え。
 // 数は組の上の a・b（両側から同じ日を外すので、比べた日どうしでは確定の数）。単独の月の数（下限）は使わない（MR-01：組の数を月全体の数と言わない）。
 // 欠けの無いときと、あるときで主文を分ける（欠けのあるときは「比べられた N 日では」と主文で限る）。比べられた日の数と差の大きさの線は、重さの層（shared/weight/monthRain.ts）が決める。
+// 降った量（12/28 渡辺さん 案A）：主文は雨の日の数を先に言い、日数の差が線に届かない日だけ、量の差で言う（主文はいつも 1 つ）。札の一言は両方を見る。
 // 前年同曜日を使うのは月の概要の比べ方を保つため（MR-02。気象として最適だからではない）。前年の期間は計画の日から言う（1 日ずれと決めつけない）。
-import type { MonthRainDay } from "../claims/monthRain";
-import { type Said, say } from "../said";
+import type { MonthRainDay, MonthRainSum } from "../claims/monthRain";
+import { type Said, say, sayNumber } from "../said";
 import type { OnDay } from "../stated";
 import type { MonthRainWeighed } from "../weight/monthRain";
 import type { Weighed } from "../weighed";
@@ -31,6 +32,9 @@ const SAME: Cond[] = [
 ];
 const FEWER = c("fewer", "前年より少なく、差の大きさが札の線（monthRain.diff）以上", ["K10"], (i) => i.now.way === "fewer" && i.weight.far);
 const MORE = c("more", "前年より多く、差の大きさが札の線（monthRain.diff）以上", ["K10"], (i) => i.now.way === "more" && i.weight.far);
+const NOT_DAYS = c("notDays", "雨の日の数では言えない（前年と同じか、差が札の線（monthRain.diff）に届かない）", ["K10"], (i) => i.now.way === "same" || !i.weight.far);
+const LESS_MM = c("lessMm", "降った量が前年より少なく、差が札の線（monthRain.amountDiff・amountTimes）以上", ["K10"], (i) => i.now.amount?.way === "fewer" && i.weight.amountFar);
+const MORE_MM = c("moreMm", "降った量が前年より多く、差が札の線（monthRain.amountDiff・amountTimes）以上", ["K10"], (i) => i.now.amount?.way === "more" && i.weight.amountFar);
 const WHOLE = c("whole", "欠けた組が無い（比べた日が今月の 1 日〜昨日の全部）", ["K04"], (i) => i.now.kept === "all");
 const PART = c("part", "欠けた組がある（主文を比べられた日に限る、MR-01）", ["K04"], (i) => i.now.kept === "part");
 
@@ -44,6 +48,7 @@ const noteOf = ({ now, pair }: I): Said =>
   now.kept === "all" ? say`${span(now.span.a)} の ${pair.pairs} 日で比べています` : say`${span(now.span.a)} のうち ${now.left} 日は記録を比べられないので外しました`;
 /** 根拠の行：前年の実際の期間（計画の日から。MR-02）。 */
 const basisOf = ({ now: { span: s } }: I): Said => say`今年 ${span(s.a)} と、前年の同じ曜日 ${span(s.b)}（${+s.b.from.slice(0, 4)} 年）`;
+const mmOf = (s: MonthRainSum): Said => say`${sayNumber(s.total, 1)} mm`;
 /** 日付の並び：「12/3・12/9」。無ければ null。 */
 const listOf = ([first, ...rest]: readonly string[]): Said | null => {
   if (!first) return null;
@@ -58,7 +63,8 @@ const daysText = (ds: readonly string[]): Said => {
 const speechOf = ({ now, pair }: I): Said => {
   const out = listOf(now.days.filter((d) => d.seen === null).map((d) => d.date));
   const rain = say`今年は ${daysText(pair.counted?.a ?? [])}。前年の同じ曜日は ${daysText(pair.counted?.b ?? [])}。`;
-  const left = out ? say`${rain}比べられない日：${out}。` : rain;
+  const mm = now.amount ? say`${rain}降った量は、今年 ${mmOf(now.amount.a)}、前年 ${mmOf(now.amount.b)}。` : rain;
+  const left = out ? say`${mm}比べられない日：${out}。` : mm;
   return pair.used.provisional.length ? say`${left}速報値を含みます。` : left;
 };
 /** 根拠の 1 行：欠けなし＝期間と相手、欠けあり＝比べた日と外した日の数。速報を含めば添える。 */
@@ -80,6 +86,7 @@ const dayOf = (day: MonthRainDay): MonthRainDaySaid => (day.seen ? { day, label:
 export interface MonthRainCardSaid {
   /**
    * 札のいちばん上の一言（12/19 渡辺さん「何を伝えたいか、だからこう表現する」）：数を入れず、伝えたいこと（少ない・多い）だけを言う。
+   * 雨の日と降った量が同じ向きなら 1 つにまとめ、逆なら両方の向きを言う。片方だけが線を越えた日は、その片方だけを言う。
    * 欠けのあるときは「比べられた日では」と限る（MR-01）。leadWord は太字にする語。主文（数の入った文）は読み上げに残す。
    */
   lead: Said;
@@ -91,25 +98,47 @@ export interface MonthRainCardSaid {
   /** しずくの列の左の日数。 */
   counts: { a: Said; b: Said };
   days: readonly MonthRainDaySaid[];
+  /** 降った量を並べるときの 2 つの小見出し、棒の上の数と、棒の読み方。量を言えない日は null。 */
+  amount: { daysHead: Said; head: Said; a: Said; b: Said; legend: Said; more: Said } | null;
 }
-/** 差が無ければ（少ないとも多いとも言えないので）null。 */
-export const monthRainCardSaid = (i: I): MonthRainCardSaid | null =>
-  i.now.way === "same"
-    ? null
-    : {
-        lead: i.now.kept === "all" ? say`今月は、前年より雨の日が` : say`比べられた日では、前年より雨の日が`,
-        leadWord: i.now.way === "fewer" ? say`少ない` : say`多い`,
-        scope: scopeOf(i),
-        note: noteOf(i),
-        basis: basisOf(i),
-        speech: speechOf(i),
-        counts: { a: say`${i.pair.a} 日`, b: say`${i.pair.b} 日` },
-        days: i.now.days.map(dayOf),
-      };
+type Way = "fewer" | "more";
+const WAY: Readonly<Record<Way, Said>> = { fewer: say`少ない`, more: say`多い` };
+/** 雨の日（外側）と量（内側）の向きの組：同じ向きなら 1 つにまとめる。終わりの語は量の向き。 */
+const BOTH: Readonly<Record<Way, Readonly<Record<Way, Said>>>> = {
+  fewer: { fewer: say`雨の日も量も`, more: say`雨の日は少ないが、量は` },
+  more: { fewer: say`雨の日は多いが、量は`, more: say`雨の日も量も` },
+};
+const farWay = (way: Way | "same" | undefined, far: boolean): Way | null => (far && way && way !== "same" ? way : null);
+/** 一言：雨の日（days）と降った量（mm）の、線を越えた向きから。どちらも越えなければ null。 */
+function leadOf(i: I): Pick<MonthRainCardSaid, "lead" | "leadWord"> | null {
+  const days = farWay(i.now.way, i.weight.far);
+  const mm = farWay(i.now.amount?.way, i.weight.amountFar);
+  const head = i.now.kept === "all" ? say`今月は、前年より` : say`比べられた日では、前年より`;
+  if (days && mm) return { lead: say`${head}${BOTH[days][mm]}`, leadWord: WAY[mm] };
+  if (days) return { lead: say`${head}雨の日が`, leadWord: WAY[days] };
+  return mm && { lead: say`${head}降った量が`, leadWord: WAY[mm] };
+}
+/** 雨の日も量も、少ない・多いと言うほどの差が無ければ null。 */
+export const monthRainCardSaid = (i: I): MonthRainCardSaid | null => {
+  const lead = leadOf(i);
+  const m = i.now.amount;
+  return (
+    lead && {
+      ...lead,
+      scope: scopeOf(i),
+      note: noteOf(i),
+      basis: basisOf(i),
+      speech: speechOf(i),
+      counts: { a: say`${i.pair.a} 日`, b: say`${i.pair.b} 日` },
+      days: i.now.days.map(dayOf),
+      amount: m && { daysHead: say`雨の日`, head: say`降った量`, a: mmOf(m.a), b: mmOf(m.b), legend: say`棒の区切り＝1 日ごとの量`, more: say`降った量は、1 mm に届かない日の雨も足した合計です。量のごく少ない日は、棒を区切らずに続けて描きます。` },
+    }
+  );
+};
 
-const rule = (id: string, conditions: Cond[], text: string): WordRule<I> => ({
+const rule = (id: string, conditions: Cond[], text: string, mainIndicator = "period.rainDays"): WordRule<I> => ({
   version: 1,
-  mainIndicator: "period.rainDays",
+  mainIndicator,
   id,
   conditions,
   forms: forms(text),
@@ -117,7 +146,7 @@ const rule = (id: string, conditions: Cond[], text: string): WordRule<I> => ({
   evidence,
   tests: ["test/words/month-rain-days.test.ts"],
   fallbackIds: [],
-  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs }),
+  bind: (i) => ({ a: i.pair.a, b: i.pair.b, pairs: i.pair.pairs, ...(i.now.amount ? { mmA: mmOf(i.now.amount.a), mmB: mmOf(i.now.amount.b) } : {}) }),
 });
 
 export const MONTH_RAIN_WORDS: readonly WordRule<I>[] = [
@@ -126,6 +155,11 @@ export const MONTH_RAIN_WORDS: readonly WordRule<I>[] = [
   // 欠けのあるときの言い方（縮退先、MR-01）：組の数を月全体の数と言わない。
   rule("rainDays.pairs.fewer", [...SAME, PART, FEWER], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした"),
   rule("rainDays.pairs.more", [...SAME, PART, MORE], "比べられた {pairs} 日では、雨の日は今年 {a} 日、前年 {b} 日でした"),
+  // 雨の日の数では言えず、降った量だけが線を越えた日（12/28）。
+  rule("rainTotal.month.fewer", [...SAME, WHOLE, NOT_DAYS, LESS_MM], "今月、降った雨はまだ {mmA}。前年の同じころは {mmB} でした", "period.rainTotal"),
+  rule("rainTotal.month.more", [...SAME, WHOLE, NOT_DAYS, MORE_MM], "今月はもう {mmA} の雨が降りました。前年の同じころは {mmB} でした", "period.rainTotal"),
+  rule("rainTotal.pairs.fewer", [...SAME, PART, NOT_DAYS, LESS_MM], "比べられた {pairs} 日では、降った量は今年 {mmA}、前年 {mmB} でした", "period.rainTotal"),
+  rule("rainTotal.pairs.more", [...SAME, PART, NOT_DAYS, MORE_MM], "比べられた {pairs} 日では、降った量は今年 {mmA}、前年 {mmB} でした", "period.rainTotal"),
 ];
 export const MONTH_RAIN_BY_ID: ReadonlyMap<string, WordRule<I>> = new Map(MONTH_RAIN_WORDS.map((r) => [r.id, r]));
 export const MONTH_RAIN_MAIN: readonly string[] = MONTH_RAIN_WORDS.map((r) => r.id);
