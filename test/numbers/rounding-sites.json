@@ -1934,6 +1934,11 @@
   "n": 1,
   "why": "場面の時間からコマの番号"
  },
+ "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.round": {
+  "kind": "geom",
+  "why": "点を積む列の番号（図の横の座標）",
+  "n": 1
+ },
  "src/ui/useDayDrum.ts#dayAt:Math.floor": {
   "kind": "geom",
   "n": 1,

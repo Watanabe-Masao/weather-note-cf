@@ -209,7 +209,7 @@ const KEYS: Readonly<Record<string, Readonly<Record<string, (f: string) => boole
   "shared/said.ts": { say: (f) => is(f, "words"), sayNumber: (f) => is(f, "words"), sayDate: (f) => is(f, "words"), sayClock: (f) => is(f, "words"), sayForm: (f) => f === WORD_LEDGER, nameFor: (f) => f === "shared/names.ts" || f === "shared/wordNames.ts", heard: (f) => f === RECEIVER, readSaid: (f) => f === "worker/src/deliver.ts" || f === WORD_LEDGER || f === SAID_TEXT || f === "worker/src/cardDoor.ts" },
   "shared/stated.ts": { stated: (f) => is(f, "state"), readState: (f) => is(f, "words", "weight"), keep: (f) => is(f, "state"), keptText: (f) => f === "worker/src/typhoonNotify.ts" },
   "shared/weighed.ts": { weighed: (f) => is(f, "weight"), readWeighed: (f) => is(f, "words") },
-  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },
+  "shared/plotted.ts": { plotted: (f) => is(f, "state"), heardPlotted: (f) => f === RECEIVER, readPlotted: (f) => f === "worker/src/cardDoor.ts" || ["src/ui/todayAnswer/RunCard.tsx", "src/ui/todayAnswer/pastCard.tsx", "src/ui/todayAnswer/PairCards.tsx"].includes(f) },
   "shared/names.ts": { stationNameOf: () => true, sunBandNameOf: () => true },
   "shared/wordNames.ts": { usualNameOf: () => true, dayKindNameOf: () => true, seasonNameOf: () => true, feelNameOf: () => true, windDirNameOf: () => true },
   "worker/src/payload.ts": { sealPayload: (f) => f === "worker/src/deliver.ts", payloadJson: (f) => f === "worker/src/webpush.ts" },

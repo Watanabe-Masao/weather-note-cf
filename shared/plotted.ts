@@ -1,7 +1,7 @@
 // 札の図に描く点の型（2026-12-24、1 枚目の Worker の札「最高の続き」）。文の Said（said.ts）と同じ形で、図の数を Worker から端末へ運ぶ。
 // どの日のどの値を図に置くかは状態の層が決める。札の置き場・受け口・画面は中を見られないので、届いた数で文や札を選べない。
 //   plotted      … 図の点にする（状態の層だけが読み込む）
-//   readPlotted  … 送る直前（worker/src/cardDoor.ts）と、描く部品（src/ui/todayAnswer/RunCard.tsx）だけが中を読む
+//   readPlotted  … 送る直前（worker/src/cardDoor.ts）と、描く部品（src/ui/todayAnswer/RunCard.tsx・pastCard.tsx）だけが中を読む
 //   heardPlotted … 端末の受け口（src/data/todayCards.ts）が、届いた物をこの型に戻す
 // 読み込んでよい所は test/layers の exit.keys が見る。
 

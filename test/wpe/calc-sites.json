@@ -612,6 +612,14 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.max": {
+    "n": 2,
+    "cls": "draw"
+  },
+  "src/ui/todayAnswer/pastCard.tsx#YearDots:Math.min": {
+    "n": 1,
+    "cls": "draw"
+  },
   "src/ui/todayAnswer/seasonCard.tsx#SeasonCurve:Math.max": {
     "n": 1,
     "cls": "draw",

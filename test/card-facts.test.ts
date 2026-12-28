@@ -140,7 +140,7 @@ describe("続きを言わない日は、札を返さない（端末は前から�
     const db = await world(s);
     db.raw.exec("UPDATE daily_recent SET row = 'こわれた'");
     expect(await heard(db, 9)).toEqual([]);
-    expect(db.raw.prepare("SELECT place FROM app_errors").all()).toEqual([{ place: "card:today" }]);
+    expect(db.raw.prepare("SELECT place FROM app_errors").all()).toEqual([{ place: "card:today" }, { place: "card:today" }]); // 今日までの行と、過ぎた日の行の 2 つの読み出し
   });
 });
 

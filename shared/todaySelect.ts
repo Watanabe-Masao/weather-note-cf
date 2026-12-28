@@ -15,7 +15,8 @@ export const STORY_ORDER = ["urgent", "event", "nearRecord", "offUsual", "compar
 export type StoryKind = (typeof STORY_ORDER)[number];
 
 /** 札が話す項目。同じ項目の札は 1 枚だけ出す。 */
-export type CardItem = "max" | "min" | "rain" | "sun" | "wind";
+// season（季節の始まり）は、気温の札（昨日・今日・明日の流れ）とは別の問いなので、別の項目にする（12/28 渡辺さんに見せた見本：最高気温の札と並ぶ）。
+export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season";
 
 export interface CardEntry {
   id: string;
@@ -28,6 +29,9 @@ export interface CardEntry {
 /** 今日のページの札の台帳。同じ種類の中はこの順。 */
 export const TODAY_CARDS = [
   { id: "rainDry", kind: "event", item: "rain", words: ["shared/words/rainDry.ts"] },
+  // 季節の始まり（昨日がはじめての冬日・夏日など）。寒い側と暖かい側で札を分ける（色が札で決まる）。同じ項目なので 1 枚だけ出る。
+  { id: "firstCold", kind: "event", item: "season", words: ["shared/words/seasonFirst.ts"] },
+  { id: "firstWarm", kind: "event", item: "season", words: ["shared/words/seasonFirst.ts"] },
   { id: "minLow", kind: "nearRecord", item: "min", words: ["shared/words/minLow.ts"] },
   { id: "lastYearMax", kind: "nearRecord", item: "max", words: ["shared/words/lastYearMax.ts"] },
   { id: "seasonTemp", kind: "offUsual", item: "max", words: ["shared/words/seasonTemp.ts"] },

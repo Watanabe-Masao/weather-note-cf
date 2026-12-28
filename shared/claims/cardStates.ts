@@ -3,7 +3,7 @@
 // 計算と比べは今の画面と同じ主張がする（ここは組にするだけ）。材料が足りず状態が決まらなければ null。
 // 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
 // 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
-import type { Clock, Day, SeenDay, SoFarMax, StationId } from "../facts";
+import type { Clock, Day, PastDay, SeenDay, SoFarMax, StationId } from "../facts";
 import type { OfficialDay } from "../jmaOfficial";
 import { type Plotted, plotted } from "../plotted";
 import type { WeatherRow } from "../types";
@@ -19,6 +19,7 @@ import { type MinLowInput, minLowOf } from "./minLow";
 import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
+import { type SeasonFirstCard, type SeasonFirstSay, seasonFirstCardOf } from "./seasonFirstCard";
 import { type SeasonNormals, type SeasonTempClaim, seasonTempClaimOf } from "./seasonTemp";
 import { type SolsticeClaim, solsticeClaimOf } from "./solstice";
 import { todayMaxHeld } from "./todayMaxHeld";
@@ -52,6 +53,16 @@ export function maxRunStates(today: Day, station: StationId, now: Clock, days: r
   const c = maxRunCardOf(today, station, now, days, ahead);
   return c && { run: stated({ day: today, of: c.say }), basis: stated({ day: today, of: c.basis }), figure: plotted({ day: today, points: c.points }) };
 }
+/** 季節の始まり（昨日が、はじめて・はじめて 3 日続いた・14 日以上ぶりに当たる日だけ）：文の材料と、図の点（はじめての日だけ）。past は昨日までの日ごとの値。 */
+export interface SeasonFirstStates {
+  say: State<SeasonFirstSay>;
+  figure: Plotted | null;
+}
+const seasonFirstOn = (today: Day, c: SeasonFirstCard | null): SeasonFirstStates | null => c && { say: stated({ day: today, of: c.say }), figure: c.points.length ? plotted({ day: today, points: c.points }) : null };
+/** 寒い側（冬日・最高 10℃ 未満・最低 5℃ 未満）。 */
+export const seasonFirstColdState = (today: Day, station: StationId, past: readonly PastDay[]): SeasonFirstStates | null => seasonFirstOn(today, seasonFirstCardOf(today, station, past, "cold"));
+/** 暖かい側（夏日・真夏日・猛暑日・最低 25℃ 以上）。 */
+export const seasonFirstWarmState = (today: Day, station: StationId, past: readonly PastDay[]): SeasonFirstStates | null => seasonFirstOn(today, seasonFirstCardOf(today, station, past, "warm"));
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */

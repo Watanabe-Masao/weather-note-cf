@@ -1,5 +1,5 @@
 // 主張：季節の始まり（はじめて・はじめて 3 日続けて・何日ぶり。道B 季節の物差し 順3、12/26 渡辺さん「案の形で作る」）。
-// 画面にはつながない（毎日の記事の材料が使う）。定義の案 https://claude.ai/artifact/DB6kw2Xx2BGi2da8SqYS5w
+// 毎日の記事の材料と、今日のページの札（seasonFirstCard.ts、12/28 渡辺さん「3つとも作る」）が使う。定義の案 https://claude.ai/artifact/DB6kw2Xx2BGi2da8SqYS5w
 // 決まり：
 //   - 数える期間は、寒い側の線が 8/1 から（気象庁が初霜・初雪を数える「寒候年」と同じ、前の年の 8 月〜7/31）、暖かい側の線が 1/1 から。
 //   - 続きは「はじめて 3 日続いた日」にだけ言う。続き始めた日には言わない（その後も続いたかは、後の日を見ないと分からない）。
@@ -94,9 +94,9 @@ export function seasonFirstOf(x: { station: string; date: string; past: (date: s
   return hole ? { kind: "none", why: "history" } : { kind: "ok", station: x.station, date: x.date, lines };
 }
 
-function orderOf(side: "cold" | "warm", thisFrom: string, date: string, on: (d: string) => boolean | null): NonNullable<FirstLineClaim["order"]> {
-  const key = orderKey(side, date);
-  const n = { earlier: 0, later: 0, same: 0, left: 0 };
+/** 1978 年から前の季節までの、年ごとのはじめての日。null は起きなかった年、"unknown" は、はじめての日より前に値の無い日がある年。 */
+function firstDays(thisFrom: string, on: (d: string) => boolean | null): (string | null | "unknown")[] {
+  const out: (string | null | "unknown")[] = [];
   for (let from = `${SAME_SEASON_FROM}${thisFrom.slice(4)}`; from < thisFrom; from = nextStart(from)) {
     const end = nextStart(from);
     let d = from;
@@ -105,10 +105,27 @@ function orderOf(side: "cold" | "warm", thisFrom: string, date: string, on: (d: 
       d = addDays(d, 1);
       got = on(d);
     }
-    if (got === null) n.left++;
-    else if (!got) n.later++;
+    out.push(got === null ? "unknown" : got ? d : null);
+  }
+  return out;
+}
+/** 図の元：線 id の、1978 年から date の前の季節までの、年ごとのはじめての日と、起きなかった年・値の無い日があって分からない年の数。 */
+export function firstDaysOf(id: FirstLineId, date: string, past: (date: string, item: "max" | "min") => number | null | undefined): { days: string[]; never: number; unknown: number } {
+  const { item, side, th } = FIRST_LINES.find((l) => l.id === id)!;
+  const all = firstDays(startOf(side, date), (d) => {
+    const v = past(d, item);
+    return v == null ? null : meets(th as Threshold, r1(v));
+  });
+  return { days: all.filter((d): d is string => d !== null && d !== "unknown"), never: all.filter((d) => d === null).length, unknown: all.filter((d) => d === "unknown").length };
+}
+
+function orderOf(side: "cold" | "warm", thisFrom: string, date: string, on: (d: string) => boolean | null): NonNullable<FirstLineClaim["order"]> {
+  const key = orderKey(side, date);
+  const n = { earlier: 0, later: 0, same: 0, left: 0 };
+  for (const d of firstDays(thisFrom, on)) {
+    if (d === "unknown") n.left++;
+    else if (d === null || orderKey(side, d) > key) n.later++;
     else if (orderKey(side, d) < key) n.earlier++;
-    else if (orderKey(side, d) > key) n.later++;
     else n.same++;
   }
   return { early: n.earlier + 1, late: n.later + 1, years: n.earlier + n.later + n.same + 1, same: n.same, left: n.left };

@@ -1620,8 +1620,8 @@
       "id": "SA-4",
       "kind": "起きなかった年を、比べる年から外す",
       "file": "shared/claims/seasonFirst.ts",
-      "from": "else if (!got) n.later++;",
-      "to": "else if (!got) n.left++;",
+      "from": "else if (d === null || orderKey(side, d) > key) n.later++;",
+      "to": "else if (d === null) n.left++;\n    else if (orderKey(side, d) > key) n.later++;",
       "tests": [
         "test/data/season-first.test.ts"
       ],

@@ -23,6 +23,7 @@ import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { SaidText } from "../SaidText";
+import { FirstTile, isFirst } from "./pastCard";
 import { RunTile } from "./RunCard";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
@@ -76,6 +77,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   // 最高気温：続きが言える日は Worker の札（12/24 渡辺さん「見本の形でつなぐ」）。無い日・取れなかったときは前からの札。同じ話の 2 枚は並べない。
   const run = cards?.find((c) => c.card === "maxFlow");
   const max = cards && !run ? maxCardOf(store, station, today, now) : null;
+  // 季節の始まり（12/28 渡辺さん「3つとも作る」）：昨日が当たる日だけ、いちばん上に出す（Worker の札選びで、寒い側・暖かい側のどちらか 1 枚）。
+  const first = cards?.find(isFirst);
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
@@ -83,11 +86,12 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
   const lastYear = lastYearCardOf(store, station, today);
-  if (!rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
+  if (!first && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
+        {first && <FirstTile card={first} />}
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
         {month && <MonthRainTile input={month.input} result={month.result} words={month.words} />}
         {run && <RunTile card={run} />}
