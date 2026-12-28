@@ -84,6 +84,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
+  // 今月の雨の札に添える 1 行（12/28）：雨の日の数の、1978 年からの順位。札が出ない日は出さない。
+  const rank = cards?.find((c) => c.card === "monthRainRank");
   // 季節の中の最高気温（12/19 渡辺さん T4）：今日の最高は今日のページの最高の札と同じ行の同じ主張（dayValueClaim、STP-09）。
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
@@ -96,7 +98,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
         {first && <FirstTile card={first} />}
         {since && <SinceTile card={since} />}
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
-        {month && <MonthRainTile input={month.input} result={month.result} words={month.words} />}
+        {month && <MonthRainTile input={month.input} result={month.result} words={month.words} {...(rank ? { rank } : {})} />}
         {run && <RunTile card={run} />}
         {max && (
           <div className="nw-tile" data-key="max">

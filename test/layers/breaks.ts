@@ -1536,7 +1536,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、最高の札の名前で冬至の文を組む",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: \"maxFlow\", main, more: [] };\n}];" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];", put: "import { solsticeState } from \"../../../shared/claims/cardStates\";\nimport { solsticeSaid } from \"../../../shared/words/solstice\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: \"maxFlow\", main, more: [] };\n}];" },
     ],
   },
   {
@@ -1544,7 +1544,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧が、札の名前を付け替えて並べる",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];", put: "import { zz } from \"./zz\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const c = zz(f);\n  return c === null ? null : { ...c, card: \"maxFlow\" };\n}];" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];", put: "import { zz } from \"./zz\";\nexport const todayCards: readonly CardMaker[] = [(f) => {\n  const c = zz(f);\n  return c === null ? null : { ...c, card: \"maxFlow\" };\n}];" },
     ],
   },
   {
@@ -1827,7 +1827,7 @@ export const BREAKS: readonly Break[] = [
     how: "一覧に、同じ札を 2 度並べる",
     rules: ["card.ledger"],
     edits: [
-      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];", put: "export const todayCards: readonly CardMaker[] = [maxFlow, maxFlow];" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];", put: "export const todayCards: readonly CardMaker[] = [maxFlow, maxFlow];" },
     ],
   },
   {
@@ -1836,7 +1836,7 @@ export const BREAKS: readonly Break[] = [
     rules: ["card.ledger"],
     edits: [
       { file: "worker/src/cards/zz.ts", create: "import type { CardFacts, SaidCard } from \"./card\";\nimport { maxRunStates } from \"../../../shared/claims/cardStates\";\nimport { maxRunSeenSaid } from \"../../../shared/words/maxRun\";\nexport const zz = (f: CardFacts): SaidCard | null => {\n  const s = maxRunStates(f.today, f.station, f.now, f.recent, f.ahead);\n  const main = s === null ? null : maxRunSeenSaid(s.run);\n  return main === null ? null : { card: \"maxFlow\", main, more: [], basis: [], figure: null };\n};\n" },
-      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];", put: "import { zz } from \"./zz\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zz];" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];", put: "import { zz } from \"./zz\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zz];" },
     ],
   },
   {
@@ -2549,7 +2549,7 @@ export const SAFE: readonly Omit<Break, "rules">[] = [
     edits: [
       { file: "worker/src/cards/zzSun.ts", create: 'import { solsticeState } from "../../../shared/claims/cardStates";\nimport { solsticeSaid } from "../../../shared/words/solstice";\nimport type { CardFacts, SaidCard } from "./card";\nexport const zzSun = (f: CardFacts): SaidCard | null => {\n  const s = solsticeState(f.today, f.station);\n  const main = s === null ? null : solsticeSaid(s);\n  return main === null ? null : { card: "solstice", main, more: [] };\n};\n' },
       { file: "worker/src/cards/zzTwo.ts", create: 'import type { CardFacts, SaidCard } from "./card";\nexport const zzTwo = (_f: CardFacts): SaidCard | null => null;\n' },
-      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zzSun, zzTwo];" },
+      { file: "worker/src/cards/today.ts", find: "export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];", put: "import { zzSun } from \"./zzSun\";\nimport { zzTwo } from \"./zzTwo\";\n\nexport const todayCards: readonly CardMaker[] = [maxFlow, zzSun, zzTwo];" },
     ],
   },
   {

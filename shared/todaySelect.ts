@@ -8,10 +8,11 @@
 // - 同じ項目の札は先の 1 枚だけ（12/19 21:51 の「いったん両方出す」を 12/22 に変えた）。
 // - 急ぎは上限に数えず先頭に出す。上限は 2 枚。0 枚の日は、何もない日の一言を気温の「ふつう」だけで言う（言葉は別に作る）。
 //   ここの答えが空でも「何もない日」とは決めない：札が作れなかった日（読めない・落ちた）や、まだ端末が決めている札がある間も空になる。
+// - ほかの札に添える行（aside）は札ではないので、上限にも項目にも数えず、いつも最後に置く。画面は、添える先の札が出ている日だけ、その中に描く（12/28）。
 // - 「このあと」は最初の版に入れない（言葉がまだ無い）。
 
-/** 話の種類。並びがそのまま選ぶ順（急ぎ・出来事・記録に近い・ふつうから外れる/季節の位置・比べ・暦）。 */
-export const STORY_ORDER = ["urgent", "event", "nearRecord", "offUsual", "compare", "almanac"] as const;
+/** 話の種類。並びがそのまま選ぶ順（急ぎ・出来事・記録に近い・ふつうから外れる/季節の位置・比べ・暦・ほかの札に添える行）。 */
+export const STORY_ORDER = ["urgent", "event", "nearRecord", "offUsual", "compare", "almanac", "aside"] as const;
 export type StoryKind = (typeof STORY_ORDER)[number];
 
 /** 札が話す項目。同じ項目の札は 1 枚だけ出す。 */
@@ -47,10 +48,12 @@ export const TODAY_CARDS = [
   // 18 時の観測が届いたあとの、続きが言えない日の文は maxEvening（12/27 渡辺さん「案の形で直す」。まだ端末が作る）。
   { id: "maxFlow", kind: "compare", item: "max", words: ["shared/words/maxFlow.ts", "shared/words/maxEvening.ts", "shared/words/maxNear.ts", "shared/words/maxRun.ts", "shared/words/plotDay.ts"] },
   { id: "solstice", kind: "almanac", item: "sun", words: ["shared/words/solstice.ts"] },
+  // 「今月の雨」の札に添える 1 行：雨の日の数の、1978 年からの順位。
+  { id: "monthRainRank", kind: "aside", item: "rain", words: ["shared/words/monthRainRank.ts"] },
 ] as const satisfies readonly CardEntry[];
 export type TodayCardId = (typeof TODAY_CARDS)[number]["id"];
 
-/** 「今日の目立つこと」の上限（急ぎは数えない）。 */
+/** 「今日の目立つこと」の上限（急ぎと、ほかの札に添える行は数えない）。 */
 export const TODAY_MAX_CARDS = 2;
 
 /** 出さないわけ：台帳に無い・同じ札が 2 度・同じ項目の先の札がある・上限を越えた。 */
@@ -73,13 +76,13 @@ export function selectToday<C extends { card: string }>(made: readonly C[], ledg
     for (const e of ledger.filter((x) => x.kind === kind)) {
       const [first, ...again] = made.filter((c) => c.card === e.id);
       if (!first) continue;
-      const urgent = kind === "urgent";
-      const why = urgent ? null : items.has(e.item) ? "same-item" : counted >= limit ? "over-limit" : null;
+      const free = kind === "urgent" || kind === "aside";
+      const why = free ? null : items.has(e.item) ? "same-item" : counted >= limit ? "over-limit" : null;
       if (why) dropped.push({ card: e.id, why });
       else {
         picked.push(first);
         items.add(e.item);
-        if (!urgent) counted += 1;
+        if (!free) counted += 1;
       }
       for (const c of again) dropped.push({ card: c.card, why: "twice" });
     }

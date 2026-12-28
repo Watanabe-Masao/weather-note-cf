@@ -19,6 +19,7 @@ import { type MinLowInput, minLowOf } from "./minLow";
 import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
+import { type MonthRainRankSay, monthRainRankOf } from "./monthRainRankCard";
 import type { SameSeasonItem } from "./sameSeason";
 import { type SeasonFirstCard, type SeasonFirstSay, seasonFirstCardOf } from "./seasonFirstCard";
 import { type SeasonNormals, type SeasonTempClaim, seasonTempClaimOf } from "./seasonTemp";
@@ -82,6 +83,11 @@ export const rainDryState = (today: Day, station: StationId, days: readonly AggD
 /** 今月の雨の日と前年の同じ曜日。 */
 export const monthRainState = (today: Day, station: StationId, days: readonly AggDay[]): State<MonthRainInput> | null =>
   on(today, monthRainOf(station, today, (date) => days.find((d) => d.date === date) ?? { date, row: null, fixed: false }));
+/** 今月の雨の日の数の、1978 年からの順位（「今月の雨」の札に添える 1 行）。 */
+export const monthRainRankState = (today: Day, station: StationId, past: readonly PastDay[]): State<MonthRainRankSay> | null => {
+  const c = monthRainRankOf(today, station, past);
+  return c && stated({ day: today, of: c });
+};
 /** row の日（今日か昨日）の最低と、今冬のその前の日まで（days）のいちばん低い最低。 */
 export const minLowState = (today: Day, station: StationId, row: WeatherRow, days: readonly AggDay[]): State<MinLowInput> | null =>
   days.length ? stated({ day: today, of: minLowOf(periodLowDiffClaim({ target: dayValueClaim(row, station, "min"), place: station, days: [...days] })) }) : null;

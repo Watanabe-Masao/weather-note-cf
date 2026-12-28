@@ -46,9 +46,9 @@ describe("今日の札の決まり", () => {
     expect(ids(selectToday([on("seasonTemp"), on("lastYearMax"), on("solstice")]))).toEqual(["lastYearMax", "solstice"]);
   });
 
-  it("TS8 全部成り立つ日でも 2 枚", () => {
+  it("TS8 全部成り立つ日でも 2 枚（ほかの札に添える行は、数えずに最後に付く）", () => {
     const s = selectToday(TODAY_CARDS.map((e) => on(e.id)));
-    expect(ids(s)).toEqual(["rainDry", "firstCold"]);
+    expect(ids(s)).toEqual(["rainDry", "firstCold", "monthRainRank"]);
     expect(s.dropped).toEqual([
       { card: "firstWarm", why: "same-item" },
       { card: "sinceMax", why: "over-limit" },
@@ -89,9 +89,17 @@ describe("今日の札の決まり", () => {
     expect(ids(selectToday([{ card: "gale" }, { card: "gale" }], gale))).toEqual(["gale"]);
   });
 
-  it("TS13 どの組み合わせでも（台帳の札の 512 通り）、項目は重ならず、2 枚まで、外れた札にはわけがある", () => {
-    for (let bits = 0; bits < 2 ** TODAY_CARDS.length; bits++) {
-      const made = TODAY_CARDS.filter((_, i) => bits & (1 << i)).map((e) => on(e.id));
+  it("TS14 ほかの札に添える行は、同じ項目の札があっても残り、枠も項目も取らない", () => {
+    const s = selectToday([on("monthRainRank"), on("rainDry"), on("solstice")]);
+    expect(ids(s)).toEqual(["rainDry", "solstice", "monthRainRank"]);
+    expect(ids(selectToday([on("monthRainRank"), on("monthRainDays")]))).toEqual(["monthRainDays", "monthRainRank"]);
+  });
+
+  it("TS13 どの組み合わせでも（台帳の札の全部の組）、項目は重ならず、2 枚まで、外れた札にはわけがある", () => {
+    // 添える行は数に入らないので、ここでは外す（TS14 が見る）
+    const cards = TODAY_CARDS.filter((e) => e.kind !== "aside");
+    for (let bits = 0; bits < 2 ** cards.length; bits++) {
+      const made = cards.filter((_, i) => bits & (1 << i)).map((e) => on(e.id));
       const s = selectToday([...made].reverse());
       const items = s.picked.map((c) => TODAY_CARDS.find((e) => e.id === c.card)!.item);
       expect(new Set(items).size).toBe(items.length);
