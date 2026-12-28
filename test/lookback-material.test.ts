@@ -311,7 +311,7 @@ describe("型の事実", () => {
       ["sun", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0時間、真ん中の半分は4.9〜9.0時間、8割の日は1.6〜9.6時間、155日の端は0.0と10.0時間"],
       ["dew", 5, "最近5年のこの時季の中では、真ん中あたり。この日 5.0℃、真ん中の半分は0.9〜6.6℃、8割の日は-1.0〜10.3℃、153日の端は-5.8と16.8℃"],
     ]);
-    expect(text).toContain("空気の湿り（露点の一日の平均）の、最近5年のこの時季（同じ月日の前後15日）の中の位置（seasonSpreadOf）：");
+    expect(text).toContain("空気の湿り（露点の一日の平均）の、最近5年のこの時季（同じ月日の前後15日）の中の位置（相手は表を作った5年の日で、今年のほかの日は入らない）（seasonSpreadOf）：");
   });
   it("記事の検査：寒暖差・日照・湿りの位置を材料の値で確かめる", () => {
     const claim = (item: string, v: number, place: unknown, zero: unknown = null) => ({ type: "seasonSpreadOf", ok: true, claim: { item, v, days: 155, place, zero } });
@@ -346,7 +346,7 @@ describe("型の事実", () => {
     expect(said("2026-04-11", { "2026-04-11": { max: 27 } })).toEqual(["夏日（最高25℃以上）は、今年はじめて（1月1日から数えて）。1978年からの49年の中で、早い方から1番目"]);
     expect(said("2026-12-12", { "2026-12-10": { min: 4 }, "2026-12-11": { min: 4 }, "2026-12-12": { min: -1 } })).toEqual([
       "冬日（最低0℃未満）は、今季（この冬）はじめて（8月1日から数えて）。1978年からの49年の中で、早い方から1番目",
-      "最低5℃未満の日が、今季（この冬）はじめて3日続いた",
+      "最低5℃未満の日が3日続いた。3日続いたのは、今季（この冬）はじめて",
     ]);
     expect(said("2026-12-08", { "2026-10-27": { max: 25 }, "2026-12-08": { max: 26.7 } })).toEqual(["夏日（最高25℃以上）は、42日ぶり（前は10月27日）"]);
     expect(said("2026-12-08", { "2026-11-25": { max: 25 }, "2026-12-08": { max: 26.7 } }), "13日ぶりは言わない").toBe("この日に当たる物は無い");
@@ -397,7 +397,7 @@ describe("型の事実", () => {
     expect(facts[1].claim.言えること, "11 月は 1 日も無い").toBe("当てはまる日は無い");
     expect(at("2026-12-09")[0].claim.言えること, "9 日目は年どうしで言わない").toEqual(["1mm以上の雨の日は、12月1日から9日までの9日間で3日（2・5・9日）"]);
     const run = factsOf({ station: "47893", date: "2026-12-10", days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).filter((x) => x.type === "monthDryRunOf") as unknown as { claim: { 言えること: string } }[];
-    expect(run[0].claim.言えること).toBe("12月1日から10日までの10日間で、1mm以上の雨の無い日がいちばん長く続いたのは3日（6〜8日）。1978年からの49年の、12月1日からの10日間の中で、短い方から1番目");
+    expect(run[0].claim.言えること).toBe("12月1日から10日までの10日間で、1mm以上の雨の無い日がいちばん長く続いたのは3日（6〜8日）。この3日という長さは、1978年からの49年の、12月1日からの10日間のいちばん長い続きどうしを比べて、短い方から1番目");
     const state = (s: string, f: unknown = facts) => laterOf(s, { ...m, date: "2026-12-10", facts: f }).state;
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が3日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("ok");
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が4日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("bad");
@@ -419,7 +419,7 @@ describe("型の事実", () => {
   });
   it("10分ごとの表の続きと、最高・最低が出た時刻：始まりと終わりの時刻で書き、表が無い日は分からない", () => {
     const at = (i: number) => `${String(Math.floor(i / 6)).padStart(2, "0")}:${(i % 6) * 10 || "00"}`;
-    const ten = Array.from({ length: 144 }, (_, i) => ({ time: at(i + 1), raw: { temp: "10.0", rain: i === 5 ? "0.0" : i === 6 ? "0.5" : "--", sunMin: i < 40 || i > 100 ? "" : i === 60 ? "4" : i > 60 && i < 70 ? "10" : "0", direction: i < 80 ? "西" : i < 84 ? "北" : i === 84 ? "×" : "南南東" } }));
+    const ten = Array.from({ length: 144 }, (_, i) => ({ time: at(i + 1), raw: { temp: "10.0", humidity: "50", rain: i === 5 ? "0.0" : i === 6 ? "0.5" : "--", sunMin: i < 40 || i > 100 ? "" : i === 60 ? "4" : i > 60 && i < 70 ? "10" : "0", direction: i < 80 ? "西" : i < 84 ? "北" : i === 84 ? "×" : "南南東" } }));
     const day = { date: DATE, n: 6, type: "actual", provider: "JMA", raw: {}, quality: {}, max: 15.6, min: 5 } as unknown as WeatherRow;
     const said = (x: Partial<Parameters<typeof factsOf>[0]>) =>
       Object.fromEntries((factsOf({ station: "47893", date: DATE, days: [day], hours: [], fetchedAt: NOW, normals: null, ...x }) as unknown as { type: string; of: string; ok: boolean; why?: string; claim?: { 言えること: string | string[] } }[])

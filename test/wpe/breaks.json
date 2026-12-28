@@ -1697,8 +1697,8 @@
       "id": "TM-1",
       "kind": "降っていない「--」を、0.5mm に届かない雨と同じ 0 にする",
       "file": "shared/claims/tenMinutes.ts",
-      "from": "? \"dry\" : num(x.rain)",
-      "to": "? 0 : num(x.rain)",
+      "from": "? \"dry\" : tenNumber(x.rain)",
+      "to": "? 0 : tenNumber(x.rain)",
       "tests": [
         "test/data/ten-minutes.test.ts"
       ],
@@ -2011,6 +2011,50 @@
         "test/computed-days.test.ts"
       ],
       "expect": "CD6"
+    },
+    {
+      "id": "MV-1",
+      "kind": "露点の動き：値の無い時刻があっても、いちばんを言う",
+      "file": "shared/claims/tenMoves.ts",
+      "from": "    if (v === null) return { kind: \"none\", why: \"gap\" };",
+      "to": "    if (v === null) continue;",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV3"
+    },
+    {
+      "id": "MV-2",
+      "kind": "動かなかった時間：幅を超えた続きを数える",
+      "file": "shared/claims/tenMoves.ts",
+      "from": "DIGITS) > STILL_WIDTH) i++;",
+      "to": "DIGITS) > STILL_WIDTH + 0.1) i++;",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV4"
+    },
+    {
+      "id": "MV-3",
+      "kind": "月の順位：値の無い日を飛ばして何番目と言う",
+      "file": "shared/claims/monthTop.ts",
+      "from": "if (got === null) return { kind: \"none\", why: \"gap\" };",
+      "to": "if (got === null) continue;",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV7"
+    },
+    {
+      "id": "MV-4",
+      "kind": "予報と記録：0 時の予報を、この日の 24 時の記録と比べる",
+      "file": "shared/claims/threeHourly.ts",
+      "from": "`${addDays(x.date, -1)}/24`",
+      "to": "`${x.date}/24`",
+      "tests": [
+        "test/data/ten-moves.test.ts"
+      ],
+      "expect": "MV8"
     }
   ]
 }

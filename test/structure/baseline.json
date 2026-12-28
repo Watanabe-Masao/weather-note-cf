@@ -80,6 +80,7 @@
  "layerCrossings": [],
  "unusedFiles": {
   "onlyOutside": [
+   "shared/claims/monthTop.ts",
    "shared/claims/mostKind.ts",
    "shared/claims/northDry.ts",
    "shared/claims/prevHours.ts",
@@ -91,6 +92,8 @@
    "shared/claims/share.ts",
    "shared/claims/skyFlow.ts",
    "shared/claims/tenMinutes.ts",
+   "shared/claims/tenMoves.ts",
+   "shared/claims/threeHourly.ts",
    "shared/claims/upperDiff.ts",
    "shared/ids/items.ts",
    "shared/rainRange.ts",

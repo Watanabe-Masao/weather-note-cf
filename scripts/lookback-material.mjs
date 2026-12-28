@@ -431,7 +431,7 @@ export async function materialOf(date, { appUrl = "", cacheDir = "", lookDir = "
   const data = dataOf(date, today0, got, failed, p, out);
 
   // いちばん早く取った時刻で確かめる（取った時にはまだ終わっていなかった日を、終わった日として数えない）
-  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history, ten: ten?.rows ?? null, times });
+  const facts = p.factsOf({ station: STATION, date, days: dayRows, hours: [...before.rows, ...today.rows], fetchedAt: Math.min(...taken), normals, history, ten: ten?.rows ?? null, times, threeHourly: forecast?.threeHourly ?? null });
   const peak = (xs, f) => (xs.some((v) => v == null) ? null : f(...xs));
   const h = today.values;
   return {

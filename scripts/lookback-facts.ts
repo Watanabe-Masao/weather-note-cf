@@ -7,7 +7,7 @@ import { FLOW_LOOKBACK, flowStateOf } from "../shared/claims/dayFlow";
 import { dayRangeOf } from "../shared/claims/dayRange";
 import { type FlowDay, flowEdgeOf } from "../shared/claims/flowInput";
 import { mostKindStateOf } from "../shared/claims/mostKind";
-import { monthDaysOf, type MonthDaysLine, type MonthDryRunClaim, monthDryRunOf, type MonthLineId } from "../shared/claims/monthDays";
+import { MONTH_LINES, monthDaysOf, type MonthDaysLine, type MonthDryRunClaim, monthDryRunOf, type MonthLineId } from "../shared/claims/monthDays";
 import { DRY_DROP, NORTH_DRY_BASE, type NorthDryClaim, northDryOf } from "../shared/claims/northDry";
 import { type EveningFall, type HourDiffClaim, type HourDiffItem, hourDiffOf, type HourSide, NIGHT_FALL, type NightFallClaim, nightFallOf } from "../shared/claims/prevHours";
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
@@ -19,7 +19,7 @@ import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp"
 import { dewMeanOf, type SeasonSpreadClaim, type SpreadStep, seasonSpreadOf } from "../shared/claims/seasonSpread";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
-import { type EdgeItem, edgeHoursOf, edgeTimeOf, type EdgeTimeClaim, type RainMarksClaim, rainMarksOf, type SunMarksClaim, sunMarksOf, type TenRow, tenRowOf, type TenSpan, WIND_RUN_MIN, type WindRunsClaim, windRunsOf, type WindSide } from "../shared/claims/tenMinutes";
+import { type EdgeItem, edgeHoursOf, edgeTimeOf, type EdgeTimeClaim, type RainMarksClaim, rainMarksOf, type SunMarksClaim, sunMarksOf, tenNumber, type TenRow, tenRowOf, type TenSpan, WIND_RUN_MIN, type WindRunsClaim, windRunsOf, type WindSide } from "../shared/claims/tenMinutes";
 import { usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
@@ -45,6 +45,7 @@ import { tempChange } from "../shared/wpe/ops/tempChange";
 import { type AggDay, aggregateOf, dayDeltaOf } from "../shared/wpe/publicPeriod";
 import { seriesOfDayRows, seriesOfHours } from "../shared/wpe/series";
 import type { Outcome } from "../shared/wpe/types";
+import { moveFactsOf } from "./lookback-move-facts";
 
 export interface FactsInput {
   station: string;
@@ -60,9 +61,11 @@ export interface FactsInput {
   /** 1978 年からの、その日の前後の季節の日ごとの値（/api/season-history。取れなければ null）。後の日が入っていてもよい（読まない）。 */
   history?: readonly SeasonHistoryResponse[] | null;
   /** その日の 10 分ごとの表の行（lookback-around.mjs の tenOf の rows。raw は表の元の字。取れなければ null）。 */
-  ten?: readonly { time: string; raw: { temp: string; rain: string; sunMin: string; direction: string } }[] | null;
+  ten?: readonly { time: string; raw: { temp: string; humidity: string; rain: string; sunMin: string; direction: string } }[] | null;
   /** 日の最高・最低の、分までの時刻（同じく timesOf。取れなければ null）。 */
   times?: Partial<Record<EdgeItem, { at: string } | null>> | null;
+  /** 前の日 17 時の 3 時間ごとの予報（取れなければ null）。 */
+  threeHourly?: { temp: readonly { hour: number; v: number }[]; weather: readonly { hour: number; v: string }[] } | null;
 }
 /** 型の事実 1 つ。type は型の名前、ok でなければ why にわけ。said は言葉の層の文（言える文が無ければ無い）。 */
 export type Fact = { type: string; of: string; from?: string } & ({ ok: true; claim: unknown; lower?: readonly string[]; upper?: readonly string[]; unknown?: unknown; said?: string[] } | { ok: false; why: string });
@@ -130,11 +133,16 @@ function firstLinesOf(date: string, l: FirstLineClaim): string[] {
     const rank = ([["早い", o.early], ["遅い", o.late]] as const).filter(([, n]) => n <= ORDER_TOP).map(([w, n]) => `。1978年からの${o.years}年の中で、${w}方から${n}番目${same}${left}`);
     out.push(`${name}は、${season}はじめて（${+l.from.slice(5, 7)}月1日から数えて）${rank.join("")}`);
   }
-  if (l.firstRun) out.push(`${name}が、${season}はじめて${FIRST_RUN}日続いた`);
+  if (l.firstRun) out.push(`${name}が${FIRST_RUN}日続いた。${FIRST_RUN}日続いたのは、${season}はじめて`);
   if (l.ago && l.ago.days >= AGO_MIN) out.push(`${name}は、${l.ago.days}日ぶり（前は${+l.ago.last.slice(5, 7)}月${+l.ago.last.slice(8)}日）`);
   if (l.first === null) out.push(`${name}が${season}はじめてかどうかは分からない（期間に値の無い日がある）`);
   return out;
 }
+/** 線の数（書く役が「5℃」の出どころとして指せるように、行ごとに添える）。 */
+const lineOf = (id: MonthLineId): { cmp: string; limit: number } => {
+  const { cmp, value } = MONTH_LINES.find((l) => l.id === id)!.th;
+  return { cmp, limit: value };
+};
 /** 月の初めからの日数の線の呼び名（書く役が読む材料の印）。 */
 const MONTH_LINE_NAME: Record<MonthLineId, string> = { ...FIRST_NAME, rainDay: "1mm以上の雨の日" };
 /** 月の初めからの日数を、書く役が読む形に。1 日も無く、年どうしでも言えない線は出さない。 */
@@ -245,7 +253,7 @@ function monthDryRunLine(c: Extract<MonthDryRunClaim, { kind: "ok" }>): string {
   const head = `${m}月1日から${c.of}日までの${c.of}日間で、1mm以上の雨の無い日がいちばん長く続いたのは${c.n}日${c.n ? `（${span}）` : ""}`;
   if (!c.say) return head;
   const { same, years, left } = c.rank;
-  return `${head}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${c.of}日間の中で、${c.say === "high" ? "長い" : "短い"}方から${c.rank[c.say]}番目${same ? `に並ぶ（同じ日数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`;
+  return `${head}。この${c.n}日という長さは、${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${c.of}日間のいちばん長い続きどうしを比べて、${c.say === "high" ? "長い" : "短い"}方から${c.rank[c.say]}番目${same ? `に並ぶ（同じ日数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`;
 }
 /** 月の中の順位に、上位の日付と値を添えるのは、この順位まで。 */
 const MONTH_LIST_TOP = 3;
@@ -281,13 +289,21 @@ const SPREAD_NAME: Record<SpreadItem, { name: string; unit: string; low: string;
   sun: { name: "日照", unit: "時間", low: "短い方", high: "長い方" },
   dew: { name: "空気の湿り（露点の一日の平均）", unit: "℃", low: "乾いた方", high: "湿った方" },
 };
+function spreadWord(item: SpreadItem, step: SpreadStep): string {
+  const { low, high } = SPREAD_NAME[item];
+  return { lowest: `とくに${low}`, low, middle: "真ん中あたり", high, highest: `とくに${high}` }[step];
+}
 function spreadLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
   const { unit, low, high } = SPREAD_NAME[c.item];
   if (c.zero) return `${SEASON_WHERE}の、日照が0時間の日は${c.zero.every ? `およそ${c.zero.every}日に1日（${c.days}日のうち${c.zero.n}日）` : `、${c.days}日のうち${c.zero.n}日`}`;
   const { step, middle, eight, ends, beyond } = c.place!;
-  const word: Record<SpreadStep, string> = { lowest: `とくに${low}`, low, middle: "真ん中あたり", high, highest: `とくに${high}` };
   const edge = beyond ? `（${c.days}日のどの日よりも${(step === "lowest" ? low : high).slice(0, -1)}）` : "";
-  return `${SEASON_WHERE}の中では、${word[step]}${edge}。この日 ${c.v.toFixed(1)}${unit}、真ん中の半分は${r1(middle[0]).toFixed(1)}〜${r1(middle[1]).toFixed(1)}${unit}、8割の日は${r1(eight[0]).toFixed(1)}〜${r1(eight[1]).toFixed(1)}${unit}、${c.days}日の端は${ends[0].toFixed(1)}と${ends[1].toFixed(1)}${unit}`;
+  return `${SEASON_WHERE}の中では、${spreadWord(c.item, step)}${edge}。この日 ${c.v.toFixed(1)}${unit}、真ん中の半分は${r1(middle[0]).toFixed(1)}〜${r1(middle[1]).toFixed(1)}${unit}、8割の日は${r1(eight[0]).toFixed(1)}〜${r1(eight[1]).toFixed(1)}${unit}、${c.days}日の端は${ends[0].toFixed(1)}と${ends[1].toFixed(1)}${unit}`;
+}
+/** 前の日の値と位置（続けて同じ側・大きく変わったのに同じ側、の日に、書く役が並べて読めるように）。 */
+function eveLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
+  const { unit } = SPREAD_NAME[c.item];
+  return `前の日は${c.v.toFixed(1)}${unit}${c.place ? `で、${SEASON_WHERE}の中では${spreadWord(c.item, c.place.step)}` : ""}。位置は前の日との比べではないので、前の日より大きく変わっても同じ側になることがある`;
 }
 const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の中の日（自分や後の日が混ざる）" } as const;
 
@@ -403,7 +419,7 @@ export function factsOf(x: FactsInput): Fact[] {
   else if (f.kind === "none") out.push({ ...firstHead, ok: false, why: SAME_SEASON_WHY[f.why] });
   else {
     const lines = f.lines.flatMap((l) => firstLinesOf(date, l));
-    out.push({ ...firstHead, ok: true, claim: { lines: f.lines, 言えること: lines.length ? lines : "この日に当たる物は無い" } });
+    out.push({ ...firstHead, ok: true, claim: { lines: f.lines.map((l) => ({ ...l, ...lineOf(l.id) })), 言えること: lines.length ? lines : "この日に当たる物は無い" } });
   }
 
   // 月の初めからの日数と、1978 年からの同じ日数の中の順位（この月のここまでと、前の月の全部）
@@ -414,7 +430,7 @@ export function factsOf(x: FactsInput): Fact[] {
     else if (c.kind === "none") out.push({ ...head, ok: false, why: SAME_SEASON_WHY[c.why] });
     else {
       const lines = c.lines.flatMap((l) => monthLineOf(d, c.of, l));
-      out.push({ ...head, ok: true, claim: { ...c, 言えること: lines.length ? lines : "当てはまる日は無い" } });
+      out.push({ ...head, ok: true, claim: { ...c, lines: c.lines.map((l) => ({ ...l, ...lineOf(l.id) })), 言えること: lines.length ? lines : "当てはまる日は無い" } });
     }
     const runHead = { type: "monthDryRunOf", of: `${what}の、1mm以上の雨の無い日のいちばん長い続きと、${SAME_SEASON_FROM}年からの同じ期間の中の順位（前の月から続く分は入れない）` };
     const r = x.history ? monthDryRunOf({ station, date: d, past: (p) => (p > date ? undefined : past.get(p)?.rain) }) : null;
@@ -445,12 +461,16 @@ export function factsOf(x: FactsInput): Fact[] {
     const dewOf = (d: string) => dewMeanOf(x.hours.filter((r) => r.date === d).map((r) => num(r.dew)));
     const dew = dewOf(date);
     const dewBefore = dewOf(addDays(date, -1));
+    const eve = addDays(date, -1);
+    const before = byDate.get(eve);
+    const eveOf = { range: dayRangeOf(num(before?.max), num(before?.min)), sun: num(before?.sun), dew: dewBefore };
     for (const [item, v] of [["range", range], ["sun", num(row.sun)], ["dew", dew]] as const) {
       const c = seasonSpreadOf({ station, date, item, v });
+      const e = seasonSpreadOf({ station, date: eve, item, v: eveOf[item] });
       const { unit, low, high } = SPREAD_NAME[item];
       const sides = [["high", high.slice(0, -1)], ["low", low.slice(0, -1)]] as const;
-      const head = { type: "seasonSpreadOf", of: `${SPREAD_NAME[item].name}の、最近5年のこの時季（同じ月日の前後15日）の中の位置` };
-      out.push(c.kind === "ok" ? { ...head, ok: true, claim: { ...c, 位置: spreadLine(c), ...(c.rank ? { 順位: recentRankLines(c.rank, SEASON_WHERE, "", sides), ...topLines(c.rank, date, unit, sides) } : {}) } } : { ...head, ok: false, why: { ...RAIN_RANGE_WHY, noValue: "その日の値が無いか、欠けた時刻がある" }[c.why] });
+      const head = { type: "seasonSpreadOf", of: `${SPREAD_NAME[item].name}の、最近5年のこの時季（同じ月日の前後15日）の中の位置（相手は表を作った5年の日で、今年のほかの日は入らない）` };
+      out.push(c.kind === "ok" ? { ...head, ok: true, claim: { ...c, 位置: spreadLine(c), ...(e.kind === "ok" ? { 前の日の位置: eveLine(e) } : {}), ...(c.rank ? { 順位: recentRankLines(c.rank, SEASON_WHERE, "", sides), ...topLines(c.rank, date, unit, sides) } : {}) } } : { ...head, ok: false, why: { ...RAIN_RANGE_WHY, noValue: "その日の値が無いか、欠けた時刻がある" }[c.why] });
     }
     const dewHead = { type: "dewMeanOf", of: "空気の湿り（露点の一日の平均、℃）と、前の日との差" };
     out.push(dew === null || dewBefore === null ? { ...dewHead, ok: false, why: "その日か前の日に、露点の欠けた時刻がある" } : { ...dewHead, ok: true, claim: { v: dew, before: dewBefore, d: r1(dew - dewBefore) } });
@@ -486,6 +506,21 @@ export function factsOf(x: FactsInput): Fact[] {
     const head = { type: "edgeTimeOf", of: `${EDGE_NAME[item]}が出た時刻と、予報の時間帯` };
     out.push(e.kind === "ok" ? { ...head, ok: true, claim: { ...e, 言えること: edgeLine(e) } } : { ...head, ok: false, why: EDGE_WHY[e.why] });
   }
+
+  // 露点の大きな動き・動かなかった時間・寒暖差と風の月の順位・3 時間ごとの予報と記録
+  const dayNum = (d: string, k: string) => {
+    const r = byDate.get(d);
+    return typeof r?.[k] === "number" && r.quality[k] !== "insufficient" ? r1(r[k] as number) : null;
+  };
+  out.push(
+    ...moveFactsOf({
+      date,
+      ten: (x.ten ?? []).map((r, i) => ({ ...ten[i]!, humidity: tenNumber(r.raw.humidity) })),
+      hours: x.hours,
+      valueOf: (item) => (d) => (item === "range" ? dayRangeOf(dayNum(d, "max"), dayNum(d, "min")) : dayNum(d, item)),
+      threeHourly: x.threeHourly ?? null,
+    }),
+  );
 
   // 1 時間ごとの並びから
   const hourDays = [{ date, rows: x.hours.filter((r) => r.date === date) }];
