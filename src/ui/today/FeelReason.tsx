@@ -20,7 +20,7 @@ import { SaidText } from "../SaidText";
 import "./feelReason.css";
 
 /** 日ごとの観測所のうち、風の高さと式を確かめた所（高知だけ、12/28 渡辺さん）。 */
-const STATION = "47893";
+export const STATION = "47893";
 type Basis = keyof typeof W.BASIS_NAME;
 const OWNER = "feel-reason";
 const LOOK: Readonly<Record<Factor, { icon: string; color: keyof typeof DATA }>> = {
