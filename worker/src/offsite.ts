@@ -326,6 +326,11 @@ export class GitHubStore implements OffsiteStore {
       if (got.length < 100) return out;
     }
   }
+  /** 倉庫の Actions（棚の取得）を動かす。Contents の書き込みの権限で足りる（repository_dispatch）。 */
+  async wake(event: string): Promise<void> {
+    const r = await this.get(this.api("/dispatches"), { method: "POST", headers: this.headers({ "content-type": "application/json" }), body: JSON.stringify({ event_type: event }) });
+    if (!r.ok) await fail("棚の回を動かす", r);
+  }
   /** 読み戻す（GitHub は別の場所へ案内するので、案内先は鍵なしで読む）。 */
   async download(id: string): Promise<Uint8Array> {
     const r = await this.get(this.api(`/releases/assets/${encodeURIComponent(id)}`), { headers: this.headers({ accept: "application/octet-stream" }), redirect: "manual" });
@@ -386,6 +391,26 @@ export async function copyOffsite(db: Db, bucket: Bucket, env: ArchiveEnv, now: 
     await db.prepare("INSERT OR REPLACE INTO offsite_log (at, ok, day, error) VALUES (?, 0, ?, ?)").bind(at, day, msg).run();
     throw e;
   }
+}
+
+/** 棚の回を動かす時間（日本時間の 0:30 から 3:00 まで）。失敗したら次の定時処理でやり直し、過ぎたら倉庫の朝の回に任せる。 */
+const WAKE_FROM = 0.5 * H;
+const WAKE_TO = 3 * H;
+
+/**
+ * 終わった日のモデルの計算（棚 model-days）を取る倉庫の回を、1日に1回、夜中に動かす（2026-12-29）。
+ * GitHub の予定の実行は何時間も遅れることがあり（12/27・28 は3時間半、12/29 は5時間半たっても始まらず）、記事に間に合わないため。
+ * 動かしたら true。取ること自体は倉庫の Actions がする（docs/archive.md 5章）。
+ */
+export async function wakeShelf(db: Db, env: ArchiveEnv, now: number, store?: Pick<GitHubStore, "wake">): Promise<boolean> {
+  const clock = (now + 9 * H) % DAY;
+  if (!offsiteConfigured(env) || clock < WAKE_FROM || clock >= WAKE_TO) return false;
+  await ensureOffsiteSchema(db);
+  const today = jstDay(now);
+  if ((await db.prepare("SELECT value FROM offsite_state WHERE key = 'wake:model-days'").first<{ value: string }>())?.value === today) return false;
+  await (store ?? new GitHubStore(env as Required<ArchiveEnv>)).wake("model-days");
+  await db.prepare("INSERT OR REPLACE INTO offsite_state (key, value) VALUES ('wake:model-days', ?)").bind(today).run();
+  return true;
 }
 
 /** 見張り（health.ts）：置いた控えに、R2 に無い・記録とちがうファイルがあった日（最近30日、新しい順）。

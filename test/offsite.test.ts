@@ -4,7 +4,7 @@ import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { copyOffsite, GitHubStore, filesOfDay, offsiteLine, offsiteShort, offsiteSummary, pendingDays, tar } from "../worker/src/offsite";
+import { copyOffsite, GitHubStore, filesOfDay, offsiteLine, offsiteShort, offsiteSummary, pendingDays, tar, wakeShelf } from "../worker/src/offsite";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureRadarSchema } from "../worker/src/radarArchive";
 import { ensureWarningOutlookSchema } from "../worker/src/warningOutlook";
@@ -73,6 +73,29 @@ function fakeStore() {
     },
   };
 }
+
+describe("倉庫の棚の回を動かす", () => {
+  const jst = (t: string) => Date.parse(`2026-12-29T${t}:00+09:00`);
+  it("日本時間の0:30〜3:00に、1日1回だけ。動かせなければ次の回でやり直す。鍵が無ければ何もしない", async () => {
+    const db = d1();
+    const calls: string[] = [];
+    let ok = false;
+    const get = async (url: string, init?: RequestInit) => {
+      calls.push(`${init?.method} ${url} ${init?.body}`);
+      return ok ? new Response(null, { status: 204 }) : Response.json({ message: "Bad gateway" }, { status: 502 });
+    };
+    const store = new GitHubStore(KEYS, get);
+    const go = (t: string, env: object = KEYS) => wakeShelf(db, env, jst(t), store);
+    expect([await go("00:25"), await go("03:00"), await go("12:00"), await go("00:30", {})]).toEqual([false, false, false, false]);
+    expect(calls).toEqual([]);
+    await expect(go("00:30")).rejects.toThrow("棚の回を動かす: HTTP 502");
+    ok = true;
+    expect([await go("00:35"), await go("00:40")]).toEqual([true, false]);
+    expect(calls.length).toBe(2);
+    expect(calls[1]).toBe('POST https://api.github.com/repos/owner/archive/dispatches {"event_type":"model-days"}');
+    expect(await wakeShelf(db, KEYS, jst("00:30") + 24 * H, store)).toBe(true);
+  });
+});
 
 describe("原本の控え", () => {
   it("鍵が無ければ何もしない", async () => {
