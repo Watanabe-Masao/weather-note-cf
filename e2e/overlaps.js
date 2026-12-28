@@ -1,5 +1,5 @@
 // 図（svg）の中の字どうしの重なりを集める（breaks.py が使う。12/25 渡辺さんの iPhone の録画で「予報」と「18.0」、「km」と「20.0+」などが重なっていた）。
-// 切り抜き（clip-path）の外の字は見えないので、切り抜きの中に残る分だけで見る。同じ字どうし（同じ値）は見ない。字の高さは、行の箱でなく数字の高さ（字の大きさの 7 割）で見る。
+// 切り抜き（clip-path）の外の字は見えないので、切り抜きの中に残る分だけで見る。同じ字どうしも、別の値なら別の字として見る（2026-12-28 外部レビュー）。字の高さは、行の箱でなく数字の高さ（字の大きさの 7 割）で見る。
 (() => {
   const found = new Set();
   const nameOf = (el) => el.getAttribute("class") || el.tagName;
@@ -32,7 +32,7 @@
       });
       texts.forEach((a, i) => {
         for (const b of texts.slice(i + 1)) {
-          if (a.el.textContent !== b.el.textContent && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
+          if (Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1)
             found.add(`${svg.parentElement?.className ?? ""}：${nameOf(a.el)}「${a.el.textContent}」と ${nameOf(b.el)}「${b.el.textContent}」`);
         }
       });

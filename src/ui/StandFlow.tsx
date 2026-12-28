@@ -13,7 +13,7 @@ import { dateLabel, monthDay, UNIT } from "../design/format";
 import { STROKE, TYPE_SIZE } from "../design/tokens";
 import { FloatNote } from "./figures/FloatNote";
 import { Frame, share, tickWidth, YRuler } from "./figures/figures";
-import { type Box, linePath, niceScale, wordBox, wordsAt } from "./figures/scale";
+import { type Box, curvePoints, linePath, niceScale, wordBox, wordsAt } from "./figures/scale";
 import { axisOf } from "./todayAnswer/tiles";
 import { DayWeatherIcon } from "./WeatherIcon";
 
@@ -56,6 +56,7 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
             (runs[runs.length - 1] ?? runs[runs.push([]) - 1]).push({ x: xOf(i), y: yOf(x.v) });
           });
           const lines = runs.filter((r) => r.length > 1);
+          const drawn = lines.map(curvePoints); // 描く曲線。数はこれを避ける
           const selfAt = days.findIndex((x) => x.date === self);
           const selfDay = selfAt < 0 ? null : days[selfAt];
           // 書く数：この日・いちばん高い日・低い日（この順に場所を取る）。線にも、縦の目盛りの字にも重ねない（12/28：12/13 の「13.4℃」に線がかかり、12/5 の「24.4」が目盛りの「25」に重なった）。
@@ -64,7 +65,7 @@ export function StandFlow({ days, self, selfName, name, station, color, label }:
             ...(top && top !== selfDay ? [{ day: top, text: formatNumber(top.v!, 1), size: TYPE_SIZE.xs, low: false, off: 0 }] : []),
             ...(low && low !== selfDay && low !== top ? [{ day: low, text: formatNumber(low.v!, 1), size: TYPE_SIZE.xs, low: true, off: 0 }] : []),
           ].map((s) => ({ ...s, width: tickWidth(s.text, s.size) }));
-          const numbersIn = (words: Box[]) => wordsAt(said.map((s) => ({ x: xOf(days.indexOf(s.day)), y: yOf(s.day.v!) - s.off, width: s.width, low: s.low })), lines, words, { x0: g.x0, x1: g.x1, y0: 0, y1: D.bottom + D.text });
+          const numbersIn = (words: Box[]) => wordsAt(said.map((s) => ({ x: xOf(days.indexOf(s.day)), y: yOf(s.day.v!), width: s.width, low: s.low, off: s.off })), drawn, words, { x0: g.x0, x1: g.x1, y0: 0, y1: D.bottom + D.text });
           const nums = numbersIn([]).map((at, i) => wordBox(at.x - said[i].width / 2, said[i].width, at.y));
           // 帯の名前の置き場：帯のすぐ上か下で、線・数にいちばん触れない所（左から順に試す）。線の上に描き、字のふちは面の色で抜く。
           const dots = days.flatMap((x, i) => (x.v == null ? [] : [{ x: xOf(i), y: yOf(x.v) }]));

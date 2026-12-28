@@ -143,7 +143,8 @@ describe("記事の面の図の字の置き場", () => {
         ...made.article.day,
         temp: Array.from({ length: 24 }, (_, i) => r1(16 - (Math.abs(i - top) / 24) * wide + next())),
         rain: Array.from({ length: 24 }, (_, i) => (i === wet ? r1(4 + next() * 40) : next() < 0.5 ? 0 : r1(next() * 4))),
-        rad: Array.from({ length: 24 }, (_, i) => (i < 7 || i > 17 ? 0 : Math.round((most * (i === sun ? 1 : next()))))),
+        // 日の出は、冬は 8 時の欄から、夏は 6 時の欄から（「5時までは0」の字の左に余りが無い）。
+        rad: Array.from({ length: 24 }, (_, i) => (i < 5 + (k % 3) || i > 17 ? 0 : i < 7 ? 3 + 40 * (i - 5) : Math.round(most * (i === sun ? 1 : next())))),
       };
       out.push(...covered(createElement(DaySkyFigure, { day })), ...bad(createElement(DaySkyFigure, { day })));
     }
