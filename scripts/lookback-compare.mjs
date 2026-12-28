@@ -54,7 +54,7 @@ export function radarSide(a, radar) {
 /** 記事の根拠になる物の名前。ここに無い物（作った時刻・出どころ・欠けのわけ）が変わっても知らせない。 */
 const NAMES = {
   day: "一日の値", sameSpan: "予報と同じ時間帯の値", hours: "1時間ごとの値", prevHours: "前の日の1時間ごとの値", days: "日ごとの値", forecast: "前日の予報", records: "観測史上の順位", models: "モデルの計算",
-  after: "次の日の値", nextForecast: "次の朝の予報", ten: "10分ごとの最高・最低", times: "分までの時刻", neighbors: "周りの地点", upper: "上空の観測", aloft: "真上の風", sea: "海面水温", issues: "予報の出し直し", pictures: "見られる絵の時刻", radar: "雨雲の機械の読み",
+  after: "次の日の値", nextForecast: "次の朝の予報", ten: "10分ごとの最高・最低", times: "分までの時刻", neighbors: "周りの地点", neighborDiffs: "周りの地点の前の日との差", upper: "上空の観測", upperDiffs: "上空の前の回・前の日との差", aloft: "真上の風", sea: "海面水温", issues: "予報の出し直し", pictures: "見られる絵の時刻", radar: "雨雲の機械の読み",
   rain: "解析雨量の機械の読み", warnings: "警報・注意報", outlook: "警報の見通し", typhoons: "台風の発表",
 };
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);

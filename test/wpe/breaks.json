@@ -1650,6 +1650,50 @@
       "expect": "PH6"
     },
     {
+      "id": "NR-1",
+      "kind": "0 時から 1 時の動きを、この日の 24 時から数える",
+      "file": "shared/claims/prevHours.ts",
+      "from": "n === 0 ? at(addDays(x.date, -1), HOURS)",
+      "to": "n === 0 ? at(x.date, HOURS)",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR1"
+    },
+    {
+      "id": "NR-2",
+      "kind": "前の回と前の日を取り違える",
+      "file": "shared/claims/upperDiff.ts",
+      "from": "round: diff(now, at(x.round, l.hPa))",
+      "to": "round: diff(now, at(x.day, l.hPa))",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR6"
+    },
+    {
+      "id": "NR-3",
+      "kind": "差の向きを逆にする（前 − 今）",
+      "file": "shared/claims/upperDiff.ts",
+      "from": "roundJma(a - b, DIGITS)",
+      "to": "roundJma(b - a, DIGITS)",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR6"
+    },
+    {
+      "id": "NR-4",
+      "kind": "露点の式の係数を別の組にする",
+      "file": "shared/vapor.ts",
+      "from": "const B = 237.3;",
+      "to": "const B = 243.12;",
+      "tests": [
+        "test/data/near-diff.test.ts"
+      ],
+      "expect": "NR4"
+    },
+    {
       "id": "TM-1",
       "kind": "降っていない「--」を、0.5mm に届かない雨と同じ 0 にする",
       "file": "shared/claims/tenMinutes.ts",

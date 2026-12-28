@@ -46,6 +46,8 @@
 | 差-04 | ◆ | `nearAll` | 前後の日との比べ（X1、最高気温） | 気温 | あり |
 | 差-05 | ◆ | `nightFallOf` | 夜の冷え方：17 時から 24 時まで（前の日とこの日を並べる）と、そのあと 9 時までの気温の下がり、17〜24 時の天気の記録の回数（12/28、記事から出た型の候補。毎日の記事の材料のため） | 気温 | なし |
 | 差-06 | ◆ | `hourDiffOf` | 前の日の同じ時刻との差：気温と露点の 24 回の差、低い・高い回数と時刻の並び、いちばん大きい差（12/28、記事から出た型の候補。毎日の記事の材料のため） | 気温・風・湿度・気圧ほか | なし |
+| 差-07 | ◆ | `hourStepOf` | 気温か露点が 1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。高知の周りの地点に使う（12/28、記事から出た型の候補。毎日の記事の材料のため） | 気温・風・湿度・気圧ほか | なし |
+| 差-08 | ◆ | `upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） | 気温・風・湿度・気圧ほか | なし |
 | 位置-01 | ● | `standing.stats@2` | 範囲の統計値 | 気温 | あり |
 | 位置-02 | ◆ | `usualOf` | 最近 5 年のこの時季の値の幅（画面の言葉は USUAL_WORDS） | 気温 | あり |
 | 位置-03 | ◆ | `normalStep` | 平年の 7 段 | 気温 | あり |
@@ -137,6 +139,10 @@
 | 差型-気温（1時間ごと）-17時から | 差-05 | `diff/hour.temp/from17` |
 | 差型-気温（1時間ごと）-前の日の同じ時刻と | 差-06 | `diff/hour.temp/prevDayHours` |
 | 差型-露点温度（1時間ごと）-前の日の同じ時刻と | 差-06 | `diff/hour.dew/prevDayHours` |
+| 差型-気温（1時間ごと）-この日-いちばんの値-高い側 | 差-07 | `diff/hour.temp/thisDay/edge/high` |
+| 差型-気温（1時間ごと）-この日-いちばんの値-低い側 | 差-07 | `diff/hour.temp/thisDay/edge/low` |
+| 差型-露点温度（1時間ごと）-この日-いちばんの値-高い側 | 差-07 | `diff/hour.dew/thisDay/edge/high` |
+| 差型-露点温度（1時間ごと）-この日-いちばんの値-低い側 | 差-07 | `diff/hour.dew/thisDay/edge/low` |
 | 差型-最高気温-比べる期間の同じ日と | 差-03 | `diff/day.max/pairedPeriod` |
 | 差型-最低気温-比べる期間の同じ日と | 差-03 | `diff/day.min/pairedPeriod` |
 | 差型-平均気温-比べる期間の同じ日と | 差-03 | `diff/day.temp/pairedPeriod` |
@@ -183,6 +189,7 @@
 | 出来事-03 | ◆ | `skyFlowOf` | 一日の中の天気の移り変わり（1 時間ごとの天気の記録から、同じ空が 3 時間以上続いた塊と、一日の形 7 つのどれか 1 つ。12/26、毎日の記事の材料のため。雨の時刻と量は rainShapeOf が言う） |
 | 出来事-04 | ◆ | `seasonFirstOf` | 季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため） |
 | 出来事-07 | ◆ | `northDryOf` | 晴れが 2 日以上続いた中で昼の風が北寄りに変わったかと、昼の露点の前の日との差（12/27、記事から出た仮説 K-04 を確かめて型に。毎日の記事の材料のため） |
+| 差-08 | ◆ | `upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） |
 | 出来事-08 | ◆ | `edgeTimeOf` | 日の最高・最低が、予報の時間帯（最高 9〜18 時・最低 0〜9 時）の外で出たか（12/28、同上） |
 
 ## 型×要素
@@ -194,7 +201,7 @@
 | 出来事 | ◆ `seasonFirstOf`<br>◆ `edgeTimeOf`（画面なし） | ◆ `rainShapeOf`（画面なし）<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし） | ◆ `northDryOf`（画面なし）<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `seasonFirstOf`<br>◆ `monthDaysOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◆ `monthDryRunOf`（画面なし） | ● `standing.rank@3`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし） | — | — | ● `series.features@4` |
 | 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`（画面なし）<br>◆ `rainMarksOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `sunMarksOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`（画面なし）<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
-| 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◆ `nightFallOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◆ `northDryOf`（画面なし）<br>◐ `summaryCells` | ◆ `northDryOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◐ `summaryCells` | — | — | ● `series.features@4` |
+| 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◆ `nightFallOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◆ `northDryOf`（画面なし）<br>◐ `summaryCells` | ◆ `northDryOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◐ `summaryCells` | — | — | ● `series.features@4` |
 | 位置（最近 5 年の幅・平年の段・季節） | ● `standing.stats@2`<br>◆ `usualOf`<br>◆ `normalStep`<br>◆ `seasonTempClaimOf`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `rainRangeOf`（画面なし）<br>○ 雨と風のこの時季の幅 | ◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし）<br>○ 雨と風のこの時季の幅 | — | — | — |
 | 類似 | ○ 似た日 | ○ 似た日 | — | — | ○ 似た日 | — | — |
 | 暦・天文 | — | — | — | — | — | ◆ `solsticeClaimOf`<br>◆ `koyomiSeasonOf`<br>◆ `seasonOf`<br>◐ `seasonMonths`（画面なし） | — |
@@ -228,6 +235,8 @@
 | 出来事-07 | ◆ | `shared/claims/northDry.ts#northDryOf` | 晴れが 2 日以上続いた中で昼の風が北寄りに変わったかと、昼の露点の前の日との差（12/27、記事から出た仮説 K-04 を確かめて型に。毎日の記事の材料のため） | 出来事・差 | — | — |
 | 差-05 | ◆ | `shared/claims/prevHours.ts#nightFallOf` | 夜の冷え方：17 時から 24 時まで（前の日とこの日を並べる）と、そのあと 9 時までの気温の下がり、17〜24 時の天気の記録の回数（12/28、記事から出た型の候補。毎日の記事の材料のため） | 差 | — | — |
 | 差-06 | ◆ | `shared/claims/prevHours.ts#hourDiffOf` | 前の日の同じ時刻との差：気温と露点の 24 回の差、低い・高い回数と時刻の並び、いちばん大きい差（12/28、記事から出た型の候補。毎日の記事の材料のため） | 差 | — | — |
+| 差-07 | ◆ | `shared/claims/prevHours.ts#hourStepOf` | 気温か露点が 1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。高知の周りの地点に使う（12/28、記事から出た型の候補。毎日の記事の材料のため） | 差 | — | — |
+| 差-08 | ◆ | `shared/claims/upperDiff.ts#upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） | 差 | — | — |
 | 続き-05 | ◆ | `shared/claims/tenMinutes.ts#rainMarksOf` | 10 分ごとの雨の記録の続き・回数（0.5mm に届かない雨も数える）（12/28、記事から出た型の候補。毎日の記事の材料のため） | 続き・数え・割合・最多 | — | — |
 | 続き-06 | ◆ | `shared/claims/tenMinutes.ts#sunMarksOf` | 10 分ごとの、日が差した時間の続きと、10 分に足りなかった所（12/28、同上） | 続き・数え・割合・最多 | — | — |
 | 続き-07 | ◆ | `shared/claims/tenMinutes.ts#windRunsOf` | 10 分ごとの風向（北・東・南・西寄り）の、1 時間以上の続き（12/28、同上） | 続き | — | — |
@@ -288,6 +297,8 @@
 | 出来事-07 | ◆ | `northDryOf` | 画面なし |
 | 差-05 | ◆ | `nightFallOf` | 画面なし |
 | 差-06 | ◆ | `hourDiffOf` | 画面なし |
+| 差-07 | ◆ | `hourStepOf` | 画面なし |
+| 差-08 | ◆ | `upperDiffOf` | 画面なし |
 | 続き-05 | ◆ | `rainMarksOf` | 画面なし |
 | 続き-06 | ◆ | `sunMarksOf` | 画面なし |
 | 続き-07 | ◆ | `windRunsOf` | 画面なし |

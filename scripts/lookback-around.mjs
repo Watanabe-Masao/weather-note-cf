@@ -56,6 +56,8 @@ export function neighborOf(html, n, date, { parseTable, columnMap }) {
   // 日照の合計：夜の空欄は「値なし」で、欠けではない
   v.sunTotal = rows.every((r) => typeof r.sun === "number" || r.raw.sun === "") && rows.some((r) => typeof r.sun === "number") ? Math.round(rows.reduce((a, r) => a + (typeof r.sun === "number" ? r.sun : 0), 0) * 10) / 10 : null;
   if (v.temp.every((x) => x == null)) throw new Error(`${n.name}：値が無い`);
+  // 型に渡す行（品質つき）。材料の JSON には入れない
+  Object.defineProperty(v, "rows", { value: rows.map((r) => ({ ...r, date, type: "actual", provider: "JMA" })), enumerable: false });
   return v;
 }
 
@@ -285,7 +287,7 @@ const seaText = (s) =>
  */
 /** 絵を見て書く行の見本。 */
 const PICTURE_LINE = { chart: "天気図（09時）", radar: "雨雲（12時）", satellite: "雲の画像（12時）" };
-export function aroundText({ rain, warnings, outlook, typhoons, ten, times, neighbors, upper, aloft, sea, issues, pictures, radar, data: rows }, notes) {
+export function aroundText({ rain, warnings, outlook, typhoons, ten, times, neighbors, neighborDiffs, upper, upperDiffs, aloft, sea, issues, pictures, radar, data: rows }, notes) {
   const data = withNotes(rows, notes);
   const line = (xs) => xs.join(" ");
   const list = (state, f) => data.filter((d) => d.state === state).map(f).join("／") || "なし";
@@ -298,7 +300,9 @@ export function aroundText({ rain, warnings, outlook, typhoons, ten, times, neig
       : "高知の10分ごとの値：取れていない",
     ...(issues?.length ? [`気象庁の予報の出し直し（この日の分。${issues.length}回）：${issues.map((i) => `${+i.at.slice(8, 10)}日${+i.at.slice(11, 13)}時「${at(i.weather)}」風「${at(i.wind)}」最高${at(i.max)} 最低${at(i.min)} 降水確率 ${line(i.pop.map((x) => `${x.hour}時:${x.v}`))}`).join("／")}`] : []),
     ...neighbors.map((n) => `周り ${n.name}（高知の${n.side}）：3時間ごとの 気温/露点/風 ${line([3, 6, 9, 12, 15, 18, 21, 24].map((h) => `${h}時:${at(n.temp[h - 1], 1)}/${at(n.dew[h - 1], 1)}/${at(n.direction[h - 1])}${at(n.wind[h - 1], 1)}`))}。1時間ごとの値の最高${at(Math.max(...n.temp.filter((v) => v != null)), 1)}・雨の合計${sum(n.rain, 1, "mm")}・日照の合計${n.sunTotal == null ? "欠" : `${at(n.sunTotal, 1)}時間`}`),
+    ...(neighborDiffs ?? []).map((n) => `周り ${n.name}（前の日と比べて）：${n.lines.join("。")}`),
     ...upper.map((u) => `上空 ${u.name} ${u.hour}時（高層の観測。高知の真上ではない）：${line(u.levels.map((l) => `${l.hPa}hPa(約${l.height}m):${at(l.temp, 1)}℃・湿度${at(l.humidity)}%・${l.direction ?? "風向なし"}${at(l.wind, 1)}m/s`))}`),
+    ...(upperDiffs ?? []).map((u) => `上空 ${u.name} ${u.hour}時（この回 − 12時間前／この回 − 前の日の${u.hour}時。露点は気温と湿度からの計算）：${u.lines.join("。")}`),
     ...(aloft ? [`上空 高知の真上（ウィンドプロファイラの観測）：${aloft.map((a) => `${a.hour}時 ${line(a.layers.map((l) => `${l.height}m:${l.direction}${at(l.wind, 1)}m/s`))}`).join("／")}`] : []),
     ...(sea ? [seaText(sea)] : []),
     ...radarText(radar),

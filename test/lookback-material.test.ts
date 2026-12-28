@@ -609,6 +609,18 @@ describe("高知の外と上空、手元にある物の欄", () => {
     expect(text).toContain("\n周り 安芸（高知の東の海沿い）：");
     expect(text).toContain("日照の合計2.7時間");
   });
+  it("周りの地点・上空の、前の日との差の行。その場所の名前を書いた文だけが数を使える", async () => {
+    expect(m.neighborDiffs.map((n: { name: string }) => n.name)).toEqual(m.neighbors.map((n: { name: string }) => n.name));
+    expect(m.upperDiffs.length).toBe(6);
+    expect(text).toContain("\n周り 安芸（前の日と比べて）：気温は前の日の同じ時刻より低い0回・高い0回・同じ24回");
+    expect(text).toContain("\n上空 潮岬 9時（この回 − 12時間前／この回 − 前の日の9時。露点は気温と湿度からの計算）：925hPa 気温(℃) 同じ／同じ");
+    const nums = scopedNumbers("周り 後免（前の日と比べて）：14時が20.6℃低い\n上空 潮岬 9時（この回 − 12時間前）：850hPa 気温(℃) -9.1／-11.2");
+    expect([nums("高知は").has(20.6), nums("後免は").has(20.6), nums("潮岬は").has(9.1)]).toEqual([false, true, true]);
+    // 前の日の頁だけ取れなくても、この日の値は残り、欠けに書く
+    const x = await go(web((u) => (u.pathname.endsWith("/hourly_a1.php") && u.searchParams.get("day") === "5" ? new Response("", { status: 404 }) : null)));
+    expect([x.neighbors.length, x.neighborDiffs.length]).toEqual([8, 2]);
+    expect(x.missing.map((v: { what: string }) => v.what)).toContain("周りの地点 後免 の前の日");
+  });
   it("海面水温：その日の値と、最近5年・平年値との差（丸めた値どうし）。行は出すが、見た行を足すまで「使った」にしない", async () => {
     expect(m.sea).toEqual({ area: "土佐湾", date: DATE, temp: 22.5, quick: true, normal: 21.6, gap: 0.9, recent: { from: 2021, to: 2025, mean: 22.7, max: 23.3, min: 22, gap: -0.2 } });
     expect(text).toContain("\n海 土佐湾の海面水温（海域の平均で、1か所で測った値ではない。速報値）：12/6は22.5℃。その前の5年（2021〜2025年）の同じ日の平均22.7℃より0.2℃低い（5年の幅は22.0〜23.3℃）。平年値（1991〜2020年）21.6℃より0.9℃高い\n");

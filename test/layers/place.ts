@@ -40,7 +40,7 @@ const FACT = new Set([
   "moon", "moonLook", "mrt", "names", "nextMorning", "normalSpread", "normals", "nowWeather", "numbers", "plotted", "popDay", "prevYear", "provisionalNote", "radar", "satellite",
   "rainAsOf", "rainNow", "rainRange", "recent", "recentDays", "restTemp", "reviewText", "runbook", "said", "season", "seasonCalendar", "seasonHistory", "seasonSpread", "seasonWalk", "shownDigits", "sky", "skyAngle",
   "skyEvents", "skyHidden", "skyLook", "skyScene", "solarTerms", "stated", "weighed", "stationPlaces", "storm", "sunLoad", "sunTimes", "timeBands", "types", "typhoon",
-  "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "versions", "watchList", "weatherCode", "weatherThresholds",
+  "typhoonForecast", "typhoonMap", "typhoonRecent", "typhoonXml", "usual", "usualRange", "utci", "vapor", "versions", "watchList", "weatherCode", "weatherThresholds",
   "weatherWords", "windDirection", "windowMoon", "wordNames", "wmoWeather", "wxchart",
 ].map((n) => `shared/${n}.ts`));
 /** worker/src の直下の、取得・保存・知らせのファイル。 */
