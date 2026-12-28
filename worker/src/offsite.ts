@@ -311,6 +311,21 @@ export class GitHubStore implements OffsiteStore {
     if (!r.ok) await fail("控えを置く", r);
     return String(((await r.json()) as { id: number }).id);
   }
+  /** そのリリースに置いてあるファイルの一覧（リリースが無ければ空）。計算した値の表（computedDays.ts）が、棚を読むのに使う。 */
+  async assets(tag: string): Promise<{ id: string; name: string }[]> {
+    const r = await this.get(this.api(`/releases/tags/${encodeURIComponent(tag)}`), { headers: this.headers() });
+    if (r.status === 404) return [];
+    if (!r.ok) await fail("棚のリリースを探す", r);
+    const id = ((await r.json()) as { id: number }).id;
+    const out: { id: string; name: string }[] = [];
+    for (let page = 1; ; page++) {
+      const a = await this.get(this.api(`/releases/${id}/assets?per_page=100&page=${page}`), { headers: this.headers() });
+      if (!a.ok) await fail("棚の一覧を読む", a);
+      const got = (await a.json()) as { id: number; name: string }[];
+      out.push(...got.map((x) => ({ id: String(x.id), name: x.name })));
+      if (got.length < 100) return out;
+    }
+  }
   /** 読み戻す（GitHub は別の場所へ案内するので、案内先は鍵なしで読む）。 */
   async download(id: string): Promise<Uint8Array> {
     const r = await this.get(this.api(`/releases/assets/${encodeURIComponent(id)}`), { headers: this.headers({ accept: "application/octet-stream" }), redirect: "manual" });
