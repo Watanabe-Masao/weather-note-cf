@@ -2060,6 +2060,11 @@
   "kind": "unclassified",
   "n": 1
  },
+ "worker/src/jma-tables.ts#parseTenTable:Math.floor": {
+  "kind": "time",
+  "n": 1,
+  "why": "行の順番から、その10分の終わりの時を出す（気象の値ではない）"
+ },
  "worker/src/missMaterials.ts#saveMissMaterials:Math.floor": {
   "kind": "unclassified",
   "n": 1

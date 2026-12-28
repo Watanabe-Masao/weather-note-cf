@@ -1983,8 +1983,8 @@
       "id": "CD-2",
       "kind": "計算した値：資料不足の値で計算する",
       "file": "worker/src/computedItems.ts",
-      "from": "return c.quality === \"insufficient\" ? null : c.value;",
-      "to": "return c.value;",
+      "from": "(r.quality[k] === \"insufficient\" ? null : r[k])",
+      "to": "r[k]",
       "tests": [
         "test/computed-items.test.ts"
       ],
@@ -2011,6 +2011,39 @@
         "test/computed-items.test.ts"
       ],
       "expect": "CD6"
+    },
+    {
+      "id": "TT-1",
+      "kind": "10 分ごとの表：印の前の空白を取らず、準正常を欠けにする",
+      "file": "worker/src/jma-tables.ts",
+      "from": "raw.replace(/\\s+(?=[)\\]#])/g, \"\")",
+      "to": "raw",
+      "tests": [
+        "test/ten-table.test.ts"
+      ],
+      "expect": "TT1"
+    },
+    {
+      "id": "TT-2",
+      "kind": "10 分ごとの表：時刻の並びを確かめない",
+      "file": "worker/src/jma-tables.ts",
+      "from": "if (off) throw",
+      "to": "if (false && off) throw",
+      "tests": [
+        "test/ten-table.test.ts"
+      ],
+      "expect": "TT2"
+    },
+    {
+      "id": "TT-3",
+      "kind": "記事の極値：資料不足の値をいちばんにする",
+      "file": "scripts/lookback-around.mjs",
+      "from": "top.some((r) => r.quality[k] === \"insufficient\") ? null : { v,",
+      "to": "false ? null : { v,",
+      "tests": [
+        "test/ten-table.test.ts"
+      ],
+      "expect": "TT3"
     },
     {
       "id": "MV-1",

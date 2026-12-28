@@ -25,7 +25,7 @@ import { roundJma } from "../../shared/numbers";
 import type { Station, WeatherRow } from "../../shared/types";
 import { dewPointOf, vaporPressureOf } from "../../shared/vapor";
 import type { Db } from "./accounts/types";
-import { numericCell, parseTable, tableUrl } from "./jma-tables";
+import { parseTable, parseTenTable, tableUrl, type TenTableRow } from "./jma-tables";
 import { type ArchiveEnv, GitHubStore, offsiteConfigured } from "./offsite";
 import { doneOnce } from "./once";
 import { gunzip, sha256 } from "./r2Files";
@@ -109,20 +109,10 @@ export interface ComputedDay {
   used: { hour: string; ten: string | null };
 }
 
-/** マスの字。印の前の空白も取る（10 分ごとの頁は「24.3 )」と書く。残すと、知らない書き方として値を捨てる）。 */
-const text = (s: string) => s.replace(/<[^>]*>|&nbsp;|\s/g, "");
-const TEN_HEAD = "時分,気圧(hPa),降水量(mm),気温(℃),相対湿度(％),風向・風速(m/s),日照時間(分),現地,海面,平均,風向,最大瞬間,風向";
-/** 10 分ごとの頁から、時刻・気温・湿度。見出しが知っている形でなければ断る（列がずれたまま計算しない）。資料不足（]）の値は使わない。 */
+/** 10 分ごとの頁から、時刻・気温・湿度。資料不足（]）の値は使わない。 */
 export function readTenPage(html: string): { time: string; temp: Num; humidity: Num }[] {
-  const rows = [...html.slice(html.indexOf("data2_s")).matchAll(/<tr[\s\S]*?<\/tr>/g)].map((r) => [...r[0].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => text(c[1])));
-  if (rows.slice(0, 2).flat().join() !== TEN_HEAD) throw new Error("10分ごとの表の見出しが変わった");
-  const num = (raw: string, k: string): Num => {
-    const c = numericCell(raw, k);
-    return c.quality === "insufficient" ? null : c.value;
-  };
-  const out = rows.filter((r) => /^\d\d:\d\d$/.test(r[0]) && r.length === 11).map((r) => ({ time: r[0], temp: num(r[4], "temp"), humidity: num(r[5], "humidity") }));
-  if (out.length !== 144) throw new Error(`10分ごとの行が ${out.length}（144 のはず）`);
-  return out;
+  const num = (r: TenTableRow, k: "temp" | "humidity"): Num => (r.quality[k] === "insufficient" ? null : r[k]);
+  return parseTenTable(html).map((r) => ({ time: r.time, temp: num(r, "temp"), humidity: num(r, "humidity") }));
 }
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i + 1);

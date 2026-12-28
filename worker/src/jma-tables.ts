@@ -184,6 +184,44 @@ export function tableUrl(station: Station, year: number, month: number, day?: nu
 
 const pad = (n: number) => String(n).padStart(2, "0");
 
+/** 10 分ごとの表（気象台の頁）の列。 */
+export const TEN_KEYS = ["pressureLocal", "pressure", "rain", "temp", "humidity", "wind", "direction", "gust", "gustDirection", "sunMin"] as const;
+export type TenKey = (typeof TEN_KEYS)[number];
+type TenDirKey = "direction" | "gustDirection";
+export interface TenTableRow extends Record<Exclude<TenKey, TenDirKey>, number | null>, Record<TenDirKey, string | null> {
+  /** その 10 分の終わり（00:10〜24:00）。 */
+  time: string;
+  /** マスの元の字。 */
+  raw: Record<TenKey, string>;
+  quality: Record<Exclude<TenKey, TenDirKey>, Quality>;
+}
+const TEN_ROWS = 144;
+const TEN_HEAD = "時分,気圧(hPa),降水量(mm),気温(℃),相対湿度(％),風向・風速(m/s),日照時間(分),現地,海面,平均,風向,最大瞬間,風向";
+const tenText = (s: string) => s.replace(/<[^>]*>|&nbsp;|&#160;/g, "").trim();
+/**
+ * 10 分ごとの表の読み方は、ここだけ（計算して保存する値・倉庫の棚・記事の材料が使う。前は 2 か所に別に書いてあり、「24.3 )」を片方だけが欠けにした、2026-12-28）。
+ * 見出しが知っている形でない表と、時刻が 00:10〜24:00 の順にそろわない表は断る（読む側は、並びの何番目かを時刻として使う）。
+ * 資料不足（]）の値も入れるので、使うかは quality を見て、使い道ごとに決める。
+ */
+export function parseTenTable(html: string): TenTableRow[] {
+  const rows = [...html.slice(html.indexOf("data2_s")).matchAll(/<tr[\s\S]*?<\/tr>/g)].map((r) => [...r[0].matchAll(/<t[hd]\b[^>]*>([\s\S]*?)<\/t[hd]>/g)].map((c) => tenText(c[1])));
+  if (rows.slice(0, 2).flat().join() !== TEN_HEAD) throw new Error("10分ごとの表の見出しが変わった");
+  const out = rows.filter((r) => /^\d\d:\d\d$/.test(r[0]) && r.length === TEN_KEYS.length + 1).map((r) => {
+    const row = { time: r[0], raw: {}, quality: {} } as TenTableRow;
+    TEN_KEYS.forEach((k, i) => {
+      const raw = (row.raw[k] = r[i + 1]);
+      if (k === "direction" || k === "gustDirection") row[k] = raw || null;
+      // 印の前の空白だけを取る（この表は「24.3 )」と書く）。日照の空欄は夜（値なし）。日照は、numericCell の欄の名前（sun）で「--」を 0 と読む。
+      else ({ value: row[k], quality: row.quality[k] } = numericCell(raw.replace(/\s+(?=[)\]#])/g, ""), k === "sunMin" ? "sun" : k));
+    });
+    return row;
+  });
+  if (out.length !== TEN_ROWS) throw new Error(`10分ごとの行が ${out.length}（${TEN_ROWS} のはず）`);
+  const off = out.find((r, i) => r.time !== `${pad(Math.floor((i + 1) / 6))}:${(i + 1) % 6}0`);
+  if (off) throw new Error(`10分ごとの時刻の並びが違う（${off.time}）`);
+  return out;
+}
+
 export async function fetchDailyMonth(station: Station, month: string, today: string, signal?: AbortSignal) {
   const [y, m] = month.split("-").map(Number);
   const source = tableUrl(station, y, m);
