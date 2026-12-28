@@ -1115,19 +1115,12 @@ export function MoonStory({
               )
               .set(cap, { y: 0 }, i + 1);
           });
-          // 一枚の絵の枠：場面が持つときは、最後のページの文が消えてから止まる所まで（文を読む間は出さない）。
-          const lastI = lines.length - 1;
-          const lastSecs = beatSecs[lastI] ?? SEC_PER_BEAT;
-          const textGone = story?.book
-            ? lastI + REVEAL_START + ((readings[lastI]?.total ?? 0) + pauseSum(scene.linePause?.[lastI]) + LAST_TAIL) / lastSecs + 0.06
-            : scene.beats - 0.75;
-          // 額縁は文が消えてから（場面の frameAfterText。秒で決める本は、上の演出の額縁を使う）。
-          const afterText = !!scene.frameAfterText;
-          const frameAt = afterText ? Math.min(scene.beats - 1 + BEAT_REST - 0.04, textGone) : scene.beats - 0.75;
+          // 一枚の絵の枠（秒で決める本は、上の演出の額縁を使う）。
+          const frameAt = scene.beats - 0.75;
           world.fromTo(
             ".ms-world-frame",
             { opacity: 0, scale: 1.06 },
-            { opacity: 1, scale: 1, duration: afterText ? Math.max(0.04, scene.beats - 1 + BEAT_REST - frameAt) : 0.5 },
+            { opacity: 1, scale: 1, duration: 0.5 },
             frameAt,
           );
           }
