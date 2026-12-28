@@ -52,6 +52,8 @@ export const CONDITIONS: Readonly<Record<string, string>> = {
 export const SUBJECTS: Readonly<Record<string, string>> = {
   ...Object.fromEntries([...Object.entries(ITEMS), ...Object.entries(DERIVED_ITEMS)].map(([id, x]) => [id, `${x.name}${id.startsWith("hour.") ? "（1時間ごと）" : id.startsWith("part.") ? "（時間帯ごと）" : ""}`])),
   "hour.*": "1時間ごとの値",
+  // 計算した体感温度（shared/utci.ts）。画面が最初に読む項目の表（ids/items.ts）を太らせないよう、ここに置く。
+  "hour.utci": "体感温度（UTCI）（1時間ごと）",
 };
 
 export interface TypeId {
@@ -129,6 +131,7 @@ const OTHERS: readonly TypeId[] = [
   ...each("temp.change", "diff", ["hour.temp"], "thisDay"),
   ...each("shared/claims/prevHours.ts#nightFallOf", "diff", ["hour.temp"], "from17"),
   ...each("shared/claims/prevHours.ts#hourDiffOf", "diff", ["hour.temp", "hour.dew"], "prevDayHours"),
+  ...each("shared/claims/feelReason.ts#feelReasonOf", "diff", ["hour.utci"], "prevDayHours"),
   ...each("shared/claims/prevHours.ts#hourStepOf", "diff", ["hour.temp", "hour.dew"], "thisDay", ["edge", "high"], ["edge", "low"]),
   ...each("shared/wpe/publicPeriod.ts#pairDiffOf", "diff", [...TEMPS, "day.rain", "day.sun"], "pairedPeriod"),
   ...each("shared/x1/near.ts#nearAll", "diff", ["day.max"], "nearDays"),

@@ -3,7 +3,8 @@
 // transcribed from pythermalcomfort 4.8.1 (MIT licence; models/utci.py, _utci_optimized). Inputs:
 // air temperature t (℃), mean radiant temperature tr (℃), wind at 10 m v (m/s), relative humidity
 // rh (%). Valid for −50 ≤ t ≤ 50, tr − t from −30 to +70, 0.5 ≤ v ≤ 17: the wind is held inside its
-// range here (calm air still has the body's own convection), the rest is left to the caller.
+// range here (calm air still has the body's own convection), the rest is left to the caller. The index
+// also asks for humidity of 5–100% and a vapour pressure of at most 50 hPa (Bröde et al. 2012).
 // test/data/utci.test.ts checks it against values computed with pythermalcomfort.
 
 /** Saturation vapour pressure (hPa) over water at t ℃ (Hardy 1998, as in the UTCI code). */

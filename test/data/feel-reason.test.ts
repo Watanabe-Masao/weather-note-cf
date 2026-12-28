@@ -113,6 +113,28 @@ describe("欠けと予報", () => {
   it("昨日が予報のままの時刻は比べない", () => {
     expect(feelReasonOf(KOCHI, TODAY, day(BEFORE, () => ({ type: "forecast" })), day(TODAY))).toBeNull();
   });
+  it("値の欠けた予報の時刻があっても、予報が入ることは消えない（12/28 外部レビュー R3 ①）", () => {
+    const b = band(of(day(BEFORE), day(TODAY, (n) => ({ ...dull(n), ...(n === 12 ? { type: "forecast", humidity: null } : {}) }))), "noon");
+    expect([b.only, b.forecast, b.sun.lead, b.sun.say.kind]).toEqual([3, true, null, "change"]);
+  });
+  it("昨日の時間帯に予報が 1 つでも残っていれば、その時間帯は比べない", () => {
+    const r = of(day(BEFORE, (n) => (n === 12 ? { type: "forecast", humidity: null } : {})), day(TODAY));
+    expect(r.bands.filter(isGap).map((b) => b.id)).toEqual(["noon"]);
+  });
+  it("ありえない値と、式の範囲の外の値は、欠けと同じ（R3 ④）", () => {
+    for (const bad of [{ temp: 60 }, { sun: 25 }, { rain: -1 }, { humidity: 120 }, { humidity: 2 }, { wind: -1 }]) expect(band(of(day(BEFORE), day(TODAY, (n) => (n === 13 ? bad : {}))), "noon").only, JSON.stringify(bad)).toBe(3);
+  });
+  it("それぞれの日は範囲の中でも、入れ替えた組の水蒸気圧が 50hPa を超える時刻は使わない", () => {
+    const [was, now] = [{ temp: 28, humidity: 95 }, { temp: 38, humidity: 50 }];
+    const at13 = (o: Over) => (n: number) => ({ temp: 28, humidity: 60, ...(n === 13 ? o : {}) });
+    expect(band(of(day(BEFORE, at13(was)), day(TODAY, at13(now))), "noon").only).toBe(3);
+    expect(band(of(day(BEFORE, at13(was)), day(TODAY, at13({ ...now, humidity: 60, temp: 28 }))), "noon").only).toBeNull();
+  });
+  it("別の日の行と、同じ時刻に 2 つある行は使わない（R3 ③）", () => {
+    expect(feelReasonOf(KOCHI, TODAY, day(BEFORE), day("2026-11-24"))).toBeNull();
+    const rows = day(TODAY);
+    expect(band(of(day(BEFORE), [...rows, { ...rows[12]!, temp: 5 }]), "noon").only).toBe(3);
+  });
   it("風速計を移した日（2023-03-02）をまたぐ比べは出さない", () => {
     expect(feelReasonOf(KOCHI, "2023-03-02", day("2023-03-01"), day("2023-03-02"))).toBeNull();
     expect(feelReasonOf(KOCHI, "2023-03-03", day("2023-03-02"), day("2023-03-03"))).not.toBeNull();
