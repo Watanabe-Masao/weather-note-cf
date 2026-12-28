@@ -48,9 +48,13 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={<span className={loading ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={loading ? W.FEEL_REASON_WAIT : W.FEEL_REASON_NONE} />} />;
   const exposure = picked.exposure ?? "sun";
   const at = (id: PartId | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
-  const band = at(picked.band) ?? at(r.first[exposure])!;
+  const head = r.head[exposure];
+  const band = at(picked.band) ?? at(head.band)!;
   const side = band[exposure];
-  const [lead, main] = W.feelSaid(side.say, exposure === "shade");
+  // 時間帯を押したら、その時間帯だけの一言。はじめは、2 つの側の対比があればそれを言う。
+  const contrast = at(picked.band) ? null : head.contrast;
+  const [lead, main] = contrast ? W.contrastSaid(contrast, band.id, exposure === "shade") : W.feelSaid(side.say, exposure === "shade");
+  const span = contrast?.kind === "parts" ? W.spansSaid(at("morning")!, at("noon")!) : W.spanSaid(band, exposure);
   return (
     <FactCard
       wide
@@ -59,18 +63,28 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
       tag={<Segmented label="日なたか日かげか" value={exposure} onChange={(e) => setPicked({ ...picked, exposure: e })} options={(["sun", "shade"] as const).map((id) => ({ id, label: <SaidText said={W.EXPOSURE_NAME[id]} /> }))} />}
       answer={
         <span className="fwhy-say">
-          <span>
-            <SaidText said={lead} />
-          </span>
-          <span>
-            <SaidText said={main} />
-          </span>
+          {contrast ? (
+            // 「日なたは」だけの行を作らないよう、対比は 1 続きで折る
+            <span>
+              <SaidText said={lead} />
+              <SaidText said={main} />
+            </span>
+          ) : (
+            <>
+              <span>
+                <SaidText said={lead} />
+              </span>
+              <span>
+                <SaidText said={main} />
+              </span>
+            </>
+          )}
         </span>
       }
       figure={
         <div className="fwhy-reason">
           <p className="fwhy-span">
-            <SaidText said={W.spanSaid(band, exposure)} />
+            <SaidText said={span} />
           </p>
           <Steps side={side} />
           <Values band={band} side={side} />

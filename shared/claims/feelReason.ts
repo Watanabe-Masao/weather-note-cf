@@ -10,6 +10,9 @@
 //             昨日も今日も日照が 0 の時間帯は、直射が無いことを印（noBeam）で伝える。夜には付けない
 //   予報   … 予報の時刻が入る時間帯は、いちばん効いた物を決めない（予報では 60〜72% しか合わなかった）。予報が入るかは、欠けた時刻を除く前の、
 //             時間帯の全部の時刻で見る（除いてから見ると、値の欠けた予報の時刻が消えて、観測だけの答えに見える。12/28 外部レビュー R3 ①）
+//   対比   … 「〇〇は同じでも、△△は違う」（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ　ひなたと日かげでは」、札「表の4つとも作る」）。
+//             打ち消し（cancel）と、気温と体感が逆（against）は 1 つの時間帯の一言。日なたと日かげ（exposures）・朝と昼過ぎ（parts）は、
+//             はじめに出す一言（head）の候補で、どれを出すかは差の大きさで決める（1 つだけ）
 //   範囲   … ありえない値（1 時間の日照が 1 より大きい、負の雨など）と、UTCI の式が使える範囲の外は、欠けと同じ（R3 ④）
 import { addDays } from "../dates";
 import { dayParts, type PartId } from "../dayParts";
@@ -24,6 +27,18 @@ export const FACTORS = ["sun", "wind", "temp", "humidity"] as const;
 export type Factor = (typeof FACTORS)[number];
 export type { Exposure };
 export type Way = "warmer" | "colder";
+
+/** 対比（どれも仮。5 年の昼過ぎで、日なたと日かげ・朝と昼過ぎ・打ち消し・気温と逆に当たる日を数えて置いた）。 */
+const CONTRAST_LINES = {
+  /** 「ほぼ同じ」の側：体感の差がこれより小さい（ふつうの「ほぼ同じ」より厳しくする。1.9 と 2.1 を対比にしない）。 */
+  still: 1,
+  /** 2 つの側の、差の開き。 */
+  apart: 2,
+  /** 打ち消し：上げた物と下げた物が、どちらもこれだけ効いた。 */
+  push: 2,
+  /** 気温と体感が逆：平均気温の差がこれ以上。 */
+  temp: WORD_BOUNDS.nearSame.run,
+} as const;
 
 /** 線（どれも仮。5 年の観測で、わけを言える日の数を見て決めた）。 */
 export const FEEL_REASON_LINES = {
@@ -54,7 +69,27 @@ export type FeelSay =
   | { kind: "reason"; way: Way; felt: FeltWord; slight: boolean; by: Factor; flatTemp: boolean }
   | { kind: "change"; way: Way; felt: FeltWord; slight: boolean }
   | { kind: "same" }
+  /** 打ち消し：ほぼ同じだが、うち 2 つが大きく逆に効いた。 */
+  | { kind: "cancel"; though: Factor; thoughWay: Way; by: Factor; byWay: Way }
+  /** 気温は上がった（下がった）のに、体感は逆。by は、いちばん効いた物（言えなければ null）。 */
+  | { kind: "against"; way: Way; felt: FeltWord; slight: boolean; by: Factor | null }
   | { kind: "unclear" };
+/** 2 つの側の対比：same＝片方はほぼ同じ、opposite＝向きが逆。言うのは、動いた側（opposite では後の側）の一言。 */
+export interface FeelContrast {
+  kind: "exposures" | "parts";
+  how: "same" | "opposite";
+  /** 先に言う側（ほぼ同じ側・逆の側）の時間帯と面、その暖かい・寒い。 */
+  other: { band: PartId; exposure: Exposure; felt: FeltWord | null };
+  way: Way;
+  felt: FeltWord;
+  slight: boolean;
+  by: Factor | null;
+}
+/** はじめに出す一言：開く時間帯と、2 つの側の対比（無ければ、その時間帯の一言）。 */
+export interface FeelHead {
+  band: PartId;
+  contrast: FeelContrast | null;
+}
 export type FeltWord = "warm" | "hot" | "cold" | "cool";
 
 export interface FeelSide {
@@ -88,8 +123,8 @@ export interface FeelGap extends FeelSpan {
 }
 export interface FeelReason {
   bands: readonly (FeelBand | FeelGap)[];
-  /** はじめに開く時間帯（面ごと）。 */
-  first: Readonly<Record<Exposure, PartId>>;
+  /** はじめに出す一言（面ごと）。 */
+  head: Readonly<Record<Exposure, FeelHead>>;
 }
 
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */
@@ -132,13 +167,29 @@ function shownWay(f: Factor, part: number, v: FeelBand["values"]): boolean {
   return f === "humidity" ? d !== 0 : (f === "wind" ? -d : d) * part > 0;
 }
 
+/** 打ち消し：いちばん上げた物といちばん下げた物が、どちらも大きく効き、別の式と実際の値でも同じ向き。湿度は「変わって」としか言えないので使わない。 */
+export function cancelOf(parts: Parts, other: Parts, values: FeelBand["values"]): FeelSay | null {
+  const order = FACTORS.filter((f) => f !== "humidity").sort((a, b) => parts[b] - parts[a]);
+  const pushed = [order[0]!, order[order.length - 1]!] as const;
+  const [up, down] = pushed;
+  const told = parts[up] >= CONTRAST_LINES.push && parts[down] <= -CONTRAST_LINES.push && pushed.every((f) => other[f] * parts[f] > 0 && shownWay(f, parts[f], values));
+  if (!told || Math.abs(totalOf(other)) >= FEEL_REASON_LINES.same) return null;
+  const wayOf = (f: Factor): Way => (parts[f] > 0 ? "warmer" : "colder");
+  // 気温を先に言う（読む人が知っている値から）。気温が入らなければ、大きく効いた方から
+  const [though, by] = down === "temp" || (up !== "temp" && -parts[down] > parts[up]) ? [down, up] : [up, down];
+  return { kind: "cancel", though, thoughWay: wayOf(though), by, byWay: wayOf(by) };
+}
+
+/** 気温と体感が逆：平均気温は線（CONTRAST_LINES.temp）より動いたのに、体感は逆へ動いた。 */
+export const againstOf = (dTemp: number, total: number): boolean => Math.abs(dTemp) >= CONTRAST_LINES.temp && dTemp * total < 0;
+
 function sideOf(pairs: readonly Pair[], exposure: Exposure, values: FeelBand["values"], forecast: boolean): FeelSide {
   const L = FEEL_REASON_LINES;
   const parts = averaged(pairs, feelOn(exposure));
   const other = averaged(pairs, otherOn(exposure));
   const [total, otherTotal] = [totalOf(parts), totalOf(other)];
   const [first, second] = byWeight(parts) as [Factor, Factor, ...Factor[]];
-  if (Math.abs(total) < L.same) return { parts, total, lead: null, say: { kind: "same" } };
+  if (Math.abs(total) < L.same) return { parts, total, lead: null, say: (!forecast && cancelOf(parts, other, values)) || { kind: "same" } };
   if (total * otherTotal <= 0 || Math.abs(otherTotal) < L.other) return { parts, total, lead: null, say: { kind: "unclear" } };
   const clear =
     !forecast &&
@@ -151,8 +202,10 @@ function sideOf(pairs: readonly Pair[], exposure: Exposure, values: FeelBand["va
   const way: Way = total > 0 ? "warmer" : "colder";
   const felt: FeltWord = way === "warmer" ? (level >= L.hot ? "hot" : "warm") : level >= L.cool ? "cool" : "cold";
   const slight = Math.abs(total) < L.slight;
+  const dTemp = values.temp.after - values.temp.before;
+  if (!forecast && againstOf(dTemp, total)) return { parts, total, lead: clear ? first : null, say: { kind: "against", way, felt, slight, by: clear ? first : null } };
   if (!clear) return { parts, total, lead: null, say: { kind: "change", way, felt, slight } };
-  return { parts, total, lead: first, say: { kind: "reason", way, felt, slight, by: first, flatTemp: first !== "temp" && Math.abs(values.temp.after - values.temp.before) < L.flatTemp } };
+  return { parts, total, lead: first, say: { kind: "reason", way, felt, slight, by: first, flatTemp: first !== "temp" && Math.abs(dTemp) < L.flatTemp } };
 }
 
 function bandOf(window: { id: PartId; from: number; to: number }, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
@@ -190,11 +243,48 @@ function bandOf(window: { id: PartId; from: number; to: number }, today: string,
 
 export const isGap = (b: FeelBand | FeelGap): b is FeelGap => "gap" in b;
 
-/** はじめに開く時間帯：わけを言える所のうち差の大きい所、無ければ差の大きい所。 */
-function firstBand(bands: readonly FeelBand[], exposure: Exposure): PartId {
-  const sides = bands.map((b) => ({ id: b.id, side: b[exposure] }));
-  const told = sides.filter((s) => s.side.lead != null);
-  return [...(told.length ? told : sides)].sort((a, b) => Math.abs(b.side.total) - Math.abs(a.side.total))[0]!.id;
+/** その側の、暖かい・寒いの言葉（ほぼ同じ・決められない側は null）。 */
+const feltOf = (s: FeelSay) => ("felt" in s ? s : null);
+/** 2 つの側の対比。here が言いたい側（opposite では後に言う側）。どちらにも当たらなければ null。 */
+function contrastOf(kind: FeelContrast["kind"], other: { band: FeelBand; exposure: Exposure }, here: { band: FeelBand; exposure: Exposure }): FeelContrast | null {
+  const [a, b] = [other.band[other.exposure], here.band[here.exposure]];
+  const [saidA, saidB] = [feltOf(a.say), feltOf(b.say)];
+  if (!saidB || Math.abs(a.total - b.total) < CONTRAST_LINES.apart) return null;
+  const how = Math.abs(a.total) < CONTRAST_LINES.still ? "same" : saidA && saidA.way !== saidB.way ? "opposite" : null;
+  if (!how) return null;
+  return { kind, how, other: { band: other.band.id, exposure: other.exposure, felt: how === "same" ? null : saidA!.felt }, way: saidB.way, felt: saidB.felt, slight: saidB.slight, by: b.lead };
+}
+
+/** 日なたと日かげの対比：同じ時間帯の、もう片方の面と。 */
+export const exposuresOf = (band: FeelBand, exposure: Exposure): FeelContrast | null => contrastOf("exposures", { band, exposure: exposure === "sun" ? "shade" : "sun" }, { band, exposure });
+/** 朝と昼過ぎの対比：同じ面の、もう片方の時間帯と。 */
+export const partsOf = (other: FeelBand, here: FeelBand, exposure: Exposure): FeelContrast | null => contrastOf("parts", { band: other, exposure }, { band: here, exposure });
+
+/** はじめに出す一言。わけを言える時間帯のうち差の大きい所（無ければ差の大きい所）と、対比の、大きい方。対比の大きさは 2 つの側の開き、打ち消しの大きさは消し合った分。 */
+function headOf(bands: readonly FeelBand[], exposure: Exposure): FeelHead {
+  const weight = (b: FeelBand) => {
+    const { say, parts, total } = b[exposure];
+    return say.kind === "cancel" ? Math.min(Math.abs(parts[say.though]), Math.abs(parts[say.by])) : Math.abs(total);
+  };
+  const told = bands.filter((b) => b[exposure].lead != null || b[exposure].say.kind === "cancel" || b[exposure].say.kind === "against");
+  const alone = [...(told.length ? told : bands)].sort((a, b) => weight(b) - weight(a))[0]!;
+  const at = (id: PartId) => bands.find((b) => b.id === id);
+  const [morning, noon] = [at("morning"), at("noon")];
+  const gapOf = (c: FeelContrast, here: FeelBand) => Math.abs(here[exposure].total - bands.find((b) => b.id === c.other.band)![c.other.exposure].total);
+  const found = [
+    noon && { here: noon, c: exposuresOf(noon, exposure) },
+    morning && noon && { here: noon, c: partsOf(morning, noon, exposure) },
+    // 昼過ぎはほぼ同じで、朝が違う日
+    morning && noon && Math.abs(noon[exposure].total) < CONTRAST_LINES.still && { here: morning, c: partsOf(noon, morning, exposure) },
+  ].flatMap((x) => (x && x.c ? [{ band: x.here.id, contrast: x.c, gap: gapOf(x.c, x.here) }] : []));
+  const best = found.sort((a, b) => b.gap - a.gap)[0];
+  const plain: FeelHead = { band: alone.id, contrast: null };
+  if (!best) return plain;
+  const { say } = alone[exposure];
+  // 「平均気温はほぼ同じでも」と言える一言は、もう「〇〇は同じでも」の形なので、ほぼ同じ側との対比には替えない
+  const flat = exposure === "sun" && say.kind === "reason" && say.flatTemp;
+  const wins = best.band === alone.id ? !(flat && best.contrast.how === "same") : best.gap >= weight(alone);
+  return wins ? { band: best.band, contrast: best.contrast } : plain;
 }
 
 /** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
@@ -202,7 +292,7 @@ export function feelReasonOf(station: string, today: string, before: readonly We
   const bands = dayParts(today, station).map((w) => bandOf(w, today, before, after, station));
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
-  return { bands, first: { sun: firstBand(ready, "sun"), shade: firstBand(ready, "shade") } };
+  return { bands, head: { sun: headOf(ready, "sun"), shade: headOf(ready, "shade") } };
 }
 
 /** 段の図：昨日の高さ（0）から、効いた順に上がり下がりして今日の高さに着くまでの、段の初めと終わり。 */

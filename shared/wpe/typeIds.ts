@@ -47,6 +47,10 @@ export const CONDITIONS: Readonly<Record<string, string>> = {
   ...LINE_SETS,
   ...LINE_NAMES,
   "not.rainDay": "1mm以上でない",
+  exposures: "日なたと日かげ",
+  parts: "朝と昼過ぎ",
+  cancel: "打ち消し",
+  against: "気温と逆",
 };
 /** 項目：取得する項目・計算で作る項目。hour.* は、時別のどの項目でもよい（変数を選ぶ）。 */
 export const SUBJECTS: Readonly<Record<string, string>> = {
@@ -132,6 +136,10 @@ const OTHERS: readonly TypeId[] = [
   ...each("shared/claims/prevHours.ts#nightFallOf", "diff", ["hour.temp"], "from17"),
   ...each("shared/claims/prevHours.ts#hourDiffOf", "diff", ["hour.temp", "hour.dew"], "prevDayHours"),
   ...each("shared/claims/feelReason.ts#feelReasonOf", "diff", ["hour.utci"], "prevDayHours"),
+  ...each("shared/claims/feelReason.ts#exposuresOf", "diff", ["hour.utci"], "prevDayHours", ["exposures"]),
+  ...each("shared/claims/feelReason.ts#partsOf", "diff", ["hour.utci"], "prevDayHours", ["parts"]),
+  ...each("shared/claims/feelReason.ts#cancelOf", "diff", ["hour.utci"], "prevDayHours", ["cancel"]),
+  ...each("shared/claims/feelReason.ts#againstOf", "diff", ["hour.utci"], "prevDayHours", ["against"]),
   ...each("shared/claims/prevHours.ts#hourStepOf", "diff", ["hour.temp", "hour.dew"], "thisDay", ["edge", "high"], ["edge", "low"]),
   ...each("shared/wpe/publicPeriod.ts#pairDiffOf", "diff", [...TEMPS, "day.rain", "day.sun"], "pairedPeriod"),
   ...each("shared/x1/near.ts#nearAll", "diff", ["day.max"], "nearDays"),
