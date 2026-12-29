@@ -1,0 +1,103 @@
+name: break-check
+
+# 大事な決まりを壊して確かめる確認を、毎日 1 回、台帳（test/quality/rules/）の全部で回す（2026-12-29 渡辺さん「毎日、夜中に回す」）。
+# きっかけ：画面の部品や計算を移したあと、台帳の 41 件が確かめにならないまま「守られている」と記録されていた（PR 1546）。
+# 気づく所：確かめられていない物があれば、ラベル「break-check」の issue を開き（開いていれば中身を今の結果に替える）、この実行も赤くする。
+# 全部確かめられたら issue を閉じる。ふだんの PR では回さない（この仕組みを変える PR でだけ回す。そのとき issue には触らない）。
+# 結果のファイル（*.result.json）は書き換えない。定時は間引かれて遅れることがある（docs/runbook.md）。本番の動きには関わらないので、遅れてよい。
+on:
+  schedule:
+    - cron: "11 17 * * *" # 日本時間 2:11
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "scripts/break-check*.mjs"
+      - "scripts/break-daily.mjs"
+      - ".github/workflows/break-check.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: break-check-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ledger:
+    name: ledger (${{ matrix.ledger }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        ledger: [compare, day, month, negative, rd2, state]
+    steps:
+      # 履歴を全部取る：check.yml・wpe-breaks.yml と同じ。
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # 判定はここでは赤くせず、下の report が全部の台帳を合わせて決める。途中で止まった台帳は、report が「確かめられなかった」に数える。
+      - run: node scripts/break-check.mjs test/quality/rules/${{ matrix.ledger }}.json --out ${{ matrix.ledger }}.result.json
+      - uses: actions/upload-artifact@v7
+        with:
+          name: break-check-${{ matrix.ledger }}
+          path: ${{ matrix.ledger }}.result.json
+          retention-days: 7
+
+  report:
+    name: report
+    needs: ledger
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: mkdir -p results
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: break-check-*
+          path: results
+          merge-multiple: true
+      - name: 全部の台帳を合わせて決める
+        id: judge
+        env:
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          code=0
+          node scripts/break-daily.mjs results report.md || code=$?
+          test -s report.md
+          cat report.md >> "$GITHUB_STEP_SUMMARY"
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+      - name: issue を開く・替える・閉じる
+        # 定時と、main を手で回したときだけ。枝の結果で main の知らせを動かさない。
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          CODE: ${{ steps.judge.outputs.code }}
+        run: |
+          open=$(gh issue list --label break-check --state open --json number --jq '.[0].number // empty')
+          if [ "$CODE" != "0" ]; then
+            if [ -z "$open" ]; then
+              gh label create break-check --color FBCA04 --description "壊しても試験が気づけていない決まり（break-check.yml）" 2>/dev/null || true
+              gh issue create --title "見張り：壊しても試験が気づけていない決まりがあります" --label break-check --body-file report.md
+            else
+              gh issue edit "$open" --body-file report.md
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "全部、壊すと狙った試験が気づくようになりました（$(git rev-parse --short HEAD)）。"
+          fi
+      - name: 気づけていない物があれば赤くする
+        if: steps.judge.outputs.code != '0'
+        run: exit 1

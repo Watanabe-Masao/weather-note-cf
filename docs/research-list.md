@@ -111,7 +111,7 @@
 | 2027-01-18 | この文書 | [engineering-principles.md](engineering-principles.md) | まだ見ていない | `src/core/` の4つの層は、今の画面で使われているか。札の5層と同じ「層」の名前で、取り違えが起きていないか |
 | 2027-01-25 | 研究の行き先と、この棚卸しの仕組み `test/research`・`.github/workflows/stocktake.yml` | [thread-rules.md](thread-rules.md) | まだ言えない（2026-12-27）：始めたばかりで、日の来た物がまだ無い | 日の来た物は何件で、何件が決まったか。手間に見合うか。2週間で検査が落ちるのは強すぎないか。見合わなければやめる |
 | 2027-02-01 | この文書 | [lookback.md](lookback.md) | まだ見ていない | この文書どおりに書いた記事で、必須の指摘とやり直しは減ったか。誰も使っていない章はどれか |
-| 2027-02-08 | 大事な決まりの台帳 `test/quality` | [test-quality.md](test-quality.md) | まだ見ていない | 台帳が落として見つけた本物の間違いは何件か。最後に全部を回したのはいつか |
+| 2027-02-08 | 大事な決まりの台帳 `test/quality`・`.github/workflows/break-check.yml` | [test-quality.md](test-quality.md) | まだ見ていない | 台帳が落として見つけた本物の間違いは何件か。毎日の確認が見つけた物は何件か。毎日回す必要があるか |
 | 2027-02-15 | この文書 | [design-system.md](design-system.md) | まだ見ていない | 新しい画面を作るとき、どの章が読まれたか。今の画面と食い違う章はどれか。長さを減らせるか |
 | 2027-02-22 | 見張りの表をまとめて直す `scripts/ledgers.mjs`・`test/numbers`・`test/structure` | [test-quality.md](test-quality.md) | まだ見ていない | 表が止めた PR のうち、本当に直すべきだった物は何件で、数を書き直しただけの物は何件か |
 | 2027-03-01 | 素通りの型の見張り `scripts/silent-types.mjs`・`test/types` | [test-quality.md](test-quality.md) | まだ見ていない | 書き忘れを止めたのは何件か。わけを書いて残した型は何個で、わけだけ書いて逃げた物は無いか。毎回の約 2 分に見合うか |
