@@ -45,7 +45,7 @@ async function open(base: string | null, answer: FeelPair | null, { target = TAR
   await draw(base);
   await act(async () => { await vi.waitFor(() => { if (client.isFetching() || el.textContent!.includes("比べています")) throw new Error("読み込み中"); }); });
   // 「比べる」のまとめのシートの中の札として、低いほうの上限で測る（e2e/tall.js）
-  dumpCards(() => `<div class="cs-ov-wrap">${el.innerHTML}</div>`);
+  dumpCards(() => `<div data-in-sheet>${el.innerHTML}</div>`);
   return el;
 }
 const say = (el: HTMLElement) => el.querySelector(".fwhy-say:not(.unseen)")?.textContent;

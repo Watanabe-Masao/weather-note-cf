@@ -36,9 +36,9 @@ def main(folder):
         limit = pg.evaluate("__CARD_LIMIT"); assert limit["width"] == 390
         pg.evaluate(STAGE)
         # 見張りが働くことを先に確かめる：上限ちょうどは通り、1px 高い札は見つかる。
-        for where, extra, want in (("", 0, 0), ("", 1, 1), ("cs-ov-wrap", 0, 0), ("cs-ov-wrap", 1, 1)):
+        for where, extra, want in (("", 0, 0), ("", 1, 1), ("data-in-sheet", 0, 0), ("data-in-sheet", 1, 1)):
             most = limit["sheet" if where else "height"]
-            found = pg.evaluate("([h, where]) => { const s = document.getElementById('stage'); s.innerHTML = `<div class='${where}'><div class='dg-tile' style='box-sizing:border-box;height:${h}px'></div></div>`; return __tall(s).length; }", [most + extra, where])
+            found = pg.evaluate("([h, where]) => { const s = document.getElementById('stage'); s.innerHTML = `<div ${where}><div class='dg-tile' style='box-sizing:border-box;height:${h}px'></div></div>`; return __tall(s).length; }", [most + extra, where])
             if found != want: sys.exit(f"測り方が働いていません（{most + extra}px の札：{found}）")
         top = {}
         for i in range(0, len(cards), 200):

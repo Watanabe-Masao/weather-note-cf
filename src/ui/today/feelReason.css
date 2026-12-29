@@ -65,8 +65,8 @@
 .fwhy-row[data-on] { border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-select) var(--accent-base); }
 .fwhy-row .fwhy-part.none { color: var(--ink-secondary); }
 .fwhy-gap { grid-column: 2 / -1; align-self: center; font-size: var(--size-xs); color: var(--ink-secondary); }
-.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1.05; color: var(--ink-secondary); white-space: nowrap; }
-.fwhy-total { align-self: center; text-align: center; line-height: 1.15; font-family: var(--font-numeric); font-size: var(--size-md); }
+.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1; color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-total { align-self: center; text-align: center; line-height: 1; font-family: var(--font-numeric); font-size: var(--size-md); }
 .fwhy-cell { display: grid; place-items: center; align-content: center; line-height: 1.05; min-height: 27px; border-radius: var(--radius-xs); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-base); }
 .fwhy-cell small { font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1; color: var(--ink-secondary); }
 .fwhy-cell[data-way="warmer"], .fwhy-key i[data-way="warmer"] { background: color-mix(in srgb, var(--data-hot) calc(10% + 50% * var(--heat)), transparent); }
