@@ -23,6 +23,7 @@ const facts = (day: TenDay, daily?: Partial<PastDay>) => ({
   now: clockOf(Date.parse("2026-11-29T09:00:00+09:00")),
   recent: [],
   hours: [],
+  nights: [],
   ten: [day],
   ahead: [],
   past: daily ? [{ date: "2026-11-28", max: null, min: null, rain: null, from: "table" as const, ...daily }] : [],

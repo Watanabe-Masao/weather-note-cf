@@ -20,7 +20,7 @@ const until = (last: string, over: Over): PastDay[] => {
   for (let d = "1978-01-01"; d <= last; d = addDays(d, 1)) if (!(d in over) || over[d]) out.push({ date: d, max: 20, min: 10, rain: 0, from: "table", ...over[d] });
   return out;
 };
-const facts = (today: string, over: Over, station = KOCHI) => ({ today: dayOf(today), station, now: clockOf(Date.parse(`${today}T09:00:00+09:00`)), recent: [], hours: [], ten: [], ahead: [], past: until(addDays(today, -1), over) });
+const facts = (today: string, over: Over, station = KOCHI) => ({ today: dayOf(today), station, now: clockOf(Date.parse(`${today}T09:00:00+09:00`)), recent: [], hours: [], nights: [], ten: [], ahead: [], past: until(addDays(today, -1), over) });
 const seen = (c: SaidCard | null) => c && { card: c.card, main: readSaid(c.main) + c.more.map(readSaid).join(""), basis: c.basis.map(readSaid), points: c.figure && readPlotted(c.figure).points.map((p) => `${p.date} ${p.v}`) };
 const cold = (min: number) => ({ min });
 

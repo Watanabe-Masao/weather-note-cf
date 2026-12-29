@@ -3,6 +3,7 @@
 // 計算と比べは今の画面と同じ主張がする（ここは組にするだけ）。材料が足りず状態が決まらなければ null。
 // 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
 // 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
+import { type NightFallSay, nightFallCardOf } from "./nightFallCard";
 import type { Clock, Day, PastDay, SeenDay, SoFarMax, StationId, TenDay } from "../facts";
 import type { OfficialDay } from "../jmaOfficial";
 import { type Plotted, plotted } from "../plotted";
@@ -101,6 +102,15 @@ export interface RainShapeStates {
 export function rainShapeStates(today: Day, station: StationId, hours: readonly WeatherRow[], past: readonly PastDay[]): RainShapeStates | null {
   const c = rainShapeCardOf(today, station, hours, past);
   return c && { say: stated({ day: today, of: c.say }), shape: stated({ day: c.shape.date, of: c.shape }), figure: plotted({ day: today, points: c.points }) };
+}
+/** 夜の冷え方（下がりが前の 30 夜のどれよりも大きい朝だけ）：文の材料・図の点。 */
+export interface NightFallStates {
+  say: State<NightFallSay>;
+  figure: Plotted;
+}
+export function nightFallState(today: Day, station: StationId, hours: readonly WeatherRow[]): NightFallStates | null {
+  const c = nightFallCardOf(today, station, hours);
+  return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
 }
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));

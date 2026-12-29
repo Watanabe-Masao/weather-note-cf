@@ -31,9 +31,10 @@ import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason
 import { contrastSaid, feelSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
-import { degreeSaid, hourTopSaid, yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
+import { degreeSaid, hourDegreeSaid, nightSourceSaid, hourTopSaid, yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
 import { edgeMax } from "../../worker/src/cards/edgeMax";
 import { edgeMin } from "../../worker/src/cards/edgeMin";
+import { nightFall } from "../../worker/src/cards/nightFall";
 import { rainShape } from "../../worker/src/cards/rainShape";
 import { sinceMax } from "../../worker/src/cards/sinceMax";
 import { sinceMin } from "../../worker/src/cards/sinceMin";
@@ -396,7 +397,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         for (let d = "1978-01-01"; d < TODAY; d = addDays(d, 1)) out.push({ date: d, max: 15, min: 5, rain: 3, from: "table", ...(d === addDays(TODAY, -1) ? o : {}) });
         return out;
       };
-      const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], ten: [], ahead: [], past: past(o) });
+      const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], nights: [], ten: [], ahead: [], past: past(o) });
       const say = (o: Partial<PastDay>) => [sinceMax(f(o)), sinceMin(f(o)), sinceRain(f(o))].flatMap((c) => (c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : []));
       const all = [...say({ max: 21, min: 9, rain: 85 }), ...say({ max: 8, min: -2, rain: 4 }), ...say({ max: 15.1, min: 5.2, from: "quick" })];
       return { observed: all, plain: [...all, readSaid(yearDotDegreeSaid(21)), readSaid(yearDotRainSaid(85))] };
@@ -409,11 +410,25 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     scenes: () => {
       const say = (max: string, min: string) => {
         const ten = [{ date: addDays(TODAY, -1), temps: Array.from({ length: 144 }, () => 12), max: { v: 15.2, at: max }, min: { v: 6, at: min } }];
-        const f = { today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], ten, ahead: [], past: [] };
+        const f = { today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], nights: [], ten, ahead: [], past: [] };
         return [edgeMax(f), edgeMin(f)].flatMap((c) => (c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : []));
       };
       const all = [...say("01:34", "23:00"), ...say("02:00", "22:05")];
       return { observed: all, plain: [...all, readSaid(degreeSaid(6))] };
+    },
+  },
+  {
+    // 夜の冷え方の札（12/29）。過ぎた夜だけなので予報の場面は無く、下がりはいつも正の数（K3）。1 時間でも値が無ければ札ごと出ない（K4 の代わりに test/data/night-fall-card.test.ts の NF4）。
+    name: "夜の冷え方の札（shared/words/nightFallCard.ts、図の字は shared/words/plotDay.ts）",
+    files: ["shared/words/nightFallCard.ts"],
+    scenes: () => {
+      const say = (low: number) => {
+        const nights = Array.from({ length: 32 }, (_, i) => i).flatMap((ago) => Array.from({ length: 24 }, (_, i) => ({ date: addDays(TODAY, -ago), n: i + 1, type: "actual", provider: "JMA-recent", raw: {}, quality: {}, temp: i === 5 ? (ago ? 10 : low) : 15 }) as WeatherRow));
+        const c = nightFall({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], nights, ten: [], ahead: [], past: [] });
+        return c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : [];
+      };
+      const all = [...say(5.5), ...say(-2)];
+      return { observed: all, plain: [...all, readSaid(hourDegreeSaid(7, -2)), readSaid(nightSourceSaid)] };
     },
   },
   {
@@ -423,7 +438,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     scenes: () => {
       const say = (vs: number[]) => {
         const hours = [2, 1].flatMap((ago) => Array.from({ length: 24 }, (_, i) => ({ date: addDays(TODAY, -ago), n: i + 1, type: "actual", provider: "JMA-recent", provisional: true, raw: {}, quality: {}, rain: ago === 1 ? (vs[i - 9] ?? 0) : 0 }) as unknown as WeatherRow));
-        const c = rainShape({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours, ten: [], ahead: [], past: [] });
+        const c = rainShape({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours, nights: [], ten: [], ahead: [], past: [] });
         return c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : [];
       };
       const all = [[5, 5, 5, 5], [1, 2, 4, 6, 8], [8, 6, 4, 2, 1], [1, 12.5, 1], [1, 1, 7, 9, 8, 1], [2, 3, 5, 5, 8, 7, 4, 2], [2, 3, 8, 3, 2, 2, 3, 8, 3, 2]].flatMap(say);

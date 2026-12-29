@@ -19,6 +19,8 @@ export interface CardFacts {
   recent: readonly SeenDay[];
   /** おとといから今日ここまでの、1 時間ごとの観測（同じく空のことがある）。 */
   hours: readonly WeatherRow[];
+  /** 31 日前から今朝までの、夕方から朝（17〜24 時と 1〜9 時）の 1 時間ごとの気温（気温のほかの項目は入っていない。同じく空のことがある）。 */
+  nights: readonly WeatherRow[];
   /** 昨日の 10 分ごとの気温（同じく空のことがある）。 */
   ten: readonly TenDay[];
   /** 今日から先の、気象庁の予報（同じく空のことがある）。 */

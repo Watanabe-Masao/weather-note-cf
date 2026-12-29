@@ -3,6 +3,7 @@
 //   （src/data/authority.ts：表が上、表に値が無ければ速報で埋める）で 1 つにする。Worker は画面のコードを読めないので、
 //   同じ答えになることは試験（test/card-facts.test.ts）が照らす。
 // - 1 時間ごと：同じ表の速報の行が持つ、毎正時の観測（おとといから今日ここまで）。
+// - 夜：同じ行の、31 日前からの夕方から朝までの気温だけ。
 // - 10 分ごと：同じ行が持つ、昨日の気温と、日の最高・最低の出た時刻。
 // - 予報：気象庁の発表の日ごとの値（forecastHistory.ts の forecastOfficial）。
 // - 過ぎた日：日ごとの記録の表（dailyHistory.ts、1978 年から）と、そのあとの日の daily_recent。同じ日は、気象庁の表の行を採り、無ければ締まった速報の値。
@@ -12,7 +13,7 @@ import { addDays, jstToday } from "../../shared/dates";
 import { type Clock, clockOf, type Day, dayOf, type PastDay, type SeenDay, type StationId, type TenDay } from "../../shared/facts";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { STATION_PLACES } from "../../shared/stationPlaces";
-import type { WeatherRow } from "../../shared/types";
+import type { Quality, WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts/types";
 import { ensureDailyHistorySchema } from "./dailyHistory";
 import { ensureDailyRecentSchema } from "./dailyRecent";
@@ -46,6 +47,25 @@ async function recentHours(db: Db, station: StationId, today: Day): Promise<Weat
     .bind(station, addDays(today, -HOUR_DAYS), today)
     .all<{ hours: string }>();
   return results.flatMap((r) => JSON.parse(r.hours) as WeatherRow[]);
+}
+
+/** 夜の気温を読む日の数（夜の冷え方が、今朝までと前の 30 夜を比べるので、31 日前の夕方から）。 */
+const NIGHT_DAYS = 31;
+/** 夕方の始まりと朝の終わり（時）。日数も時刻も、足りなければ札が出ないので、test/card-facts.test.ts が札まで通して照らす。 */
+const NIGHT = { from: 17, until: 9 } as const;
+/** 夕方から朝まで（17〜24 時と 1〜9 時）の気温だけの、1 時間ごとの行。日数が多いので、ほかの項目は D1 の中で落としてから受け取る。 */
+async function nightHours(db: Db, station: StationId, today: Day): Promise<WeatherRow[]> {
+  await ensureDailyRecentSchema(db);
+  const { results } = await db
+    .prepare(
+      `SELECT r.date AS date, json_extract(h.value, '$.n') AS n, json_extract(h.value, '$.temp') AS temp, json_extract(h.value, '$.quality.temp') AS quality
+       FROM daily_recent r, json_each(r.hours) h
+       WHERE r.station = ? AND r.provider = 'JMA-recent' AND r.hours IS NOT NULL AND r.date >= ? AND r.date <= ? AND (json_extract(h.value, '$.n') >= ? OR json_extract(h.value, '$.n') <= ?)
+       ORDER BY r.date, n`,
+    )
+    .bind(station, addDays(today, -NIGHT_DAYS), today, NIGHT.from, NIGHT.until)
+    .all<{ date: string; n: number; temp: number | null; quality: Quality | null }>();
+  return results.map(({ date, n, temp, quality }): WeatherRow => ({ date, n, type: "actual", provider: "JMA-recent", provisional: true, raw: {}, quality: { temp: quality ?? "missing" }, temp }));
 }
 
 /** 昨日の 10 分ごとの気温。 */
@@ -106,10 +126,11 @@ export async function cardFacts(db: Db | undefined, station: StationId, now: Clo
   };
   const kept = db && STATION_PLACES[station] ? db : null;
   const nowIso = `${new Date(now + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-  const [recent, hours, ten, ahead, past] = kept
+  const [recent, hours, nights, ten, ahead, past] = kept
     ? await Promise.all([
         read<SeenDay>(() => recentDays(kept, station, today)),
         read<WeatherRow>(() => recentHours(kept, station, today)),
+        read<WeatherRow>(() => nightHours(kept, station, today)),
         read<TenDay>(() => yesterdayTen(kept, station, today)),
         read<OfficialDay>(async () => {
           const r = await forecastOfficial(kept, station, today, nowIso);
@@ -117,6 +138,6 @@ export async function cardFacts(db: Db | undefined, station: StationId, now: Clo
         }),
         read<PastDay>(() => pastDays(kept, station, today, now)),
       ])
-    : [[], [], [], [], []];
-  return { today, station, now, recent, hours, ten, ahead, past };
+    : [[], [], [], [], [], []];
+  return { today, station, now, recent, hours, nights, ten, ahead, past };
 }

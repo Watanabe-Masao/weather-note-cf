@@ -53,6 +53,7 @@ describe("今日の札の決まり", () => {
       { card: "firstWarm", why: "same-item" },
       { card: "edgeMax", why: "over-limit" },
       { card: "edgeMin", why: "over-limit" },
+      { card: "nightFall", why: "over-limit" },
       { card: "rainShape", why: "over-limit" },
       { card: "sinceMax", why: "over-limit" },
       { card: "sinceMin", why: "over-limit" },

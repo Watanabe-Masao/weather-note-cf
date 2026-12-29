@@ -7,7 +7,7 @@ import { daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { type Plotted, readPlotted } from "../../../shared/plotted";
 import type { Said } from "../../../shared/said";
-import { dayBandSaid, degreeSaid, hourTickSaid, hourTopSaid, morningBandSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
+import { dayBandSaid, degreeSaid, hourDegreeSaid, hourTickSaid, hourTopSaid, morningBandSaid, nightSourceSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
 import { seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
@@ -236,4 +236,50 @@ export function EdgeTile({ card }: { card: EdgeCard }) {
   const edge = EDGES[card.card];
   const color = DATA[edge.color];
   return <PastTile card={card} id="edgeTime" label={edge.label} color={color} source={ydaySourceSaid} figure={card.figure && <DayLine figure={card.figure} edge={edge} color={color} label="昨日の10分ごとの気温" />} />;
+}
+
+/** 昨日の夕方から今朝までの気温の線：はじまりを白抜きの点、いちばん低い時刻を塗りの点で置く。 */
+function NightLine({ figure, color, label }: { figure: Plotted; color: string; label: string }) {
+  const { points } = readPlotted(figure);
+  const vs = points.map((p) => p.v);
+  const scale = { lo: Math.min(...vs), hi: Math.max(...vs) };
+  const end = points.length - 1;
+  return (
+    <Frame size="l" label={label} kind="night-line" height={L.height}>
+      {(g) => {
+        const placed = points.map((p, i) => ({ ...p, x: g.x0 + share(i, { lo: 0, hi: end }) * (g.x1 - g.x0), y: L.bottom - share(p.v, scale) * (L.bottom - L.top) }));
+        return (
+          <>
+            <line x1={g.x0} x2={g.x1} y1={L.axis} y2={L.axis} stroke="var(--line-strong)" />
+            <path d={linePath(placed, false)} fill="none" stroke={color} strokeWidth={lineLook("target", color).strokeWidth} strokeLinejoin="round" />
+            {placed.map((p, i) => {
+              const low = p.mark === "top";
+              if (!low && i > 0) return null;
+              return (
+                <g key={i}>
+                  <circle data-point={low ? "top" : "start"} cx={p.x} cy={p.y} r={low ? L.now : L.r} {...(low ? { fill: color } : { className: "fig-hollow", stroke: "var(--ink-secondary)", strokeWidth: FIGURE.dot.compareStroke })} />
+                  <text x={p.x} y={p.y + (low ? L.below : -L.above)} textAnchor={p.x < g.x0 + L.side ? "start" : p.x > g.x1 - L.side ? "end" : "middle"} className="chart-tick" style={low ? { fill: color, fontWeight: "var(--weight-bold)" } : undefined}>
+                    <SaidText said={hourDegreeSaid(p.upTo!, p.v)} />
+                  </text>
+                </g>
+              );
+            })}
+            {placed.map((p, i) => {
+              // 端と、3 時間ごとの時刻（端の字と重なるものは除く）
+              if (i !== 0 && i !== end && (p.upTo! % 3 !== 0 || i < 3 || i > end - 3)) return null;
+              return (
+                <text key={i} x={p.x} y={L.axis + L.tick} textAnchor={i === 0 ? "start" : i === end ? "end" : "middle"} className="chart-tick">
+                  <SaidText said={hourTickSaid(p.upTo!)} />
+                </text>
+              );
+            })}
+          </>
+        );
+      }}
+    </Frame>
+  );
+}
+/** 夜の冷え方の札（12/29 渡辺さん「前の30日でいちばん下がった朝だけ」）：伝えたいことは「今朝にかけて、このごろの夜でいちばん下がった」。だから、夕方から朝までの下り坂を見せる。 */
+export function NightFallTile({ card }: { card: SaidCard }) {
+  return <PastTile card={card} id="nightFall" label="夜の冷え方" color={DATA.cold} source={nightSourceSaid} figure={card.figure && <NightLine figure={card.figure} color={DATA.cold} label="昨日の夕方から今朝までの1時間ごとの気温" />} />;
 }
