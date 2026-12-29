@@ -20,7 +20,8 @@ export type StoryKind = (typeof STORY_ORDER)[number];
 // rainShape（昨日の雨がいつ強まったか）も、雨の続き・今月の雨（どちらも rain）とは別の問いなので、別の項目にする（12/29）。
 // edgeTime（昨日の最高・最低が、いつもと違う時間に出たか）は、値の流れや順位でなく時刻の話なので、別の項目にする（12/29）。
 // nightFall（昨日の夕方から今朝までに何℃下がったか）は、最低気温の値でなく下がり方の話なので、別の項目にする（12/29）。
-export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape" | "edgeTime" | "nightFall";
+// spread（昨日の寒暖差・日照・湿りが、最近 5 年のこの時季の端か）は、気温の値や日照の札とは別の問いなので、別の項目にする。3 つのうち 1 枚だけ出る（12/29）。
+export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape" | "edgeTime" | "nightFall" | "spread";
 
 export interface CardEntry {
   id: string;
@@ -41,6 +42,10 @@ export const TODAY_CARDS = [
   { id: "edgeMin", kind: "event", item: "edgeTime", words: ["shared/words/edgeTimeCard.ts"] },
   // 夜の冷え方（昨日の夕方から今朝までの下がりが、前の 30 夜のどれよりも大きい朝）。
   { id: "nightFall", kind: "event", item: "nightFall", words: ["shared/words/nightFallCard.ts"] },
+  // 寒暖差・日照・湿りの端の日（最近 5 年のこの時季のどの日よりも上か下）。同じ項目なので 1 枚だけ出る（この順）。
+  { id: "spreadRange", kind: "event", item: "spread", words: ["shared/words/spreadCard.ts"] },
+  { id: "spreadSun", kind: "event", item: "spread", words: ["shared/words/spreadCard.ts"] },
+  { id: "spreadDew", kind: "event", item: "spread", words: ["shared/words/spreadCard.ts"] },
   // 昨日の雨の降り方（10mm 以上で、強まった時間を言える日）。
   { id: "rainShape", kind: "event", item: "rainShape", words: ["shared/words/rainShapeCard.ts", "shared/words/rainShape.ts"] },
   // 1978 年からの順位（昨日の最高・最低・雨の量が 3 番目まで）。3 つのうち 1 枚だけ出る（この順）。

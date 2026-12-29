@@ -17,7 +17,7 @@ const KOCHI = stationIdOf("47893")!;
 type Over = Record<string, Partial<PastDay> | undefined>;
 const until = (last: string, over: Over): PastDay[] => {
   const out: PastDay[] = [];
-  for (let d = "1978-01-01"; d <= last; d = addDays(d, 1)) if (!(d in over) || over[d]) out.push({ date: d, max: 20, min: 10, rain: 0, from: "table", ...over[d] });
+  for (let d = "1978-01-01"; d <= last; d = addDays(d, 1)) if (!(d in over) || over[d]) out.push({ date: d, max: 20, min: 10, rain: 0, sun: null, from: "table", ...over[d] });
   return out;
 };
 const facts = (today: string, over: Over, station = KOCHI) => ({ today: dayOf(today), station, now: clockOf(Date.parse(`${today}T09:00:00+09:00`)), recent: [], hours: [], nights: [], ten: [], ahead: [], past: until(addDays(today, -1), over) });
@@ -96,11 +96,11 @@ describe("過ぎた日の値（cardFacts の past）", () => {
     expect(await read(await world())).toEqual({
       failed: [],
       past: [
-        { date: "2026-11-29", max: 18, min: null, rain: 1.5, from: "table" },
-        { date: "2026-11-30", max: 17, min: 6, rain: 0, from: "table" },
-        { date: "2026-12-01", max: 16, min: null, rain: 0, from: "table" },
-        { date: "2026-12-02", max: 15, min: 4, rain: 2, from: "quick" },
-        { date: "2026-12-03", max: null, min: null, rain: 2, from: "quick" },
+        { date: "2026-11-29", max: 18, min: null, rain: 1.5, sun: null, from: "table" },
+        { date: "2026-11-30", max: 17, min: 6, rain: 0, sun: null, from: "table" },
+        { date: "2026-12-01", max: 16, min: null, rain: 0, sun: null, from: "table" },
+        { date: "2026-12-02", max: 15, min: 4, rain: 2, sun: null, from: "quick" },
+        { date: "2026-12-03", max: null, min: null, rain: 2, sun: null, from: "quick" },
       ],
     });
   });

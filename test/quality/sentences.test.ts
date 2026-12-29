@@ -31,11 +31,14 @@ import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason
 import { contrastSaid, feelSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
-import { degreeSaid, hourDegreeSaid, nightSourceSaid, hourTopSaid, yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
+import { degreeSaid, hourDegreeSaid, nightSourceSaid, hourTopSaid, yearDotDegreeSaid, yearDotHoursSaid, yearDotRainSaid } from "../../shared/words/plotDay";
 import { edgeMax } from "../../worker/src/cards/edgeMax";
 import { edgeMin } from "../../worker/src/cards/edgeMin";
 import { nightFall } from "../../worker/src/cards/nightFall";
 import { rainShape } from "../../worker/src/cards/rainShape";
+import { spreadDew } from "../../worker/src/cards/spreadDew";
+import { spreadRange } from "../../worker/src/cards/spreadRange";
+import { spreadSun } from "../../worker/src/cards/spreadSun";
 import { sinceMax } from "../../worker/src/cards/sinceMax";
 import { sinceMin } from "../../worker/src/cards/sinceMin";
 import { sinceRain } from "../../worker/src/cards/sinceRain";
@@ -394,7 +397,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
     scenes: () => {
       const past = (o: Partial<PastDay>): PastDay[] => {
         const out: PastDay[] = [];
-        for (let d = "1978-01-01"; d < TODAY; d = addDays(d, 1)) out.push({ date: d, max: 15, min: 5, rain: 3, from: "table", ...(d === addDays(TODAY, -1) ? o : {}) });
+        for (let d = "1978-01-01"; d < TODAY; d = addDays(d, 1)) out.push({ date: d, max: 15, min: 5, rain: 3, sun: null, from: "table", ...(d === addDays(TODAY, -1) ? o : {}) });
         return out;
       };
       const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], nights: [], ten: [], ahead: [], past: past(o) });
@@ -429,6 +432,20 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       };
       const all = [...say(5.5), ...say(-2)];
       return { observed: all, plain: [...all, readSaid(hourDegreeSaid(7, -2)), readSaid(nightSourceSaid)] };
+    },
+  },
+  {
+    // 寒暖差・日照・湿りの端の日の札（12/29）。過ぎた日だけなので予報の場面は無く、寒暖差はいつも正の数（K3）。値が無い日は札ごと出ない（K4 の代わりに test/data/spread-card.test.ts の SP5）。
+    name: "寒暖差・日照・湿りの端の日の札（shared/words/spreadCard.ts、図の字は shared/words/plotDay.ts）",
+    files: ["shared/words/spreadCard.ts"],
+    scenes: () => {
+      const say = (max: number, sun: number, dew: number) => {
+        const hours = Array.from({ length: 24 }, (_, i) => ({ date: addDays(TODAY, -1), n: i + 1, type: "actual", provider: "JMA-recent", raw: {}, quality: {}, dew }) as WeatherRow);
+        const f = { today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours, nights: [], ten: [], ahead: [], past: [{ date: addDays(TODAY, -1), max, min: 0, rain: 0, sun, from: "table" as const }] };
+        return [spreadRange(f), spreadSun(f), spreadDew(f)].flatMap((c) => (c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : []));
+      };
+      const all = [...say(25, 14.2, 28), ...say(0.5, 14.2, -20)];
+      return { observed: all, plain: [...all, readSaid(yearDotHoursSaid(9.9))] };
     },
   },
   {

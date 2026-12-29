@@ -26,7 +26,7 @@ const facts = (day: TenDay, daily?: Partial<PastDay>) => ({
   nights: [],
   ten: [day],
   ahead: [],
-  past: daily ? [{ date: "2026-11-28", max: null, min: null, rain: null, from: "table" as const, ...daily }] : [],
+  past: daily ? [{ date: "2026-11-28", max: null, min: null, rain: null, sun: null, from: "table" as const, ...daily }] : [],
 });
 const main = (c: SaidCard | null) => c && readSaid(c.main) + c.more.map(readSaid).join("");
 const basis = (c: SaidCard | null) => c?.basis.map(readSaid);
