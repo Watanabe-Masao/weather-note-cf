@@ -167,6 +167,10 @@ jobs:
       - if: matrix.suite == 'date-sw'
         timeout-minutes: 5
         run: timeout -s ABRT 240 python3 -X faulthandler e2e/lookback.py
+      # 札 1 枚の高さの上限（docs/design-system.md、2026-12-29）：部品の試験が描いた札をすべて、幅 390 で測る。幅は 1 つなので 1 度だけ。
+      - if: matrix.suite == 'date-sw'
+        timeout-minutes: 8
+        run: npm run card-height
       - if: failure()
         uses: actions/upload-artifact@v7
         with:

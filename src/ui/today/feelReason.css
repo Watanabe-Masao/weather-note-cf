@@ -7,12 +7,14 @@
 .fwhy-say { line-height: 1.45; }
 /* 前半と後半は、いつも行を分ける。入れば 1 行にすると、時間帯を押すたびに行の数が変わり、下の表が動く。 */
 .fwhy-say > span { display: block; }
+/* 対比の一言（「朝は…でも、昼過ぎは…」）は長いので、一回り小さくして 2 行に収める（札を 1 画面に収める）。 */
+.fwhy-say.both { font-size: var(--size-md); }
 /* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
-.fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin-top: var(--space-1); font-size: var(--size-base); }
+.fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); line-height: 1.2; font-size: var(--size-base); }
 .fwhy-air > small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: nowrap; }
 .fact .tb-feel-wait { display: block; }
 .fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
-.fwhy-span { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.5; }
+.fwhy-span { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.3; }
 .fwhy-kept { display: block; }
 .fwhy-zero { stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; }
 .fwhy-link { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
@@ -57,9 +59,10 @@
 .fwhy-row[data-on] { border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-select) var(--accent-base); }
 .fwhy-row .fwhy-part.none { color: var(--ink-secondary); }
 .fwhy-gap { grid-column: 2 / -1; align-self: center; font-size: var(--size-xs); color: var(--ink-secondary); }
-.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1.05; color: var(--ink-secondary); white-space: nowrap; }
 .fwhy-total { align-self: center; text-align: center; line-height: 1.15; font-family: var(--font-numeric); font-size: var(--size-md); }
 .fwhy-cell { display: grid; place-items: center; min-height: 32px; border-radius: var(--radius-xs); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-base); }
+.fwhy-cell small { font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1; color: var(--ink-secondary); }
 .fwhy-cell[data-way="warmer"], .fwhy-key i[data-way="warmer"] { background: color-mix(in srgb, var(--data-hot) calc(10% + 50% * var(--heat)), transparent); }
 .fwhy-cell[data-way="colder"], .fwhy-key i[data-way="colder"] { background: color-mix(in srgb, var(--data-cold) calc(10% + 50% * var(--heat)), transparent); }
 .fwhy-cell[data-lead] { font-weight: var(--weight-bold); box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }

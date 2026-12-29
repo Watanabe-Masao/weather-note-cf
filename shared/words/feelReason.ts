@@ -100,13 +100,13 @@ export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boole
   return [say`${other}は昨日${c.other.felt ? say`より${FELT_THOUGH[c.other.felt]}` : say`とほぼ同じでも、`}${here}は`, feltSaid(c, over)];
 }
 
-/** どの時間を比べたか。すぐ下の図の題も兼ね、数が体感の差（℃）だと言う（2026-12-29 外部のデザイン評価 ③）。一部の時刻だけ・予報が入るときは、それも言う（日が差さないことは、表の印と、畳んだ説明で言う）。 */
+/** どの時間を比べたか。昨日の夜遅くと比べることは、すぐ上の一言と図の字が言うので、ここでは「昨日の」を略して 1 行に収める。1 つ前の時間との比べの見込みは、長いので「体感の」も略す（札の題が言う）。すぐ下の図の題も兼ね、数が体感の差（℃）だと言う（2026-12-29 外部のデザイン評価 ③）。一部の時刻だけ・予報が入るときは、それも言う（日が差さないことは、表の印と、畳んだ説明で言う）。 */
 export const spanSaid = (b: FeelBand): Said =>
-  say`${b.base ? say`` : say`今日の`}${partSaid(b)}と${b.base ? say`${baseSaid(b.base)}（${withinSaid(b.base)}）` : say`昨日`}の体感の差（℃）${b.forecast ? say`の見込み` : say``}`;
+  say`${b.base ? say`` : say`今日の`}${partSaid(b)}と${b.base ? say`${PART_NAME[b.base.id]}（${withinSaid(b.base)}）` : say`昨日`}の${b.forecast && b.base ? say`差の見込み（℃）` : say`体感の差（℃）${b.forecast ? say`の見込み` : say``}`}`;
 const withinSaid = (b: FeelSpan & { only: number | null }): Said => say`${hoursSaid(b)}${b.only === null ? say`` : say`のうち${b.only}時間`}`;
 const partSaid = (b: FeelBand): Said => say`${PART_NAME[b.id]}（${withinSaid(b)}）`;
 /** 朝と昼過ぎの対比のとき：両方の時間を言う。 */
-export const spansSaid = (morning: FeelBand, noon: FeelBand): Said => say`今日の${partSaid(morning)}と${partSaid(noon)}を昨日と比べた体感の差（℃）${morning.forecast || noon.forecast ? say`の見込み` : say``}`;
+export const spansSaid = (morning: FeelBand, noon: FeelBand): Said => say`${partSaid(morning)}と${partSaid(noon)}の昨日との体感の差（℃）${morning.forecast || noon.forecast ? say`の見込み` : say``}`;
 
 /** 実際の値（昨日 → 今日）と単位。perHour＝日差しが 1 時間あたりの分（1 つ前の時間との比べ）。 */
 export function valueSaid(f: Factor, v: { before: number; after: number }, perHour = false): { before: Said; after: Said; unit: Said } {
