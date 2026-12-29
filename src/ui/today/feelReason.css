@@ -1,9 +1,14 @@
 /* 体感が変わったわけの札（12/28）：一言 → 段の図 → 時間帯の表。色は 2 つの役を分ける：段の図の棒＝項目の色、表のます＝暖かい側・寒い側。 */
+/* 出うる文を同じますに重ね、高さをいちばん高い文にそろえる（押しても下の表が動かない）。 */
+.fwhy-answer { display: grid; }
+.fwhy-still { display: grid; }
+.fwhy-still > * { grid-area: 1 / 1; min-width: 0; }
+.fwhy-answer .unseen, .fwhy-still > .unseen { visibility: hidden; pointer-events: none; }
 .fwhy-say { line-height: 1.45; }
-/* 前半と後半は、入れば 1 行に、入らなければ間で折る。 */
-.fwhy-say > span { display: inline-block; }
+/* 前半と後半は、いつも行を分ける。入れば 1 行にすると、時間帯を押すたびに行の数が変わり、下の表が動く。 */
+.fwhy-say > span { display: block; }
 /* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
-.fwhy-say > .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin-top: var(--space-1); font-size: var(--size-base); }
+.fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); margin-top: var(--space-1); font-size: var(--size-base); }
 .fwhy-air > small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: nowrap; }
 .fact .tb-feel-wait { display: block; }
 .fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
@@ -30,7 +35,8 @@
 .fwhy-col b { color: var(--ink-primary); }
 /* 実際の値の 2 行：表のますより小さく、色を付けない。 */
 .fwhy-value { font-size: var(--size-sm); color: var(--ink-secondary); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.35; }
-.fwhy-value > [role="rowheader"] { padding-left: var(--space-2); text-align: left; font-size: var(--size-xs); }
+/* 「昨日の夜遅く」が 2 行になると表が動くので、折らない。 */
+.fwhy-value > [role="rowheader"] { white-space: nowrap; padding-left: var(--space-2); text-align: left; font-size: var(--size-xs); }
 .fwhy-value[data-value="after"] { margin-bottom: var(--space-2); color: var(--ink-primary); }
 /* 下半分の見出し：線を引いて、上の実際の値と分ける。 */
 .fwhy-parts { padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
@@ -40,8 +46,11 @@
 .fwhy-row .fwhy-part small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .fwhy-row .fwhy-part[aria-pressed="true"] { background: var(--accent-base); color: var(--surface-base); }
 .fwhy-row .fwhy-part[aria-pressed="true"] small { color: inherit; }
-/* 行のどこを押しても、その時間帯に替わる。 */
-.fwhy-row .btn.fwhy-part::after { content: ""; position: absolute; inset: 0; }
+/* 行のどこを押しても、その時間帯に替わる。ボタンの共通の押せる範囲（.btn.sm::after：高さ 44px、半分上へずらす）を全部打ち消す。
+   ずらしが残ると、押した行の 1 つ上の行が選ばれる（2026-12-29 渡辺さんの画面録画）。ボタン自身は基準にせず、行を基準に広げる。
+   押している間の縮み（transform）も外す：付くと、広げた範囲の基準がボタンに戻り、数の所を押しても替わらない。 */
+.fwhy-row .btn.fwhy-part, .fwhy-row .btn.fwhy-part:active:not(:disabled) { position: static; transform: none; }
+.fwhy-row .btn.fwhy-part::after { inset: 0; height: auto; transform: none; }
 .fwhy-row .fwhy-part.none { color: var(--ink-secondary); }
 .fwhy-gap { grid-column: 2 / -1; align-self: center; font-size: var(--size-xs); color: var(--ink-secondary); }
 .fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }

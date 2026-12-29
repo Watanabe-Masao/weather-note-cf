@@ -70,7 +70,7 @@ describe("答え", () => {
     const coming = rows(TODAY, (n) => ({ ...cloudy(n), type: "forecast", temp: 18 }));
     const src = sources({ current: async () => seen, forecast: async () => coming });
     const joined = [...seen, ...coming.filter((r) => r.n > 13)];
-    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: 1, station: KOCHI, today: TODAY, yesterday: feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined), previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
+    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: FEEL_COMPARE_VERSION, station: KOCHI, today: TODAY, yesterday: feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined), previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
     await expect(feelTodayAnswer(sources({ current: async () => seen, forecast: () => Promise.reject(new Error("予報を取れない")) }), TODAY, at(13))).rejects.toThrow("予報を取れない");
   });
   it("値の欠けた時刻は使わず、使った時刻の一覧に出る", async () => {
@@ -151,6 +151,20 @@ describe("e2e の作りものの答え", () => {
   });
 });
 
+describe("過ぎた時間帯か（一言が「感じられたはず」になる）", () => {
+  it("終わりの時刻か、その後の観測が届いていれば過ぎた。予報が入る・まだ観測の無い時間帯は過ぎていない", async () => {
+    const coming = rows(TODAY, () => ({ type: "forecast" }));
+    const over = async (now: number, seen = rows(TODAY, () => ({}), upTo(now))) => {
+      const a = await feelTodayAnswer(sources({ current: async () => seen, forecast: async () => coming }), TODAY, at(now));
+      return (["yesterday", "previous"] as const).map((k) => a[k]!.bands.flatMap((b) => (!isGap(b) && b.over ? [b.id] : [])).join(" "));
+    };
+    expect(await over(11)).toEqual(["predawn morning forenoon", "predawn morning forenoon"]);
+    expect(await over(12)).toEqual(["predawn morning forenoon", "predawn morning forenoon"]);
+    // 終わりの 11 時が抜けても、12 時の観測があれば過ぎている
+    expect((await over(12, rows(TODAY, () => ({}), upTo(12).filter((n) => n !== 11))))[0]).toBe("predawn morning forenoon");
+  });
+});
+
 describe("版", () => {
   // 落ちたら：shared/claims/feelReason.ts の FEEL_COMPARE_VERSION を 1 つ上げてから、ここを新しい版の値に書き替える。
   // 版だけが、端末と端に残った前の答えを使わせない（上げ忘れると、前の形の答えを新しい札が描いて落ちる）。
@@ -164,10 +178,10 @@ describe("版", () => {
     };
     walk(answer);
     expect({ version: FEEL_COMPARE_VERSION, formula: versionOf("utci.open"), lines: FEEL_REASON_LINES, names: [...names].sort().join(" ") }).toEqual({
-      version: 1,
+      version: 2,
       formula: "utci.1 wind10.1 sunwarm.1",
       lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
-      names: "after band bands base before by contrast felt flatTemp forecast from gap head humidity id kind lead noBeam only parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
+      names: "after band bands base before by contrast felt flatTemp forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
     });
   });
 });

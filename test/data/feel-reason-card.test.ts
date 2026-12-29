@@ -29,12 +29,12 @@ const draw = (press: (b: HTMLElement) => void, read: (b: HTMLElement) => unknown
   return JSON.parse(renderPart(FeelReason, { store: s, station, today: TODAY }, press, (b) => JSON.stringify(read(b) ?? null)));
 };
 const row = (b: HTMLElement, id: string) => b.querySelector<HTMLElement>(`[data-band="${id}"]`)!;
-const say = (b: HTMLElement) => b.querySelector(".fwhy-say")?.textContent;
+const say = (b: HTMLElement) => b.querySelector(".fwhy-say:not(.unseen)")?.textContent;
 
 describe("体感が変わったわけの札", () => {
   it("はじめはわけを言える時間帯を日なたで開く", () => {
-    const got = draw(() => {}, (b) => [say(b), b.querySelector(".fwhy-span")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent, [...b.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-step"))[0]]);
-    expect(got).toEqual(["平均気温はほぼ同じでも、日差しが減って寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて", "昼過ぎ11〜15時", "sun"]);
+    const got = draw(() => {}, (b) => [say(b), b.querySelector(".fwhy-span:not(.unseen)")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent, [...b.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-step"))[0]]);
+    expect(got).toEqual(["平均気温はほぼ同じでも、日差しが減って寒く感じられたはず", "今日の昼過ぎ（11〜15時）を昨日と比べて", "昼過ぎ11〜15時", "sun"]);
   });
   it("図の棒・見出し・実際の値・表のますは、同じ順の 4 列で、印と名前は 1 回だけ", () => {
     const got = draw(() => {}, (b) => [
@@ -51,25 +51,25 @@ describe("体感が変わったわけの札", () => {
     ]);
   });
   it("時間帯を押すと、図と一言が替わる。予報の時間帯は「見込み」で、わけは言わない", () => {
-    const got = draw((b) => row(b, "night").querySelector("button")!.click(), (b) => [say(b), b.querySelector(".fwhy-span")?.textContent, row(b, "night").querySelector("small + small, b small")?.textContent, row(b, "night").querySelectorAll("[data-lead]").length]);
-    expect(got).toEqual(["昨日より寒く感じられそう", "今日の夜（17〜20時）を昨日と比べて。予報が入る見込みです", "見込み", 0]);
+    const got = draw((b) => row(b, "night").querySelector("button")!.click(), (b) => [say(b), b.querySelector(".fwhy-span:not(.unseen)")?.textContent, row(b, "night").querySelector("small + small, b small")?.textContent, row(b, "night").querySelectorAll("[data-lead]").length]);
+    expect(got).toEqual(["昨日より寒く感じられそう", "今日の夜（17〜20時）を昨日と比べた見込みです", "見込み", 0]);
   });
   it("朝と昼過ぎで違う日は、はじめに 2 つを比べて言い、時間帯を押すと、その時間帯だけの一言になる", () => {
     const split = store(hours(TODAY, (n) => (n < 9 ? { temp: 19, sun: 0 } : n > 11 && n < 16 ? { temp: 6 } : {})), cloudyMorning);
-    const both = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span")?.textContent];
-    expect(draw(() => {}, both, split)).toEqual(["朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられそう", "今日の朝（6〜8時）と昼過ぎ（11〜15時）を昨日と比べて"]);
-    expect(draw((b) => row(b, "noon").querySelector("button")!.click(), both, split)).toEqual(["昨日より気温が下がって寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて"]);
+    const both = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span:not(.unseen)")?.textContent];
+    expect(draw(() => {}, both, split)).toEqual(["朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられたはず", "今日の朝（6〜8時）と昼過ぎ（11〜15時）を昨日と比べて"]);
+    expect(draw((b) => row(b, "noon").querySelector("button")!.click(), both, split)).toEqual(["昨日より気温が下がって寒く感じられたはず", "今日の昼過ぎ（11〜15時）を昨日と比べて"]);
   });
   it("比べる元を 1 つ前の時間に替えると、開いている時間帯のまま、1 つ前の時間と比べる。夜明け前の 1 つ前は昨日の夜遅く", () => {
     const press = (id: string) => (b: HTMLElement) => {
       row(b, id).querySelector("button")!.click();
       [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click();
     };
-    const read = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent];
+    const read = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span:not(.unseen)")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent];
     const s = store(hours(TODAY, (n) => (n < 9 ? { temp: 6, sun: 0 } : {})), cloudyMorning);
-    expect(draw(press("morning"), read, s)).toEqual(["夜明け前と比べて、体感はほぼ同じになりそう", "今日の朝（6〜8時）を夜明け前（0〜6時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
-    expect(draw(press("predawn"), read, s)).toEqual(["昨日の夜遅くより寒く感じられそう", "今日の夜明け前（0〜6時）を昨日の夜遅く（20〜24時）と比べて", "夜明け前0〜6時"]);
-    expect(draw(press("forenoon"), read, s)).toEqual(["朝より暖かく感じられそう", "今日の昼前（8〜11時）を朝（6〜8時）と比べて", "昼前8〜11時"]);
+    expect(draw(press("morning"), read, s)).toEqual(["夜明け前と比べて、体感はほぼ同じだったはず", "今日の朝（6〜8時）を夜明け前（0〜6時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
+    expect(draw(press("predawn"), read, s)).toEqual(["昨日の夜遅くより寒く感じられたはず", "今日の夜明け前（0〜6時）を昨日の夜遅く（20〜24時）と比べて", "夜明け前0〜6時"]);
+    expect(draw(press("forenoon"), read, s)).toEqual(["朝より暖かく感じられたはず", "今日の昼前（8〜11時）を朝（6〜8時）と比べて", "昼前8〜11時"]);
   });
   it("1 つ前の時間と比べられない日は、昨日との比べに黙って戻らず、比べられないと言う。切り替えは残る", () => {
     const only = (d: string) => hours(d, (n) => (n > 11 && n < 16 ? {} : { temp: null }));
@@ -106,8 +106,23 @@ describe("体感が変わったわけの札", () => {
     const shade = (b: HTMLElement) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "日かげ")!.click();
     expect(draw(shade, (b) => [mark(b) ?? null, say(b)?.startsWith("日かげなら、")])).toEqual([null, true]);
   });
+  it("押すと出うる文を全部、見えない形で重ねておく（行の数が変わって、下の表が動かないように）", () => {
+    const read = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span:not(.unseen)")?.textContent, [...b.querySelectorAll(".unseen.fwhy-say")].map((e) => e.textContent), [...b.querySelectorAll(".unseen.fwhy-span")].map((e) => e.textContent), [...b.querySelectorAll(".unseen")].every((e) => e.getAttribute("aria-hidden") === "true")];
+    const press = [() => {}, ...["predawn", "morning", "forenoon", "noon", "night", "late"].flatMap((id) => [false, true].map((step) => (b: HTMLElement) => {
+      row(b, id).querySelector("button")!.click();
+      if (step) [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click();
+    }))];
+    // はじめが対比になる日も
+    for (const s of [store(mixed, cloudyMorning), store(hours(TODAY, (n) => (n < 9 ? { temp: 19, sun: 0 } : n > 11 && n < 16 ? { temp: 6 } : {})), cloudyMorning)])
+      for (const p of press) {
+        const [said, span, says, spans, hidden] = draw(p, read, s);
+        expect(says).toContain(said);
+        expect(spans).toContain(span);
+        expect(hidden).toBe(true);
+      }
+  });
   it("空気がよく乾く日だけ、はじめの一言の下に別の文で添える。時間帯を押すか、1 つ前の時間と比べると消える", () => {
-    const air = (b: HTMLElement) => b.querySelector(".fwhy-air")?.textContent ?? null;
+    const air = (b: HTMLElement) => b.querySelector(":not(.unseen) > .fwhy-air")?.textContent ?? null;
     const dry = store(mixed, cloudyMorning, 50);
     expect(draw(() => {}, air, dry)).toBe("空気はよく乾く見込み最小湿度30%・実効湿度50%");
     expect(draw(() => {}, air, store(mixed, cloudyMorning, 70))).toBeNull();

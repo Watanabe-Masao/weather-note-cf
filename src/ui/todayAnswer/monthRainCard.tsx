@@ -16,8 +16,8 @@ import { FactCard } from "../figures/FactCard";
 import { Button, Glyph } from "../kit";
 import { SaidText } from "../SaidText";
 
-/** 1 段に置くしずくの数（320 幅で 日数の字＋9 つが収まる）。 */
-export const DROPS_PER_ROW = 9;
+/** 1 段に置くしずくの数。10 ずつなら、段を数えれば日数が読める（320 幅でも、日数の字と 10 個が収まる列の幅にする）。 */
+export const DROPS_PER_ROW = 10;
 /** しずく 1 つの幅と高さ（px）。 */
 const DROP = 18;
 

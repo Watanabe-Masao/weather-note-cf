@@ -115,7 +115,7 @@
 .mr-lead { font-size: var(--size-lg); font-weight: var(--weight-regular); line-height: 1.4; color: var(--ink-primary); }
 .mr-lead b { font-weight: var(--weight-bold); color: var(--data-rain); }
 .mr-rows { display: grid; gap: var(--space-2); width: 100%; }
-.mr-row { display: grid; grid-template-columns: 2.4em 3.4em 1fr; align-items: start; line-height: 18px; }
+.mr-row { display: grid; grid-template-columns: 2.4em 2.6em 1fr; align-items: start; line-height: 18px; }
 .mr-name { font-size: var(--size-xs); color: var(--ink-secondary); }
 .mr-n { font-family: var(--font-numeric); font-size: var(--size-base); font-weight: var(--weight-bold); color: var(--ink-primary); white-space: nowrap; }
 .mr-row[data-side="b"] .mr-n { color: var(--ink-secondary); }

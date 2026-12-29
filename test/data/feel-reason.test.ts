@@ -20,7 +20,7 @@ const band = (r: ReturnType<typeof of>, id: string) => {
   expect(isGap(b)).toBe(false);
   return b as FeelBand;
 };
-const text = (b: FeelBand, e: "sun" | "shade") => feelSaid(b[e].say, e === "shade").map(readSaid).join("");
+const text = (b: FeelBand, e: "sun" | "shade") => feelSaid(b[e].say, e === "shade", b.over).map(readSaid).join("");
 const dull = (n: number) => (n > 7 && n < 17 ? { sun: 0 } : {});
 
 describe("分け方", () => {
@@ -50,16 +50,16 @@ describe("一言", () => {
   it("日差しだけが減った日は、わけまで言う。日かげの側では言わない", () => {
     const b = band(of(day(BEFORE), day(TODAY, dull)), "noon");
     expect(b.sun.lead).toBe("sun");
-    expect(text(b, "sun")).toBe("平均気温はほぼ同じでも、日差しが減って寒く感じられそう");
+    expect(text(b, "sun")).toBe("平均気温はほぼ同じでも、日差しが減って寒く感じられたはず");
     expect(b.shade.lead).toBeNull();
-    expect(text(b, "shade")).toBe("日かげなら、昨日とほぼ同じ体感になりそう");
+    expect(text(b, "shade")).toBe("日かげなら、昨日とほぼ同じ体感だったはず");
   });
   it("気温が下がった日は「ほぼ同じでも」と言わない", () => {
-    expect(text(band(of(day(BEFORE), day(TODAY, () => ({ temp: 7 }))), "noon"), "sun")).toBe("昨日より気温が下がって寒く感じられそう");
+    expect(text(band(of(day(BEFORE), day(TODAY, () => ({ temp: 7 }))), "noon"), "sun")).toBe("昨日より気温が下がって寒く感じられたはず");
   });
   it("暑い時季は、暖かい側を「暑く」と言う", () => {
     const b = band(of(day(BEFORE, () => ({ temp: 28 })), day(TODAY, () => ({ temp: 33 }))), "night");
-    expect(text(b, "sun")).toBe("昨日より気温が上がって暑く感じられそう");
+    expect(text(b, "sun")).toBe("昨日より気温が上がって暑く感じられたはず");
   });
   it("2 つの物が同じくらい効いた日は、わけを決めない", () => {
     const b = band(of(day(BEFORE, () => ({ wind: 1.5 })), day(TODAY, () => ({ temp: 11, wind: 3.5 }))), "night");
@@ -92,24 +92,24 @@ describe("対比（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ�
   const early = (o: Over) => (n: number) => (n < 9 ? o : {});
   const head = (r: ReturnType<typeof of>, e: "sun" | "shade") => {
     const h = r.head[e];
-    return (h.contrast ? contrastSaid(h.contrast, h.band, e === "shade") : feelSaid(band(r, h.band)[e].say, e === "shade")).map(readSaid).join("／");
+    return (h.contrast ? contrastSaid(h.contrast, h.band, e === "shade", band(r, h.band).over) : feelSaid(band(r, h.band)[e].say, e === "shade", band(r, h.band).over)).map(readSaid).join("／");
   };
   it("日なたと日かげ：日かげは暖かい側、日なたは日差しが減って寒い側の日", () => {
     // 昼過ぎだけ、日が陰り、気温は上がる
     const r = of(day(BEFORE), day(TODAY, noonOnly({ sun: 0, temp: 17 })));
     expect(band(r, "noon").shade.total).toBeGreaterThan(0);
     expect(r.head.sun.contrast).toMatchObject({ kind: "exposures", how: "opposite", other: { band: "noon", exposure: "shade" } });
-    expect(head(r, "sun")).toBe("日かげは昨日より暖かくても、日なたは／日差しが減って寒く感じられそう");
+    expect(head(r, "sun")).toBe("日かげは昨日より暖かくても、日なたは／日差しが減って寒く感じられたはず");
   });
   it("朝と昼過ぎ：朝はほぼ同じで昼過ぎだけ違う日・向きが逆の日・昼過ぎがほぼ同じで朝だけ違う日", () => {
     const same = of(day(BEFORE), day(TODAY, noonOnly({ temp: 7 })));
-    expect(head(same, "sun")).toBe("朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられそう");
-    expect(head(same, "shade")).toBe("日かげの朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられそう");
+    expect(head(same, "sun")).toBe("朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられたはず");
+    expect(head(same, "shade")).toBe("日かげの朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられたはず");
     const opposite = of(day(BEFORE), day(TODAY, (n) => ({ ...early({ temp: 19 })(n), ...noonOnly({ temp: 7 })(n) })));
-    expect(head(opposite, "sun")).toBe("朝は昨日より暖かくても、昼過ぎは／気温が下がって寒く感じられそう");
+    expect(head(opposite, "sun")).toBe("朝は昨日より暖かくても、昼過ぎは／気温が下がって寒く感じられたはず");
     expect(readSaid(spansSaid(band(opposite, "morning"), band(opposite, "noon")))).toBe("今日の朝（6〜8時のうち1時間）と昼過ぎ（11〜15時）を昨日と比べて");
     const morning = of(day(BEFORE), day(TODAY, early({ temp: 7 })));
-    expect([morning.head.sun.band, head(morning, "sun")]).toEqual(["morning", "昼過ぎは昨日とほぼ同じでも、朝は／気温が下がって寒く感じられそう"]);
+    expect([morning.head.sun.band, head(morning, "sun")]).toEqual(["morning", "昼過ぎは昨日とほぼ同じでも、朝は／気温が下がって寒く感じられたはず"]);
   });
   it("一日じゅう同じように違う日は、対比にしない", () => {
     expect(of(day(BEFORE), day(TODAY, () => ({ temp: 7 }))).head.sun.contrast).toBeNull();
@@ -121,14 +121,14 @@ describe("対比（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ�
     const b = band(of(windy, cancelled), "night");
     expect(Math.abs(b.sun.total)).toBeLessThan(2);
     expect(b.sun.say).toEqual({ kind: "cancel", though: "temp", thoughWay: "colder", by: "wind", byWay: "warmer" });
-    expect(text(b, "sun")).toBe("気温は下がっても、風が弱まって体感は昨日とほぼ同じになりそう");
+    expect(text(b, "sun")).toBe("気温は下がっても、風が弱まって体感は昨日とほぼ同じだったはず");
     expect(band(of(windy, cancelled.map((r) => ({ ...r, type: "forecast" }) as WeatherRow)), "night").sun.say.kind).toBe("same");
   });
   it("気温と体感が逆：平均気温は下がったのに、風が弱まって暖かい。予報が入れば、気温のことは言わない", () => {
     const after = day(TODAY, () => ({ temp: 11.5, wind: 0.5 }));
     const b = band(of(day(BEFORE, () => ({ wind: 6 })), after), "night");
     expect(b.sun.say).toMatchObject({ kind: "against", way: "warmer", by: "wind" });
-    expect(text(b, "sun")).toMatch(/^気温は下がっても、風が弱まって(少し)?暖かく感じられそう$/);
+    expect(text(b, "sun")).toMatch(/^気温は下がっても、風が弱まって(少し)?暖かく感じられたはず$/);
     expect(band(of(day(BEFORE, () => ({ wind: 6 })), after.map((r) => ({ ...r, type: "forecast", wind: 0.3 }) as WeatherRow)), "night").sun.say.kind).toBe("change");
   });
 });
