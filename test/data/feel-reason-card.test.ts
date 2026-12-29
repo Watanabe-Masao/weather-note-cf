@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 // 体感が変わったわけの札（src/ui/today/FeelReason.tsx）：表の行を押すと図が替わる・日かげへの切り替え・時間・印・値がそろわない行。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
+import { feelReasonOf, feelStepsOf, type FeelToday } from "../../shared/claims/feelReason";
 import type { WeatherRow } from "../../shared/types";
 import { FeelReason } from "../../src/ui/today/FeelReason";
 import { renderPart } from "../support/renderPart";
@@ -10,25 +11,29 @@ import { storeWith, VARIABLE } from "../support/store";
 const TODAY = "2026-11-26";
 const hours = (date: string, over: (n: number) => Record<string, unknown> = () => ({})) =>
   Array.from({ length: 24 }, (_, i) => ({ date, n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: i > 6 && i < 16 ? 1 : 0, ...over(i + 1) }) as WeatherRow);
-const asked: string[][] = [];
+/** サーバーの答え（/api/feel-today）と同じ物を、同じ計算で作る。 */
+const answerOf = (before: WeatherRow[], after: WeatherRow[]): FeelToday => ({ version: 1, station: "47893", today: TODAY, yesterday: feelReasonOf("47893", TODAY, before, after), previous: feelStepsOf("47893", TODAY, before, after) });
+const keep = (answer: FeelToday | null, got = Date.now()) => (answer ? localStorage.setItem("weather-note:feel-today", JSON.stringify({ answer, got })) : localStorage.removeItem("weather-note:feel-today"));
 /** humidity＝日ごとの平均湿度（空気の乾きの一言。無ければ決められない）。 */
 const store = (after: WeatherRow[] | null, before = hours("2026-11-25"), humidity: number | null = null) => {
   const days = Array.from({ length: 11 }, (_, i) => addDays(TODAY, -i));
   const rows = Object.fromEntries(days.map((date) => [date, { date, n: 0, type: date === TODAY ? "forecast" : "actual", provider: "JMA", raw: {}, quality: {}, humidity, humidityMin: 30 } as WeatherRow]));
   const s = storeWith(VARIABLE, rows, { "2026-11-25": before, ...(after ? { [TODAY]: after } : {}) });
-  return Object.assign(s, { wantHours: (_s: string, want: string[]) => void asked.push(want) });
+  return Object.assign(s, { answer: after && answerOf(before, after) });
 };
 /** 朝は両方の日が曇り、昼は今日だけ曇り、夜は予報で風が強い。夕方は値が無い。 */
 const mixed = hours(TODAY, (n) => ({ ...(n < 17 ? { sun: 0 } : {}), ...(n > 17 ? { type: "forecast", wind: 9 } : {}), ...(n > 15 && n < 18 ? { temp: null } : {}) }));
 const cloudyMorning = hours("2026-11-25", (n) => (n < 9 ? { sun: 0 } : {}));
-const draw = (press: (b: HTMLElement) => void, read: (b: HTMLElement) => unknown, s = store(mixed, cloudyMorning), station = "47893") => JSON.parse(renderPart(FeelReason, { store: s, station, today: TODAY }, press, (b) => JSON.stringify(read(b) ?? null)));
+const draw = (press: (b: HTMLElement) => void, read: (b: HTMLElement) => unknown, s = store(mixed, cloudyMorning), station = "47893", got = Date.now()) => {
+  keep(s.answer, got);
+  return JSON.parse(renderPart(FeelReason, { store: s, station, today: TODAY }, press, (b) => JSON.stringify(read(b) ?? null)));
+};
 const row = (b: HTMLElement, id: string) => b.querySelector<HTMLElement>(`[data-band="${id}"]`)!;
 const say = (b: HTMLElement) => b.querySelector(".fwhy-say")?.textContent;
 
 describe("体感が変わったわけの札", () => {
-  it("昨日と今日の時間ごとの値を頼み、はじめはわけを言える時間帯を日なたで開く", () => {
+  it("はじめはわけを言える時間帯を日なたで開く", () => {
     const got = draw(() => {}, (b) => [say(b), b.querySelector(".fwhy-span")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent, [...b.querySelectorAll("[data-step]")].map((e) => e.getAttribute("data-step"))[0]]);
-    expect(asked[0]).toEqual(["2026-11-25", TODAY]);
     expect(got).toEqual(["平均気温はほぼ同じでも、日差しが減って寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて", "昼過ぎ11〜15時", "sun"]);
   });
   it("図の棒・見出し・実際の値・表のますは、同じ順の 4 列で、印と名前は 1 回だけ", () => {
@@ -55,14 +60,15 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, both, split)).toEqual(["朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられそう", "今日の朝（6〜8時）と昼過ぎ（11〜15時）を昨日と比べて"]);
     expect(draw((b) => row(b, "noon").querySelector("button")!.click(), both, split)).toEqual(["昨日より気温が下がって寒く感じられそう", "今日の昼過ぎ（11〜15時）を昨日と比べて"]);
   });
-  it("比べる元を 1 つ前の時間に替えると、開いている時間帯のまま、昨日の夜・1 つ前の時間と比べる", () => {
+  it("比べる元を 1 つ前の時間に替えると、開いている時間帯のまま、1 つ前の時間と比べる。夜明け前の 1 つ前は昨日の夜遅く", () => {
     const press = (id: string) => (b: HTMLElement) => {
       row(b, id).querySelector("button")!.click();
       [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click();
     };
     const read = (b: HTMLElement) => [say(b), b.querySelector(".fwhy-span")?.textContent, b.querySelector("[aria-pressed=true]")?.textContent];
     const s = store(hours(TODAY, (n) => (n < 9 ? { temp: 6, sun: 0 } : {})), cloudyMorning);
-    expect(draw(press("morning"), read, s)).toEqual(["昨日の夜より寒く感じられそう", "今日の朝（6〜8時）を昨日の夜（17〜20時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
+    expect(draw(press("morning"), read, s)).toEqual(["夜明け前と比べて、体感はほぼ同じになりそう", "今日の朝（6〜8時）を夜明け前（0〜6時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
+    expect(draw(press("predawn"), read, s)).toEqual(["昨日の夜遅くより寒く感じられそう", "今日の夜明け前（0〜6時）を昨日の夜遅く（20〜24時）と比べて", "夜明け前0〜6時"]);
     expect(draw(press("forenoon"), read, s)).toEqual(["朝より暖かく感じられそう", "今日の昼前（8〜11時）を朝（6〜8時）と比べて", "昼前8〜11時"]);
   });
   it("1 つ前の時間と比べられない日は、昨日との比べに黙って戻らず、比べられないと言う。切り替えは残る", () => {
@@ -79,7 +85,7 @@ describe("体感が変わったわけの札", () => {
   });
   it("実際の値と、体感を上げ下げした分の間に見出しを置く", () => {
     const got = draw(() => {}, (b) => [...b.querySelectorAll(".fwhy-table > *")].slice(0, 5).map((r) => r.getAttribute("data-value") ?? r.getAttribute("data-band") ?? r.textContent));
-    expect(got.slice(1)).toEqual(["before", "after", "体感を上げ下げした分（℃）体感の差", "morning"]);
+    expect(got.slice(1)).toEqual(["before", "after", "体感を上げ下げした分（℃）体感の差", "predawn"]);
   });
   it("図の 1 の高さは、時間帯を替えても、日なたと日かげを替えても同じ", () => {
     const s = store(hours(TODAY, (n) => (n < 9 ? { temp: 8 } : n > 11 && n < 16 ? { temp: 1, sun: 0 } : {})));
@@ -91,7 +97,7 @@ describe("体感が変わったわけの札", () => {
   });
   it("どの時間帯の名前にも時間を添える。値がそろわない時間帯も", () => {
     const got = draw(() => {}, (b) => [...b.querySelectorAll("[data-band]")].map((r) => r.querySelector("[role=rowheader]")?.textContent));
-    expect(got).toEqual(["朝6〜8時", "昼前8〜11時", "昼過ぎ11〜15時", "夕方15〜17時", "夜17〜20時"]);
+    expect(got).toEqual(["夜明け前0〜6時", "朝6〜8時", "昼前8〜11時", "昼過ぎ11〜15時", "夕方15〜17時", "夜17〜20時", "夜遅く20〜24時"]);
     expect(draw(() => {}, (b) => row(b, "evening").textContent)).toContain("値がそろわないので、比べられません");
   });
   it("昨日も今日も日が差さない時間帯は「直射なし」。日かげの面では付けない", () => {
@@ -108,9 +114,18 @@ describe("体感が変わったわけの札", () => {
     expect(draw((b) => row(b, "noon").querySelector("button")!.click(), air, dry)).toBeNull();
     expect(draw((b) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "1つ前の時間と")!.click(), air, dry)).toBeNull();
   });
-  it("読み込み中・値がそろわない日は、わけを書く。高知のほかの地点では出さない", () => {
-    expect(draw(() => {}, (b) => b.textContent, store(null))).toContain("読み込んでいます");
+  it("取れない・値がそろわない日は、わけを書く。高知のほかの地点では出さない", () => {
+    expect(draw(() => {}, (b) => b.textContent, store(null))).toContain("いまは読み込めないので、比べられません");
     expect(draw(() => {}, (b) => b.textContent, store(hours(TODAY, () => ({ humidity: null }))))).toContain("そろっていない");
     expect(draw(() => {}, (b) => b.textContent, store(mixed), "47891")).toBe("");
+  });
+  it("取り直せないまま古くなった答えには、取れた時刻を添える。新しい答えには添えない。きのうの答えは使わない", () => {
+    const note = (b: HTMLElement) => b.querySelector("[data-kept]")?.textContent ?? null;
+    const s = store(mixed, cloudyMorning);
+    expect(draw(() => {}, note, s)).toBeNull();
+    vi.useFakeTimers({ now: Date.parse(`${TODAY}T10:00:00+09:00`), toFake: ["Date"] });
+    expect(draw(() => {}, note, s, "47893", Date.parse(`${TODAY}T08:12:00+09:00`))).toBe("8:12に読み込んだ内容です。いまは新しくできません");
+    vi.useRealTimers();
+    expect(draw(() => {}, (b) => b.textContent, Object.assign(store(mixed), { answer: { ...answerOf(cloudyMorning, mixed), today: "2026-11-25" } }))).toContain("いまは読み込めない");
   });
 });

@@ -1,13 +1,11 @@
 // 体感が変わったわけの札（12/28 渡辺さん「むしろこの固定部分で」「これも欲しい」）：「今日」のページの湿度の札の下、全幅。
 // 上から、一言 → 選んだ時間帯の段の図（昨日の高さから、日差し・風・気温・湿度の順に上がり下がりして今日の高さに着く）→ 昨日・今日の実際の値 → 時間帯 × 要素の表（押すと、上がその時間帯に替わる）。
-// 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。朝の 1 つ前は昨日の夜）。ページの比べる日ではない。計算と「言えるか」は shared/claims/feelReason.ts、文は shared/words/feelReason.ts。ここは描くだけ。
-import { type CSSProperties, useEffect, useState } from "react";
-import { addDays } from "../../../shared/dates";
-import { type Exposure, type Factor, FACTORS, type FeelBand, feelReasonOf, type FeelSide, edgesOf, feelStepsOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+// 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。夜明け前の 1 つ前は昨日の夜遅く）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
+import { type CSSProperties, useState } from "react";
+import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelPart, type FeelReason as Reason, type FeelSide, edgesOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
 import * as W from "../../../shared/words/feelReason";
-import type { PartId } from "../../../shared/dayParts";
-import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
+import { useFeelToday } from "../../data/useFeelToday";
 import { FIGURE } from "../../design/figure";
 import { DATA } from "../../design/tokens";
 import { signedDiff } from "../../shownDiff";
@@ -23,34 +21,27 @@ import "./feelReason.css";
 /** 日ごとの観測所のうち、風の高さと式を確かめた所（高知だけ、12/28 渡辺さん）。 */
 const STATION = "47893";
 type Basis = keyof typeof W.BASIS_NAME;
-const OWNER = "feel-reason";
 const LOOK: Readonly<Record<Factor, { icon: string; color: keyof typeof DATA }>> = {
   sun: { icon: "radiation", color: "radiation" },
   wind: { icon: "wind", color: "wind" },
   temp: { icon: "temp", color: "temp" },
   humidity: { icon: "humidity", color: "humidity" },
 };
+/** 日本の時刻（8:12）。 */
+const clockOf = (ms: number) => new Date(ms + 9 * 3_600_000).toISOString().slice(11, 16).replace(/^0/, "");
 const signed = (v: number) => signedDiffText(signedDiff(v, 0, 1));
 const toneOf = (f: Factor) => ({ "--fwhy-tone": DATA[LOOK[f].color] }) as CSSProperties;
 
 export function FeelReason({ store, station, today }: { store: WeatherStore; station: string; today: string }) {
-  const yesterday = addDays(today, -1);
   const here = station === STATION;
-  useEffect(() => {
-    if (!here) return;
-    store.wantHours(station, [yesterday, today], Priority.Behind, OWNER);
-    return () => store.wantHours(station, [], Priority.Behind, OWNER);
-  }, [store, station, yesterday, today, here]);
-  const [picked, setPicked] = useState<{ exposure?: Exposure; band?: PartId; basis?: Basis }>({});
+  const { answer, waiting, old } = useFeelToday(station, today, here);
+  const [picked, setPicked] = useState<{ exposure?: Exposure; band?: FeelPart; basis?: Basis }>({});
   if (!here) return null;
-  const [before, after] = [store.getHours(station, yesterday), store.getHours(station, today)];
-  const loading = before.state === "empty" || after.state === "empty";
   const basis = picked.basis ?? "yesterday";
-  const rows = before.state === "ready" && after.state === "ready" ? ([station, today, before.rows, after.rows] as const) : null;
   // 選んだ比べ方で比べられなければ、もう片方の比べに替えずに、比べられないと言う（2026-12-29 外部レビュー ②）
-  const r = rows && (basis === "previous" ? feelStepsOf : feelReasonOf)(...rows);
+  const r = answer && answer[basis];
   const label = <SaidText said={W.FEEL_REASON_HEAD} />;
-  const bases = (from?: PartId) => (
+  const bases = (from?: FeelPart) => (
     <Segmented
       label="どの時間と比べるか"
       value={basis}
@@ -59,9 +50,9 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
       options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.BASIS_NAME[id]} /> }))}
     />
   );
-  if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={rows ? bases() : <span className={loading ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={loading ? W.FEEL_REASON_WAIT : W.FEEL_REASON_NONE} />} />;
+  if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={answer ? bases() : <span className={waiting ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={answer ? W.FEEL_REASON_NONE : waiting ? W.FEEL_REASON_WAIT : W.FEEL_REASON_LOST} />} />;
   const exposure = picked.exposure ?? "sun";
-  const at = (id: PartId | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
+  const at = (id: FeelPart | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
   const head = r.head[exposure];
   const band = at(picked.band) ?? at(head.band)!;
   const side = band[exposure];
@@ -102,6 +93,11 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
           {bases(band.id)}
           <p className="fwhy-span">
             <SaidText said={span} />
+            {old !== null && (
+              <span data-kept>
+                <SaidText said={W.keptSaid(clockOf(old))} />
+              </span>
+            )}
           </p>
           <Steps band={band} side={side} reach={Math.max(FIGURE.feelSteps.least, r.reach)} />
           <Table r={r} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
@@ -182,7 +178,8 @@ function Steps({ band, side, reach }: { band: FeelBand; side: FeelSide; reach: n
             </text>
             <line x1={x1} x2={x1} y1={y(0)} y2={end} className="fwhy-after-line" />
             <circle cx={x1} cy={end} r={F.after} className="fwhy-after" />
-            <text x={x1} y={end + (up ? -F.day.near - F.day.value : F.day.far)} textAnchor="middle" className="fwhy-day">
+            {/* 「夜明け前」は 4 字で右端から出るので、端にそろえる */}
+            <text x={band.base?.yesterday ? w : x1} y={end + (up ? -F.day.near - F.day.value : F.day.far)} textAnchor={band.base?.yesterday ? "end" : "middle"} className="fwhy-day">
               <SaidText said={band.base ? W.PART_NAME[band.id] : W.AFTER} />
             </text>
             <text x={x1} y={end + (up ? -F.day.near : F.day.far + F.day.value)} textAnchor="middle" className="fwhy-num lead">
@@ -219,7 +216,7 @@ function Values({ band }: { band: FeelBand }) {
   );
 }
 
-function Table({ r, exposure, on, band, onPick }: { r: NonNullable<ReturnType<typeof feelReasonOf>>; exposure: Exposure; on: PartId; band: FeelBand; onPick: (id: PartId) => void }) {
+function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposure; on: FeelPart; band: FeelBand; onPick: (id: FeelPart) => void }) {
   return (
     <div className="fwhy-table" role="table" aria-label="時間帯ごとの、体感の差の分け方">
       <div className="fwhy-row" role="row" style={COLUMNS}>

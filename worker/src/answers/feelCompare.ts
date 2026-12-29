@@ -2,7 +2,7 @@
 // 聞かれた 2 つの時間の観測（今日なら予報も）を集め、状態の層（shared/claims/feelReason.ts の feelCompareOf）へ渡して、答えをそのまま返す。
 // ここは計算も線も文も持たない。4 つに分けた数は、いつも「言えるか」（say）と一緒に返す。答えは保存しない。
 // 開けているのは「違う日の同じ時間」だけ：言えるかの線は、昨日の同じ時間との比べで決めた物なので。
-import { feelCompareOf, type FeelHours, type FeelRefusal, type FeelSide } from "../../../shared/claims/feelReason";
+import { feelCompareOf, type FeelHours, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
 import { versionOf } from "../../../shared/computedItems";
 import { addDays, FIRST_DAY } from "../../../shared/dates";
 import { dayHoursOf } from "../../../shared/dayHours";
@@ -111,4 +111,12 @@ export async function feelCompareAnswer(ask: FeelAsk, src: FeelSources, today: s
     body: { ...head, used, forecast, usedForecast, open: sideOf(r.sun), shade: sideOf(r.shade), values: { temp: pair(v.temp), wind: pair(v.wind), humidity: pair(v.humidity), sunHours: pair(v.sun) } },
     fixed,
   };
+}
+
+/** 札「体感が変わったわけ」の答え：昨日と今日の 1 日分から、昨日の同じ時間・1 つ前の時間との比べを、状態の層が作ったまま返す。 */
+export async function feelTodayAnswer(src: FeelSources, today: string, now: number): Promise<FeelToday> {
+  const day = (date: string) => rowsFor({ date, from: 0, to: 24 }, STATION, src, today, now);
+  const [before, after] = await Promise.all([day(addDays(today, -1)), day(today)]);
+  const rows = [STATION, today, before.rows, after.rows] as const;
+  return { version: FEEL_COMPARE_VERSION, station: STATION, today, yesterday: feelReasonOf(...rows), previous: feelStepsOf(...rows) };
 }

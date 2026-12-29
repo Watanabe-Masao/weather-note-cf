@@ -323,6 +323,9 @@ def api(path, q):
         rows = [dict(r, provider="JMA-amedas", provisional=True, observedAt=f"{r['n']:02d}:00") for r in h if r["type"] == "actual"]
         # 手順 FO だけ、最新の 10 分の値を返す（今日のページの「いま」の 1 行、12/20）。ほかの手順は今までどおり無し。
         return {"rows": rows, "latest": dict(rows[-1], observedAt="11:50") if LATEST["on"] and rows else None}
+    if path == "/api/feel-today":
+        # 札「体感が変わったわけ」の答え（12/29、計算はサーバー）。上の作りものの 1 時間ごとの値から、shared/claims/feelReason.ts で作った物。形が今の答えと同じかは test/feel-compare.test.ts が見る。
+        with open(os.path.join(HERE, "feel-today.json"), encoding="utf-8") as f: return dict(json.load(f), today=TODAY.isoformat())
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}

@@ -57,7 +57,7 @@ import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, keepError, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
-import { feelAskKey, feelAskOf, feelCompareAnswer, type FeelSources } from "./answers/feelCompare";
+import { feelAskKey, feelAskOf, feelCompareAnswer, type FeelSources, feelTodayAnswer } from "./answers/feelCompare";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { copyOffsite, wakeShelf } from "./offsite";
 import { collectTyphoons } from "./typhoonArchive";
@@ -163,6 +163,17 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       if (db) waitUntil(recordForecastReceipt(db, station, f).catch((e) => console.error("weather-note: sky history", e)));
       return { ...f, fetchedAt: f.receivedAt };
     });
+  };
+
+  // 体感を比べる API の材料：いつもの観測と予報の道を、そのまま読む。
+  const feelSources = (station: Station): FeelSources => {
+    const read = async <T>(r: Promise<Response>) => (await (await r).json()) as T;
+    return {
+      table: (day) => hourlyDay(url.origin, station, day, today, waitUntil),
+      recent: async (day) => (await read<{ rows: WeatherRow[] }>(recentOf(station, day))).rows,
+      current: async () => (await read<{ rows: WeatherRow[] }>(currentOf(station))).rows,
+      forecast: async () => (await read<{ hourlyRows: WeatherRow[] }>(forecastOf(station))).hourlyRows,
+    };
   };
 
   switch (url.pathname) {
@@ -323,16 +334,15 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       const ask = feelAskOf(q, today);
       if (typeof ask === "string") throw new BadRequest(ask);
       const station = findStation(ask.station);
-      const read = async <T>(r: Promise<Response>) => (await (await r).json()) as T;
-      const sources: FeelSources = {
-        table: (day) => hourlyDay(url.origin, station, day, today, waitUntil),
-        recent: async (day) => (await read<{ rows: WeatherRow[] }>(recentOf(station, day))).rows,
-        current: async () => (await read<{ rows: WeatherRow[] }>(currentOf(station))).rows,
-        forecast: async () => (await read<{ hourlyRows: WeatherRow[] }>(forecastOf(station))).hourlyRows,
-      };
       const rev = [ask.base.date, ask.target.date].map((d) => correctionRev(station.blockNo, d, d)).join("-");
-      // 両日とも確定した答えだけ、端に 1 日置く。今日・予報の入る答えは置かない（元の観測と予報は、上の道が置いている）。
-      return cachedJson(url.origin, `${CACHE_VERSION}/feel-compare/${feelAskKey(ask)}/r${rev}`, waitUntil, async () => ({ ...(await feelCompareAnswer(ask, sources, today, Date.now())), ttl: RECHECK_TTL }));
+      // 両日とも確定した答えだけ、端に 1 日置く。今日・予報の入る答えは置かない（元の観測と予報は、下の道が置いている）。
+      return cachedJson(url.origin, `${CACHE_VERSION}/feel-compare/${feelAskKey(ask)}/r${rev}`, waitUntil, async () => ({ ...(await feelCompareAnswer(ask, feelSources(station), today, Date.now())), ttl: RECHECK_TTL }));
+    }
+    case "/api/feel-today": {
+      // 今日のページの札「体感が変わったわけ」の答え（answers/feelCompare.ts、2026-12-29）。高知だけ。答えは置かない（元の観測と予報は端にある）。
+      const station = findStation(q.get("station"));
+      if (station.blockNo !== COMPUTED_STATION) throw new BadRequest("高知（47893）だけです。");
+      return jsonResponse(await feelTodayAnswer(feelSources(station), today, Date.now()));
     }
     case "/api/season-history": {
       // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。

@@ -41,9 +41,11 @@ const importsOf = (file: string): { spec: string; names: string[] }[] => {
 };
 /** サーバーで決める札の出口（worker/src/cardDoor.ts）。札の文は画面に出るので、ここから使う型も「画面にある」と数える。 */
 const CARD_ENTRY = resolve(ROOT, "worker/src/cardDoor.ts");
+/** サーバーで計算した答えの出口（worker/src/answers/）。画面が /api/feel-today で受け取って描くので、ここから使う型も「画面にある」と数える（12/29）。 */
+const ANSWER_ENTRY = resolve(ROOT, "worker/src/answers/feelCompare.ts");
 const REACH: ReadonlySet<string> = (() => {
   const seen = new Set<string>();
-  const todo = [APP_ENTRY, CARD_ENTRY];
+  const todo = [APP_ENTRY, CARD_ENTRY, ANSWER_ENTRY];
   while (todo.length) {
     const f = todo.pop()!;
     if (seen.has(f) || !/\.tsx?$/.test(f)) continue;
@@ -143,7 +145,7 @@ function kindsDoc(): string {
     "",
     `${OP_MARK} WPE の演算　${OUTSIDE_ROLE.source} WPE の外の正本（1 か所、入口あり）　${OUTSIDE_ROLE.copy} 同じ種類の計算をもう一度している所（寄せる候補）　${PLANNED_MARK} まだ作っていない型（使い道が決まっている）　— まだ無い`,
     "",
-    `${NO_SCREEN} は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 \`src/main.tsx\` と、サーバーで決める札の出口 \`worker/src/cardDoor.ts\` から import をたどって決める）。`,
+    `${NO_SCREEN} は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 \`src/main.tsx\` と、サーバーで決める札の出口 \`worker/src/cardDoor.ts\`・計算した答えの出口 \`worker/src/answers/feelCompare.ts\` から import をたどって決める）。`,
     "",
     "## 型番の一覧",
     "",

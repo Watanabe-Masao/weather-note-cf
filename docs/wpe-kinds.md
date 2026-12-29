@@ -5,7 +5,7 @@
 
 ● WPE の演算　◆ WPE の外の正本（1 か所、入口あり）　◐ 同じ種類の計算をもう一度している所（寄せる候補）　○ まだ作っていない型（使い道が決まっている）　— まだ無い
 
-（画面なし） は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 `src/main.tsx` と、サーバーで決める札の出口 `worker/src/cardDoor.ts` から import をたどって決める）。
+（画面なし） は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 `src/main.tsx` と、サーバーで決める札の出口 `worker/src/cardDoor.ts`・計算した答えの出口 `worker/src/answers/feelCompare.ts` から import をたどって決める）。
 
 ## 型番の一覧
 
@@ -58,7 +58,7 @@
 | 差-13 | ◆ | `partsOf` | 朝と昼過ぎの対比：片方は昨日との差が小さいか、逆で、もう片方が動いた（札「体感が変わったわけ」のはじめの一言） | 気温・日照・日射・風・湿度・気圧ほか | あり |
 | 差-14 | ◆ | `cancelOf` | 打ち消し：体感は昨日との差が小さいが、日差し・風・気温の 2 つが大きく逆に効いた（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言） | 気温・日照・日射・風・湿度・気圧ほか | あり |
 | 差-15 | ◆ | `againstOf` | 気温と体感が逆：平均気温の上がり下がりと、体感の向きが逆（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言） | 気温・日照・日射・風・湿度・気圧ほか | あり |
-| 差-16 | ◆ | `feelStepsOf` | 今日の時間帯と 1 つ前の時間帯（朝は昨日の夜）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え） | 気温・日照・日射・風・湿度・気圧ほか | あり |
+| 差-16 | ◆ | `feelStepsOf` | 今日の時間帯と 1 つ前の時間帯（夜明け前は昨日の夜遅く）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え） | 気温・日照・日射・風・湿度・気圧ほか | あり |
 | 位置-01 | ● | `standing.stats@2` | 範囲の統計値 | 気温 | あり |
 | 位置-02 | ◆ | `usualOf` | 最近 5 年のこの時季の値の幅（画面の言葉は USUAL_WORDS） | 気温 | あり |
 | 位置-03 | ◆ | `normalStep` | 平年の 7 段 | 気温 | あり |
@@ -268,7 +268,7 @@
 | 差-13 | ◆ | `shared/claims/feelReason.ts#partsOf` | 朝と昼過ぎの対比：片方は昨日との差が小さいか、逆で、もう片方が動いた（札「体感が変わったわけ」のはじめの一言） | 差 | — | — |
 | 差-14 | ◆ | `shared/claims/feelReason.ts#cancelOf` | 打ち消し：体感は昨日との差が小さいが、日差し・風・気温の 2 つが大きく逆に効いた（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言） | 差 | — | — |
 | 差-15 | ◆ | `shared/claims/feelReason.ts#againstOf` | 気温と体感が逆：平均気温の上がり下がりと、体感の向きが逆（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言） | 差 | — | — |
-| 差-16 | ◆ | `shared/claims/feelReason.ts#feelStepsOf` | 今日の時間帯と 1 つ前の時間帯（朝は昨日の夜）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え） | 差 | — | — |
+| 差-16 | ◆ | `shared/claims/feelReason.ts#feelStepsOf` | 今日の時間帯と 1 つ前の時間帯（夜明け前は昨日の夜遅く）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え） | 差 | — | — |
 | 出来事-10 | ◆ | `shared/claims/dryDay.ts#dryDayOf` | 空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える） | 出来事 | — | — |
 | 差-07 | ◆ | `shared/claims/prevHours.ts#hourStepOf` | 気温か露点が 1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。高知の周りの地点に使う（12/28、記事から出た型の候補。毎日の記事の材料のため） | 差 | — | — |
 | 差-08 | ◆ | `shared/claims/upperDiff.ts#upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） | 差 | — | — |
@@ -336,12 +336,12 @@
 | 出来事-07 | ◆ | `northDryOf` | 画面なし |
 | 差-05 | ◆ | `nightFallOf` | 画面なし |
 | 差-06 | ◆ | `hourDiffOf` | 画面なし |
-| 差-11 | ◆ | `feelReasonOf` | `src/ui/today/FeelReason.tsx` |
-| 差-12 | ◆ | `exposuresOf` | `src/ui/today/FeelReason.tsx` |
-| 差-13 | ◆ | `partsOf` | `src/ui/today/FeelReason.tsx` |
-| 差-14 | ◆ | `cancelOf` | `src/ui/today/FeelReason.tsx` |
-| 差-15 | ◆ | `againstOf` | `src/ui/today/FeelReason.tsx` |
-| 差-16 | ◆ | `feelStepsOf` | `src/ui/today/FeelReason.tsx` |
+| 差-11 | ◆ | `feelReasonOf` | `worker/src/answers/feelCompare.ts` |
+| 差-12 | ◆ | `exposuresOf` | `worker/src/answers/feelCompare.ts` |
+| 差-13 | ◆ | `partsOf` | `worker/src/answers/feelCompare.ts` |
+| 差-14 | ◆ | `cancelOf` | `worker/src/answers/feelCompare.ts` |
+| 差-15 | ◆ | `againstOf` | `worker/src/answers/feelCompare.ts` |
+| 差-16 | ◆ | `feelStepsOf` | `worker/src/answers/feelCompare.ts` |
 | 出来事-10 | ◆ | `dryDayOf` | `src/ui/today/DryLine.tsx` |
 | 差-07 | ◆ | `hourStepOf` | 画面なし |
 | 差-08 | ◆ | `upperDiffOf` | 画面なし |

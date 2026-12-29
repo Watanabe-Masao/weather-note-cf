@@ -8,6 +8,7 @@
 .fact .tb-feel-wait { display: block; }
 .fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
 .fwhy-span { margin: 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.5; }
+.fwhy-span [data-kept] { display: block; }
 .fwhy-zero { stroke: var(--line-strong); stroke-width: var(--stroke-hair); stroke-dasharray: 2 4; }
 .fwhy-link { stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
 .fwhy-bar { fill: var(--fwhy-tone); }
