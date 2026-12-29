@@ -1454,7 +1454,7 @@
     {
       "id": "SP-3",
       "kind": "露点の欠けた時刻を除いて平均する",
-      "file": "shared/claims/seasonSpread.ts",
+      "file": "shared/dewMean.ts",
       "from": "dew.length === 24 && v.length === 24 ? r1(v.reduce((a, b) => a + r1(b * 10), 0) / 240)",
       "to": "v.length ? r1(v.reduce((a, b) => a + r1(b * 10), 0) / (v.length * 10))",
       "tests": [

@@ -933,6 +933,69 @@
      ]
     }
    ]
+  },
+  {
+   "id": "S13",
+   "rule": "一部の値が無いのに、残りだけで「無い」「割れていない」「締まった」と言わない",
+   "weight": "必須",
+   "source": "2026-12-29 潜在バグの外部レビュー R1 B03・B04 と、同じ形を探して見つけた、発表と実績の雨の時間帯",
+   "scope": "予報の信頼度・発表と実績の時間帯の雨・昨日の速報の締め",
+   "canon": {
+    "define": "shared/confidence.ts spreadOf・src/ui/forecastHistory/SplitHeader.tsx rainSlots・worker/src/dailyRecent.ts saveRecentDays",
+    "compute": "shared/confidence.ts spreadOf・src/ui/forecastHistory/SplitHeader.tsx rainSlots・worker/src/dailyRecent.ts saveRecentDays",
+    "use": [
+     "src/ui/forecastHistory/SplitHeader.tsx",
+     "worker/src/open-meteo.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "S13-a",
+     "why": "雨の本数を見ず、雨の答えが無くても信頼度を言う",
+     "file": "shared/confidence.ts",
+     "find": "Math.min(mx.length, mn.length, rn.length);",
+     "replace": "Math.min(mx.length, mn.length);",
+     "catch": [
+      {
+       "file": "test/data/confidence.test.ts",
+       "test": "信頼度 from an ensemble says nothing when the rain runs",
+       "wrong": "maxSd: 0.3, minSd: 0.3",
+       "exact": false
+      }
+     ]
+    },
+    {
+     "id": "S13-b",
+     "why": "時間帯の行の数だけでそろったとし、雨の値の無い時間を 0mm と数える",
+     "file": "src/ui/forecastHistory/SplitHeader.tsx",
+     "find": "full: hs.length === 6 && hs.every((x) => x.precip != null)",
+     "replace": "full: hs.length === 6",
+     "catch": [
+      {
+       "file": "test/data/split-header-lead.test.ts",
+       "test": "時間帯ごとの雨の実績 雨の値の無い時間が",
+       "wrong": "true,true,true,true",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "S13-c",
+     "why": "最高・最低が締まっていれば、ほかの観測が欠けていても昨日を取り直さない",
+     "file": "worker/src/dailyRecent.ts",
+     "find": "quality != null && Object.values(quality).every((q) => q === \"normal\");",
+     "replace": "quality?.max === \"normal\" && quality?.min === \"normal\";",
+     "catch": [
+      {
+       "file": "test/daily-recent.test.ts",
+       "test": "昨日と今日ここまで 0時の締めが入っていても",
+       "wrong": "最高 normal・気温 partial",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

@@ -2859,6 +2859,101 @@
      ]
     }
    ]
+  },
+  {
+   "id": "D31",
+   "rule": "今日の札は、一覧にある全部が、元の観測（アメダスのファイル・気象庁の表の頁・発表）から保存と読み出しを通って 1 回は出る。材料が途中で落ちて永遠に出ない札を作らない",
+   "weight": "必須",
+   "source": "2026-12-29 潜在バグの外部レビュー R1 B01（湿りの札の露点が、実際の道では届いていなかった）",
+   "scope": "worker/src/cards/today.ts の札の全部",
+   "canon": {
+    "define": "worker/src/cardFacts.ts cardFacts",
+    "compute": "worker/src/cardFacts.ts cardFacts",
+    "use": [
+     "worker/src/cardDoor.ts"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D31-a",
+     "why": "湿りの札の材料（昨日の露点の一日の平均）を読まない",
+     "file": "worker/src/cardFacts.ts",
+     "find": ".rows.flatMap((r) => r.vals[0] ?? []);",
+     "replace": ".rows.flatMap(() => []);",
+     "catch": [
+      {
+       "file": "test/today-cards-reach.test.ts",
+       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
+       "wrong": "spreadDew が届かない",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D31-b",
+     "why": "1 時間ごとの観測を今日の分しか読まない（雨の降り方の札の材料が落ちる）",
+     "file": "worker/src/cardFacts.ts",
+     "find": "const HOUR_DAYS = 2;",
+     "replace": "const HOUR_DAYS = 0;",
+     "catch": [
+      {
+       "file": "test/today-cards-reach.test.ts",
+       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
+       "wrong": "rainShape が届かない",
+       "exact": true
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "D32",
+   "rule": "一日の値は、数でなく時刻の集合がそろったかで決める（同じ時刻の重なり・余分な時刻で、欠けのある日をそろったことにしない）",
+   "weight": "必須",
+   "source": "2026-12-29 潜在バグの外部レビュー R1 B02・B06",
+   "scope": "予報の一日の値・速報の一日の値",
+   "canon": {
+    "define": "shared/fixed.ts hasAllHours・worker/src/amedas.ts tenKeysOf",
+    "compute": "shared/fixed.ts hasAllHours・worker/src/amedas.ts tenKeysOf",
+    "use": [
+     "worker/src/open-meteo.ts normalizeForecast",
+     "worker/src/amedas.ts aggregateRecentDay"
+    ]
+   },
+   "answers": [],
+   "mutations": [
+    {
+     "id": "D32-a",
+     "why": "予報の一日の値を、24 個あるかだけで作る",
+     "file": "worker/src/open-meteo.ts",
+     "find": "const whole = hasAllHours(date, day);",
+     "replace": "const whole = true;",
+     "catch": [
+      {
+       "file": "test/sources.test.ts",
+       "test": "Open-Meteo daily totals from the hourly forecast 24 個あっても",
+       "wrong": "[ 10.8, 1.4 ]",
+       "exact": true
+      }
+     ]
+    },
+    {
+     "id": "D32-b",
+     "why": "速報の一日の値に、10 分の刻みの外の記録も数える",
+     "file": "worker/src/amedas.ts",
+     "find": "const seen = tenKeysOf(day).filter((k) => data[k]);",
+     "replace": "const seen = Object.keys(data).sort();",
+     "catch": [
+      {
+       "file": "test/amedas-day-boundary.test.ts",
+       "test": "速報の取り込みの日界（D1） 一日の平均と数は",
+       "wrong": "10.2 normal",
+       "exact": true
+      }
+     ]
+    }
+   ]
   }
  ],
  "holes": [

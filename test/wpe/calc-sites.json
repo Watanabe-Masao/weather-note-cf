@@ -400,7 +400,7 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:reduce": {
+  "src/ui/forecastHistory/SplitHeader.tsx#rainSlots:reduce": {
     "n": 1,
     "cls": "weather"
   },

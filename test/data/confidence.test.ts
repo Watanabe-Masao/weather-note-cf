@@ -21,6 +21,11 @@ describe("信頼度 from an ensemble", () => {
     expect(confidenceOf(spreadOf(runs(20, 0.5), runs(10, 0.5), quarter)!)).toBe("B");
   });
 
+  it("says nothing when the rain runs are missing or too few (never \"the runs agree on rain\")", () => {
+    expect(spreadOf(runs(20, 0.5), runs(10, 0.5), [])).toBeNull();
+    expect(spreadOf(runs(20, 0.5), runs(10, 0.5), [0, 0, 0, 0, null])).toBeNull();
+  });
+
   it("says nothing with too few runs, and skips missing values", () => {
     expect(spreadOf([20, 21], [10, 11], [0, 0])).toBeNull();
     expect(spreadOf([20, null, 21, 20, 21, 20], [10, 10, 10, 10, 10, null], [0, 0, 0, 0, 0, 0])?.members).toBe(5);

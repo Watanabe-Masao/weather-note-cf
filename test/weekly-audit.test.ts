@@ -87,6 +87,14 @@ describe("週の点検", () => {
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM amedas_saved").get()).toEqual({ n: 39 });
   });
 
+  it("ファイルがあっても、10分ごとの時刻が足りないアメダスの控えは、抜けに数える（12/29）", async () => {
+    const { db, files } = await seeded();
+    db.raw.prepare("UPDATE amedas_saved SET times = 17 WHERE block_at = '2026-11-20T09:00:00+09:00'").run();
+    const am = (await runWeeklyAudit(db, bucket(files), NOW)).series.find((s) => s.id === "amedas")!;
+    expect(am).toMatchObject({ missing: 3, gapCount: 2, fresh: true });
+    expect(am.gaps[1]).toMatchObject({ from: "2026-11-20T06:00:00+09:00", to: "2026-11-20T12:00:00+09:00", n: 1 });
+  });
+
   it("電文の「最新」の線は、種類ごとの発表の間隔に合わせる（見かけの遅れを出さない、12/25）", async () => {
     const db = d1();
     await ensureForecastSchema(db);

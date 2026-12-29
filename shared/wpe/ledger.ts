@@ -188,7 +188,7 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/ui/YearReview.tsx#YearMonths:Math.min": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/YearReview.tsx#YearReview:statsOf": { plan: "P5a" },
   "src/ui/forecastHistory/IssueWeek.tsx#WeekTable:reduce": { keep: "C 表示処理（分類表 第2版）" },
-  "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:reduce": { plan: "P10b" },
+  "src/ui/forecastHistory/SplitHeader.tsx#rainSlots:reduce": { plan: "P10b" },
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.max": { plan: "P9a" },
   "src/ui/forecastHistory/actual.ts#rangedTemps:Math.min": { plan: "P9a" },
   "src/ui/jmaTemps.ts#jmaNearText:reduce": { keep: "C 表示処理（分類表 第2版）" },

@@ -40,6 +40,8 @@ export const AMEDAS_ARCHIVE_SCHEMA = [
 export const LOOKBACK_DAYS = 8;
 /** 3時間が終わってから、この時間がたったファイルを取る（最後の10分の値が入るのを待つ）。 */
 const AFTER_MS = 20 * 60_000;
+/** 3時間のファイルの、10分ごとの観測の数（これより少ないファイルは、途中の時刻が欠けている）。 */
+export const BLOCK_TIMES = 18;
 /** 1回に保存するファイルの数（初めは 8日 × 8 = 64 個を、何回かに分けて）。 */
 export const FILES_PER_RUN = 8;
 const LOG_DAYS = 400;
