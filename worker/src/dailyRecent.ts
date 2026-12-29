@@ -17,7 +17,7 @@ import type { TenDay } from "../../shared/facts";
 import type { WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts/types";
 import { aggregateRecentDay, type PointData, tenDayOf } from "./amedas";
-import { amedasKey, amedasUrl } from "./amedasArchive";
+import { amedasKey, amedasUrl, BLOCK_TIMES } from "./amedasArchive";
 import { hourFile } from "./amedasArrival";
 import { migrate } from "./migrate";
 import { doneOnce } from "./once";
@@ -48,8 +48,6 @@ export const DAILY_RECENT_SCHEMA = [
 const KEEP_DAYS = 120;
 /** 0時の観測がまだ入っていない昨日を、作り直しに行く時刻の終わり（観測の届きを見る3時間と同じ）。 */
 const CLOSING_HOURS = 3;
-/** 3時間のファイルの、10分ごとの観測の数。 */
-const BLOCK_TIMES = 18;
 
 type Fetcher = (url: string) => Promise<{ ok: boolean; status: number; text(): Promise<string> }>;
 const defaultFetch: Fetcher = retryingFetch(20_000);

@@ -11,6 +11,7 @@
 // 結果は weekly_audit に残し、保守の画面と毎朝の点検に出す。8日より古いと見張りの注意になる（healthJudge.ts）。
 
 import type { Db } from "./accounts/types";
+import { BLOCK_TIMES } from "./amedasArchive";
 import type { Bucket } from "./r2Archive";
 import { R2_TABLES } from "./r2Tables";
 import { auditDailyGaps, type DailyGaps } from "./dailyGaps";
@@ -119,10 +120,12 @@ export const AUDIT_SERIES: Def[] = [
   {
     id: "amedas",
     name: "アメダスの観測（10分値の原本）",
-    q: "SELECT point AS g, block_at AS t FROM amedas_saved",
+    // 10分ごとの 18 回がそろったファイルだけを「ある」と数える（12/29 渡辺さん「数える」）。足りない控えは、あとから取り直して置き換えない：
+    // 気象庁の側のファイルは、日がたつと時刻が減っていく（12/19〜26 の 10 ファイルが 18 回分から 1〜16 回分に。増えた時刻・違う値は 0）。
+    q: `SELECT point AS g, block_at AS t FROM amedas_saved WHERE times >= ${BLOCK_TIMES}`,
     step: 3 * H,
     freshH: 12,
-    note: "気象庁は約10日しか置かないので、それより前の抜けは取り戻せない。",
+    note: "10分ごとの時刻がそろわないファイルも、抜けに数える（控えはある）。気象庁は約10日しか置かないので、それより前の抜けは取り戻せない。",
   },
   {
     id: "radar",

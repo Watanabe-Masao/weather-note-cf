@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "7d766f3b",
- "at": "2026-12-29T13:45:51.438Z",
+ "head": "5fc44a12",
+ "at": "2026-12-29T14:01:20.226Z",
  "results": [
   {
    "rule": "D2",
@@ -3464,13 +3464,13 @@
    "catch": [
     {
      "file": "test/today-cards-reach.test.ts",
-     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 spreadDew",
+     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
      "wrong": "spreadDew が届かない",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'spreadDew が届かない' to be '届いた' // Object.is equality",
+     "message": "AssertionError: expected 'spreadDew が届かない' to be '' // Object.is equality",
      "received": [
       "spreadDew が届かない"
      ],
@@ -3490,13 +3490,13 @@
    "catch": [
     {
      "file": "test/today-cards-reach.test.ts",
-     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 rainShape",
+     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
      "wrong": "rainShape が届かない",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected 'rainShape が届かない' to be '届いた' // Object.is equality",
+     "message": "AssertionError: expected 'rainShape が届かない' to be '' // Object.is equality",
      "received": [
       "rainShape が届かない"
      ],
