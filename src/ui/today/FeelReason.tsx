@@ -3,7 +3,7 @@
 // 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。朝の 1 つ前は昨日の夜）。ページの比べる日ではない。計算と「言えるか」は shared/claims/feelReason.ts、文は shared/words/feelReason.ts。ここは描くだけ。
 import { type CSSProperties, useEffect, useState } from "react";
 import { addDays } from "../../../shared/dates";
-import { type Exposure, type Factor, FACTORS, type FeelBand, feelReasonOf, type FeelSide, feelStepsOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+import { type Exposure, type Factor, FACTORS, type FeelBand, feelReasonOf, type FeelSide, edgesOf, feelStepsOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
 import * as W from "../../../shared/words/feelReason";
 import type { PartId } from "../../../shared/dayParts";
 import { Priority } from "../../data/plan";
@@ -47,11 +47,19 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   const loading = before.state === "empty" || after.state === "empty";
   const basis = picked.basis ?? "yesterday";
   const rows = before.state === "ready" && after.state === "ready" ? ([station, today, before.rows, after.rows] as const) : null;
-  const byDay = rows && feelReasonOf(...rows);
-  // 1 つ前の時間と比べられないとき（昨日の夜も今日の値も無い）は、昨日との比べのまま
-  const r = (basis === "previous" && rows && feelStepsOf(...rows)) || byDay;
+  // 選んだ比べ方で比べられなければ、もう片方の比べに替えずに、比べられないと言う（2026-12-29 外部レビュー ②）
+  const r = rows && (basis === "previous" ? feelStepsOf : feelReasonOf)(...rows);
   const label = <SaidText said={W.FEEL_REASON_HEAD} />;
-  if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={<span className={loading ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={loading ? W.FEEL_REASON_WAIT : W.FEEL_REASON_NONE} />} />;
+  const bases = (from?: PartId) => (
+    <Segmented
+      label="どの時間と比べるか"
+      value={basis}
+      // 開いていた時間帯のまま、比べる元だけを替える
+      onChange={(to) => setPicked((p) => ({ ...p, basis: to, band: p.band ?? from }))}
+      options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.BASIS_NAME[id]} /> }))}
+    />
+  );
+  if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={rows ? bases() : <span className={loading ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={loading ? W.FEEL_REASON_WAIT : W.FEEL_REASON_NONE} />} />;
   const exposure = picked.exposure ?? "sun";
   const at = (id: PartId | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
   const head = r.head[exposure];
@@ -91,17 +99,11 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
       }
       figure={
         <div className="fwhy-reason">
-          <Segmented
-            label="どの時間と比べるか"
-            value={basis}
-            // 開いていた時間帯のまま、比べる元だけを替える
-            onChange={(to) => setPicked((p) => ({ ...p, basis: to, band: p.band ?? band.id }))}
-            options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.BASIS_NAME[id]} /> }))}
-          />
+          {bases(band.id)}
           <p className="fwhy-span">
             <SaidText said={span} />
           </p>
-          <Steps band={band} side={side} />
+          <Steps band={band} side={side} reach={Math.max(FIGURE.feelSteps.least, r.reach)} />
           <Table r={r} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
         </div>
       }
@@ -130,12 +132,12 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
 }
 
 /** 段の図。左の輪が比べる元（昨日か 1 つ前の時間）、右の点が今日。 */
-function Steps({ band, side }: { band: FeelBand; side: FeelSide }) {
+function Steps({ band, side, reach }: { band: FeelBand; side: FeelSide; reach: number }) {
   const F = FIGURE.feelSteps;
   const steps = stepsOf(side);
-  const levels = [0, ...steps.map((s) => s.to)];
-  const [hi, lo] = [Math.max(...levels), Math.min(...levels)];
-  const scale = F.plot / Math.max(F.least, hi - lo);
+  const { hi, lo } = edgesOf(side);
+  // 縦の尺度は、同じ比べ方の中では、時間帯や日なた・日かげを替えても同じ（2026-12-29 外部レビュー ④）
+  const scale = F.plot / reach;
   const up = side.total > 0;
   // 今日の字（2 行）が来る側に広い余白を取る：上がれば上、下がれば下。
   const above = up ? F.room.end : F.room.start;
@@ -231,11 +233,17 @@ function Table({ r, exposure, on, band, onPick }: { r: NonNullable<ReturnType<ty
             <SaidText said={W.valueSaid(f, band.values[f], band.base !== null).unit} />
           </span>
         ))}
-        <span role="columnheader" className="fwhy-col">
+      </div>
+      <Values band={band} />
+      {/* ここから下は実際の値でなく、体感温度の上げ下げ（2026-12-29 外部レビュー ①） */}
+      <div className="fwhy-row fwhy-parts" role="row" style={COLUMNS}>
+        <span role="columnheader">
+          <SaidText said={W.PARTS_HEAD} />
+        </span>
+        <span role="columnheader">
           <SaidText said={W.TOTAL_HEAD} />
         </span>
       </div>
-      <Values band={band} />
       {r.bands.map((b) => {
         const name = (
           <>
@@ -257,7 +265,8 @@ function Table({ r, exposure, on, band, onPick }: { r: NonNullable<ReturnType<ty
             </div>
           );
         const side = b[exposure];
-        const mark = exposure === "sun" && b.noBeam ? W.NO_BEAM_MARK : b.forecast ? W.FORECAST_MARK : null;
+        // 予報が入るか・一部の時刻だけか・日が差さないかは、別の話なので、当たる物を全部出す（2026-12-29 外部レビュー ③）
+        const marks = [b.forecast ? W.FORECAST_MARK : [], b.only === null ? [] : W.onlySaid(b.only), exposure === "sun" && b.noBeam ? W.NO_BEAM_MARK : []].flat();
         return (
           <div key={b.id} className="fwhy-row" role="row" style={COLUMNS} data-band={b.id}>
             <span role="rowheader">
@@ -275,11 +284,11 @@ function Table({ r, exposure, on, band, onPick }: { r: NonNullable<ReturnType<ty
             })}
             <b role="cell" className="fwhy-total">
               {signed(side.total)}
-              {mark && (
-                <small>
-                  <SaidText said={mark} />
+              {marks.map((m, i) => (
+                <small key={i}>
+                  <SaidText said={m} />
                 </small>
-              )}
+              ))}
             </b>
           </div>
         );

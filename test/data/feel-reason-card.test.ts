@@ -65,6 +65,30 @@ describe("体感が変わったわけの札", () => {
     expect(draw(press("morning"), read, s)).toEqual(["昨日の夜より寒く感じられそう", "今日の朝（6〜8時）を昨日の夜（17〜20時）と比べて。日は差しませんが、空からの明るさの分は入っています", "朝6〜8時"]);
     expect(draw(press("forenoon"), read, s)).toEqual(["朝より暖かく感じられそう", "今日の昼前（8〜11時）を朝（6〜8時）と比べて", "昼前8〜11時"]);
   });
+  it("1 つ前の時間と比べられない日は、昨日との比べに黙って戻らず、比べられないと言う。切り替えは残る", () => {
+    const only = (d: string) => hours(d, (n) => (n > 11 && n < 16 ? {} : { temp: null }));
+    const s = store(only(TODAY), only("2026-11-25"));
+    const tab = (name: string) => (b: HTMLElement) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === name)!.click();
+    const read = (b: HTMLElement) => [b.textContent!.includes("そろっていないので、比べられません"), b.querySelectorAll("[data-step]").length, [...b.querySelectorAll("[role=tab]")].map((t) => t.textContent).slice(-2)];
+    expect(draw(() => {}, read, s)).toEqual([false, 4, ["昨日の同じ時間と", "1つ前の時間と"]]);
+    expect(draw(tab("1つ前の時間と"), read, s)).toEqual([true, 0, ["昨日の同じ時間と", "1つ前の時間と"]]);
+  });
+  it("予報が入る・一部の時刻だけ・日が差さないは、当たる物を全部出す", () => {
+    const s = store(hours(TODAY, (n) => ({ sun: 0, ...(n > 13 ? { type: "forecast" } : {}), ...(n === 12 ? { wind: null } : {}) })), hours("2026-11-25", () => ({ sun: 0 })));
+    expect(draw(() => {}, (b) => [...row(b, "noon").querySelectorAll("b small")].map((e) => e.textContent), s)).toEqual(["見込み", "3時間分", "直射なし"]);
+  });
+  it("実際の値と、体感を上げ下げした分の間に見出しを置く", () => {
+    const got = draw(() => {}, (b) => [...b.querySelectorAll(".fwhy-table > *")].slice(0, 5).map((r) => r.getAttribute("data-value") ?? r.getAttribute("data-band") ?? r.textContent));
+    expect(got.slice(1)).toEqual(["before", "after", "体感を上げ下げした分（℃）体感の差", "morning"]);
+  });
+  it("図の 1 の高さは、時間帯を替えても、日なたと日かげを替えても同じ", () => {
+    const s = store(hours(TODAY, (n) => (n < 9 ? { temp: 8 } : n > 11 && n < 16 ? { temp: 1, sun: 0 } : {})));
+    const unit = (b: HTMLElement) => Number(b.querySelector('[data-step="temp"] rect')!.getAttribute("height")) / Math.abs(Number(b.querySelector('[data-step="temp"] text')!.textContent!.replace("−", "-")));
+    const [noon, morning] = ["noon", "morning"].map((id) => draw((b) => row(b, id).querySelector("button")!.click(), unit, s));
+    const shade = draw((b) => [...b.querySelectorAll<HTMLElement>("[role=tab]")].find((t) => t.textContent === "日かげ")!.click(), unit, s);
+    expect(morning / noon).toBeCloseTo(1, 1);
+    expect(shade / noon).toBeCloseTo(1, 1);
+  });
   it("どの時間帯の名前にも時間を添える。値がそろわない時間帯も", () => {
     const got = draw(() => {}, (b) => [...b.querySelectorAll("[data-band]")].map((r) => r.querySelector("[role=rowheader]")?.textContent));
     expect(got).toEqual(["朝6〜8時", "昼前8〜11時", "昼過ぎ11〜15時", "夕方15〜17時", "夜17〜20時"]);
