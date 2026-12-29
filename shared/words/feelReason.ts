@@ -35,7 +35,7 @@ export const FEEL_REASON_NONE: Said = say`1時間ごとの値がそろってい�
 
 const FELT: Readonly<Record<FeltWord, Said>> = { warm: say`暖かく`, hot: say`暑く`, cold: say`寒く`, cool: say`涼しく` };
 /** わけの言い方：その物がどう変わって、暖かい・寒い側へ動いたか。 */
-const REASON: Readonly<Record<Factor, Readonly<Record<Way, Said>>>> = {
+export const REASON: Readonly<Record<Factor, Readonly<Record<Way, Said>>>> = {
   sun: { warmer: say`日差しが増えて`, colder: say`日差しが減って` },
   wind: { warmer: say`風が弱まって`, colder: say`風が強まって` },
   temp: { warmer: say`気温が上がって`, colder: say`気温が下がって` },
