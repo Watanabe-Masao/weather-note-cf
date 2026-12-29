@@ -41,6 +41,9 @@ const startOf = (r: TenRow) => clockOf(minuteOf(r.time) - 10);
 /** 00:10 から 24:00 までの 144 回が、1 つずつ順に並んでいるか。何番目かで時刻を数える型は、先にこれを確かめる（数だけを見ると、同じ時刻が 2 つで 1 つ抜けた表が通り、70 分を 1 時間と言う）。 */
 export const isFullTen = (rows: readonly Pick<TenRow, "time">[]) => rows.length === ROWS && rows.every((r, i) => r.time === clockOf((i + 1) * 10));
 
+/** 1 日の中にある時刻か（"00:00"〜"23:59" と、一日の終わりの "24:00"）。 */
+const isClock = (t: string) => /^(([01]\d|2[0-3]):[0-5]\d|24:00)$/.test(t);
+
 /** 続き 1 つ。from は始まり、to は終わり、n は 10 分の回数。 */
 export interface TenSpan {
   from: string;
@@ -168,10 +171,12 @@ export type EdgeTimeClaim =
 /**
  * v：日の最高か最低。minute：分までの時刻（無ければ null）。rows：10 分ごとの行（無ければ null）。
  * 分までの時刻の「00:00」は、その日の始まりか終わりか決まらないので断る（表の終わりは "24:00" と書かれるので迷わない）。
+ * 一日の中に無い時刻（"25:99" など）は、時刻が無いのと同じに断る。
  */
 export function edgeTimeOf(x: { item: EdgeItem; v: number | null; minute: string | null; rows: readonly TenRow[] | null }): EdgeTimeClaim {
   if (x.v === null) return { kind: "none", why: "noValue" };
   if (x.minute === "00:00") return { kind: "none", why: "midnight" };
+  if (x.minute && !isClock(x.minute)) return { kind: "none", why: "noTime" };
   const at = x.minute ? [x.minute] : (x.rows && isFullTen(x.rows) ? x.rows : []).filter((r) => r.temp === x.v).map((r) => r.time);
   if (!at.length) return { kind: "none", why: "noTime" };
   const { from, to } = edgeHoursOf(x.item);
