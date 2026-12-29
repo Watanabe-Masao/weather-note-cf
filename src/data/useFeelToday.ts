@@ -2,7 +2,7 @@
 // 取れた答えは端末に 1 つだけ残す。電波の無い所で開いても、今日の答えなら、取れた時刻つきで出せるように。日が変わった答えは使わない。
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import type { FeelToday } from "../../shared/claims/feelReason";
+import { FEEL_COMPARE_VERSION, type FeelToday } from "../../shared/claims/feelReason";
 import { fetchJson, unreadable } from "./fetchJson";
 
 const KEY = "weather-note:feel-today";
@@ -11,7 +11,8 @@ const AGAIN_MS = 10 * 60_000;
 /** これより前に取れた答えには、時刻を添える（取り直し 2 回分）。 */
 const OLD_MS = 2 * AGAIN_MS;
 
-const own = (a: FeelToday, station: string, today: string) => a.station === station && a.today === today;
+/** この画面で描いてよい答えか：版・地点・日が同じ。届いた答えも、端末に残した答えも、ここを通す。 */
+const own = (a: FeelToday, station: string, today: string) => a.version === FEEL_COMPARE_VERSION && a.station === station && a.today === today;
 
 /** 端末に残した、今日の答えと、取れた時刻。 */
 function kept(station: string, today: string): { answer: FeelToday; got: number } | null {

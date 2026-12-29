@@ -2,7 +2,7 @@
 // 聞かれた 2 つの時間の観測（今日なら予報も）を集め、状態の層（shared/claims/feelReason.ts の feelCompareOf）へ渡して、答えをそのまま返す。
 // ここは計算も線も文も持たない。4 つに分けた数は、いつも「言えるか」（say）と一緒に返す。答えは保存しない。
 // 開けているのは「違う日の同じ時間」だけ：言えるかの線は、昨日の同じ時間との比べで決めた物なので。
-import { feelCompareOf, type FeelHours, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
+import { FEEL_COMPARE_VERSION, feelCompareOf, type FeelHours, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
 import { versionOf } from "../../../shared/computedItems";
 import { addDays, FIRST_DAY } from "../../../shared/dates";
 import { dayHoursOf } from "../../../shared/dayHours";
@@ -11,8 +11,6 @@ import type { HourlyDay, WeatherRow } from "../../../shared/types";
 import { STATION } from "../computedItems";
 import { SourceError } from "../errors";
 
-/** 答えの形か、言えるかの線を変えたら上げる（端に置いた前の答えを使わない）。 */
-export const FEEL_COMPARE_VERSION = 1;
 /** 予報の届く先（今日から何日先まで）。 */
 const AHEAD_DAYS = 7;
 /** 気象庁の表がまだ出ていないとき、速報で読める日（今日から何日前まで）。 */

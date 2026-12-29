@@ -1,7 +1,8 @@
 // 体感を比べる API（worker/src/answers/feelCompare.ts）と、今日の 1 時間ごとの決まり（shared/dayHours.ts）。設計書の 8 章の試験。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type FeelBand, FACTORS, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
+import { type FeelBand, FACTORS, FEEL_COMPARE_VERSION, FEEL_REASON_LINES, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
+import { versionOf } from "../shared/computedItems";
 import { addDays } from "../shared/dates";
 import { dayHoursOf } from "../shared/dayHours";
 import type { WeatherRow } from "../shared/types";
@@ -147,6 +148,27 @@ describe("e2e の作りものの答え", () => {
       expect(Object.keys(made[of]!).sort()).toEqual(Object.keys(real[of]!).sort());
       expect(band(made, of)).toEqual(band(real, of));
     }
+  });
+});
+
+describe("版", () => {
+  // 落ちたら：shared/claims/feelReason.ts の FEEL_COMPARE_VERSION を 1 つ上げてから、ここを新しい版の値に書き替える。
+  // 版だけが、端末と端に残った前の答えを使わせない（上げ忘れると、前の形の答えを新しい札が描いて落ちる）。
+  it("答えの欄・式・言えるかの線が変わったら、版も上げる", async () => {
+    const mixed = sources({ current: async () => rows(TODAY, cloudy, upTo(13)), forecast: async () => rows(TODAY, (n) => ({ ...cloudy(n), type: "forecast", temp: n > 16 && n < 21 ? null : 18 })) });
+    const answer = await feelTodayAnswer(mixed, TODAY, at(13));
+    const names = new Set<string>();
+    const walk = (v: unknown) => {
+      if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) names.add(k), walk(x);
+    };
+    walk(answer);
+    expect({ version: FEEL_COMPARE_VERSION, formula: versionOf("utci.open"), lines: FEEL_REASON_LINES, names: [...names].sort().join(" ") }).toEqual({
+      version: 1,
+      formula: "utci.1 wind10.1 sunwarm.1",
+      lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
+      names: "after band bands base before by contrast felt flatTemp forecast from gap head humidity id kind lead noBeam only parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
+    });
   });
 });
 
