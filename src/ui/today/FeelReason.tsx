@@ -197,7 +197,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
 type Lines = readonly Said[];
 /** その時間帯だけの一言（2 行）。 */
 const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null, led: boolean): Lines => (led ? W.partLed(b.id, e === "shade", plainSaid(b, e, pair, false)) : plainSaid(b, e, pair, e === "shade"));
-/** shade＝「日かげなら、」と言う。 */
+/** shade＝「日かげでは、」と言う。 */
 const plainSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null, shade: boolean) => (b.base ? W.stepSaid(b[e].say, b.base, shade, b.over, pair) : pair ? W.daysSaid(b[e].say, pair, shade, b.over) : W.feelSaid(b[e].say, shade, b.over));
 /** 対比の一言。「日なたは」だけの行を作らないよう、2 つを 1 続きで折る。 */
 const OneRun = ({ lines }: { lines: Lines }) => (

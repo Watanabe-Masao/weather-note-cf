@@ -231,9 +231,9 @@ describe("版", () => {
     };
     walk(answer);
     expect({ version: FEEL_COMPARE_VERSION, formula: versionOf("utci.open"), lines: FEEL_REASON_LINES, names: [...names].sort().join(" ") }).toEqual({
-      version: 4,
+      version: 5,
       formula: "utci.1 wind10.1 sunwarm.1",
-      lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
+      lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20, eased: 9 },
       names: "after band bands base before by contrast cozy felt flatTemp flow forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
     });
   });

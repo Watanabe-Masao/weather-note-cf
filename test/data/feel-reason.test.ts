@@ -52,7 +52,7 @@ describe("一言", () => {
     expect(b.sun.lead).toBe("sun");
     expect(text(b, "sun")).toBe("平均気温はほぼ同じでも、日差しが減って寒く感じられたはず");
     expect(b.shade.lead).toBeNull();
-    expect(text(b, "shade")).toBe("日かげなら、昨日とほぼ同じ体感だったはず");
+    expect(text(b, "shade")).toBe("日かげでは、昨日とほぼ同じ体感だったはず");
   });
   it("気温が下がった日は「ほぼ同じでも」と言わない", () => {
     expect(text(band(of(day(BEFORE), day(TODAY, () => ({ temp: 7 }))), "noon"), "sun")).toBe("昨日より気温が下がって寒く感じられたはず");
