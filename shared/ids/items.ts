@@ -86,7 +86,7 @@ export type ItemId = keyof typeof ITEMS;
 /** 取得した値から計算で作る日の項目（取得元の欄には結び付かない）。from は元の項目、by は計算の 1 か所。 */
 export const DERIVED_ITEMS = {
   "day.range": { ...n("temp", "寒暖差"), from: ["day.max", "day.min"], by: "shared/claims/dayRange.ts#dayRangeOf" },
-  "day.dew": { ...n("humidity", "露点の一日の平均"), from: ["hour.dew"], by: "shared/claims/seasonSpread.ts#dewMeanOf" },
+  "day.dew": { ...n("humidity", "露点の一日の平均"), from: ["hour.dew"], by: "shared/dewMean.ts#dewMeanOf" },
 } as const satisfies Record<string, Item & { from: readonly ItemId[]; by: string }>;
 
 /** 項目でない欄（値についての控え）。 */

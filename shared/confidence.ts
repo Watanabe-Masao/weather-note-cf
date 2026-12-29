@@ -36,12 +36,13 @@ export function spreadOf(maxes: unknown[], mins: unknown[], rains: unknown[]): S
   const mx = finite(maxes);
   const mn = finite(mins);
   const rn = finite(rains);
-  const members = Math.min(mx.length, mn.length);
+  // 雨の本数も数える：雨の答えが無いのに「雨は割れていない」（A）と言わない。
+  const members = Math.min(mx.length, mn.length, rn.length);
   if (members < MIN_MEMBERS) return null;
   return {
     maxSd: +sd(mx).toFixed(2),
     minSd: +sd(mn).toFixed(2),
-    rainShare: rn.length ? +(rn.filter((r) => r >= RAIN_MM).length / rn.length).toFixed(2) : 0,
+    rainShare: +(rn.filter((r) => r >= RAIN_MM).length / rn.length).toFixed(2),
     members,
   };
 }

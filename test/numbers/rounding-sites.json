@@ -1715,7 +1715,7 @@
   "n": 1,
   "why": "時刻から時"
  },
- "src/ui/forecastHistory/SplitHeader.tsx#SplitHeader:Math.round": {
+ "src/ui/forecastHistory/SplitHeader.tsx#rainSlots:Math.round": {
   "kind": "unclassified",
   "n": 1
  },

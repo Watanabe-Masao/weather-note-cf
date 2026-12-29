@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/day.json",
  "only": false,
- "head": "ecee2b9",
- "at": "2026-12-29T06:13:23.447Z",
+ "head": "5fc44a12",
+ "at": "2026-12-29T14:01:20.226Z",
  "results": [
   {
    "rule": "D2",
@@ -3447,6 +3447,110 @@
      "message": "AssertionError: expected 4.5 to be 3.5 // Object.is equality",
      "received": [
       "4.5"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D31",
+   "mutation": "D31-a",
+   "why": "湿りの札の材料（昨日の露点の一日の平均）を読まない",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "spreadDew が届かない",
+   "catch": [
+    {
+     "file": "test/today-cards-reach.test.ts",
+     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
+     "wrong": "spreadDew が届かない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'spreadDew が届かない' to be '' // Object.is equality",
+     "received": [
+      "spreadDew が届かない"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D31",
+   "mutation": "D31-b",
+   "why": "1 時間ごとの観測を今日の分しか読まない（雨の降り方の札の材料が落ちる）",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "rainShape が届かない",
+   "catch": [
+    {
+     "file": "test/today-cards-reach.test.ts",
+     "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
+     "wrong": "rainShape が届かない",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected 'rainShape が届かない' to be '' // Object.is equality",
+     "received": [
+      "rainShape が届かない"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D32",
+   "mutation": "D32-a",
+   "why": "予報の一日の値を、24 個あるかだけで作る",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "[ 10.8, 1.4 ]",
+   "catch": [
+    {
+     "file": "test/sources.test.ts",
+     "test": "Open-Meteo daily totals from the hourly forecast 24 個あっても",
+     "wrong": "[ 10.8, 1.4 ]",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected [ 10.8, 1.4 ] to deeply equal [ null, null ]",
+     "received": [
+      "[ 10.8, 1.4 ]"
+     ],
+     "reason": "狙った誤答で落ちた"
+    }
+   ],
+   "verdict": "守られている"
+  },
+  {
+   "rule": "D32",
+   "mutation": "D32-b",
+   "why": "速報の一日の値に、10 分の刻みの外の記録も数える",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "10.2 normal",
+   "catch": [
+    {
+     "file": "test/amedas-day-boundary.test.ts",
+     "test": "速報の取り込みの日界（D1） 一日の平均と数は",
+     "wrong": "10.2 normal",
+     "exact": true,
+     "echo": false,
+     "found": 1,
+     "failed": 1,
+     "message": "AssertionError: expected '10.2 normal' to be '10 partial' // Object.is equality",
+     "received": [
+      "10.2 normal"
      ],
      "reason": "狙った誤答で落ちた"
     }

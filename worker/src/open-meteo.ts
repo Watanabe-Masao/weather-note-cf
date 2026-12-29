@@ -1,6 +1,7 @@
 // Forecast (8 days, daily + hourly) and sunrise/sunset from Open-Meteo.
 
 import { type Confidence, confidenceOf, ensembleSpreads, type Spread } from "../../shared/confidence";
+import { hasAllHours } from "../../shared/fixed";
 import type { Station, WeatherRow } from "../../shared/types";
 import { SourceError } from "./errors";
 import { wmoText } from "../../shared/wmoWeather";
@@ -137,23 +138,24 @@ export function normalizeForecast(data: ForecastPayload): { rows: WeatherRow[]; 
       quality: {},
     };
     fill(row, DAILY_FIELDS, daily, i);
+    // 1 日の値は、1〜24 時がちょうど 1 回ずつある日だけ（数が 24 でも、同じ時刻が 2 つあって別の時刻が無い日は作らない）。
+    const day = hourlyRows.filter((h) => h.date === date);
+    const whole = hasAllHours(date, day);
+    const valuesOf = (k: string) => (whole ? day.filter((h) => typeof h[k] === "number").map((h) => h[k] as number) : []);
     for (const k of ["humidity", "wind", "pressure"]) {
-      const values = hourlyRows
-        .filter((h) => h.date === date && typeof h[k] === "number")
-        .map((h) => h[k] as number);
+      const values = valuesOf(k);
       const v = values.length === 24 ? values.reduce((a, b) => a + b, 0) / 24 : null;
       row[k] = v;
       row.raw[k] = v == null ? "" : String(Math.round(v * 10) / 10);
       row.quality[k] = v == null ? "missing" : "normal";
     }
     // Totals from the hourly forecast, in JMA's daily units: radiation MJ/㎡, snowfall cm.
-    const day = hourlyRows.filter((h) => h.date === date);
     const total = (k: string, scale: number) => {
-      const values = day.filter((h) => typeof h[k] === "number").map((h) => h[k] as number);
+      const values = valuesOf(k);
       return values.length === 24 ? Math.round((values.reduce((a, b) => a + b, 0) * scale) * 100) / 100 : null;
     };
     const extreme = (k: string, pick: (...v: number[]) => number) => {
-      const values = day.filter((h) => typeof h[k] === "number").map((h) => h[k] as number);
+      const values = valuesOf(k);
       return values.length === 24 ? pick(...values) : null;
     };
     for (const [k, v] of [

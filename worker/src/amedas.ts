@@ -97,12 +97,16 @@ function sinceOf(last: string, data: PointData): { since?: SinceHour } {
   return { since: { from: +last.slice(8, 10), ...(rain == null ? {} : { rain }), ...(sunMin == null ? {} : { sun: sunMin / 60 }) } };
 }
 
+/** その日の 10 分ごとの記録の鍵 144 個（0:10〜23:50 と、24:00＝次の日の 0:00）。0:00 の記録は前の日の 24:00 なので入れない。1 日を数える所は、どれもこの並びだけを見る。 */
+const tenKeysOf = (day: string): string[] => {
+  const times = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).flatMap((h) => ["00", "10", "20", "30", "40", "50"].map((m) => `${h}${m}00`));
+  return [...times.slice(1).map((t) => compact(day) + t), `${compact(addDays(day, 1))}000000`];
+};
+
 /** 1 日の 10 分ごとの気温（0:10 から 24:00 まで。24:00 は次の日の 0:00 の記録）と、締めの記録にある日の最高・最低・出た時刻。 */
 export function tenDayOf(data: PointData, day: string): TenDay {
   const closing = data[`${compact(addDays(day, 1))}000000`];
-  // 0:00 の記録は前の日の 24:00 なので外し、終わりに次の日の 0:00 を足す。
-  const times = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).flatMap((h) => ["00", "10", "20", "30", "40", "50"].map((m) => h + m)).slice(1);
-  const temps = [...times.map((t) => data[`${compact(day)}${t}00`]), closing].map((p) => value(p?.temp));
+  const temps = tenKeysOf(day).map((k) => value(data[k]?.temp));
   const edge = (name: string) => {
     const v = value(closing?.[name]);
     return v == null ? null : { v, at: timeOf(closing![`${name}Time`]) };
@@ -142,10 +146,9 @@ export function aggregateRecentDay(data: PointData, day: string): { daily: Weath
     const r = parseLivePoint({ [closingKey]: closing }, next).latest;
     if (r) hours.push({ ...r, n: 24, date: day, observedAt: "24:00" });
   }
+  const seen = tenKeysOf(day).filter((k) => data[k]);
   const samples = (name: string) =>
-    Object.keys(data)
-      .filter((k) => (k.startsWith(compact(day)) && k.slice(8) !== "000000") || k === closingKey)
-      .sort()
+    seen
       .map((k) => value(data[k][name]))
       .filter((v): v is number => v != null);
   const closingValue = (name: string) => (closing ? value(closing[name]) : null);
@@ -187,10 +190,7 @@ export function aggregateRecentDay(data: PointData, day: string): { daily: Weath
   // 間の山も拾う。0:10 の記録から数え直し、0:00 の記録は前の日の締め。12/24 確かめ）。10 分ごとの値の極値（sampled）はそれより低い
   // ことがある（高知 1 年で最高は最大 1.1℃）。どちらで作ったかを coverage の of に残す（続きの文は running だけを 18 時で出そろったとする。
   // 再レビュー 3 回目 必須 2、12/24 渡辺さんの札）。
-  const lastKey = Object.keys(data)
-    .filter((k) => k.startsWith(compact(day)) && k.slice(8) !== "000000")
-    .sort()
-    .at(-1);
+  const lastKey = seen.filter((k) => k !== closingKey).at(-1);
   const runningValue = (name: string) => (lastKey ? value(data[lastKey][name]) : null);
   const runMax = runningValue("maxTemp");
   const runMin = runningValue("minTemp");

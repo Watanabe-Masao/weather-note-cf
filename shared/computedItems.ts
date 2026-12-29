@@ -1,6 +1,6 @@
 // 計算して保存する値の台帳（2026-12-28 渡辺さん「計算に使うデータの構造化とか保管場所とか含めてアプリ全体でも再利用できるように一度資産として」、札「この形で進める」）。
 // ここに無い値は、保存も読み出しもできない。値の名前・単位・細かさ・いつから・使う式・できないことを、1 か所で決める。
-//   - 保存するのは時刻ごとの値だけ。差・要因・順位は残さず、聞かれたときに計算する。肌感（β）は端末で計算し、ここには入れない
+//   - 保存するのは時刻ごとの値と、1 日に 1 つの値だけ。差・要因・順位は残さず、聞かれたときに計算する。肌感（β）は端末で計算し、ここには入れない
 //   - 式や係数を変えたら、FORMULAS のその版だけを上げる。それを使う値の版が自動で変わり、その値だけが計算し直される
 import { FEELS_LIKE_VERSION } from "./feelsLike";
 
@@ -16,14 +16,16 @@ export const FORMULAS = {
   sunwarm: 1,
   /** UTCI の式と、使える範囲（shared/utci.ts、shared/feelHour.ts）。 */
   utci: 1,
+  /** 1 時間ごとの露点（気象庁の発表値）24 個の平均（shared/dewMean.ts dewMeanOf）。 */
+  dewMean: 1,
 } as const;
 export type Formula = keyof typeof FORMULAS;
 
 export interface ComputedItem {
   name: string;
   unit: "℃" | "hPa" | "m/s";
-  /** hour は 1 日 24 個（1〜24 時）、ten は 144 個（0:10〜24:00）。 */
-  step: "hour" | "ten";
+  /** hour は 1 日 24 個（1〜24 時）、ten は 144 個（0:10〜24:00）、day は 1 日に 1 個。 */
+  step: "hour" | "ten" | "day";
   since: string;
   uses: readonly Formula[];
   /** 使う人が知っておくこと（できないこと）。 */
@@ -37,6 +39,8 @@ export const COMPUTED_ITEMS = {
   "feels.bom": { name: "体感温度（オーストラリア気象局の式、日かげ）", unit: "℃", ...HOURLY, uses: ["bom", "vapor", "wind10"], cannot: `日差しは入っていない。UTCI の体感温度とは別の式なので、混ぜて比べない。${MOVED}` },
   "dew.10min": { name: "露点", unit: "℃", ...TEN, uses: ["vapor"], cannot: "気温と湿度からの計算。1 時間ごとの露点は、気象庁の発表値を使う。" },
   "vapor.10min": { name: "水蒸気圧", unit: "hPa", ...TEN, uses: ["vapor"], cannot: "気温と湿度からの計算。1 時間ごとの水蒸気圧は、気象庁の発表値を使う。" },
+  // 今日の札「空気の湿り」が読む（12/29）。それより前の日は要らない（比べる相手は shared/seasonSpread.ts の表）ので、過去の月は計算し直さない。
+  "dew.day": { name: "露点の一日の平均", unit: "℃", step: "day", since: "2026-12-01", uses: ["dewMean"], cannot: "気象庁が発表した 1 時間ごとの露点の平均。24 時間のうち 1 つでも無い日は出さない。" },
   "wind.10m": { name: "10mの高さに直した風", unit: "m/s", ...HOURLY, uses: ["wind10"], cannot: `いつも同じ割合で直した目安。${MOVED}` },
   "sunwarm.open": { name: "日差しで体が受ける熱（日なた）", unit: "℃", ...HOURLY, uses: ["sunwarm"], cannot: `${GUESSED}気温に足す分で、気温そのものではない。夜の空へ逃げる熱は入っていない。` },
   "sunwarm.shade": { name: "日差しで体が受ける熱（日かげ）", unit: "℃", ...HOURLY, uses: ["sunwarm"], cannot: `${GUESSED}気温に足す分で、気温そのものではない。夜の空へ逃げる熱は入っていない。` },

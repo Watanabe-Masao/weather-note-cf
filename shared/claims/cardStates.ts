@@ -118,13 +118,13 @@ export interface SpreadStates {
   say: State<SpreadSay>;
   figure: Plotted;
 }
-const spreadOn = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[], item: SpreadSay["item"]): SpreadStates | null => {
-  const c = spreadCardOf(today, station, past, hours, item);
+const spreadOn = (today: Day, station: StationId, past: readonly PastDay[], item: SpreadSay["item"]): SpreadStates | null => {
+  const c = spreadCardOf(today, station, past, item);
   return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
 };
-export const spreadRangeState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "range");
-export const spreadSunState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "sun");
-export const spreadDewState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "dew");
+export const spreadRangeState = (today: Day, station: StationId, past: readonly PastDay[]): SpreadStates | null => spreadOn(today, station, past, "range");
+export const spreadSunState = (today: Day, station: StationId, past: readonly PastDay[]): SpreadStates | null => spreadOn(today, station, past, "sun");
+export const spreadDewState = (today: Day, station: StationId, past: readonly PastDay[]): SpreadStates | null => spreadOn(today, station, past, "dew");
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */
