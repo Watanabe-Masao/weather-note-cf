@@ -130,7 +130,7 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
           }
         };
       }, today);
-    for (const f of ["calm.js", "overlaps.js", "spill.js", "hidden.js"]) await ctx.addInitScript({ path: join(ROOT, "e2e", f) });
+    for (const f of ["calm.js", "overlaps.js", "spill.js", "hidden.js", "tall.js"]) await ctx.addInitScript({ path: join(ROOT, "e2e", f) });
     await ctx.addInitScript(
       ({ keys, theme, page, today, date, before }) => {
         localStorage.setItem(keys.THEME_KEY, theme);
@@ -222,6 +222,8 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
     for (const w of await page.evaluate(() => window.__spills())) notes.push(`札の右へはみ出しています：${w}`);
     for (const w of await page.evaluate(() => window.__cuts())) notes.push(`図の端で字が切れています：${w}`);
     for (const w of await page.evaluate(() => window.__hidden())) notes.push(`記事の図に、見えない物があります：${w}`);
+    // 札の高さの上限（決まりは幅 390 で測る）
+    if (width === 390) for (const w of await page.evaluate(() => window.__tall())) notes.push(`札が1画面に収まりません：${w}`);
     if (seen.over > 1) notes.push(`横に ${seen.over}px はみ出しています`);
     if (seen.waiting) notes.push("「読み込み中」が残っています");
     if (seen.failed) notes.push("「読み込めませんでした」などの文が出ています");

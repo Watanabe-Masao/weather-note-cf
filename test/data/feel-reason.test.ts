@@ -106,7 +106,7 @@ describe("対比（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ�
     expect(head(same, "shade")).toBe("日かげの朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられたはず");
     const opposite = of(day(BEFORE), day(TODAY, (n) => ({ ...early({ temp: 19 })(n), ...noonOnly({ temp: 7 })(n) })));
     expect(head(opposite, "sun")).toBe("朝は昨日より暖かくても、昼過ぎは／気温が下がって寒く感じられたはず");
-    expect(readSaid(spansSaid(band(opposite, "morning"), band(opposite, "noon")))).toBe("今日の朝（6〜8時のうち1時間）と昼過ぎ（11〜15時）を昨日と比べた体感の差（℃）");
+    expect(readSaid(spansSaid(band(opposite, "morning"), band(opposite, "noon")))).toBe("朝（6〜8時のうち1時間）と昼過ぎ（11〜15時）の昨日との体感の差（℃）");
     const morning = of(day(BEFORE), day(TODAY, early({ temp: 7 })));
     expect([morning.head.sun.band, head(morning, "sun")]).toEqual(["morning", "昼過ぎは昨日とほぼ同じでも、朝は／気温が下がって寒く感じられたはず"]);
   });
