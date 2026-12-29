@@ -217,7 +217,7 @@
      "expect": "（2時間分）"
     },
     {
-     "module": "src/chartMetrics.ts",
+     "module": "src/metrics.ts",
      "expr": "M.CHART_METRICS.find(m=>m.id==='visibility').series.map(s=>s.key+'='+s.value(null,[4,...Array(23).fill(18)].map((v,i)=>({date:'2026-11-15',n:i+1,type:'actual',provider:'JMA',raw:{},quality:{},visibility:v})))).join(' ')",
      "expect": "visibilityMin=4 visibilityMax=18 visibilityMedian=18"
     }
@@ -2804,7 +2804,7 @@
       {
        "file": "test/x1/values.test.ts",
        "test": "X1 T と 1〜T 時の最高（3 章、D1・D2・D9） 過ぎた日：資料不足と値の無い時刻は、わけを分けて言う",
-       "wrong": "none:3・8時の観測が無い、8時の観測が資料不足",
+       "wrong": "none:hoursMissing:{\"absent\":[3,8],\"thin\":[8]}",
        "exact": true
       }
      ]
