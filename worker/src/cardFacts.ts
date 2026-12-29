@@ -76,7 +76,7 @@ async function yesterdayTen(db: Db, station: StationId, today: Day): Promise<Ten
 }
 
 const PAST_KEEP_MS = 30 * 60_000;
-const ITEMS = ["max", "min", "rain"] as const;
+const ITEMS = ["max", "min", "rain", "sun"] as const;
 const pastKept = new WeakMap<Db, Map<string, { at: number; days: PastDay[] }>>();
 /** 日ごとの記録の表の全部の日（1978 年から、確定した月まで）。資料不足の値は null。 */
 async function historyDays(db: Db, station: StationId, now: Clock): Promise<PastDay[]> {
@@ -86,15 +86,15 @@ async function historyDays(db: Db, station: StationId, now: Clock): Promise<Past
   const { results } = await db
     .prepare(`SELECT date, ${ITEMS.map((k) => `CASE WHEN json_extract(row, '$.quality.${k}') = 'insufficient' THEN NULL ELSE ${k} END AS ${k}`).join(", ")} FROM daily_history WHERE station = ? ORDER BY date`)
     .bind(station)
-    .all<{ date: string; max: number | null; min: number | null; rain: number | null }>();
-  const days = results.map(({ date, max, min, rain }): PastDay => ({ date, max, min, rain, from: "table" }));
+    .all<{ date: string; max: number | null; min: number | null; rain: number | null; sun: number | null }>();
+  const days = results.map(({ date, max, min, rain, sun }): PastDay => ({ date, max, min, rain, sun, from: "table" }));
   if (!pastKept.has(db)) pastKept.set(db, new Map());
   pastKept.get(db)!.set(station, { at: now, days });
   return days;
 }
-/** 速報の値のうち、一日が締まった物だけ（最高・最低は 24 時の記録から、雨は 24 時間そろった物）。 */
+/** 速報の値のうち、一日が締まった物だけ（最高・最低は 24 時の記録から、雨と日照は 24 時間そろった物）。 */
 const closedOf = (row: WeatherRow, k: (typeof ITEMS)[number]): number | null =>
-  row.quality?.[k] === "normal" && (k === "rain" || (row.coverage as Record<string, { of?: string }> | undefined)?.[k]?.of === "day") && typeof row[k] === "number" ? row[k] : null;
+  row.quality?.[k] === "normal" && (k === "rain" || k === "sun" || (row.coverage as Record<string, { of?: string }> | undefined)?.[k]?.of === "day") && typeof row[k] === "number" ? row[k] : null;
 async function pastDays(db: Db, station: StationId, today: Day, now: Clock): Promise<PastDay[]> {
   const old = await historyDays(db, station, now);
   await ensureDailyRecentSchema(db);
@@ -108,7 +108,7 @@ async function pastDays(db: Db, station: StationId, today: Day, now: Clock): Pro
       const row = JSON.parse(r.row) as WeatherRow;
       const table = r.provider === "JMA";
       const v = (k: (typeof ITEMS)[number]) => (!table ? closedOf(row, k) : typeof row[k] === "number" && row.quality?.[k] !== "insufficient" ? row[k] : null);
-      return [r.date, { date: r.date, max: v("max"), min: v("min"), rain: v("rain"), from: table ? "table" : "quick" }];
+      return [r.date, { date: r.date, max: v("max"), min: v("min"), rain: v("rain"), sun: v("sun"), from: table ? "table" : "quick" }];
     }),
   );
   return [...old.filter((d) => d.date < today), ...since.values()];

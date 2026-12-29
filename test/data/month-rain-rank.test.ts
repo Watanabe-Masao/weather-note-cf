@@ -12,7 +12,7 @@ const seen = (today: string, rainy: Record<string, number>, holes: readonly stri
   for (let d = "1978-01-01"; d < today; d = addDays(d, 1)) {
     const n = rainy[d.slice(0, 4)] ?? 2;
     const wet = d.slice(5, 7) === "12" && +d.slice(8) >= 2 && +d.slice(8) < 2 + n;
-    past.push({ date: d, max: 15, min: 7, rain: holes.includes(d) ? null : wet ? 1 : 0.5, from: "table" });
+    past.push({ date: d, max: 15, min: 7, rain: holes.includes(d) ? null : wet ? 1 : 0.5, sun: null, from: "table" });
   }
   const c = monthRainRank({ today: dayOf(today), station: stationIdOf("47893")!, now: clockOf(Date.parse(`${today}T09:00:00+09:00`)), recent: [], hours: [], nights: [], ten: [], ahead: [], past });
   return c && [readSaid(c.main), ...c.more.map(readSaid)];

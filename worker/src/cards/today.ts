@@ -13,5 +13,8 @@ import { rainShape } from "./rainShape";
 import { sinceMax } from "./sinceMax";
 import { sinceMin } from "./sinceMin";
 import { sinceRain } from "./sinceRain";
+import { spreadDew } from "./spreadDew";
+import { spreadRange } from "./spreadRange";
+import { spreadSun } from "./spreadSun";
 
-export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, edgeMax, edgeMin, nightFall, rainShape, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];
+export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, edgeMax, edgeMin, nightFall, spreadRange, spreadSun, spreadDew, rainShape, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];

@@ -4,6 +4,7 @@
 // 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
 // 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
 import { type NightFallSay, nightFallCardOf } from "./nightFallCard";
+import { type SpreadSay, spreadCardOf } from "./spreadCard";
 import type { Clock, Day, PastDay, SeenDay, SoFarMax, StationId, TenDay } from "../facts";
 import type { OfficialDay } from "../jmaOfficial";
 import { type Plotted, plotted } from "../plotted";
@@ -112,6 +113,18 @@ export function nightFallState(today: Day, station: StationId, hours: readonly W
   const c = nightFallCardOf(today, station, hours);
   return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
 }
+/** 寒暖差・日照・湿りの端の日（最近 5 年のこの時季のどの日よりも上か下の日だけ）：文の材料・図の点。 */
+export interface SpreadStates {
+  say: State<SpreadSay>;
+  figure: Plotted;
+}
+const spreadOn = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[], item: SpreadSay["item"]): SpreadStates | null => {
+  const c = spreadCardOf(today, station, past, hours, item);
+  return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
+};
+export const spreadRangeState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "range");
+export const spreadSunState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "sun");
+export const spreadDewState = (today: Day, station: StationId, past: readonly PastDay[], hours: readonly WeatherRow[]): SpreadStates | null => spreadOn(today, station, past, hours, "dew");
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */

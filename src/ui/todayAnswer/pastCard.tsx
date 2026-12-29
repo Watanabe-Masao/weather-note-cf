@@ -7,7 +7,7 @@ import { daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { type Plotted, readPlotted } from "../../../shared/plotted";
 import type { Said } from "../../../shared/said";
-import { dayBandSaid, degreeSaid, hourDegreeSaid, hourTickSaid, hourTopSaid, morningBandSaid, nightSourceSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
+import { dayBandSaid, degreeSaid, hourDegreeSaid, hourTickSaid, hourTopSaid, morningBandSaid, nightSourceSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotHoursSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
 import { seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
@@ -31,8 +31,8 @@ function DotStrip({ past, now, scale, ticks, name, color, label }: { past: reado
         const x = (d: number) => g.x0 + share(d, scale) * (g.x1 - g.x0);
         const cols = past.map((d) => Math.round(x(d) / F.step));
         const count = (i: number) => cols.slice(0, i).filter((k) => k === cols[i]).length;
-        // 近い年が多くて昨日の字に届く日は、縦の間を詰める
-        const rise = Math.min(F.step, (F.axis - F.line) / (Math.max(...cols.map((_, i) => count(i))) + 1));
+        // 近い年が多くて昨日の字に届く日は、縦の間を詰める（いちばん上の点の上の端が、昨日の線の上の端まで）
+        const rise = Math.min(F.step, (F.axis - F.line - 2 * F.r - 2) / (Math.max(...cols.map((_, i) => count(i))) + 1));
         const nx = x(now);
         const anchor = nx < g.x0 + F.side ? "start" : nx > g.x1 - F.side ? "end" : "middle";
         return (
@@ -69,12 +69,12 @@ export function FirstDots({ figure, start, color, label }: { figure: Plotted; st
   return <DotStrip past={all.slice(0, -1)} now={all.at(-1)!} scale={scale} ticks={ticks} name={yearDotNowSaid(points.at(-1)!.date)} color={color} label={label} />;
 }
 /** 1978 年からの順位：年ごとのいちばん高い（低い・多い）値を、値の順に置く。 */
-export function ValueDots({ figure, unit, color, label }: { figure: Plotted; unit: "℃" | "mm"; color: string; label: string }) {
+export function ValueDots({ figure, unit, color, label }: { figure: Plotted; unit: "℃" | "mm" | "時間"; color: string; label: string }) {
   const all = readPlotted(figure).points.map((p) => p.v);
   const { scale, ticks } = niceScale(Math.min(...all), Math.max(...all));
   const now = all.at(-1)!;
   // 単位は左の端の目盛りだけに付ける（全部や右の端に付けると、幅 320 で隣の字と重なる）
-  return <DotStrip past={all.slice(0, -1)} now={now} scale={scale} ticks={ticks.map((t, i) => ({ at: t, text: `${formatNumber(t, 0)}${i === 0 ? unit : ""}` }))} name={unit === "mm" ? yearDotRainSaid(now) : yearDotDegreeSaid(now)} color={color} label={label} />;
+  return <DotStrip past={all.slice(0, -1)} now={now} scale={scale} ticks={ticks.map((t, i) => ({ at: t, text: `${formatNumber(t, 0)}${i === 0 ? unit : ""}` }))} name={{ mm: yearDotRainSaid, "℃": yearDotDegreeSaid, 時間: yearDotHoursSaid }[unit](now)} color={color} label={label} />;
 }
 
 /** 1978 年からの中で言う札の共通の形：札の名前と印 → 前置きと言いたいこと → 点の図 → 根拠の行。 */
@@ -282,4 +282,19 @@ function NightLine({ figure, color, label }: { figure: Plotted; color: string; l
 /** 夜の冷え方の札（12/29 渡辺さん「前の30日でいちばん下がった朝だけ」）：伝えたいことは「今朝にかけて、このごろの夜でいちばん下がった」。だから、夕方から朝までの下り坂を見せる。 */
 export function NightFallTile({ card }: { card: SaidCard }) {
   return <PastTile card={card} id="nightFall" label="夜の冷え方" color={DATA.cold} source={nightSourceSaid} figure={card.figure && <NightLine figure={card.figure} color={DATA.cold} label="昨日の夕方から今朝までの1時間ごとの気温" />} />;
+}
+
+/** 寒暖差・日照・湿りの端の日の札の名前・色・単位（札の名前で決まる）。 */
+const SPREADS = {
+  spreadRange: { label: "寒暖差", color: "hot", unit: "℃" },
+  spreadSun: { label: "日照時間", color: "sun", unit: "時間" },
+  spreadDew: { label: "空気の湿り", color: "humidity", unit: "℃" },
+} as const;
+type SpreadCard = SaidCard & { card: keyof typeof SPREADS };
+export const isSpread = (c: SaidCard): c is SpreadCard => c.card in SPREADS;
+/** 伝えたいことは「昨日は、最近 5 年のこの時季のどの日よりも上（下）」。だから、日ごとの点の外に昨日があることを見せる。 */
+export function SpreadTile({ card }: { card: SpreadCard }) {
+  const { label, color: name, unit } = SPREADS[card.card];
+  const color = DATA[name];
+  return <PastTile card={card} id="spread" label={label} color={color} figure={card.figure && <ValueDots figure={card.figure} unit={unit} color={color} label="最近5年のこの時季の、日ごとの値と、昨日" />} />;
 }

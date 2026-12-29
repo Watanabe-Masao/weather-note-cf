@@ -54,6 +54,9 @@ describe("今日の札の決まり", () => {
       { card: "edgeMax", why: "over-limit" },
       { card: "edgeMin", why: "over-limit" },
       { card: "nightFall", why: "over-limit" },
+      { card: "spreadRange", why: "over-limit" },
+      { card: "spreadSun", why: "over-limit" },
+      { card: "spreadDew", why: "over-limit" },
       { card: "rainShape", why: "over-limit" },
       { card: "sinceMax", why: "over-limit" },
       { card: "sinceMin", why: "over-limit" },
@@ -102,15 +105,25 @@ describe("今日の札の決まり", () => {
   it("TS13 どの組み合わせでも（台帳の札の全部の組）、項目は重ならず、2 枚まで、外れた札にはわけがある", () => {
     // 添える行は数に入らないので、ここでは外す（TS14 が見る）
     const cards = TODAY_CARDS.filter((e) => e.kind !== "aside");
+    const itemOf = new Map<string, string>(TODAY_CARDS.map((e) => [e.id, e.item]));
+    const said = cards.map((e) => on(e.id)).reverse();
+    // 札が 20 枚で約 105 万組。組ごとに expect を呼ぶと時間切れになるので、比べるのはふつうの式で、合わなかった組だけを集める（見る決まりと組は減らしていない）。
+    const wrong: string[][] = [];
     for (let bits = 0; bits < 2 ** cards.length; bits++) {
-      const made = cards.filter((_, i) => bits & (1 << i)).map((e) => on(e.id));
-      const s = selectToday([...made].reverse());
-      const items = s.picked.map((c) => TODAY_CARDS.find((e) => e.id === c.card)!.item);
-      expect(new Set(items).size).toBe(items.length);
-      expect(s.picked.length).toBe(Math.min(TODAY_MAX_CARDS, new Set(made.map((c) => TODAY_CARDS.find((e) => e.id === c.card)!.item)).size));
-      expect([...ids(s), ...s.dropped.map((d) => d.card)].sort()).toEqual(made.map((c) => c.card).sort());
+      const made = said.filter((_, i) => bits & (1 << i));
+      const s = selectToday(made);
+      const items = new Set(s.picked.map((c) => itemOf.get(c.card)));
+      const all = new Set([...s.picked, ...s.dropped].map((c) => c.card));
+      const ok =
+        items.size === s.picked.length &&
+        s.picked.length === Math.min(TODAY_MAX_CARDS, new Set(made.map((c) => itemOf.get(c.card))).size) &&
+        s.picked.length + s.dropped.length === made.length &&
+        all.size === made.length &&
+        made.every((c) => all.has(c.card));
+      if (!ok && wrong.length < 5) wrong.push(made.map((c) => c.card));
     }
-  });
+    expect(wrong).toEqual([]);
+  }, 120_000);
 });
 
 describe("見張り：今日のページの札が読む言葉は台帳にある", () => {

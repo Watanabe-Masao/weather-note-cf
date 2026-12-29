@@ -13,7 +13,7 @@ import { sinceRain } from "../../worker/src/cards/sinceRain";
 type Over = Record<string, Partial<PastDay>>;
 const past = (over: Over): PastDay[] => {
   const out: PastDay[] = [];
-  for (let d = "1978-01-01"; d <= "2026-06-15"; d = addDays(d, 1)) out.push({ date: d, max: 20, min: 10, rain: 0, from: "table", ...over[d] });
+  for (let d = "1978-01-01"; d <= "2026-06-15"; d = addDays(d, 1)) out.push({ date: d, max: 20, min: 10, rain: 0, sun: null, from: "table", ...over[d] });
   return out;
 };
 const facts = (over: Over) => ({ today: dayOf("2026-06-16"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-06-16T09:00:00+09:00")), recent: [], hours: [], nights: [], ten: [], ahead: [], past: past(over) });

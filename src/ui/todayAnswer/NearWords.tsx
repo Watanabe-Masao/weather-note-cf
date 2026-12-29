@@ -23,7 +23,7 @@ import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { SaidText } from "../SaidText";
-import { EdgeTile, FirstTile, isEdge, isFirst, isSince, NightFallTile, RainShapeTile, SinceTile } from "./pastCard";
+import { EdgeTile, FirstTile, isEdge, isFirst, isSince, isSpread, NightFallTile, RainShapeTile, SinceTile, SpreadTile } from "./pastCard";
 import { RunTile } from "./RunCard";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
@@ -87,6 +87,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const edge = cards?.find(isEdge);
   // 夜の冷え方（12/29 渡辺さん「前の30日でいちばん下がった朝だけ」）：昨日の夕方から今朝までの下がりが、前の 30 夜のどれよりも大きい日だけ。
   const night = cards?.find((c) => c.card === "nightFall");
+  // 寒暖差・日照・湿りの端の日（12/29 渡辺さん「どの日よりも上か下の日だけ出す」）：最近 5 年のこの時季のどの日よりも上か下の日だけ。3 つのうち 1 枚。
+  const spread = cards?.find(isSpread);
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
@@ -96,7 +98,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
   const lastYear = lastYearCardOf(store, station, today);
-  if (!first && !since && !edge && !night && !shape && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
+  if (!first && !since && !edge && !night && !spread && !shape && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
@@ -105,6 +107,7 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
         {since && <SinceTile card={since} />}
         {edge && <EdgeTile card={edge} />}
         {night && <NightFallTile card={night} />}
+        {spread && <SpreadTile card={spread} />}
         {shape && <RainShapeTile card={shape} />}
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
         {month && <MonthRainTile input={month.input} result={month.result} words={month.words} {...(rank ? { rank } : {})} />}
