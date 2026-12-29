@@ -81,7 +81,8 @@ export function LastYearCurve({ c, tone, label }: { c: Ok; tone: string; label: 
         return (
           <>
             <rect data-mark="range" x={g.x0} y={box.top} width={xd - S.colGap - g.x0} height={box.bottom - box.top} fill={mix(tone, S.fill)} />
-            <text x={xd - S.colGap} y={12} textAnchor="end" className="chart-tick">去年のこの時期の毎日の最高気温</text>
+            {/* 右の端を去年の線にそろえる。狭い画面（幅 320）で左が切れるときは、左の端から書く。 */}
+            <text x={Math.max(xd - S.colGap, g.x0 + S.name)} y={12} textAnchor="end" className="chart-tick">去年のこの時期の毎日の最高気温</text>
             <line x1={g.x0} x2={g.x1} y1={AX} y2={AX} stroke="var(--line-soft)" />
             <path data-mark="days" d={linePath(c.series.map((s, i) => ({ x: X(i), y: Y(s.v) })), false)} fill="none" stroke="var(--ink-secondary)" style={{ strokeWidth: "var(--stroke-hair)" }} />
             <line data-mark="end" x1={g.x0} x2={xc + S.now + S.bracket} y1={yr} y2={yr} stroke="var(--ink-secondary)" strokeDasharray={FIGURE.dash.none} style={{ strokeWidth: "var(--stroke-hair)" }} />
