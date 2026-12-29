@@ -13,7 +13,7 @@
 //     1 日（日本時間）に JMA_PAGES_PER_DAY 頁まで。失敗した取得も数える。
 //   - 気象庁から読んだ行は、日が FIXED_AFTER_DAYS 日前になったら、もう一度読んで確定させる（final）。その月が棚に入ったら、棚の値で置き換える。
 //   - 書き換えるのは、式の版・観測の版・確定のどれかが変わった行だけ。
-// 前の表 computed_days（1 日 1 行、12/28 の夕方まで）は、もう書かない。新しい表を照らし終わるまで D1 に残す（消す前に渡辺さんに聞く）。
+// 前の表 computed_days と、その取得の記録 computed_days_fetch_log は消した（2026-12-29 渡辺さんの札「消す」「一緒に消す」。同じ値は computed_items に全部入っていて、元の観測からも計算し直せる）。
 // 出典：気象庁（過去の気象データ検索）を加工。
 import { anemometerHeightOn } from "../../shared/availability";
 import { COMPUTED_ITEM_IDS, COMPUTED_ITEMS, type ComputedItemId, versionOf } from "../../shared/computedItems";
@@ -27,6 +27,7 @@ import { dewPointOf, vaporPressureOf } from "../../shared/vapor";
 import type { Db } from "./accounts/types";
 import { parseFullDay, parseTenTable, tableUrl, type TenTableRow } from "./jma-tables";
 import { type ArchiveEnv, GitHubStore, offsiteConfigured } from "./offsite";
+import { migrate } from "./migrate";
 import { doneOnce } from "./once";
 import { gunzip, sha256 } from "./r2Files";
 import { retryingFetch } from "./retry";
@@ -88,6 +89,7 @@ const done = new WeakSet<Db>();
 export function ensureComputedItemsSchema(db: Db): Promise<void> {
   return doneOnce(done, db, async () => {
     for (const q of COMPUTED_ITEMS_SCHEMA) await db.prepare(q).run();
+    await migrate(db, "computed_items", [["DROP TABLE IF EXISTS computed_days", "DROP TABLE IF EXISTS computed_days_fetch_log"]]);
   });
 }
 

@@ -7,7 +7,7 @@ import { COMPUTED_ITEM_IDS, COMPUTED_ITEMS, FORMULAS, versionOf } from "../share
 import { addDays, daysOfMonth } from "../shared/dates";
 import { feelsLikeOf, windTo10 } from "../shared/feelsLike";
 import type { Station } from "../shared/types";
-import { collectComputedItems, type ComputedDay, computeDay, computedItemsOf, JMA_PAGES_PER_DAY, monthsLeft, newestOf, readTenPage, type ShelfReader, untar } from "../worker/src/computedItems";
+import { collectComputedItems, type ComputedDay, computeDay, computedItemsOf, ensureComputedItemsSchema, JMA_PAGES_PER_DAY, monthsLeft, newestOf, readTenPage, type ShelfReader, untar } from "../worker/src/computedItems";
 import { tar } from "../worker/src/offsite";
 import { d1 } from "./d1";
 
@@ -250,4 +250,14 @@ describe("棚の読み方", () => {
     expect([...untar(b).keys()]).toEqual(["a.txt"]);
     expect(() => untar(b.slice(0, 900))).toThrow("途中で切れて");
   });
+});
+
+it("CD20 前の表 computed_days とその取得の記録だけを消し、いまの表の行は残す。1 回だけ", async () => {
+  const db = d1();
+  db.raw.exec("CREATE TABLE computed_days (date TEXT); INSERT INTO computed_days VALUES ('2026-12-01'); CREATE TABLE computed_days_fetch_log (at TEXT); CREATE TABLE computed_items_fetch_log (at TEXT, station TEXT, span TEXT, ok INTEGER, pages INTEGER, error TEXT); INSERT INTO computed_items_fetch_log VALUES ('x', '47893', '2026-11', 1, 0, NULL)");
+  const count = (name: string) => (db.raw.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = ?").get(name) as { n: number }).n;
+  await ensureComputedItemsSchema(db);
+  expect([count("computed_days"), count("computed_days_fetch_log")]).toEqual([0, 0]);
+  expect((db.raw.prepare("SELECT COUNT(*) AS n FROM computed_items_fetch_log").get() as { n: number }).n).toBe(1);
+  expect((db.raw.prepare("SELECT version FROM schema_migrations WHERE module = 'computed_items'").all() as unknown[]).length).toBe(1);
 });
