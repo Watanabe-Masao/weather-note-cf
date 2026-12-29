@@ -2,6 +2,7 @@
 // 決まり：
 //   - 話すのは、今朝 9 時までの観測がそろった日だけ。1 時間でも欠けていれば出さない。
 //   - いちばん低い値は、夕方も含めた 17 個から選ぶ（記事の材料の nightFallOf の low は 1〜9 時だけなので、夕方に底があった夜の下がりが小さく出る）。
+//   - 時刻は、今朝 1〜9 時の中でいちばん低い、先の時刻を言う。夕方にも同じ低さがあれば今朝の方を採るので、「夜の中で最初に下がりきった時刻」ではない。
 //   - 今朝でなく昨日の夕方がいちばん低かった夜は出さない（文は「今朝何時まで」。2021-12〜2026-11 の高知で、いちばん下がった 61 夜の底はどれも 1〜9 時）。
 //   - 出すのは、下がりが前の NIGHTS 夜のどれよりも大きい日だけ（同じ大きさなら出さない）。前の夜に 1 時間でも欠けがあれば、「いちばん」と言えないので出さない。
 //   - 下がったわけ（晴れて放射で冷えた、寒気が入った、など）は言わない。
@@ -17,11 +18,11 @@ import { NIGHT_FALL, nightFallOf, nightTempsOf } from "./prevHours";
 export const NIGHTS = 30;
 
 export interface NightFallSay {
-  /** 17 時からの下がり（℃）と、いちばん低い時刻（同じ値が続くときは先の 1 つ）。 */
+  /** 17 時からの下がり（℃）と、いちばん低い時刻（今朝の中で、同じ値なら先の 1 つ）。 */
   fall: number;
   from: number;
   hour: number;
-  /** 前の NIGHTS 夜でいちばん大きい下がりと、その朝の日。 */
+  /** 前の NIGHTS 夜でいちばん大きい下がりと、その夜が始まった夕方の日（底は夕方のことも朝のこともあるので、「○日の朝まで」とは言わない。12/29 渡辺さん）。 */
   nights: number;
   before: number;
   beforeDate: string;
@@ -48,5 +49,5 @@ export function nightFallCardOf(today: Day, station: StationId, hours: readonly 
   if (night.fall <= best.fall) return null;
 
   const points = night.temps.map((t): PlotPoint => ({ date: t.date, v: t.v, how: "observed", upTo: t.n, ...(t.date === today && t.n === hour ? { mark: "top" as const } : {}) }));
-  return { say: { fall: night.fall, from: NIGHT_FALL.from, hour, nights: NIGHTS, before: best.fall, beforeDate: best.date }, points };
+  return { say: { fall: night.fall, from: NIGHT_FALL.from, hour, nights: NIGHTS, before: best.fall, beforeDate: addDays(best.date, -1) }, points };
 }

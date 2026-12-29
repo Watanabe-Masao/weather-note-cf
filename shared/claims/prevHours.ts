@@ -24,10 +24,11 @@ const HOURS = 24;
 
 const shown = (v: number) => roundJma(v, DIGITS);
 const minus = (a: number, b: number) => shown(a - b);
-/** その日の n 時の行を引く。 */
-const rowsAt = (rows: readonly WeatherRow[]) => {
-  const at = new Map(rows.filter((r) => r.type === "actual").map((r) => [`${r.date}/${r.n}`, r]));
-  return (date: string, n: number) => at.get(`${date}/${n}`);
+/** その日の n 時の観測の行を引く。同じ時刻の行が 2 つあれば、どちらが正しいか決められないので、欠けとする（src/bandRow.ts と同じ決まり。並びで答えが変わらないように）。 */
+export const rowsAt = (rows: readonly WeatherRow[]) => {
+  const at = new Map<string, WeatherRow | null>();
+  for (const r of rows) if (r.type === "actual") at.set(`${r.date}/${r.n}`, at.has(`${r.date}/${r.n}`) ? null : r);
+  return (date: string, n: number) => at.get(`${date}/${n}`) ?? undefined;
 };
 /** 見せる桁の値。無い・資料不足なら null。 */
 const valueOf = (r: WeatherRow | undefined, k: HourDiffItem): number | null => (typeof r?.[k] === "number" && r.quality[k] !== "insufficient" ? shown(r[k] as number) : null);
