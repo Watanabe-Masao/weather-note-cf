@@ -27,6 +27,9 @@
 .fwhy-num.lead { font-size: var(--size-lg); }
 .fwhy-num.tight { font-size: var(--size-sm); }
 .fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
+/* 一日の流れの図の下の字。 */
+.fflow-name { fill: var(--ink-primary); font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.fflow-hour { fill: var(--ink-secondary); font-size: var(--size-xs); font-family: var(--font-numeric); }
 .fwhy-before { fill: var(--surface-inset); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .fwhy-after { fill: var(--ink-primary); }
 .fwhy-after-line { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }

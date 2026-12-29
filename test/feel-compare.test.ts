@@ -1,6 +1,7 @@
 // 体感を比べる API（worker/src/answers/feelCompare.ts）と、今日の 1 時間ごとの決まり（shared/dayHours.ts）。設計書の 8 章の試験。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { feelFlowsOf } from "../shared/claims/feelFlow";
 import { type FeelBand, FACTORS, FEEL_COMPARE_VERSION, FEEL_REASON_LINES, feelPairOf, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
 import { versionOf } from "../shared/computedItems";
 import { addDays } from "../shared/dates";
@@ -70,7 +71,9 @@ describe("答え", () => {
     const coming = rows(TODAY, (n) => ({ ...cloudy(n), type: "forecast", temp: 18 }));
     const src = sources({ current: async () => seen, forecast: async () => coming });
     const joined = [...seen, ...coming.filter((r) => r.n > 13)];
-    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: FEEL_COMPARE_VERSION, station: KOCHI, today: TODAY, yesterday: feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined), previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
+    const yesterday = feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined)!;
+    const flow = feelFlowsOf({ station: KOCHI, base: YESTERDAY, target: TODAY, before: rows(YESTERDAY), after: joined }, yesterday);
+    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: FEEL_COMPARE_VERSION, station: KOCHI, today: TODAY, yesterday, flow, previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
     await expect(feelTodayAnswer(sources({ current: async () => seen, forecast: () => Promise.reject(new Error("予報を取れない")) }), TODAY, at(13))).rejects.toThrow("予報を取れない");
   });
   it("値の欠けた時刻は使わず、使った時刻の一覧に出る", async () => {
@@ -140,9 +143,10 @@ describe("選んだ 2 日の札の答え（/api/feel-pair）", () => {
     const now = sources({ current: async () => rows(TODAY, windy) });
     // 前の日との比べ（「日ごと」）だけ、1 つ前の時間との比べも付き、どちらも今日のページの札と同じ
     const card = await feelTodayAnswer(now, TODAY, at(24));
-    expect((await pair(YESTERDAY, TODAY, now, at(24))).body).toMatchObject({ reason: card.yesterday, previous: card.previous });
+    expect((await pair(YESTERDAY, TODAY, now, at(24))).body).toMatchObject({ reason: card.yesterday, previous: card.previous, flow: card.flow });
     expect(card.previous).not.toBeNull();
-    expect(body.previous).toBeNull();
+    expect(card.flow).not.toBeNull();
+    expect([body.previous, body.flow]).toEqual([null, null]);
   });
   it("比べられないときは、わけを返す。読めなかったときは、わけにせず投げる", async () => {
     expect((await pair("2023-03-01", "2026-11-10", sources())).body).toMatchObject({ reason: null, refused: "gauge" });
@@ -227,10 +231,10 @@ describe("版", () => {
     };
     walk(answer);
     expect({ version: FEEL_COMPARE_VERSION, formula: versionOf("utci.open"), lines: FEEL_REASON_LINES, names: [...names].sort().join(" ") }).toEqual({
-      version: 3,
+      version: 4,
       formula: "utci.1 wind10.1 sunwarm.1",
       lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
-      names: "after band bands base before by contrast felt flatTemp forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
+      names: "after band bands base before by contrast felt flatTemp flow forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
     });
   });
 });

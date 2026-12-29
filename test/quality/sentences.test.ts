@@ -27,7 +27,9 @@ import { readSaid } from "../../shared/said";
 import { dryDayOf } from "../../shared/claims/dryDay";
 import { DRY_LINES } from "../../shared/dryAir";
 import { drySaid, dryWhySaid } from "../../shared/words/dryDay";
+import { feelFlowsOf } from "../../shared/claims/feelFlow";
 import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason";
+import { FLOW_AHEAD, flowSaid } from "../../shared/words/feelFlow";
 import { contrastSaid, feelSaid, daysSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
@@ -324,6 +326,24 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       };
       const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual"), ...steps(hours(TODAY, "actual", cold)), ...steps(hours(TODAY, "actual", cold), "yesterday"), ...pairs(hours(TODAY, "actual", cold))], [...texts(hours(TODAY, "forecast", cold)), split("forecast"), ...steps(hours(TODAY, "forecast", cold)), ...pairs(hours(TODAY, "forecast", cold))]];
       return { plain: seen, observed: seen, forecast: ahead };
+    },
+  },
+  {
+    // 12/30：体感の一日の流れ。文に数は無い。過ぎた区間は「はず」、予報の区間は「感じられそう」で、要因を言わない。
+    name: "体感の一日の流れ（shared/words/feelFlow.ts、状態は shared/claims/feelFlow.ts）",
+    files: ["shared/words/feelFlow.ts"],
+    scenes: () => {
+      const base = addDays(TODAY, -1);
+      const day = (date: string, type: "actual" | "forecast", temp: (n: number) => number) => Array.from({ length: 24 }, (_, i) => ({ ...R(date, type, { humidity: 50, wind: 3.04, rain: 0, sun: i > 6 && i < 17 ? 1 : 0, temp: temp(i + 1) }), n: i + 1 }) as WeatherRow);
+      const before = day(base, "actual", () => 13.04);
+      const texts = (type: "actual" | "forecast") =>
+        [(n: number) => (n < 18 ? 18.04 : 6.04), (n: number) => (n > 11 && n < 16 ? 4.04 : 13.04), () => 13.04, (n: number) => (n < 9 ? 20.04 : n > 11 && n < 16 ? 5.04 : 13.04)].flatMap((temp) => {
+          const after = day(TODAY, type, temp);
+          const flows = feelFlowsOf({ station: ST, base, target: TODAY, before, after }, feelReasonOf(ST, TODAY, before, after)!);
+          // 予報の時間帯には、文のすぐ下の図に「見込み」と書く
+          return (["sun", "shade"] as const).map((e) => [...flowSaid(flows[e], e, null).lines, ...(type === "forecast" ? [FLOW_AHEAD] : [])].map(readSaid).join(""));
+        });
+      return { plain: texts("actual"), observed: texts("actual"), forecast: texts("forecast") };
     },
   },
   {

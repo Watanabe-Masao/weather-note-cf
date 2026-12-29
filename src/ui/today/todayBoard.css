@@ -3,6 +3,9 @@
 .today-board > .wide { grid-column: 1 / -1; }
 /* 体感が変わったわけの札を読むあいだの置き場所（札の高さ。下の札が動かないように）。 */
 .tb-feel-wait { min-height: 36rem; }
+/* 体感の一日の流れの札（文 3 行と図）と、2 枚の札を読み込むあいだ。 */
+.tb-flow-wait { display: block; min-height: 14rem; }
+.tb-feel-wait.two { min-height: 54rem; }
 .tb-wait { display: block; height: var(--space-8); }
 /* いまの 1 行（12/20 渡辺さん「上に『いま』の1行を置く」）：全幅で、見出しと 4 つの値を 1 行に並べる。形は日ごとの「いま」（.dd-now）のまま、数だけ小さく。 */
 .today-board > .dd-now { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-4); }
