@@ -9,15 +9,15 @@
 | 次に見る日 | 研究 | 問い | その日に決めること |
 |---|---|---|---|
 | 2027-01-09 | [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 「様子を見る」の型と、古くなった注の値を見直す |
+| 2027-01-10 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 採用の基準を決める |
+| 2027-01-11 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | 記事で言いたかった日（2026-11-19・11-29・12-14）が、今の型（露点の動きなど）で足りるか。足りればやめ、足りなければ線を決めて数える |
 | 2027-01-15 | [recent-weights](../research/recent-weights/README.md) | 「ここ5年」の重みを何にするか | 毎年の確かめ：2年続けて3%以上悪ければ見直す |
+| 2027-01-17 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数を数え直し、検証を始められるか |
 | 2027-01-17 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 本番の記録を数えて、待つ時間を決める（SQL は渡辺さんに頼む） |
 | 2027-01-25 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 12月分に差が無いか。PDF がまだなら1週間あと。警報の出た月で合わなければ、読み方を直すか、やめるか |
-| 2027-01-31 | [comfort-model](../research/comfort-model/README.md) | 日なたの体感は、実際の答えと合うか | 件数を数え直し、検証を始められるか |
-| 2027-01-31 | [forecast-move](../research/forecast-move/README.md) | 予報がこの先動きそうかを、手がかりから言えるか（FM-01） | 採用の基準を決める |
 | 2027-01-31 | [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | 写真が足りるか。照合するか、やめるか |
 | 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。12/27 も入れて計算し直すか、やめるか |
 | 2027-03-01 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 3か月分で 2℃ の線を数え、場面ごとの重さを入れるか |
-| 2027-03-01 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | それまでに記事で言いたい日があったか。無ければやめる |
 | 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
 | 2027-03-31 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 春の霞んだ日に見比べられたか。無ければやめる |
 | 2027-06-25 | [ensemble-miss](../research/ensemble-miss/README.md) | アンサンブルの割れを足すと、最高気温・3日前の外れをよりよく見積もれるか（段2・段3） | 決まりを固め、段3へ進むかを渡辺さんに聞く |
