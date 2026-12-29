@@ -38,6 +38,8 @@ export const FIGURE = {
    * 線の下の面の濃さ（面の色に項目の色を混ぜる割合 %、上 → 下）、数の字の大きさと点。
    */
   dayCurve: { height: 206, top: 24, floor: 92, bottom: 112, sun: 7, sunGap: 8, rainBase: 178, rain: 30, area: [42, 0], text: 14, dot: 3.5, now: 5.5, markHalf: 28, nowText: 72 },
+  /** 朝と夕方の折り返しの図（src/ui/todayAnswer/sunCards.tsx）：「（1/4〜1/13 同じ）」まで付く谷底の字の幅、線の向きの字を上げる量と、今日の時刻が近いとみなす横・縦の幅（px）。 */
+  sunTurn: { flatLabel: 160, hintUp: 14, hintNear: 102, hintClear: 17 },
   /** 線の図の点の数の字（.day-curve-num）の置き場所（src/ui/figures/scale.ts numbersAt）：字の幅の半分（数だけ・単位つき）、点から字の下端まで（上に置く・下に置く）、横へ寄せる間、字の高さ、線の太さの分の余白、点の下へ移すときに線を上げる量（日の字が 1 行・2 行の図）。 */
   curveNum: { half: 15, halfUnit: 22.4, above: 11, below: 20, aside: 2, tall: 11, gap: 2, lift: 14, liftSmall: 7 },
   /** 点に付ける言葉（src/ui/figures/scale.ts wordsAt）：点から字の下端まで（上・下）、字の高さ、すき間、離す段。 */
@@ -49,8 +51,8 @@ export const FIGURE = {
    * ふつうの幅の帯の濃さ（%）、ふだんの窓（今日からの日数）、窓を広げる刻みと余白、月の名前を書かない近さ（px）、点（今日・交点）、これまでの日の線の濃さ（項目の色を混ぜる %）、軸の上の帯の太さ、「これまでの日」の字の幅（px）。
    */
   /** 去年のこの時期の札（12/19、UI 担当の直し）：去年の 31 日が占めた幅の面（fill ％）と線、右に今日の列（col px、間 colGap）。
-   *  pad は今日の点の外側に取る字 1 行ぶんの余白、bracket は差の括弧の横の長さ。 */
-  lastYear: { height: 156, top: 22, axis: 22, now: 5.5, hit: 4, col: 78, colGap: 12, fill: 16, pad: 24, bracket: 4 },
+   *  pad は今日の点の外側に取る字 1 行ぶんの余白、bracket は差の括弧の横の長さ、name は図の上の説明の字の幅。 */
+  lastYear: { height: 156, top: 22, axis: 22, now: 5.5, hit: 4, col: 78, colGap: 12, fill: 16, pad: 24, bracket: 4, name: 165 },
   seasonCurve: { height: 160, top: 20, axis: 22, right: 40, band: 16, from: -75, to: 45, widen: 15, margin: 10, near: 30, now: 5.5, hit: 4, pastMix: 50, span: 4, labelWidth: 84, pastAhead: -30, seasonTick: 10, halo: 3, numRoom: 44 },
   /** 統計のものさしの図（src/ui/StandRulers.tsx）：上の余白（この日の数）、行の高さ、行の名前の位置、帯の位置、帯の高さの半分、端の印の半分、この日の点、軸の高さ、間、端から数を離す量。 */
   standRulers: { top: 26, row: 68, name: 18, say: 35, bar: 52, box: 7, cap: 4, dot: 5.5, axis: 26, gap: 5, edge: 30, ends: 16 },

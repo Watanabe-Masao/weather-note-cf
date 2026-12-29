@@ -1,6 +1,7 @@
 // 去年のこの時期と比べる札（src/ui/todayAnswer/lastYearCard.tsx、12/19 統合審査の段 C）：一言は言葉の層の head・word・tail、
 // 図は主張の窓・端の日・今日の値をそのまま描く、今日の最高は今日のページの最高の札と同じ行の同じ値、予報は白抜きの点、
 // 横の軸は去年の日付（R-05）、読み込み中・去年の窓が欠けたら出さない。
+import { tickWidth } from "../../src/ui/figures/figures";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -33,6 +34,11 @@ const html = (row: WeatherRow, o?: Parameters<typeof storeOf>[1]) => {
 };
 
 describe("去年のこの時期と比べる札", () => {
+  it("図の説明は、図の左の端より外へ出ない（12/29。幅 320 で左の 1 字が切れていた。試験の図の幅 160 でも同じ）", () => {
+    const { h } = html(day(T, "actual", 11.5, 4, 0));
+    const x = Number(/<text x="([^"]+)" y="12" text-anchor="end"[^>]*>去年のこの時期の毎日の最高気温</.exec(h)![1]);
+    expect(x - tickWidth("去年のこの時期の毎日の最高気温")).toBeGreaterThanOrEqual(0);
+  });
   it("確定 11.5℃：見出しは「最高気温」、一言は「低い」だけ太字、図は去年の線・いちばん低い線・塗りの今日、軸は去年の日付", () => {
     const { s, h } = html(day(T, "actual", 11.5, 4, 0));
     expect(s.result.text).toBe("今日の最高気温は、去年のこの時期のどの日よりも低い");

@@ -54,6 +54,11 @@ describe("谷の曲線 2 本", () => {
     expect(s).toContain('data-mark="today"');
     expect(s).toContain("今日");
   });
+  it("今日の時刻が右上に来る日（1/18）は、線の向きの字を 1 行上げて重ねない。離れている日（12/22）は動かさない", () => {
+    const hintY = (d: string, l: "set" | "rise") => Number(/<text x="[^"]+" y="([^"]+)"[^>]*data-dir-hint/.exec(lane(turnOf(d), l))![1]);
+    expect(hintY("2026-12-22", "set") - hintY("2027-01-18", "set")).toBe(FIGURE.sunTurn.hintUp);
+    expect(hintY("2027-01-18", "rise")).toBe(hintY("2026-12-22", "rise"));
+  });
   it("谷底の時刻は主張の見せる分（高知 2026：夕方 16:57、朝 7:11）、朝の底の平らな間に線", () => {
     const s = turnOf("2026-12-30").replace(/<!-- -->/g, "");
     expect(lane(s, "set")).toContain(`12/5 ${clockOf(16 * 60 + 57)}`);

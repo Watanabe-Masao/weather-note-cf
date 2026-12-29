@@ -30,3 +30,26 @@
     return [...found];
   };
 })();
+
+// 図の中の字が、その図の端（svg の外）で切れている物を集める（写す道具が使う。2026-12-29）。
+// 幅 320 の「去年のこの時期と」の札で、右にそろえた図の説明の左端の 1 字が切れていた。右だけを見る __spills では見つからない。
+// svg が外の物も見せる形（overflow: visible）なら切れないので見ない。
+(() => {
+  window.__cuts = () => {
+    const found = new Set();
+    for (const t of document.querySelectorAll("svg text")) {
+      const svg = t.ownerSVGElement;
+      if (!t.textContent.trim() || getComputedStyle(svg).overflowX === "visible") continue;
+      const b = svg.getBoundingClientRect();
+      const r = t.getBoundingClientRect();
+      if (!b.width || !r.width) continue;
+      if (r.right <= b.left || r.left >= b.right) continue; // 丸ごと外の字は、指で送る図（比べる）の、いま見えない日
+      const by = [["左", b.left - r.left], ["右", r.right - b.right]].filter(([, px]) => px > 1);
+      for (const [side, px] of by) {
+        const card = t.closest(".dg-tile, .nw-tile, section, article");
+        found.add(`${card?.querySelector(".fact-head, h2, h3")?.textContent ?? "図"}：「${t.textContent.trim().slice(0, 16)}」の${side}が${Math.round(px)}px`);
+      }
+    }
+    return [...found];
+  };
+})();

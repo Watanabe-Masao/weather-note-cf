@@ -220,6 +220,7 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
     // 目で見落としやすい崩れ（2026-12-27、記事の面）：図の中の字の重なりと、札の右へのはみ出し。画面の試験 e2e と同じ見方。
     for (const w of await page.evaluate(() => window.__overlaps())) notes.push(`図の字が重なっています：${w}`);
     for (const w of await page.evaluate(() => window.__spills())) notes.push(`札の右へはみ出しています：${w}`);
+    for (const w of await page.evaluate(() => window.__cuts())) notes.push(`図の端で字が切れています：${w}`);
     for (const w of await page.evaluate(() => window.__hidden())) notes.push(`記事の図に、見えない物があります：${w}`);
     if (seen.over > 1) notes.push(`横に ${seen.over}px はみ出しています`);
     if (seen.waiting) notes.push("「読み込み中」が残っています");

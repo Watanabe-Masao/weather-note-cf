@@ -10,10 +10,11 @@ import type { LaneSaid, ShiftCell, SunFigureSaid } from "../../../shared/words/s
 import { FIGURE } from "../../design/figure";
 import { lineLook } from "../../design/tokens";
 import { Frame } from "../figures/figures";
-import { linePath } from "../figures/scale";
+import { linePath, midWithin } from "../figures/scale";
 import { SaidText } from "../SaidText";
 
 const D = FIGURE.dayCurve;
+const T = FIGURE.sunTurn;
 const mix = (color: string, pct: number) => `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8, 10)}`;
 const dn = (d: string) => Date.parse(`${d}T00:00:00Z`) / 864e5;
@@ -106,6 +107,11 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
   const bAnchor = b == null ? "middle" : b.x < p.x0 + w * 0.2 ? "start" : b.x > p.x0 + w * 0.8 ? "end" : "middle";
   const near = b != null && n != null && Math.abs(n.x - b.x) < 24;
   const nowRight = n != null && n.x < p.x1 - 70;
+  // 「（1/4〜1/13 同じ）」まで付く長い字は、図の端で切れないように内へ寄せる（幅 360）。
+  const long = flat.length > 1 && !p.narrow && bAnchor === "middle";
+  const bx = b == null ? 0 : long ? midWithin(b.x, T.flatLabel, p.x0 - FIGURE.pad, p.x1 + FIGURE.pad) : b.x;
+  // 今日の時刻が右上に来る日（1 月の半ばから）は、線の向きの字を 1 行上げて重ねない。
+  const clash = n != null && n.x > p.x1 - T.hintNear && n.y < p.y0 + T.hintClear;
   return (
     <g data-lane={p.lane}>
       <defs>
@@ -118,7 +124,7 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
         <SaidText said={said.name} />
       </text>
       {/* 線の向き（S29）：夕方は上ほど遅い、朝は下ほど遅い（どちらも明るい時間が長い方が上）。今日の線とぶつからない右の端に。 */}
-      <text x={p.x1} y={p.y0 - 8} textAnchor="end" className="chart-tick nw-halo" data-dir-hint>
+      <text x={p.x1} y={p.y0 - 8 - (clash ? T.hintUp : 0)} textAnchor="end" className="chart-tick nw-halo" data-dir-hint>
         <SaidText said={said.hint} />
       </text>
       {climbed.length > 1 && <path data-area d={`${linePath(climbed, false)}L${climbed[climbed.length - 1]!.x},${p.y0 + p.h}L${climbed[0]!.x},${p.y0 + p.h}Z`} fill={`url(#${area})`} />}
@@ -129,7 +135,7 @@ function LaneOf(p: SunTurnProps & { lane: Lane; y0: number; h: number; xOf: (d: 
       {b && (
         <g data-turn>
           <circle cx={b.x} cy={b.y} r={D.dot} fill={p.color} />
-          <text x={b.x} y={b.y + (flat.length > 1 || near ? 20 : 16)} textAnchor={bAnchor} className="chart-tick nw-halo" fill="var(--ink-primary)">
+          <text x={bx} y={b.y + (flat.length > 1 || near ? 20 : 16)} textAnchor={bAnchor} className="chart-tick nw-halo" fill="var(--ink-primary)">
             <SaidText said={p.narrow ? said.narrow : said.turn} />
           </text>
         </g>
