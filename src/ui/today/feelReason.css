@@ -9,6 +9,7 @@
 .fwhy-say > span { display: block; }
 /* 対比の一言（「朝は…でも、昼過ぎは…」）は長いので、一回り小さくして 2 行に収める（札を 1 画面に収める）。 */
 .fwhy-say.both { font-size: var(--size-md); }
+.fwhy-say.both > span { text-wrap: balance; }
 /* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
 .fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); line-height: 1.2; font-size: var(--size-base); }
 .fwhy-air > small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: nowrap; }
@@ -22,7 +23,8 @@
 [data-way="warmer"] > .fwhy-bar { fill: var(--data-hot); }
 [data-way="colder"] > .fwhy-bar { fill: var(--data-cold); }
 .fwhy-arrow { fill: none; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linecap: round; stroke-linejoin: round; }
-.fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
+/* 数字が 0 の点線に重なっても読めるよう、地の色で縁どる。 */
+.fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--space-1); stroke-linejoin: round; }
 .fwhy-num.lead { font-size: var(--size-lg); }
 .fwhy-num.tight { font-size: var(--size-sm); }
 .fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
