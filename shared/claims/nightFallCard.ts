@@ -22,7 +22,7 @@ export interface NightFallSay {
   fall: number;
   from: number;
   hour: number;
-  /** 前の NIGHTS 夜でいちばん大きい下がりと、その朝の日。 */
+  /** 前の NIGHTS 夜でいちばん大きい下がりと、その夜が始まった夕方の日（底は夕方のことも朝のこともあるので、「○日の朝まで」とは言わない。12/29 渡辺さん）。 */
   nights: number;
   before: number;
   beforeDate: string;
@@ -49,5 +49,5 @@ export function nightFallCardOf(today: Day, station: StationId, hours: readonly 
   if (night.fall <= best.fall) return null;
 
   const points = night.temps.map((t): PlotPoint => ({ date: t.date, v: t.v, how: "observed", upTo: t.n, ...(t.date === today && t.n === hour ? { mark: "top" as const } : {}) }));
-  return { say: { fall: night.fall, from: NIGHT_FALL.from, hour, nights: NIGHTS, before: best.fall, beforeDate: best.date }, points };
+  return { say: { fall: night.fall, from: NIGHT_FALL.from, hour, nights: NIGHTS, before: best.fall, beforeDate: addDays(best.date, -1) }, points };
 }

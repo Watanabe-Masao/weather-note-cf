@@ -1683,6 +1683,17 @@
       "expect": "NF4b"
     },
     {
+      "id": "NC-3",
+      "kind": "比べる夜を、始まった夕方の日でなく翌朝の日で呼ぶ",
+      "file": "shared/claims/nightFallCard.ts",
+      "from": "beforeDate: addDays(best.date, -1)",
+      "to": "beforeDate: best.date",
+      "tests": [
+        "test/data/night-fall-card.test.ts"
+      ],
+      "expect": "NF1"
+    },
+    {
       "id": "NR-1",
       "kind": "0 時から 1 時の動きを、この日の 24 時から数える",
       "file": "shared/claims/prevHours.ts",
