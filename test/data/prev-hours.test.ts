@@ -1,7 +1,7 @@
 // 夜の冷え方と、前の日の同じ時刻との差（shared/claims/prevHours.ts、12/28）。期待の数は手で数えた。
 // PH1 の 17・24 時と、いちばん低い 4.0℃（6 時）は、高知の 2026-11-25・26 の記録（記事で手で数えた日：7.2℃ のうち 5.8℃ が 24 時まで）。そのほかの値は作り物。
 import { describe, expect, it } from "vitest";
-import { hourDiffOf, nightFallOf } from "../../shared/claims/prevHours";
+import { hourDiffOf, hourStepOf, nightFallOf, nightTempsOf } from "../../shared/claims/prevHours";
 import type { WeatherRow } from "../../shared/types";
 
 const A = "2026-11-25";
@@ -40,6 +40,24 @@ describe("夜の冷え方", () => {
     expect(night({}, { type: { 24: "forecast" } }), "予報の行").toMatchObject({ after: null });
     expect(night({ weather: { 20: null } }, {})).toMatchObject({ before: { sky: { sun: 7 }, unknown: 1 } });
     expect(night({ temp: { 24: null } }, { temp: { 17: null } })).toEqual({ kind: "none", why: "noValue" });
+  });
+});
+
+describe("同じ時刻の行が 2 つあるとき", () => {
+  it("PH7 どちらの順に並んでも、その時刻は欠けとする（夜の冷え方・前の日との差・1 時間の動き・夜の 17 個）", () => {
+    const rows = [...day(A), ...day(B)];
+    const again = { ...rows[24 + 5]!, temp: 2 };
+    for (const x of [[...rows, again], [again, ...rows]]) {
+      expect(nightFallOf({ station: "47893", date: B, rows: x })).toMatchObject({ low: null });
+      expect(hourDiffOf({ station: "47893", date: B, item: "temp", rows: x })).toMatchObject({ counts: { same: 23, unknown: 1 } });
+      expect(hourStepOf({ station: "47893", date: B, item: "temp", rows: x })).toEqual({ kind: "none", why: "gap" });
+      expect(nightTempsOf(B, x)).toBeNull();
+    }
+    expect(nightTempsOf(B, rows)).toHaveLength(17);
+  });
+  it("PH7b 予報の行が同じ時刻にあっても、観測の行を使う", () => {
+    const rows = [...day(A), ...day(B)];
+    expect(nightTempsOf(B, [{ ...rows[24 + 5]!, type: "forecast", temp: 2 } as WeatherRow, ...rows])).toHaveLength(17);
   });
 });
 
