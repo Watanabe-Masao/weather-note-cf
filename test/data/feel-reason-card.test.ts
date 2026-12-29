@@ -2,7 +2,7 @@
 // 体感が変わったわけの札（src/ui/today/FeelReason.tsx）：表の行を押すと図が替わる・日かげへの切り替え・時間・印・値がそろわない行。
 import { describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
-import { feelReasonOf, feelStepsOf, type FeelToday } from "../../shared/claims/feelReason";
+import { FEEL_COMPARE_VERSION, feelReasonOf, feelStepsOf, type FeelToday } from "../../shared/claims/feelReason";
 import type { WeatherRow } from "../../shared/types";
 import { FeelReason } from "../../src/ui/today/FeelReason";
 import { renderPart } from "../support/renderPart";
@@ -12,7 +12,7 @@ const TODAY = "2026-11-26";
 const hours = (date: string, over: (n: number) => Record<string, unknown> = () => ({})) =>
   Array.from({ length: 24 }, (_, i) => ({ date, n: i + 1, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 13, humidity: 50, wind: 3, rain: 0, sun: i > 6 && i < 16 ? 1 : 0, ...over(i + 1) }) as WeatherRow);
 /** サーバーの答え（/api/feel-today）と同じ物を、同じ計算で作る。 */
-const answerOf = (before: WeatherRow[], after: WeatherRow[]): FeelToday => ({ version: 1, station: "47893", today: TODAY, yesterday: feelReasonOf("47893", TODAY, before, after), previous: feelStepsOf("47893", TODAY, before, after) });
+const answerOf = (before: WeatherRow[], after: WeatherRow[]): FeelToday => ({ version: FEEL_COMPARE_VERSION, station: "47893", today: TODAY, yesterday: feelReasonOf("47893", TODAY, before, after), previous: feelStepsOf("47893", TODAY, before, after) });
 const keep = (answer: FeelToday | null, got = Date.now()) => (answer ? localStorage.setItem("weather-note:feel-today", JSON.stringify({ answer, got })) : localStorage.removeItem("weather-note:feel-today"));
 /** humidity＝日ごとの平均湿度（空気の乾きの一言。無ければ決められない）。 */
 const store = (after: WeatherRow[] | null, before = hours("2026-11-25"), humidity: number | null = null) => {
@@ -127,5 +127,10 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, note, s, "47893", Date.parse(`${TODAY}T08:12:00+09:00`))).toBe("8:12に読み込んだ内容です。いまは新しくできません");
     vi.useRealTimers();
     expect(draw(() => {}, (b) => b.textContent, Object.assign(store(mixed), { answer: { ...answerOf(cloudyMorning, mixed), today: "2026-11-25" } }))).toContain("いまは読み込めない");
+  });
+  it("版の違う残した答えは使わない。形が変わっていても、画面は落ちない", () => {
+    const answer = answerOf(cloudyMorning, mixed);
+    for (const other of [{ ...answer, version: 0 }, { ...answer, version: FEEL_COMPARE_VERSION + 1, yesterday: { rows: [] } }, { ...answer, version: undefined }])
+      expect(draw(() => {}, (b) => b.textContent, Object.assign(store(mixed), { answer: other as never }))).toContain("いまは読み込めない");
   });
 });

@@ -154,6 +154,13 @@ export interface FeelReason {
   reach: number;
 }
 
+/**
+ * 答えの版：答えの形・式・言えるかの線を変えたら上げる。サーバーの端の置き場も、端末に残した札の答えも、版の違う物は使わない
+ * （端末の前の答えを新しい形の札が描くと、アプリ全体が「画面を表示できませんでした」になり、開き直しても直らない。2026-12-29 外部レビュー）。
+ * 上げ忘れは test/feel-compare.test.ts の「版」が落とす。
+ */
+export const FEEL_COMPARE_VERSION = 1;
+
 /** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
 export interface FeelToday {
   version: number;
