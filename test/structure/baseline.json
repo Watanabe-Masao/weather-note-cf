@@ -137,7 +137,7 @@
   "shared/claims/day.ts": 38,
   "shared/claims/dayFlow.ts": 44,
   "shared/claims/daySummary.ts": 20,
-  "shared/claims/feelReason.ts": 20,
+  "shared/claims/feelReason.ts": 21,
   "shared/claims/flowInput.ts": 53,
   "shared/claims/lastYearMax.ts": 43,
   "shared/claims/maxRunCard.ts": 37,

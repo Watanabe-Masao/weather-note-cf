@@ -60,6 +60,8 @@ export const FEEL_REASON_LINES = {
   /** 2 日の平均気温がこれ以上なら、暖かい側を「暑く」・寒い側を「涼しく」と言う。 */
   hot: 25,
   cool: 20,
+  /** 比べた日のその時間の体感温度（UTCI の平均）がこれより低ければ、暖かい側を「寒さがやわらいだ」と言う（2026-12-30 渡辺さん。UTCI の区分で「寒さの負担なし」の下の端）。 */
+  eased: 9,
 } as const;
 /** 別の式で使う、市街地の風と、日差しを受ける割合（shared/feel.ts の初めの設定と同じ）。 */
 const OTHER = { alpha: 0.4, absorb: 0.2 } as const;
@@ -93,7 +95,7 @@ export interface FeelHead {
   band: FeelPart;
   contrast: FeelContrast | null;
 }
-export type FeltWord = "warm" | "hot" | "cold" | "cool";
+export type FeltWord = "warm" | "eased" | "hot" | "cold" | "cool";
 
 export interface FeelSide {
   parts: Parts;
@@ -163,7 +165,7 @@ export interface FeelReason {
  * （端末の前の答えを新しい形の札が描くと、アプリ全体が「画面を表示できませんでした」になり、開き直しても直らない。2026-12-29 外部レビュー）。
  * 上げ忘れは test/feel-compare.test.ts の「版」が落とす。
  */
-export const FEEL_COMPARE_VERSION = 4;
+export const FEEL_COMPARE_VERSION = 5;
 
 /** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
 export interface FeelToday {
@@ -270,7 +272,8 @@ function sideOf(pairs: readonly Pair[], exposure: Exposure, values: FeelBand["va
     shownWay(first, parts[first], values);
   const level = mean([values.temp.before, values.temp.after]);
   const way: Way = total > 0 ? "warmer" : "colder";
-  const felt: FeltWord = way === "warmer" ? (level >= L.hot ? "hot" : "warm") : level >= L.cool ? "cool" : "cold";
+  const stillCold = mean(pairs.map(([, now]) => utciOf(now, exposure))) < L.eased;
+  const felt: FeltWord = way === "warmer" ? (level >= L.hot ? "hot" : stillCold ? "eased" : "warm") : level >= L.cool ? "cool" : "cold";
   const slight = Math.abs(total) < L.slight;
   const dTemp = values.temp.after - values.temp.before;
   if (!forecast && againstOf(dTemp, total)) return { parts, total, lead: clear ? first : null, say: { kind: "against", way, felt, slight, by: clear ? first : null } };

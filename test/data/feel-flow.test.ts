@@ -1,10 +1,11 @@
 // 体感の一日の流れ（shared/claims/feelFlow.ts）：言うことを 1 つに決める順と、向きが変わる日の条件。
 import { describe, expect, it } from "vitest";
 import { FEEL_FLOW_LINES, feelFlowsOf } from "../../shared/claims/feelFlow";
-import { feelReasonOf } from "../../shared/claims/feelReason";
+import { type FeelBand, feelReasonOf, isGap } from "../../shared/claims/feelReason";
 import { readSaid } from "../../shared/said";
 import type { WeatherRow } from "../../shared/types";
 import { flowSaid } from "../../shared/words/feelFlow";
+import { daysSaid, feelSaid } from "../../shared/words/feelReason";
 
 const [BASE, TARGET, ST] = ["2026-11-25", "2026-11-26", "47893"];
 type Over = (n: number) => Record<string, unknown>;
@@ -25,7 +26,7 @@ describe("体感の一日の流れ", () => {
     const over = temps(18, 18, 18, 18, 18, 8, 8);
     expect(flows(over).sun).toMatchObject({ kind: "turn", runs: [{ first: "predawn", last: "evening", way: "warmer", by: "temp" }, { first: "night", last: "late", way: "colder", by: "temp" }] });
     expect(said(over)).toBe("夕方までは昨日より気温が上がって暖かく、夜にかけては気温が下がって寒く感じられたはず");
-    expect(said(over, "shade")).toMatch(/^日かげなら、夕方までは昨日より/);
+    expect(said(over, "shade")).toMatch(/^日かげでは、夕方までは昨日より/);
   });
   it("予報は、前の区間が全部観測で終わってから。後の区間の要因は言わない", () => {
     const over = temps(18, 18, 18, 18, 18, 8, 8);
@@ -50,11 +51,27 @@ describe("体感の一日の流れ", () => {
   });
   it("どの時間帯も差が 2 未満なら、一日を通してほぼ同じ。予報が残れば「なりそう」", () => {
     expect(said(() => ({}))).toBe("一日を通して昨日とほぼ同じ体感だったはず");
-    expect(said(ahead(12, () => ({})), "shade")).toBe("日かげなら、一日を通して昨日とほぼ同じ体感になりそう");
+    expect(said(ahead(12, () => ({})), "shade")).toBe("日かげでは、一日を通して昨日とほぼ同じ体感になりそう");
   });
   it("そろわない時間帯があれば、ほぼ同じとも、いちばん違うとも言わない", () => {
     const gone: Over = (n) => (n > 15 && n < 18 ? { temp: null } : {});
     expect(flows(gone).sun).toEqual({ kind: "gap" });
     expect(flows((n) => ({ ...temps(18, 18, 18, 18, 18, 8, 8)(n), ...gone(n) })).sun.kind).not.toBe("turn");
+  });
+  it("まだ寒い時間が昨日より上がったら、「暖かく」でなく「寒さがやわらいだ」。続いた日でない比べでは「暖かく」のまま", () => {
+    const [cold, less] = [hours(BASE, () => ({ temp: 1, sun: 0 })), (t: number) => hours(TARGET, (n) => ({ temp: n < 18 ? t : -6, sun: 0 }))];
+    const reason = feelReasonOf(ST, TARGET, cold, less(7))!;
+    const morning = reason.bands.find((b): b is FeelBand => b.id === "morning" && !isGap(b))!;
+    expect(morning.sun.say).toMatchObject({ way: "warmer", felt: "eased" });
+    const text = (lines: readonly Parameters<typeof readSaid>[0][]) => lines.map(readSaid).join("");
+    expect(text(feelSaid(morning.sun.say, false, true))).toBe("昨日より気温が上がって寒さがやわらいだはず");
+    expect(text(feelSaid(morning.sun.say, false, false))).toBe("昨日より気温が上がって寒さがやわらぎそう");
+    expect(text(daysSaid(morning.sun.say, "yesterday", false, true))).toBe("前日より気温が上がって寒さがやわらいだはず");
+    expect(text(daysSaid(morning.sun.say, "sameDate", false, true))).toBe("前年の同じ日より気温が高くて暖かく感じられたはず");
+    const flow = feelFlowsOf({ station: ST, base: BASE, target: TARGET, before: cold, after: less(7) }, reason).shade;
+    expect(text(flowSaid(flow, "shade", null).lines)).toBe("日かげでは、夕方までは昨日より気温が上がって寒さがやわらぎ、夜にかけては気温が下がって寒く感じられたはず");
+    // 上がったあとが 9 以上なら「暖かく」
+    const warm = feelReasonOf(ST, TARGET, cold, less(16))!.bands.find((b): b is FeelBand => b.id === "morning" && !isGap(b))!;
+    expect(warm.sun.say).toMatchObject({ way: "warmer", felt: "warm" });
   });
 });
