@@ -5,7 +5,7 @@
 
 ● WPE の演算　◆ WPE の外の正本（1 か所、入口あり）　◐ 同じ種類の計算をもう一度している所（寄せる候補）　○ まだ作っていない型（使い道が決まっている）　— まだ無い
 
-（画面なし） は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 `src/main.tsx` と、サーバーで決める札の出口 `worker/src/cardDoor.ts` から import をたどって決める）。
+（画面なし） は、作ってあるがアプリの画面からはまだ使っていないもの（アプリの入口 `src/main.tsx` と、サーバーで決める札の出口 `worker/src/cardDoor.ts`・計算した答えの出口 `worker/src/answers/feelCompare.ts` から import をたどって決める）。
 
 ## 型番の一覧
 
@@ -336,12 +336,12 @@
 | 出来事-07 | ◆ | `northDryOf` | 画面なし |
 | 差-05 | ◆ | `nightFallOf` | 画面なし |
 | 差-06 | ◆ | `hourDiffOf` | 画面なし |
-| 差-11 | ◆ | `feelReasonOf` | `src/ui/today/FeelReason.tsx` |
-| 差-12 | ◆ | `exposuresOf` | `src/ui/today/FeelReason.tsx` |
-| 差-13 | ◆ | `partsOf` | `src/ui/today/FeelReason.tsx` |
-| 差-14 | ◆ | `cancelOf` | `src/ui/today/FeelReason.tsx` |
-| 差-15 | ◆ | `againstOf` | `src/ui/today/FeelReason.tsx` |
-| 差-16 | ◆ | `feelStepsOf` | `src/ui/today/FeelReason.tsx` |
+| 差-11 | ◆ | `feelReasonOf` | `worker/src/answers/feelCompare.ts` |
+| 差-12 | ◆ | `exposuresOf` | `worker/src/answers/feelCompare.ts` |
+| 差-13 | ◆ | `partsOf` | `worker/src/answers/feelCompare.ts` |
+| 差-14 | ◆ | `cancelOf` | `worker/src/answers/feelCompare.ts` |
+| 差-15 | ◆ | `againstOf` | `worker/src/answers/feelCompare.ts` |
+| 差-16 | ◆ | `feelStepsOf` | `worker/src/answers/feelCompare.ts` |
 | 出来事-10 | ◆ | `dryDayOf` | `src/ui/today/DryLine.tsx` |
 | 差-07 | ◆ | `hourStepOf` | 画面なし |
 | 差-08 | ◆ | `upperDiffOf` | 画面なし |

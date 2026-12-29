@@ -141,6 +141,15 @@ export interface FeelReason {
   reach: number;
 }
 
+/** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
+export interface FeelToday {
+  version: number;
+  station: string;
+  today: string;
+  yesterday: FeelReason | null;
+  previous: FeelReason | null;
+}
+
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */
 function hourOf(row: WeatherRow | undefined, station: string): Hour | null {
   const h = row && readFeelHour(row, station);

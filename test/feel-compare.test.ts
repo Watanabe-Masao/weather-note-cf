@@ -1,10 +1,11 @@
 // 体感を比べる API（worker/src/answers/feelCompare.ts）と、今日の 1 時間ごとの決まり（shared/dayHours.ts）。設計書の 8 章の試験。
+import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type FeelBand, FACTORS, feelReasonOf, isGap } from "../shared/claims/feelReason";
+import { type FeelBand, FACTORS, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
 import { addDays } from "../shared/dates";
 import { dayHoursOf } from "../shared/dayHours";
 import type { WeatherRow } from "../shared/types";
-import { feelAskOf, feelCompareAnswer, type FeelCompareBody, type FeelSources } from "../worker/src/answers/feelCompare";
+import { feelAskOf, feelCompareAnswer, type FeelCompareBody, type FeelSources, feelTodayAnswer } from "../worker/src/answers/feelCompare";
 
 const KOCHI = "47893";
 const TODAY = "2026-11-26";
@@ -63,6 +64,14 @@ describe("答え", () => {
       expect({ open, shade, forecast }).toEqual({ open: of(b.sun), shade: of(b.shade), forecast: b.forecast });
     }
   });
+  it("札 1 枚分の答えは、昨日との比べも 1 つ前の時間との比べも、同じ行から画面で作っていた物と同じ。過ぎて届いていない時刻を予報で埋めない", async () => {
+    const seen = rows(TODAY, cloudy, upTo(12));
+    const coming = rows(TODAY, (n) => ({ ...cloudy(n), type: "forecast", temp: 18 }));
+    const src = sources({ current: async () => seen, forecast: async () => coming });
+    const joined = [...seen, ...coming.filter((r) => r.n > 13)];
+    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: 1, station: KOCHI, today: TODAY, yesterday: feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined), previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
+    await expect(feelTodayAnswer(sources({ current: async () => seen, forecast: () => Promise.reject(new Error("予報を取れない")) }), TODAY, at(13))).rejects.toThrow("予報を取れない");
+  });
   it("値の欠けた時刻は使わず、使った時刻の一覧に出る", async () => {
     const src = sources({ table: async (date) => ({ date, rows: rows(date, (n) => (n === 13 && date === "2026-11-11" ? { wind: null } : {})), fixed: true }) });
     expect(answered((await ask(...PAST, src)).body).used).toEqual([12, 14, 15]);
@@ -120,6 +129,24 @@ describe("元の観測", () => {
     const { body, fixed } = await ask(`${YESTERDAY}T11-15`, `${TODAY}T11-15`, src);
     expect(answered(body).values.temp[0]).toBe((13 + 13 + 20 + 20) / 4);
     expect(fixed).toBe(false);
+  });
+});
+
+describe("e2e の作りものの答え", () => {
+  it("版と、欄の名前が、今の答えと同じ", async () => {
+    const made = JSON.parse(readFileSync("e2e/feel-today.json", "utf8")) as FeelToday;
+    const real = await feelTodayAnswer(sources({ current: async () => rows(TODAY) }), TODAY, at(24));
+    const names = (v: unknown): string[] => (v && typeof v === "object" ? Object.entries(v).flatMap(([k, x]) => [k, ...names(x)]) : []);
+    const band = (a: FeelToday, of: "yesterday" | "previous") => {
+      const b = a[of]!.bands.find((x): x is FeelBand => !isGap(x))!;
+      return [...new Set(names({ ...b, sun: { ...b.sun, say: null }, shade: { ...b.shade, say: null } }))].sort();
+    };
+    expect(made.version).toBe(real.version);
+    expect(Object.keys(made).sort()).toEqual(Object.keys(real).sort());
+    for (const of of ["yesterday", "previous"] as const) {
+      expect(Object.keys(made[of]!).sort()).toEqual(Object.keys(real[of]!).sort());
+      expect(band(made, of)).toEqual(band(real, of));
+    }
   });
 });
 
