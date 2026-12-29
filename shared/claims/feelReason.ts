@@ -172,6 +172,9 @@ export interface FeelToday {
   previous: FeelReason | null;
 }
 
+/** 選んだ 2 日の、比べる元がどの日か（比べ方の名前と同じ。src/compare.ts の presetOf が日付から決める）。 */
+export type FeelBaseDay = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
+
 /** 選んだ 2 日の札の答え（/api/feel-pair）。比べられなければ reason は null で、わけが refused。 */
 export interface FeelPair {
   version: number;
@@ -482,5 +485,5 @@ const reachOf = (bands: readonly FeelBand[]): number =>
   }));
 
 /** 表のますの濃さ：この差でいちばん濃くする（見せ方の刻み）。 */
-const HEAT_TOP = 6;
+export const HEAT_TOP = 6;
 export const heatOf = (part: number): { way: Way | null; share: number } => ({ way: Math.abs(part) < 0.05 ? null : part > 0 ? "warmer" : "colder", share: Math.min(1, Math.abs(part) / HEAT_TOP) });

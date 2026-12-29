@@ -242,6 +242,9 @@
   "src/data/typhoonNow.ts#useActiveTyphoons.read:fetchJson:/api/typhoon": {
     "n": 1
   },
+  "src/data/useFeelPair.ts#load:fetchJson:/api/feel-pair": {
+    "n": 1
+  },
   "src/data/useFeelToday.ts#load:fetchJson:/api/feel-today": {
     "n": 1
   },

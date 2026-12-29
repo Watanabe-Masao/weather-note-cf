@@ -322,6 +322,7 @@ export function App(_: { theme?: string } = {}) {
                   <Segmented label="まとめの面" value={summaryFace} onChange={setSummaryFace} options={[{ id: "overview", label: "概要" }, { id: "table", label: "表" }]} />
                 </div>
                 <CompareSummary store={store} station={view.station} target={view.target} other={compareDate} today={today} all face={summaryFace} tiles={parts.GlanceTiles}
+                  bottom={<parts.FeelPairCard station={view.station} base={compareDate} target={view.target} today={today} />}
                   onStep={(n) => moveTarget(addDays(view.target, n))} pick={setCalendar} />
               </>
             ) : shownFace === "trend" ? (

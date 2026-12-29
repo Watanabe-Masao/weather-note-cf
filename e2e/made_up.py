@@ -326,6 +326,10 @@ def api(path, q):
     if path == "/api/feel-today":
         # 札「体感が変わったわけ」の答え（12/29、計算はサーバー）。上の作りものの 1 時間ごとの値から、shared/claims/feelReason.ts で作った物。形が今の答えと同じかは test/feel-compare.test.ts が見る。
         with open(os.path.join(HERE, "feel-today.json"), encoding="utf-8") as f: return dict(json.load(f), today=TODAY.isoformat())
+    if path == "/api/feel-pair":
+        # 「比べる」の同じ札（選んだ 2 日）。中身は上の札の「昨日との比べ」と同じ形なので、その答えを使い、日だけを頼まれた 2 日にする。
+        with open(os.path.join(HERE, "feel-today.json"), encoding="utf-8") as f: made = json.load(f)
+        return {"version": made["version"], "station": "47893", "base": q["base"], "target": q["target"], "reason": made["yesterday"], "refused": None}
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}
