@@ -1,7 +1,7 @@
 {
   "name": "Weather Note",
   "short_name": "Weather Note",
-  "description": "天気の実績と予報を、対象日と比較日で比べる",
+  "description": "今の天気を知り、ほかの日と比べて、その日がどんな日かが分かる",
   "lang": "ja",
   "id": "/",
   "start_url": "/",

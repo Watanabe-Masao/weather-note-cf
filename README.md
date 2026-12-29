@@ -1,12 +1,31 @@
-# Weather Note（Cloudflare版）
+# Weather Note
 
-天気の実績と予報を、**対象日**と**比較日**の2つの日で並べて比べる、スマホ向けのアプリです（高知などの観測地点）。
-「今日は去年の同じ日より暖かいか」「先週の売り出しの日と比べて雨はどうだったか」を、表・グラフ・時間帯で比べられます。
-[weather-note](https://github.com/Watanabe-Masao/weather-note) を参考に、Cloudflare Workers で作り直したものです。
+**今の天気を知り、ほかの日と比べて、その日がどんな日かが分かるようになる**、スマホ向けの天気アプリです。いまは高知を中心に作っています（記事や予報の移り変わりは、高知だけです）［決 2026-12-29-2240］。
+
+**大事にしていること**
+
+1. **知ると何が分かるようになるか、まで届ける。** 正しいことを伝えるだけで終わらせない［決 2026-12-21-2203］。
+2. **比べる相手は、実際にあった日。** 昨日、前年、最近5年のこの時季。「ふつう」も、実際の値から決める［決 2026-12-20-1922］。
+3. **言えることだけを、根拠に見合った強さで言う。** 観測は言い切り、予報は見込みと言う［決 2026-12-24-0009］。
+4. **分からないことを、無いことにしない。** 値が欠けているときも、比べられないときも、そう言う［決 2026-12-23-1140］。
+5. **後から取れない物は、先に残す。** 予報の移り変わりも、その日の天気も、来年見返せるようにする［決 2026-12-25-1842］［決 2026-12-25-1854］。
+6. **コンテンツごとに、価値の中心を分ける。** 天気は情報、暦は知る楽しさ、満月の絵本は感情［決 2026-12-21-2226］。
 
 この README は、アプリの仕組みと計算の考え方を、コードを読まなくても追えるようにまとめた技術仕様です。画面の見た目と操作の決まりは [docs/design-system.md](docs/design-system.md)、外から取るデータと自前で貯めるデータの一覧と有効区間は [docs/data-map.md](docs/data-map.md)、作業の進め方は [docs/thread-rules.md](docs/thread-rules.md) にあります。
 
-**目次**
+**画面から引く**
+
+| 画面・使い方 | できること | 読む所 |
+| --- | --- | --- |
+| 今日 | 開くと最初に出る。今日知る価値のあることを札で見る | [7.5](#75-まとめの文気づき)・[7.8](#78-体感が変わったわけ今日のページの札) |
+| 比べる | 選んだ2つの日（対象日と比較日）を、表・グラフ・時間帯で並べる | [6](#6-比べ方比較日の決め方) |
+| 日ごと | 1日をくわしく見る。発表と実績、統計 | [7](#7-計算の方法)、[docs/forecast-history.md](docs/forecast-history.md) |
+| きのうの振り返り | 過ぎた1日を読む記事。「発表と実績」から開く | [docs/lookback.md](docs/lookback.md) |
+| 暦のカレンダーと読みもの | 季節の中の今日を知る | [docs/koyomi.md](docs/koyomi.md) |
+| 満月の絵本 | 満月ごとの物語 | [docs/moon-story.md](docs/moon-story.md) |
+| 記録（β） | 感じ方を残し、自分のちょうどよい範囲を知る | [8](#8-β版肌感の中心とちょうどよい範囲) |
+
+**目次**（章の番号は、ほかの文書・コード・決定の記録が指しているので変えない）
 
 1. [全体の仕組み](#1-全体の仕組み)
 2. [データの出どころ](#2-データの出どころ)
@@ -860,6 +879,11 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `src/data/` | データ層：`store.ts`（4つのルール）、`plan.ts`（取る順番）、`queue.ts`（通信の待ち行列）、`authority.ts`（正本管理）、`db.ts`（IndexedDB）、`fetchJson.ts`（API の呼び出しとエラーの文言） |
 | `src/ui/` | 画面の部品。共通の部品は `kit.tsx` |
 | `src/design/` | デザインの値（色・大きさ・動き）と数値の書き方 |
+| `src/ui/figures/` | 図の部品（図の辞書、`docs/design-system.md` 4.1a） |
+| `src/ui/lookback/` | きのうの振り返りの記事の面（形の正本は `shared/lookback.ts`、書き方は `docs/lookback.md`） |
+| `src/koyomi/` | 暦のカレンダー（二十四節気の行とシート、七十二候の話。決まりは `docs/koyomi.md`） |
+| `src/reading/` | 空の読みもの |
+| `src/core/` | 計算の新しい仕組み（決まりは `docs/engineering-principles.md`）。今の画面で使うのは、研究用の比べ板だけ |
 | `worker/src/summaryText.ts` | まとめの文の言い回し（Workers AI、β、7.6）：数字からルールの文を作り直す・保存・呼び出し・検査・1日の上限・見比べ。送る物は `shared/insights/wire.ts`、検査は `shared/insights/verify.ts`、端末は `src/data/summaryAi.ts` |
 | `shared/insights/` | まとめの文の気づきの候補（7.5）：`day.ts`・`month.ts`・`pair.ts`（候補）、`params.ts`（出す条件と重み）、`pick.ts`（選び方と区切り）。画面は `src/ui/InsightList.tsx`、入力は `src/data/insightInput.ts` |
 | `src/flows/` | 画面の判断を切り出した関数（選好の表示・通知の勧め・研究用の比較。テストのため） |
@@ -872,6 +896,8 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `research/` | 分析と検証。`comfort-model/`（モデルの数理の正本 `mathematical-contract.md`、合成データでの検証、採用の記録 `experiments/`）、`sun/`（太陽の計算を国立天文台の値と比べる）、`brightness/`（明るさの計算の見直し）、`data/`（研究用データの取り出しと DuckDB での集計：`build.ts`・`check.ts`・`run-models.ts`、作ったデータ `fixture.ts`）、CSV を使う分析（Python） |
 | `e2e/` | ブラウザでの操作テスト（Playwright・Python、13章） |
 | `docs/design-system.md` | 画面の決まり（色・数値・部品・操作・β の表示） |
+| `docs/koyomi.md`・`docs/lookback.md`・`docs/moon-story.md` | 暦、きのうの振り返り、満月の絵本の決まり |
+| `docs/wpe-principles.md` | WPE（解析エンジン）の基本理念 |
 | `docs/data-holdings.md` | 高知のデータの一覧：何を、いつからいつまで、どこに持っているか（`shared/dataHoldings.ts` から作る） |
 | `docs/data-map.md` | 外から取るデータと自前で貯めるデータの一覧・有効区間の地図 |
 | `docs/screen-shots.md` | 画面を写して確かめる道具（`npm run shot`）の使い方 |
@@ -911,6 +937,8 @@ npm run e2e                # ビルドして 390px で（幅を変えるとき�
 **画面を写して目で確かめる**：`npm run shot`（画面・幅・明るい／暗いを選んで PNG に撮る。使い方は `docs/screen-shots.md`）。
 
 ## 14. 開発と公開
+
+前の [weather-note](https://github.com/Watanabe-Masao/weather-note) は、デモ版として作った叩き台です。このアプリは、Cloudflare Workers で新しく作りました。
 
 **βモデルの回帰テスト**：`test/data/comfort-golden.test.ts` が、決まった入力に対するモデルの出力を固定しています。出力の値は `comfort-golden.json` に入っています。モデルを意図して変えたときは、次のコマンドで値を書き直します。そのときは、理由を PR と正本の「変更の記録」に書き、`MODEL_VERSION` を上げます。
 
