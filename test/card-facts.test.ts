@@ -198,3 +198,15 @@ describe("同じ日の、気象庁の表の行と速報の行", () => {
     expect(RECENT_DAYS).toBeGreaterThan(FLOW_LOOKBACK + 1);
   });
 });
+
+describe("夜の冷え方の札：夕方から朝までの気温が、D1 から端末まで届く", () => {
+  it("今朝の下がりが前の 30 夜より大きい日に届き、残した夜が 30 に足りなければ出ない", async () => {
+    const db = await world({ hour: 9, past: [] });
+    const hoursOf = (low: number, upTo: number) => Array.from({ length: upTo }, (_, i) => ({ date: "x", n: i + 1, type: "actual", temp: i + 1 === 6 ? low : 15, rain: 0, quality: { temp: "normal" } }));
+    for (let ago = 31; ago >= 0; ago--)
+      db.raw.prepare("INSERT OR REPLACE INTO daily_recent (station, date, provider, row, hours, fetched_at) VALUES (?, ?, 'JMA-recent', '{}', ?, 'x')").run(KOCHI, d(-ago), JSON.stringify(ago ? hoursOf(10, 24) : hoursOf(4, 9)));
+    expect(await heard(db, 9)).toMatchObject([{ card: "nightFall", main: "昨日17時から今朝6時までの下がりは11.0℃で、", more: ["前の30日のどの夜よりも大きい"] }]);
+    db.raw.prepare("DELETE FROM daily_recent WHERE date = ?").run(d(-31));
+    expect(await heard(db, 9)).toEqual([]);
+  });
+});

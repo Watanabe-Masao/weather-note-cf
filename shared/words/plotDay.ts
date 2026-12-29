@@ -22,12 +22,16 @@ export const yearDotRainSaid = (v: number): Said => say`昨日 ${sayNumber(v, 1)
 /** 1 時間ごとの棒の図：いちばん多い 1 時間の量（強まったのが 1 時間だけの日は「最大」と言わない）と、目盛りの時刻。 */
 export const hourTopSaid = (v: number, mark: "top" | "only"): Said => (mark === "only" ? say`1時間に ${sayNumber(v, 1)}mm` : say`1時間に最大 ${sayNumber(v, 1)}mm`);
 export const degreeSaid = (v: number): Said => say`${sayNumber(v, 1, "℃")}`;
+/** 1 時間ごとの夜の線の図の、いちばん低い時刻の字（「7時 5.5℃」）。 */
+export const hourDegreeSaid = (h: number, v: number): Said => say`${h}時 ${sayNumber(v, 1, "℃")}`;
 export const hourTickSaid = (h: number): Said => say`${h}時`;
 /** 一日の気温の線の図の、いつもの時間帯の名前。 */
 export const dayBandSaid: Said = say`日中`;
 export const morningBandSaid: Said = say`朝`;
 /** 札の印：昨日の観測を話す札。 */
 export const pastSourceSaid: Said = say`昨日までの観測`;
+/** 札の印：昨日の夕方から今朝までを話す札。 */
+export const nightSourceSaid: Said = say`今朝までの観測`;
 /** 札の印：昨日の一日だけを話す札。 */
 export const ydaySourceSaid: Said = say`昨日の観測`;
 /** 札の印：この先の予報も言う日は「観測と予報」。 */

@@ -9,7 +9,7 @@ import { todayCards } from "../src/data/todayCards";
 import worker from "../worker/src/index";
 import type { CardFacts, SaidCard } from "../worker/src/cards/card";
 
-const facts: CardFacts = { today: dayOf("2026-12-24"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-12-24T09:00:00+09:00")), recent: [], hours: [], ten: [], ahead: [], past: [] };
+const facts: CardFacts = { today: dayOf("2026-12-24"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-12-24T09:00:00+09:00")), recent: [], hours: [], nights: [], ten: [], ahead: [], past: [] };
 const cold = "明日の朝は冷え込みます";
 const card: SaidCard = { card: "maxFlow", main: say`昨日の最高は${12}℃でした`, more: [say`続きの文`], basis: [say`根拠の行`], figure: null };
 const WIRE = { card: "maxFlow", main: "昨日の最高は12℃でした", more: ["続きの文"], basis: ["根拠の行"], figure: null };

@@ -19,7 +19,8 @@ export type StoryKind = (typeof STORY_ORDER)[number];
 // season（季節の始まり）と since（1978 年からの順位）は、気温の札（昨日・今日・明日の流れ）とは別の問いなので、別の項目にする（12/28 渡辺さんに見せた見本：最高気温の札と並ぶ）。
 // rainShape（昨日の雨がいつ強まったか）も、雨の続き・今月の雨（どちらも rain）とは別の問いなので、別の項目にする（12/29）。
 // edgeTime（昨日の最高・最低が、いつもと違う時間に出たか）は、値の流れや順位でなく時刻の話なので、別の項目にする（12/29）。
-export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape" | "edgeTime";
+// nightFall（昨日の夕方から今朝までに何℃下がったか）は、最低気温の値でなく下がり方の話なので、別の項目にする（12/29）。
+export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape" | "edgeTime" | "nightFall";
 
 export interface CardEntry {
   id: string;
@@ -38,6 +39,8 @@ export const TODAY_CARDS = [
   // いつもと違う時間に出た日（昨日の最高が日中の外・最低が朝の外で、2℃ 以上違う）。同じ項目なので 1 枚だけ出る（最高が先。めずらしい方）。
   { id: "edgeMax", kind: "event", item: "edgeTime", words: ["shared/words/edgeTimeCard.ts"] },
   { id: "edgeMin", kind: "event", item: "edgeTime", words: ["shared/words/edgeTimeCard.ts"] },
+  // 夜の冷え方（昨日の夕方から今朝までの下がりが、前の 30 夜のどれよりも大きい朝）。
+  { id: "nightFall", kind: "event", item: "nightFall", words: ["shared/words/nightFallCard.ts"] },
   // 昨日の雨の降り方（10mm 以上で、強まった時間を言える日）。
   { id: "rainShape", kind: "event", item: "rainShape", words: ["shared/words/rainShapeCard.ts", "shared/words/rainShape.ts"] },
   // 1978 年からの順位（昨日の最高・最低・雨の量が 3 番目まで）。3 つのうち 1 枚だけ出る（この順）。
