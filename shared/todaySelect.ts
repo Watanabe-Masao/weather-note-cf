@@ -18,7 +18,8 @@ export type StoryKind = (typeof STORY_ORDER)[number];
 /** 札が話す項目。同じ項目の札は 1 枚だけ出す。 */
 // season（季節の始まり）と since（1978 年からの順位）は、気温の札（昨日・今日・明日の流れ）とは別の問いなので、別の項目にする（12/28 渡辺さんに見せた見本：最高気温の札と並ぶ）。
 // rainShape（昨日の雨がいつ強まったか）も、雨の続き・今月の雨（どちらも rain）とは別の問いなので、別の項目にする（12/29）。
-export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape";
+// edgeTime（昨日の最高・最低が、いつもと違う時間に出たか）は、値の流れや順位でなく時刻の話なので、別の項目にする（12/29）。
+export type CardItem = "max" | "min" | "rain" | "sun" | "wind" | "season" | "since" | "rainShape" | "edgeTime";
 
 export interface CardEntry {
   id: string;
@@ -34,6 +35,9 @@ export const TODAY_CARDS = [
   // 季節の始まり（昨日がはじめての冬日・夏日など）。寒い側と暖かい側で札を分ける（色が札で決まる）。同じ項目なので 1 枚だけ出る。
   { id: "firstCold", kind: "event", item: "season", words: ["shared/words/seasonFirst.ts"] },
   { id: "firstWarm", kind: "event", item: "season", words: ["shared/words/seasonFirst.ts"] },
+  // いつもと違う時間に出た日（昨日の最高が日中の外・最低が朝の外で、2℃ 以上違う）。同じ項目なので 1 枚だけ出る（最高が先。めずらしい方）。
+  { id: "edgeMax", kind: "event", item: "edgeTime", words: ["shared/words/edgeTimeCard.ts"] },
+  { id: "edgeMin", kind: "event", item: "edgeTime", words: ["shared/words/edgeTimeCard.ts"] },
   // 昨日の雨の降り方（10mm 以上で、強まった時間を言える日）。
   { id: "rainShape", kind: "event", item: "rainShape", words: ["shared/words/rainShapeCard.ts", "shared/words/rainShape.ts"] },
   // 1978 年からの順位（昨日の最高・最低・雨の量が 3 番目まで）。3 つのうち 1 枚だけ出る（この順）。

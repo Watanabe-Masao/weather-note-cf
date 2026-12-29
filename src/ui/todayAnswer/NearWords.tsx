@@ -23,7 +23,7 @@ import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { SaidText } from "../SaidText";
-import { FirstTile, isFirst, isSince, RainShapeTile, SinceTile } from "./pastCard";
+import { EdgeTile, FirstTile, isEdge, isFirst, isSince, RainShapeTile, SinceTile } from "./pastCard";
 import { RunTile } from "./RunCard";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
@@ -83,6 +83,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const since = cards?.find(isSince);
   // 昨日の雨の降り方（12/29 渡辺さん「この形と条件で作る」）：10mm 以上で、強まった時間を言える日だけ。
   const shape = cards?.find((c) => c.card === "rainShape");
+  // いつもと違う時間に出た日（12/29 渡辺さん「2℃以上違う日だけ出す」）：昨日の最高が日中の外、最低が朝の外で出た日だけ。
+  const edge = cards?.find(isEdge);
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
@@ -92,13 +94,14 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
   const lastYear = lastYearCardOf(store, station, today);
-  if (!first && !since && !shape && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
+  if (!first && !since && !edge && !shape && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
         {first && <FirstTile card={first} />}
         {since && <SinceTile card={since} />}
+        {edge && <EdgeTile card={edge} />}
         {shape && <RainShapeTile card={shape} />}
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
         {month && <MonthRainTile input={month.input} result={month.result} words={month.words} {...(rank ? { rank } : {})} />}

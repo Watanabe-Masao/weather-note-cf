@@ -51,6 +51,8 @@ describe("今日の札の決まり", () => {
     expect(ids(s)).toEqual(["rainDry", "firstCold", "monthRainRank"]);
     expect(s.dropped).toEqual([
       { card: "firstWarm", why: "same-item" },
+      { card: "edgeMax", why: "over-limit" },
+      { card: "edgeMin", why: "over-limit" },
       { card: "rainShape", why: "over-limit" },
       { card: "sinceMax", why: "over-limit" },
       { card: "sinceMin", why: "over-limit" },

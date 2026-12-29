@@ -1,5 +1,5 @@
 // 主張：10 分ごとの観測の表から、いつ始まり、いつ終わり、何回あったか（12/28 渡辺さんの札「この順で全部進める」の 1 番目。記事から出た型の候補）。
-// 画面にはつながない（毎日の記事の材料が使う）。
+// 毎日の記事の材料が使う。edgeTimeOf だけは、今日のページの札（edgeTimeCard.ts）も使う。
 //   rainMarksOf ：雨の記録の続き。0.5mm に届かない雨（表の 0.0）も数える。
 //   sunMarksOf  ：日が差した時間の続きと、10 分に足りなかった所。
 //   windRunsOf  ：風向（北寄り・東寄り・南寄り・西寄り）の、1 時間以上の続き。
@@ -35,6 +35,8 @@ export function tenRowOf(x: { time: string; temp: string; rain: string; sun: str
 
 const minuteOf = (t: string) => +t.slice(0, 2) * 60 + +t.slice(3);
 const clockOf = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
+/** 表の i 番目（0 から）の時刻（"00:10"〜"24:00"）。 */
+export const tenTimeOf = (i: number) => clockOf((i + 1) * 10);
 const startOf = (r: TenRow) => clockOf(minuteOf(r.time) - 10);
 /** 00:10 から 24:00 までの 144 回が、1 つずつ順に並んでいるか。何番目かで時刻を数える型は、先にこれを確かめる（数だけを見ると、同じ時刻が 2 つで 1 つ抜けた表が通り、70 分を 1 時間と言う）。 */
 export const isFullTen = (rows: readonly Pick<TenRow, "time">[]) => rows.length === ROWS && rows.every((r, i) => r.time === clockOf((i + 1) * 10));

@@ -4,7 +4,7 @@
 // 1 つのファイルに 1 枚。使える言葉は、札の台帳（TODAY_CARDS）でその札に書いた物だけ（card.ledger）。
 // 端末へ返せるのは出口（worker/src/cardDoor.ts）だけ。図のための数は、状態の層が決めた点（shared/plotted.ts の Plotted）で渡し、ここでも画面でも中を見て判断しない。
 import type { SaidCard } from "../../../shared/cardWire";
-import type { Clock, Day, PastDay, SeenDay, StationId } from "../../../shared/facts";
+import type { Clock, Day, PastDay, SeenDay, StationId, TenDay } from "../../../shared/facts";
 import type { OfficialDay } from "../../../shared/jmaOfficial";
 import type { WeatherRow } from "../../../shared/types";
 
@@ -19,6 +19,8 @@ export interface CardFacts {
   recent: readonly SeenDay[];
   /** おとといから今日ここまでの、1 時間ごとの観測（同じく空のことがある）。 */
   hours: readonly WeatherRow[];
+  /** 昨日の 10 分ごとの気温（同じく空のことがある）。 */
+  ten: readonly TenDay[];
   /** 今日から先の、気象庁の予報（同じく空のことがある）。 */
   ahead: readonly OfficialDay[];
   /** 1978 年から昨日までの日ごとの値（古い順。表がまだ無い地点は空）。 */

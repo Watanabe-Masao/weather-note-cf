@@ -7,13 +7,13 @@ import { daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { type Plotted, readPlotted } from "../../../shared/plotted";
 import type { Said } from "../../../shared/said";
-import { hourTickSaid, hourTopSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
+import { dayBandSaid, degreeSaid, hourTickSaid, hourTopSaid, morningBandSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
 import { seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
 import { FactCard } from "../figures/FactCard";
 import { type FigureScale, Frame, share } from "../figures/figures";
-import { niceScale } from "../figures/scale";
+import { linePath, niceScale } from "../figures/scale";
 import { SaidText } from "../SaidText";
 
 const F = FIGURE.yearDots;
@@ -177,4 +177,63 @@ function HourBars({ figure, color, label }: { figure: Plotted; color: string; la
 /** 雨の降り方の札（12/29 渡辺さん「この形と条件で作る」）：伝えたいことは「昨日の雨が、いつ強まったか」。だから、その時間の棒だけに色を付ける。 */
 export function RainShapeTile({ card }: { card: SaidCard }) {
   return <PastTile card={card} id="rainShape" label="雨の降り方" color={DATA.rain} source={ydaySourceSaid} figure={card.figure && <HourBars figure={card.figure} color={DATA.rain} label="昨日の1時間ごとの雨の量" />} />;
+}
+
+const L = FIGURE.dayLine;
+/** 1 日の分の数（図の横の端）。 */
+const DAY_MIN = 1440;
+/** いつもの時間帯（時）と、その名前。札の名前で決まる（気象庁の予報の時間帯。文と印は Worker が決め、ここは帯を描くだけ。値は test/data/edge-time-card.test.ts が照らす）。 */
+export const EDGES = {
+  edgeMax: { label: "最高気温", color: "hot", band: dayBandSaid, from: 9, to: 18, up: true },
+  edgeMin: { label: "最低気温", color: "cold", band: morningBandSaid, from: 0, to: 9, up: false },
+} as const;
+type EdgeCard = SaidCard & { card: keyof typeof EDGES };
+export const isEdge = (c: SaidCard): c is EdgeCard => c.card in EDGES;
+/** 昨日の気温の線：いつもの時間帯を帯にし、日の最高（最低）を塗りの点、帯の中のいちばんを白抜きの点で置く。 */
+function DayLine({ figure, edge, color, label }: { figure: Plotted; edge: (typeof EDGES)[EdgeCard["card"]]; color: string; label: string }) {
+  const { points } = readPlotted(figure);
+  const vs = points.map((p) => p.v);
+  const scale = { lo: Math.min(...vs), hi: Math.max(...vs) };
+  return (
+    <Frame size="l" label={label} kind="day-line" height={L.height}>
+      {(g) => {
+        const x = (min: number) => g.x0 + share(min, { lo: 0, hi: DAY_MIN }) * (g.x1 - g.x0);
+        const placed = points.map((p) => ({ ...p, x: x(p.upTo!), y: L.bottom - share(p.v, scale) * (L.bottom - L.top) }));
+        const [left, right] = [x(edge.from * 60), x(edge.to * 60)];
+        return (
+          <>
+            <rect x={left} width={right - left} y={L.band} height={L.axis - L.band} rx={FIGURE.cell.radius} className="fig-band" />
+            <text x={(left + right) / 2} y={L.name} textAnchor="middle" className="chart-tick">
+              <SaidText said={edge.band} />
+            </text>
+            <line x1={g.x0} x2={g.x1} y1={L.axis} y2={L.axis} stroke="var(--line-strong)" />
+            <path d={linePath(placed.filter((p) => p.mark !== "top"), false)} fill="none" stroke="var(--ink-tertiary)" strokeWidth={lineLook("target", color).strokeWidth} strokeLinejoin="round" />
+            {placed.map((p, i) => {
+              if (!p.mark) return null;
+              const day = p.mark === "top";
+              return (
+                <g key={i}>
+                  <circle data-point={p.mark} cx={p.x} cy={p.y} r={day ? L.now : L.r} {...(day ? { fill: color } : { className: "fig-hollow", stroke: "var(--ink-secondary)", strokeWidth: FIGURE.dot.compareStroke })} />
+                  <text x={p.x} y={p.y + (edge.up ? -L.above : L.below)} textAnchor={p.x < g.x0 + L.side ? "start" : p.x > g.x1 - L.side ? "end" : "middle"} className="chart-tick" style={day ? { fill: color, fontWeight: "var(--weight-bold)" } : undefined}>
+                    <SaidText said={degreeSaid(p.v)} />
+                  </text>
+                </g>
+              );
+            })}
+            {HOUR_TICKS.map((t) => (
+              <text key={t} x={x(t * 60)} y={L.axis + L.tick} textAnchor={t === 0 ? "start" : t * 60 === DAY_MIN ? "end" : "middle"} className="chart-tick">
+                <SaidText said={hourTickSaid(t)} />
+              </text>
+            ))}
+          </>
+        );
+      }}
+    </Frame>
+  );
+}
+/** いつもと違う時間に出た日の札（12/29 渡辺さん「2℃以上違う日だけ出す」）：伝えたいことは「昨日の最低は、朝の寒さではない」。だから、朝の帯の外に点があることを見せる。 */
+export function EdgeTile({ card }: { card: EdgeCard }) {
+  const edge = EDGES[card.card];
+  const color = DATA[edge.color];
+  return <PastTile card={card} id="edgeTime" label={edge.label} color={color} source={ydaySourceSaid} figure={card.figure && <DayLine figure={card.figure} edge={edge} color={color} label="昨日の10分ごとの気温" />} />;
 }

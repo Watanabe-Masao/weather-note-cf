@@ -13,11 +13,13 @@
 // 出典：気象庁（過去の気象データ検索 日ごとの値、アメダス）。
 import { addDays } from "../../shared/dates";
 import { STATION_PLACES } from "../../shared/stationPlaces";
+import type { TenDay } from "../../shared/facts";
 import type { WeatherRow } from "../../shared/types";
 import type { Db } from "./accounts/types";
-import { aggregateRecentDay, type PointData } from "./amedas";
+import { aggregateRecentDay, type PointData, tenDayOf } from "./amedas";
 import { amedasKey, amedasUrl } from "./amedasArchive";
 import { hourFile } from "./amedasArrival";
+import { migrate } from "./migrate";
 import { doneOnce } from "./once";
 import type { Bucket } from "./r2Archive";
 import { retryingFetch } from "./retry";
@@ -56,19 +58,21 @@ const done = new WeakSet<Db>();
 export function ensureDailyRecentSchema(db: Db): Promise<void> {
   return doneOnce(done, db, async () => {
     for (const q of DAILY_RECENT_SCHEMA) await db.prepare(q).run();
+    // 版1（12/29 いつもと違う時間に出た日の札）：速報の行の、10 分ごとの気温と、日の最高・最低の出た時刻（shared/facts.ts の TenDay の JSON）。前からある行とページの行は NULL。
+    await migrate(db, "daily_recent", [["ALTER TABLE daily_recent ADD COLUMN ten TEXT"]]);
   });
 }
 
-const put = (db: Db, station: string, row: WeatherRow, at: string, hours: WeatherRow[] | null, observedTo: string | null) =>
+const put = (db: Db, station: string, row: WeatherRow, at: string, hours: WeatherRow[] | null, observedTo: string | null, ten: TenDay | null) =>
   db
-    .prepare("INSERT OR REPLACE INTO daily_recent (station, date, provider, temp, max, min, rain, sun, row, hours, observed_to, fetched_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-    .bind(station, row.date, row.provider, row.temp ?? null, row.max ?? null, row.min ?? null, row.rain ?? null, row.sun ?? null, JSON.stringify(row), hours && JSON.stringify(hours), observedTo, at);
+    .prepare("INSERT OR REPLACE INTO daily_recent (station, date, provider, temp, max, min, rain, sun, row, hours, observed_to, fetched_at, ten) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .bind(station, row.date, row.provider, row.temp ?? null, row.max ?? null, row.min ?? null, row.rain ?? null, row.sun ?? null, JSON.stringify(row), hours && JSON.stringify(hours), observedTo, at, ten && JSON.stringify(ten));
 
 /** 今月のページの行（前の日まで）を残す。 */
 export async function savePageDays(db: Db, station: string, rows: readonly WeatherRow[], at: string): Promise<void> {
   if (!rows.length) return;
   await ensureDailyRecentSchema(db);
-  await db.batch(rows.map((row) => put(db, station, row, at, null, null)));
+  await db.batch(rows.map((row) => put(db, station, row, at, null, null, null)));
 }
 
 /** ファイルの中の鍵（日本時間の YYYYMMDDhhmmss）の時刻。 */
@@ -117,7 +121,7 @@ export async function saveRecentDays(db: Db, bucket: Bucket | null, now = Date.n
       // その日の観測（次の日の 0:00 まで）のうち、いちばん新しい時刻。次の日のファイルの 0:10 からは、この行に使っていない。
       const end = `${addDays(day, 1).replaceAll("-", "")}000000`;
       const last = Object.keys(data).filter((k) => k <= end).sort().at(-1);
-      return last ? put(db, station, daily, at, hourly, keyTime(last)) : null;
+      return last ? put(db, station, daily, at, hourly, keyTime(last), tenDayOf(data, day)) : null;
     };
     const upTo = (day: string, h: number) => [0, 3, 6, 9, 12, 15, 18, 21].filter((b) => b <= h).map((b): [string, number] => [day, b]);
 

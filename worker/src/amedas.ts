@@ -4,6 +4,7 @@
 import { addDays, jstToday } from "../../shared/dates";
 import { windDirDeg, windDirOfAmedas } from "../../shared/ids/windDir";
 import { amedasWeather } from "../../shared/amedasWeather";
+import type { TenDay } from "../../shared/facts";
 import type { LiveExtremes, SinceHour } from "../../shared/liveExtremes";
 import type { Station, WeatherRow } from "../../shared/types";
 import { SourceError } from "./errors";
@@ -96,6 +97,26 @@ function sinceOf(last: string, data: PointData): { since?: SinceHour } {
   return { since: { from: +last.slice(8, 10), ...(rain == null ? {} : { rain }), ...(sunMin == null ? {} : { sun: sunMin / 60 }) } };
 }
 
+/** 1 日の 10 分ごとの気温（0:10 から 24:00 まで。24:00 は次の日の 0:00 の記録）と、締めの記録にある日の最高・最低・出た時刻。 */
+export function tenDayOf(data: PointData, day: string): TenDay {
+  const closing = data[`${compact(addDays(day, 1))}000000`];
+  // 0:00 の記録は前の日の 24:00 なので外し、終わりに次の日の 0:00 を足す。
+  const times = Array.from({ length: 24 }, (_, h) => String(h).padStart(2, "0")).flatMap((h) => ["00", "10", "20", "30", "40", "50"].map((m) => h + m)).slice(1);
+  const temps = [...times.map((t) => data[`${compact(day)}${t}00`]), closing].map((p) => value(p?.temp));
+  const edge = (name: string) => {
+    const v = value(closing?.[name]);
+    return v == null ? null : { v, at: timeOf(closing![`${name}Time`]) };
+  };
+  return { date: day, temps, max: edge("maxTemp"), min: edge("minTemp") };
+}
+/** 気象庁の時刻（世界時の時と分）を日本時間の "HH:MM" に。読めなければ null。 */
+const timeOf = (raw: unknown): string | null => {
+  const t = raw as { hour?: unknown; minute?: unknown } | undefined;
+  if (!Number.isInteger(t?.hour) || !Number.isInteger(t?.minute)) return null;
+  const pad = (n: number) => String(n).padStart(2, "0");
+  return `${pad(((t!.hour as number) + 9) % 24)}:${pad(t!.minute as number)}`;
+};
+
 /**
  * 気象庁の、その時点の今日の最高・最低と、起きた時刻（日本時間。気象庁の maxTempTime・minTempTime は世界時）。
  * 0:00 の記録は前の日の締めなので使わない（aggregateRecentDay と同じ）。値か時刻が欠けた側は出さない。
@@ -104,10 +125,8 @@ function soFarOf(key: string, source: Point): LiveExtremes | null {
   if (key.slice(8) === "000000") return null;
   const one = (name: string) => {
     const v = value(source[name]);
-    const t = source[`${name}Time`] as { hour?: unknown; minute?: unknown } | undefined;
-    if (v == null || !Number.isInteger(t?.hour) || !Number.isInteger(t?.minute)) return null;
-    const pad = (n: number) => String(n).padStart(2, "0");
-    return { v, at: `${pad(((t!.hour as number) + 9) % 24)}:${pad(t!.minute as number)}` };
+    const at = timeOf(source[`${name}Time`]);
+    return v == null || at == null ? null : { v, at };
   };
   const [max, min] = [one("maxTemp"), one("minTemp")];
   return max || min ? { ...(max ? { max } : {}), ...(min ? { min } : {}) } : null;

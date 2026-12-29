@@ -33,7 +33,7 @@
 | 出来事-05 | ○ | 今日の雨 | 今日の雨の出来事（降った時間・量） | 雨・雪 | — |
 | 出来事-06 | ○ | このあと | 今日の残りの時間で知っておくこと（雨の降り始め・晴れ間） | 時別（変数を選ぶ） | — |
 | 出来事-07 | ◆ | `northDryOf` | 晴れが 2 日以上続いた中で昼の風が北寄りに変わったかと、昼の露点の前の日との差（12/27、記事から出た仮説 K-04 を確かめて型に。毎日の記事の材料のため） | 日照・日射・風・湿度・気圧ほか | なし |
-| 出来事-08 | ◆ | `edgeTimeOf` | 日の最高・最低が、予報の時間帯（最高 9〜18 時・最低 0〜9 時）の外で出たか（12/28、同上） | 気温 | なし |
+| 出来事-08 | ◆ | `edgeTimeOf` | 日の最高・最低が、予報の時間帯（最高 9〜18 時・最低 0〜9 時）の外で出たか（12/28、同上） | 気温 | あり |
 | 出来事-10 | ◆ | `dryDayOf` | 空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える） | 風・湿度・気圧ほか | あり |
 | 順位-01 | ● | `standing.rank@3` | 範囲の中の順位 | 気温・日照・日射 | あり |
 | 順位-02 | ● | `agg.extreme@2` | いちばん低い・高い値 | 気温 | あり |
@@ -226,7 +226,7 @@
 |---|---|---|---|---|---|---|---|
 | 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`<br>◆ `seasonFirstOf`<br>◆ `stillOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`<br>◆ `monthDryRunOf`（画面なし）<br>◆ `rainMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `sunMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `windRunsOf`（画面なし） | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4` |
 | 傾向 | ◆ `flowStateOf`<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
-| 出来事 | ◆ `seasonFirstOf`<br>◆ `edgeTimeOf`（画面なし） | ◆ `rainShapeOf`<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし） | ◆ `northDryOf`（画面なし）<br>◆ `dryDayOf`<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
+| 出来事 | ◆ `seasonFirstOf`<br>◆ `edgeTimeOf` | ◆ `rainShapeOf`<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし） | ◆ `northDryOf`（画面なし）<br>◆ `dryDayOf`<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `seasonFirstOf`<br>◆ `monthDaysOf`<br>◆ `monthTopOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `monthDryRunOf`（画面なし） | ● `standing.rank@3`<br>◆ `seasonSpreadOf`（画面なし） | ◆ `seasonSpreadOf`（画面なし）<br>◆ `monthTopOf`（画面なし） | — | — | ● `series.features@4` |
 | 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `monthDaysOf`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `rainMarksOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`（画面なし）<br>◆ `sunMarksOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`（画面なし）<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◆ `nightFallOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◆ `threeHourlyOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◆ `northDryOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◐ `summaryCells` | ◆ `northDryOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◆ `dewMoveOf`（画面なし）<br>◐ `summaryCells` | ◆ `threeHourlyOf`（画面なし） | — | ● `series.features@4` |
@@ -352,7 +352,7 @@
 | 続き-08 | ◆ | `stillOf` | 画面なし |
 | 順位-04 | ◆ | `monthTopOf` | 画面なし |
 | 差-10 | ◆ | `threeHourlyOf` | 画面なし |
-| 出来事-08 | ◆ | `edgeTimeOf` | 画面なし |
+| 出来事-08 | ◆ | `edgeTimeOf` | `shared/claims/edgeTimeCard.ts` |
 
 ## まだ作っていない型
 

@@ -8,7 +8,7 @@
 /** 図で目立たせる点（どれかは状態の層が決める）：part＝目立たせる、top＝その中でいちばん大きく字を添える、only＝目立たせるのが 1 つだけで字を添える。 */
 const MARKS = ["part", "top", "only"] as const;
 export type PlotMark = (typeof MARKS)[number];
-/** 図の 1 点：日・値・観測か予報か。upTo は、今日ここまでの観測なら何時までの分か、1 時間ごとの値なら何時までの 1 時間か。 */
+/** 図の 1 点：日・値・観測か予報か。upTo は、今日ここまでの観測なら何時までの分か、1 時間ごとの値なら何時までの 1 時間か、10 分ごとの値なら 0 時から何分までか。 */
 export interface PlotPoint {
   date: string;
   v: number;

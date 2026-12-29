@@ -3,12 +3,13 @@
 //   （src/data/authority.ts：表が上、表に値が無ければ速報で埋める）で 1 つにする。Worker は画面のコードを読めないので、
 //   同じ答えになることは試験（test/card-facts.test.ts）が照らす。
 // - 1 時間ごと：同じ表の速報の行が持つ、毎正時の観測（おとといから今日ここまで）。
+// - 10 分ごと：同じ行が持つ、昨日の気温と、日の最高・最低の出た時刻。
 // - 予報：気象庁の発表の日ごとの値（forecastHistory.ts の forecastOfficial）。
 // - 過ぎた日：日ごとの記録の表（dailyHistory.ts、1978 年から）と、そのあとの日の daily_recent。同じ日は、気象庁の表の行を採り、無ければ締まった速報の値。
 //   表は 1 日に何度も変わらないので、読んだ物を同じ起動の中で PAST_KEEP_MS だけ使い回す（読むのは約 1.8 万行）。
 // 残していない地点・表がまだ無いときは空のまま（その札が出ないだけ）。読めなかったときも空にして、わけを呼ぶ側に渡す。
 import { addDays, jstToday } from "../../shared/dates";
-import { type Clock, clockOf, type Day, dayOf, type PastDay, type SeenDay, type StationId } from "../../shared/facts";
+import { type Clock, clockOf, type Day, dayOf, type PastDay, type SeenDay, type StationId, type TenDay } from "../../shared/facts";
 import type { OfficialDay } from "../../shared/jmaOfficial";
 import { STATION_PLACES } from "../../shared/stationPlaces";
 import type { WeatherRow } from "../../shared/types";
@@ -45,6 +46,13 @@ async function recentHours(db: Db, station: StationId, today: Day): Promise<Weat
     .bind(station, addDays(today, -HOUR_DAYS), today)
     .all<{ hours: string }>();
   return results.flatMap((r) => JSON.parse(r.hours) as WeatherRow[]);
+}
+
+/** 昨日の 10 分ごとの気温。 */
+async function yesterdayTen(db: Db, station: StationId, today: Day): Promise<TenDay[]> {
+  await ensureDailyRecentSchema(db);
+  const r = await db.prepare("SELECT ten FROM daily_recent WHERE station = ? AND provider = 'JMA-recent' AND ten IS NOT NULL AND date = ?").bind(station, addDays(today, -1)).first<{ ten: string }>();
+  return r ? [JSON.parse(r.ten) as TenDay] : [];
 }
 
 const PAST_KEEP_MS = 30 * 60_000;
@@ -98,16 +106,17 @@ export async function cardFacts(db: Db | undefined, station: StationId, now: Clo
   };
   const kept = db && STATION_PLACES[station] ? db : null;
   const nowIso = `${new Date(now + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-  const [recent, hours, ahead, past] = kept
+  const [recent, hours, ten, ahead, past] = kept
     ? await Promise.all([
         read<SeenDay>(() => recentDays(kept, station, today)),
         read<WeatherRow>(() => recentHours(kept, station, today)),
+        read<TenDay>(() => yesterdayTen(kept, station, today)),
         read<OfficialDay>(async () => {
           const r = await forecastOfficial(kept, station, today, nowIso);
           return r.supported ? r.days : [];
         }),
         read<PastDay>(() => pastDays(kept, station, today, now)),
       ])
-    : [[], [], [], []];
-  return { today, station, now, recent, hours, ahead, past };
+    : [[], [], [], [], []];
+  return { today, station, now, recent, hours, ten, ahead, past };
 }
