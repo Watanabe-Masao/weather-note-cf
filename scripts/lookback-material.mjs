@@ -494,6 +494,7 @@ const BRIEF = {
   northDryOf: pick("言えること"),
   nightFallOf: pick("言えること"),
   hourDiffOf: pick("言えること"),
+  feelReasonOf: pick("言えること"),
   rainMarksOf: pick("言えること"),
   sunMarksOf: pick("言えること"),
   windRunsOf: pick("言えること"),

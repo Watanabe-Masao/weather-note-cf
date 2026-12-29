@@ -45,6 +45,7 @@ import { tempChange } from "../shared/wpe/ops/tempChange";
 import { type AggDay, aggregateOf, dayDeltaOf } from "../shared/wpe/publicPeriod";
 import { seriesOfDayRows, seriesOfHours } from "../shared/wpe/series";
 import type { Outcome } from "../shared/wpe/types";
+import { feelFactOf } from "./lookback-feel-facts";
 import { moveFactsOf } from "./lookback-move-facts";
 
 export interface FactsInput {
@@ -490,6 +491,9 @@ export function factsOf(x: FactsInput): Fact[] {
     const hdHead = { type: "hourDiffOf", of: `${HOUR_DIFF_NAME[item]}の、前の日の同じ時刻との差（1〜24時の毎正時）` };
     out.push(hd.kind === "ok" ? { ...hdHead, ok: true, claim: { ...hd, 言えること: hourDiffLines(hd) } } : { ...hdHead, ok: false, why: HOUR_DIFF_WHY[hd.why] });
   }
+
+  // 体感温度の、前の日の同じ時間との差と、いちばん効いた要因
+  out.push(feelFactOf(station, date, x.hours));
 
   // 10 分ごとの表から：雨の記録・日が差した時間・風向の続きと、最高・最低が出た時刻
   const ten: TenRow[] = (x.ten ?? []).map((r) => tenRowOf({ time: r.time, temp: r.raw.temp, rain: r.raw.rain, sun: r.raw.sunMin, direction: r.raw.direction }));

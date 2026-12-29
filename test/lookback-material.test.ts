@@ -456,6 +456,22 @@ describe("型の事実", () => {
     expect(at(3)("hourDiffOf")[0]).toEqual(["前の日の同じ時刻より、24回のうち低い8回・高い8回・同じ7回・分からない（値が無い）1回", "時刻の順：前の日の同じ時刻より、1〜2時は7.0℃低い、3時は分からない（値が無い）、4〜9時は7.0℃低い、10〜16時は同じ、17〜24時は3.0〜7.5℃高い"]);
     expect(at(17)("nightFallOf")[0][2]).toBe("この日の17時から24時：分からない（値が無い）");
   });
+  it("体感温度の前の日との差：時間帯ごとに書き、要因は言えるときだけ。4つに分けた数は行に出さない", () => {
+    const row = (date: string, n: number, wind: number | null) => ({ date, n, type: "actual", provider: "JMA", raw: {}, quality: {}, temp: 10, humidity: 60, wind, sun: 0, rain: 0 }) as unknown as WeatherRow;
+    const at = (gap: readonly number[], station = "47893") => {
+      const hours = [...Array.from({ length: 24 }, (_, i) => row("2026-12-05", i + 1, 6)), ...Array.from({ length: 24 }, (_, i) => row(DATE, i + 1, gap.includes(i + 1) ? null : i < 6 ? 6 : 1.5))];
+      return factsOf({ station, date: DATE, days: [], hours, fetchedAt: NOW, normals: null }).find((f) => f.type === "feelReasonOf") as unknown as { ok: boolean; why?: string; claim: { 言えること: string[] } };
+    };
+    const lines = at([]).claim.言えること;
+    expect(lines).toHaveLength(7);
+    expect(lines[0]).toBe("夜明け前（0〜6時）の体感温度：日なたも日かげも差が0.0℃（ほぼ同じ）");
+    expect(lines[6]).toMatch(/^夜遅く（20〜24時）の体感温度：日なたも日かげも\d+\.\d℃高い（いちばん効いた要因は「風が弱まって」。平均気温はほぼ同じ）$/);
+    expect(lines[3]).toMatch(/2日とも直射は無い$/);
+    expect(at([21, 22, 23]).claim.言えること[6]).toBe("夜遅く（20〜24時）の体感温度：分からない（値がそろわないか、風速計が移った前と後）");
+    expect(at([21]).claim.言えること[6]).toContain("（うち3時間分）");
+    expect(at([], "47662")).toMatchObject({ ok: false, why: "高知だけ" });
+    expect(factsOf({ station: "47893", date: DATE, days: [], hours: [], fetchedAt: NOW, normals: null }).find((f) => f.type === "feelReasonOf")).toMatchObject({ ok: false, why: "1時間ごとの値がそろう時間帯が無い" });
+  });
   describe("一日の中の天気の移り変わり", () => {
     /** 1 字が 1 時間：晴・曇・雨（0.0mm）・大（雨 8.0mm）・雷（雷雨 8.0mm）・？（記録なし）。前の日の行も渡す。 */
     const skyFor = (pat: string) => {
