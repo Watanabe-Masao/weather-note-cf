@@ -4,6 +4,7 @@
 //   - 話すのは締まった昨日だけ。10 分ごとの気温が 1 つでも欠けていれば出さない（朝や日中のいちばんが、欠けた所にあったかもしれない）。
 //   - 比べるのは、日の最高（最低）と、時間帯の中の 10 分ごとの気温のいちばん高い（低い）値。わけ（寒気が入った、など）は言わない。
 //   - 日ごとの値（気象庁の表）と違うときは出さない（同じ日の値が、画面の中で 2 通りに見えないように）。
+//   - 10 分ごとの気温に、日の最高より高い（最低より低い）値があるときも出さない（どちらかが誤り。差は大きさだけで出すので、気づかずに文になる）。
 //   - 図の点は、10 分ごとの 144 個（upTo は 0 時から何分までか。時間帯の中のいちばんに part の印）と、そのあとに日の最高（最低）の 1 個（top）。
 import { addDays } from "../dates";
 import type { Day, PastDay, TenDay } from "../facts";
@@ -52,12 +53,14 @@ export function edgeTimeCardOf(today: Day, ten: readonly TenDay[], past: readonl
   const daily = past.find((d) => d.date === date)?.[item];
   if (typeof daily === "number" && r1(daily) !== r1(edge.v)) return null;
 
+  const beats = (a: number, b: number) => (item === "max" ? a > b : a < b);
+  if (temps.some((t) => beats(t, edge.v))) return null;
+
   const rows = temps.map((temp, i) => ({ time: tenTimeOf(i), temp, rain: null, sun: null, direction: null }));
   const c = edgeTimeOf({ item, v: edge.v, minute: endOfDay(edge.at, edge.v, temps), rows });
   if (c.kind !== "ok" || !c.outside) return null;
   const { from, to } = edgeHoursOf(item);
   const list = temps.map((v, i) => ({ v, upTo: (i + 1) * 10 }));
-  const beats = (a: number, b: number) => (item === "max" ? a > b : a < b);
   const inside = list.filter((p) => p.upTo >= from * 60 && p.upTo <= to * 60).reduce((a, b) => (beats(b.v, a.v) ? b : a));
   const [hour, minute] = c.at[0]!.split(":").map(Number) as [number, number];
   const point = { date, how: "observed" as const };

@@ -96,37 +96,48 @@ export function refCheckOf(rule, results, { only = false } = {}) {
   return bad.length ? { ok: false, why: `${rule.id} で、守られていない・回していない壊し方：${bad.join("・")}` } : { ok: true };
 }
 
+/** 台帳の判定のうち、知らせなくてよい物。 */
+const AREA_OK = ["済み", "範囲の中で済み", "期待どおり"];
+
 /**
  * 毎日の確認（.github/workflows/break-check.yml、12/29 渡辺さん「毎日、夜中に回す」）：台帳ごとの結果を、台帳の壊し方と照らして、気づけていない物を集める。
  *   - ふつうの台帳は「守られている」でない壊し方、negative は出るはずの判定と違う物。
  *   - 結果に無い壊し方・結果が無い台帳・一部だけ回した結果は「確かめられなかった」に数える（黙って 0 件にしない）。
+ *   - 壊し方は、決まり（rule）と id の両方で結果と照らす。同じ壊し方の結果が 2 つあれば、どちらが正しいか決められないので「確かめられなかった」。
+ *   - 壊し方の無い必須の決まり・埋まらない必須の穴・根拠の切れた引き継ぎは、壊し方を 1 つずつ見ても出ないので、台帳の判定（areaVerdict）で見る（12/29 再審査 R3 の N01）。
  *   - 戻したあとに通らない試験があれば、その台帳の結果は信じられないので 1 件に数える。
+ * negative は、判定そのものの確かめ（わざと「守られていない」と出させる物）なので、守られている数とは分けて数える。
  * ledgers：[{ name, ledger }]。results：{ 台帳の名前: 結果の JSON }。
  */
 export function dailyOf(ledgers, results) {
   const failed = [];
   let total = 0;
+  let negative = 0;
   for (const { name, ledger } of ledgers) {
-    const all = ledger.rules.flatMap((r) => r.mutations);
+    const all = ledger.rules.flatMap((r) => r.mutations.map((m) => ({ ...m, rule: r.id })));
+    if (ledger.purpose === "negative") negative += all.length;
     total += all.length;
     const out = results[name];
     if (!out || out.only) {
       failed.push({ ledger: name, id: "（全部）", verdict: "確かめられなかった", why: out ? "一部だけ回した結果" : `結果が無い（途中で止まった。壊し方 ${all.length} 件）` });
       continue;
     }
+    const before = failed.length;
     if (!out.restoredAndGreen) failed.push({ ledger: name, id: "（全部）", verdict: "戻しても通らない", why: out.afterError ?? ((out.afterFail ?? []).join("、") || "結果が無い") });
     for (const m of all) {
-      const r = out.results.find((x) => x.mutation === m.id);
-      if (!r) failed.push({ ledger: name, id: m.id, verdict: "確かめられなかった", why: m.why });
+      const got = out.results.filter((x) => x.rule === m.rule && x.mutation === m.id);
+      const r = got[0];
+      if (got.length !== 1) failed.push({ ledger: name, id: m.id, verdict: "確かめられなかった", why: got.length ? `結果が ${got.length} つある：${m.why}` : m.why });
       else if (r.verdict !== (m.expectVerdict ?? "守られている")) failed.push({ ledger: name, id: m.id, verdict: r.verdict, why: m.why });
     }
+    if (failed.length === before && !AREA_OK.includes(out.areaVerdict)) failed.push({ ledger: name, id: "（全部）", verdict: out.areaVerdict ?? "確かめられなかった", why: out.areaWhy ?? "台帳の判定が無い（途中で止まった）" });
   }
-  return { total, failed };
+  return { total, negative, failed };
 }
 
 /** 毎日の確認の知らせ（issue の中身）。 */
-export function dailyReport({ total, failed }, { sha, url }) {
-  if (!failed.length) return `壊して確かめる確認：${total} 件すべて、壊すと狙った試験が気づいた（${sha}、[実行の記録](${url})）。\n`;
+export function dailyReport({ total, negative, failed }, { sha, url }) {
+  if (!failed.length) return `壊して確かめる確認：${total - negative} 件すべて、壊すと狙った試験が気づいた。判定の確かめ ${negative} 件も、期待どおりの判定になった（${sha}、[実行の記録](${url})）。\n`;
   const cell = (s) => String(s ?? "").replaceAll("|", "\\|").replace(/\s+/g, " ").slice(0, 200);
   return [
     `壊して確かめる確認：${total} 件のうち、下の ${failed.length} 件を確かめられていない（${sha}、[実行の記録](${url})）。`,

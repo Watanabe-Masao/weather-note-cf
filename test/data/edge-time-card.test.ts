@@ -77,6 +77,12 @@ describe("いつもと違う時間に出た日の札", () => {
     expect(main(edgeMin(facts(ten({ "22:30": 7.9 }, { min }))))).toBe("昨日の最低7.9℃は、朝ではなく22時30分ごろに出た");
     expect(edgeMin(facts(ten({ "22:30": 7.9, "06:00": 7.9 }, { min })))).toBeNull();
   });
+  it("ET6b 10 分ごとの気温が、日の最高より高い（最低より低い）日は出さない。同じ値なら出す", () => {
+    const max = { v: 20, at: "01:00" };
+    expect(edgeMax(facts(ten({ "01:00": 20, "12:00": 25 }, { max })))).toBeNull();
+    expect(edgeMin(facts(ten({ "05:00": 3 }, { min: { v: 8, at: "23:00" } })))).toBeNull();
+    expect(edgeMax(facts(ten({ "01:00": 20 }, { max })))).not.toBeNull();
+  });
   it("ET7 画面の帯は、文の時間帯と同じ", () => {
     expect([EDGES.edgeMax.from, EDGES.edgeMax.to]).toEqual(Object.values(edgeHoursOf("max")));
     expect([EDGES.edgeMin.from, EDGES.edgeMin.to]).toEqual(Object.values(edgeHoursOf("min")));
