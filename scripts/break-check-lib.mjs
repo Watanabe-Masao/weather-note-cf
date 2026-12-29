@@ -95,3 +95,48 @@ export function refCheckOf(rule, results, { only = false } = {}) {
   const bad = ids.filter((id) => !results.some((r) => r.rule === rule.id && r.mutation === id && r.verdict === "守られている"));
   return bad.length ? { ok: false, why: `${rule.id} で、守られていない・回していない壊し方：${bad.join("・")}` } : { ok: true };
 }
+
+/**
+ * 毎日の確認（.github/workflows/break-check.yml、12/29 渡辺さん「毎日、夜中に回す」）：台帳ごとの結果を、台帳の壊し方と照らして、気づけていない物を集める。
+ *   - ふつうの台帳は「守られている」でない壊し方、negative は出るはずの判定と違う物。
+ *   - 結果に無い壊し方・結果が無い台帳・一部だけ回した結果は「確かめられなかった」に数える（黙って 0 件にしない）。
+ *   - 戻したあとに通らない試験があれば、その台帳の結果は信じられないので 1 件に数える。
+ * ledgers：[{ name, ledger }]。results：{ 台帳の名前: 結果の JSON }。
+ */
+export function dailyOf(ledgers, results) {
+  const failed = [];
+  let total = 0;
+  for (const { name, ledger } of ledgers) {
+    const all = ledger.rules.flatMap((r) => r.mutations);
+    total += all.length;
+    const out = results[name];
+    if (!out || out.only) {
+      failed.push({ ledger: name, id: "（全部）", verdict: "確かめられなかった", why: out ? "一部だけ回した結果" : `結果が無い（途中で止まった。壊し方 ${all.length} 件）` });
+      continue;
+    }
+    if (!out.restoredAndGreen) failed.push({ ledger: name, id: "（全部）", verdict: "戻しても通らない", why: out.afterError ?? ((out.afterFail ?? []).join("、") || "結果が無い") });
+    for (const m of all) {
+      const r = out.results.find((x) => x.mutation === m.id);
+      if (!r) failed.push({ ledger: name, id: m.id, verdict: "確かめられなかった", why: m.why });
+      else if (r.verdict !== (m.expectVerdict ?? "守られている")) failed.push({ ledger: name, id: m.id, verdict: r.verdict, why: m.why });
+    }
+  }
+  return { total, failed };
+}
+
+/** 毎日の確認の知らせ（issue の中身）。 */
+export function dailyReport({ total, failed }, { sha, url }) {
+  if (!failed.length) return `壊して確かめる確認：${total} 件すべて、壊すと狙った試験が気づいた（${sha}、[実行の記録](${url})）。\n`;
+  const cell = (s) => String(s ?? "").replaceAll("|", "\\|").replace(/\s+/g, " ").slice(0, 200);
+  return [
+    `壊して確かめる確認：${total} 件のうち、下の ${failed.length} 件を確かめられていない（${sha}、[実行の記録](${url})）。`,
+    "",
+    "アプリの動きが壊れたという知らせではない。画面や計算を移したあと、試験の守りが前の所に残っていることが多い。",
+    "手元で `node scripts/break-check.mjs test/quality/rules/<台帳>.json --only <id>` を回し、壊す所・誤答・試験を今の作りに合わせる（`docs/runbook.md` の 1 章）。",
+    "",
+    "| 台帳 | id | 判定 | 壊し方 |",
+    "|---|---|---|---|",
+    ...failed.map((f) => `| ${cell(f.ledger)} | ${cell(f.id)} | ${cell(f.verdict)} | ${cell(f.why)} |`),
+    "",
+  ].join("\n");
+}
