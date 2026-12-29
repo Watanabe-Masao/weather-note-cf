@@ -1906,7 +1906,7 @@ with sync_playwright() as p:
         check("IS1 過ぎた日：発表と実績の先頭に結論の1文（当たったか）、すぐ下に発表の値と実績の値。残りは「発表を通して見ると」。はみ出さない",
               is_past and is_past["first"] and re.search(r"^.+時の発表と比べて、[^。]+。$", is_past["lead"]) and len(is_past["vals"]) == 2 and "発表" in is_past["vals"][0] and is_past["vals"][1].startswith("実績") and is_past["heads"] == ["発表を通して見ると"] and len(is_past["rest"]) >= 1 and is_past["wide"] <= 0, str(is_past))
         check("IS2 今日（昼まで）：まだ「ここまでの実績」は言わず、予報の動きと変わった回数だけ（当たったかは言わない）。先頭の下は短い形",
-              is_today and "実績" not in is_today["lead"] and any(t.startswith("最高気温の予報の幅") for t in is_today["rest"]), str(is_today))
+              is_today and "実績" not in is_today["lead"] and any(t.startswith("予報の幅（") for t in is_today["rest"]), str(is_today))
         check("RA0 雨・風の画面には行き方だけ。押すとまとめの「発表と実績」が開く。今日は観測のある 12時までで言う（まだ観測が無いときの一文は test/rain-as-of-start.test.ts）",
               ra_here and ra_tab == "発表と実績" and af_today == "12時までの雨量は、予報1.0mm・実績0.0mm。", (ra_here, ra_tab, af_today))
         check("RA1 雨の量（参考）：発表と実績の表のあと。出どころが先（予報 Open-Meteo・実績 気象庁）、選んだ発表の時点の一文、3つの数は小数1桁、押すと0〜6時から6時間ごと、はみ出さない",

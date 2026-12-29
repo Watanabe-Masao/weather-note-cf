@@ -1,8 +1,8 @@
 {
  "ledger": "test/quality/rules/state.json",
  "only": false,
- "head": "78c2bb9",
- "at": "2026-12-18T15:07:12.522Z",
+ "head": "fe6c439",
+ "at": "2026-12-29T06:15:46.094Z",
  "results": [
   {
    "rule": "S1",
@@ -427,8 +427,11 @@
   {
    "rule": "S9a",
    "mutation": "S9a-a",
-   "why": "前の形（無いわけを言わず「値なし」）",
-   "wrong": "値なし",
+   "why": "前の形（無いわけを言わず「値なし」）。わけの名前は正本から引くので、札が描く所を壊す",
+   "detail": [
+    "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
+   ],
+   "wrong": "値なし 値なし 値なし",
    "catch": [
     {
      "file": "test/data/day-glance-states.test.ts",
@@ -499,19 +502,19 @@
    "detail": [
     "探りなし（部品の中の壊し方）：落ちるはずの試験が書いた誤答で落ちるかだけで見る"
    ],
-   "wrong": "[ '少なくとも 2日', '少なくとも 1日', '—' ]",
+   "wrong": "[ '—', '少なくとも 1日', '—' ]",
    "catch": [
     {
      "file": "test/data/year-counts.test.ts",
      "test": "冬日・嵐の日の 3 値（M-03） 読み込み中の日があれば、日数も差も「—」",
-     "wrong": "[ '少なくとも 2日', '少なくとも 1日', '—' ]",
+     "wrong": "[ '—', '少なくとも 1日', '—' ]",
      "exact": true,
      "echo": false,
      "found": 1,
      "failed": 1,
-     "message": "AssertionError: expected [ '少なくとも 2日', '少なくとも 1日', '—' ] to deeply equal [ '—', '—', '—' ]",
+     "message": "AssertionError: expected [ '—', '少なくとも 1日', '—' ] to deeply equal [ '—', '—', '—' ]",
      "received": [
-      "[ '少なくとも 2日', '少なくとも 1日', '—' ]"
+      "[ '—', '少なくとも 1日', '—' ]"
      ],
      "reason": "狙った誤答で落ちた"
     }

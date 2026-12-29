@@ -30,11 +30,23 @@ describe("発表と実績の結論の文", () => {
     expect(of({ ...base, focus: null }, "issue.hit")).toBeUndefined();
   });
   it("過ぎた日：実績にいちばん近かった発表（同じ近さなら新しい発表。種類ごとの実績で比べる。3つより少なければ言わない）", () => {
-    expect(of(base, "issue.closest")).toBe("最高気温の実績（15.2℃）にいちばん近かったのは、前日17時の発表（15.0℃）。");
+    expect(of(base, "issue.closest")).toBe("9〜18時の最高気温の実績（15.2℃）にいちばん近かったのは、前日17時の発表（15.0℃）。");
     expect(of({ ...base, slots: [s("2日前17時", 15, 6), s("前日11時", 16, 6), s("前日17時", 15, 6)] }, "issue.closest")).toContain("前日17時の発表（15.0℃）");
-    expect(of({ ...base, actualMaxOf: { VPFD51: 15.2, VPFW50: 17.1 } }, "issue.closest")).toBe("最高気温の実績（17.1℃）にいちばん近かったのは、3日前17時の発表（17.0℃）。");
+    expect(of({ ...base, actualMaxOf: { VPFD51: 15.2, VPFW50: 17.1 } }, "issue.closest")).toBe("1日の最高気温の実績（17.1℃）にいちばん近かったのは、3日前17時の発表（17.0℃）。");
     expect(of({ ...base, slots: SLOTS.slice(2) }, "issue.closest")).toBeUndefined();
     expect(of({ ...base, when: "ahead" }, "issue.closest")).toBeUndefined();
+  });
+  it("最高がどの時間の物かを書く：近かった発表の行は比べた実績の範囲を、予報の幅は週間（1日）と府県（9〜18時）を分けて（12/29 渡辺さん）", () => {
+    const rows = (x: IssueInput, kind: string) => issueInsights(x).find((i) => i.kind === kind)?.rows;
+    expect(rows(base, "issue.closest")).toEqual([{ k: "いちばん近かった発表", v: "前日17時の発表", d: "予報 15.0℃／9〜18時の最高 15.2℃" }]);
+    expect(rows({ ...base, actualMaxOf: { VPFD51: 15.2, VPFW50: 17.1 } }, "issue.closest")).toEqual([{ k: "いちばん近かった発表", v: "3日前17時の発表", d: "予報 17.0℃／1日の最高 17.1℃" }]);
+    expect(rows(base, "issue.range")).toEqual([
+      { k: "予報の幅（1日の最高）", v: "17.0〜18.0℃", d: "7日前11時の発表 18.0℃ → 3日前17時の発表 17.0℃" },
+      { k: "予報の幅（9〜18時の最高）", v: "15.0〜16.0℃", d: "前日11時の発表 16.0℃ → 前日17時の発表 15.0℃" },
+    ]);
+    // 片方の種類しか無ければ1行。変わらなければ「のまま」、発表が1つだけなら値だけ。
+    expect(rows({ ...base, slots: [s("2日前11時", 16, 6), s("前日11時", 16, 6)] }, "issue.range")).toEqual([{ k: "予報の幅（9〜18時の最高）", v: "16.0℃のまま", d: "2日前11時の発表から" }]);
+    expect(rows({ ...base, slots: SLOTS.slice(1) }, "issue.range")?.[0]).toEqual({ k: "予報の幅（1日の最高）", v: "17.0℃", d: "3日前17時の発表" });
   });
   it("今日：ここまでの実績と選んだ発表。15時より前は言わない", () => {
     const today: IssueInput = { ...base, when: "today", actual: null, actualMaxOf: {}, focus: s("当日5時", 16, 6), soFar: { upTo: 20, max: 15.2 } };

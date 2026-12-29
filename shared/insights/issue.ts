@@ -80,6 +80,9 @@ const hit = (actual: ActualValue, forecast: number) => {
   return `予報より${a === b ? f1(a) : `${f1(a)}〜${f1(b)}`}℃${ds[0] > 0 ? "高かった" : "低かった"}（ほぼ予報どおり）`;
 };
 
+/** 最高がどの時間の物か（府県は 9〜18時、週間は 1 日）。違う範囲の数を、同じ名前で並べない。 */
+const SPAN: Record<IssueSlot["kind"], string> = { VPFD51: "9〜18時の最高", VPFW50: "1日の最高" };
+
 export function issueInsights(x: IssueInput): Insight[] {
   const out: Insight[] = [];
   const f = x.focus;
@@ -134,7 +137,7 @@ export function issueInsights(x: IssueInput): Insight[] {
       const d = Math.abs(d1(a, s.max));
       if (!best || d <= best.d) best = { s, a, d };
     }
-    if (best) out.push({ kind: "issue.closest", section: "issue", score: P.issue.closestScore, facts: { a: best.a, f: best.s.max }, text: `最高気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。`, rows: [{ k: "いちばん近かった発表", v: `${best.s.word}の発表`, d: `予報 ${fc(best.s.max)}℃／実績 ${f1(best.a)}℃` }] });
+    if (best) out.push({ kind: "issue.closest", section: "issue", score: P.issue.closestScore, facts: { a: best.a, f: best.s.max }, text: `${SPAN[best.s.kind]}気温の実績（${f1(best.a)}℃）にいちばん近かったのは、${best.s.word}の発表（${fc(best.s.max)}℃）。`, rows: [{ k: "いちばん近かった発表", v: `${best.s.word}の発表`, d: `予報 ${fc(best.s.max)}℃／${SPAN[best.s.kind]} ${f1(best.a)}℃` }] });
   }
 
   // 今日：ここまでの実績と、選んだ発表。15時を過ぎてから（それより前は、最高がまだ出ていない）。
@@ -161,7 +164,13 @@ export function issueInsights(x: IssueInput): Insight[] {
       lo === hi
         ? `最高気温の予報は、${first.word}の発表から${fc(lo)}℃のまま${ahead ? "" : "だった"}。`
         : `最高気温の予報は、${first.word}の発表の${fc(first.max)}℃から${last.word}の発表の${fc(last.max)}℃まで、${fc(lo)}〜${fc(hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
-    out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? P.issue.mainScore : P.issue.rangeScore, must: x.when === "ahead", facts: { lo, hi }, text, rows: [{ k: "最高気温の予報の幅", v: lo === hi ? `${fc(lo)}℃のまま` : `${fc(lo)}〜${fc(hi)}℃`, d: lo === hi ? `${first.word}の発表から` : `${first.word}の発表 ${fc(first.max)}℃ → ${last.word}の発表 ${fc(last.max)}℃` }] });
+    out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? P.issue.mainScore : P.issue.rangeScore, must: x.when === "ahead", facts: { lo, hi }, text, rows: (["VPFW50", "VPFD51"] as const).flatMap((kind) => {
+      const of = withMax.filter((s) => s.kind === kind);
+      if (!of.length) return [];
+      const [a, b] = [Math.min(...of.map((s) => s.max)), Math.max(...of.map((s) => s.max))];
+      const [p, q] = [of[0], of[of.length - 1]];
+      return [{ k: `予報の幅（${SPAN[kind]}）`, v: a === b ? `${fc(a)}℃${of.length > 1 ? "のまま" : ""}` : `${fc(a)}〜${fc(b)}℃`, d: p === q ? `${p.word}の発表` : a === b ? `${p.word}の発表から` : `${p.word}の発表 ${fc(p.max)}℃ → ${q.word}の発表 ${fc(q.max)}℃` }];
+    }) });
   }
 
   // 変わった回数（同じ種類の発表どうし）。比べる材料が無いときと、1度も変わっていないときは言わない（一覧の上の枠が言う）。

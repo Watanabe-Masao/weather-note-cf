@@ -44,14 +44,14 @@
      "why": "1 日の画面：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
      "file": "src/ui/DayDetail.tsx",
      "find": "  const dayMissing = row ? null : claimMissingOf(dayClaimOf(store, station, date, today, \"max\"), today);",
-     "replace": "  const dayMissing = row ? null : \"この日の記録はありません\";",
+     "replace": "  const dayMissing = row ? null : ({ state: \"none\", what: \"day\", future: false } as const);",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
      "catch": [
       {
        "file": "test/data/state-parts.test.ts",
        "test": "行の無い日の文は、取得の状態から言う（S2b） 1 日の画面の文字のまとめ：開いている間に日の値を取れなくなったら「取れませんでした」（RS06：状態を見ずに「ありません」と言い切らない）",
-       "wrong": "この日の記録はありません",
-       "exact": true
+       "wrong": "この日の記録が見つかりません",
+       "exact": false
       }
      ]
     },
@@ -60,21 +60,21 @@
      "why": "ひと目：行の無い日の文を、状態を見ずに「ありません」と言い切る（使う所）",
      "file": "src/ui/DayGlance.tsx",
      "find": "    const why = claimMissingOf(dayClaimOf(store, station, date, today, \"max\"), today);",
-     "replace": "    const why = \"この日の記録はありません\";",
+     "replace": "    const why = { state: \"none\", what: \"day\", future: false } as const;",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S2b",
      "catch": [
       {
        "file": "test/data/state-parts.test.ts",
        "test": "行の無い日の文は、取得の状態から言う（S2b） ひと目：日の値を取れなかった日は「取れませんでした」（RS07）",
-       "wrong": "この日の記録はありません",
-       "exact": true
+       "wrong": "この日の記録が見つかりません",
+       "exact": false
       }
      ]
     },
     {
      "id": "RS08",
      "why": "ひと目：見通しの札に気圧の無いわけを出す（項目の取り違え、使う所）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/DayTiles.tsx",
      "find": "hoursFieldWhy(store, station, date, \"visibility\", today)",
      "replace": "hoursFieldWhy(store, station, date, \"pressure\", today)",
      "origin": "段1 再審査 板B（r2-run.json）。元の決まり S9a",
