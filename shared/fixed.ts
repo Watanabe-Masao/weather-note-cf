@@ -49,14 +49,18 @@ export function isFixedMonth(month: string, rows: WeatherRow[], today: string): 
   return daysOfMonth(month).every((d) => isFixedDay(byDate.get(d), today));
 }
 
+/** 1 時間ごとの表で、読めたかを確かめる項目（体感・雨・日照の計算が使う 5 つ）。夜の日照の空欄は読めている。 */
+const HOUR_READ_FIELDS = ["temp", "rain", "sun", "humidity", "wind"] as const;
+
 /**
  * An hourly day is fixed: 3+ days old, hours 1–24 each present exactly once and all of that day,
- * with no unpublished column. (Counting 24 rows is not enough: a duplicate can hide a gap.)
+ * with no unpublished column, and we could read the values the app counts with (HOUR_READ_FIELDS), as for a day
+ * (isFixedDay). (Counting 24 rows is not enough: a duplicate can hide a gap.)
  */
 export function isFixedHourlyDay(day: string, rows: WeatherRow[], today: string): boolean {
   if (day > addDays(today, -FIXED_AFTER_DAYS)) return false;
   if (!hasAllHours(day, rows)) return false;
-  return rows.every((r) => r.type === "actual" && !r.provisional && (r.unpublished?.length ?? 0) === 0);
+  return rows.every((r) => r.type === "actual" && !r.provisional && (r.unpublished?.length ?? 0) === 0 && !HOUR_READ_FIELDS.some((f) => isUnreadable(r, f)));
 }
 
 /**
