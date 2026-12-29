@@ -10,19 +10,9 @@ import type { Station } from "../shared/types";
 import { collectComputedItems, type ComputedDay, computeDay, computedItemsOf, ensureComputedItemsSchema, JMA_PAGES_PER_DAY, monthsLeft, newestOf, readTenPage, type ShelfReader, untar } from "../worker/src/computedItems";
 import { tar } from "../worker/src/offsite";
 import { d1 } from "./d1";
+import { type Cells, hourPage, tenPage } from "./support/jmaPages";
 
 const KOCHI: Station = { precNo: 74, blockNo: "47893", name: "高知", prefecture: "高知県", lat: [33, 34], lon: [133, 32] };
-const td = (xs: (string | number)[]) => `<tr>${xs.map((x) => `<td>${x}</td>`).join("")}</tr>`;
-const title = (d: string) => `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8)}日`;
-type Cells = { temp?: string; humidity?: string; wind?: string; sun?: string; rain?: string };
-/** 何もなければ 10.0℃・50%・4.0 m/s、日照は 8〜17 時に 0.5 時間、雨なし。over は時 → 差し替え。 */
-const HOUR = ["時", "気圧(hPa)海面", "降水量(mm)", "気温(℃)", "露点温度(℃)", "蒸気圧(hPa)", "湿度(％)", "風向・風速(m/s) 風速", "風向・風速(m/s) 風向", "日照時間(h)", "全天日射量(MJ/㎡)", "天気"];
-const hourPage = (d: string, over: Record<number, Cells> = {}) =>
-  `${title(d)}<table id="tablefix1"><tr>${HOUR.map((x) => `<th>${x}</th>`).join("")}</tr>${Array.from({ length: 24 }, (_, i) => td([i + 1, "--", over[i + 1]?.rain ?? "--", over[i + 1]?.temp ?? "10.0", "--", "--", over[i + 1]?.humidity ?? "50", over[i + 1]?.wind ?? "4.0", "--", over[i + 1]?.sun ?? (i >= 7 && i < 17 ? "0.5" : ""), "--", "--"])).join("")}</table>`;
-const HEAD = `<tr>${["時分", "気圧(hPa)", "降水量(mm)", "気温(℃)", "相対湿度(％)", "風向・風速(m/s)", "日照時間(分)"].map((x) => `<th>${x}</th>`).join("")}</tr><tr>${["現地", "海面", "平均", "風向", "最大瞬間", "風向"].map((x) => `<th>${x}</th>`).join("")}</tr>`;
-const clock = (i: number) => `${String(Math.floor(i / 6)).padStart(2, "0")}:${i % 6}0`;
-const tenPage = (d: string, over: Record<string, Cells> = {}) =>
-  `${title(d)}<table class="data2_s">${HEAD}${Array.from({ length: 144 }, (_, i) => clock(i + 1)).map((t) => td([t, "1", "2", "--", over[t]?.temp ?? "4.0", over[t]?.humidity ?? "49", "1", "北", "2", "北", ""])).join("")}</table>`;
 
 describe("体感温度の式", () => {
   it("CD1 気温 + 0.33e − 0.70v − 4.00（10℃・50%・風 0 なら e は 6.14hPa で 8.0℃、風 5m/s なら 3.5 下がって 4.5℃）", () => {
@@ -65,6 +55,15 @@ describe("1 日の計算", () => {
     const [open, shade] = [itemOf(c, "utci.open").vals, itemOf(c, "utci.shade").vals];
     expect(open[9]!).toBeGreaterThan(shade[9]! + 2);
     expect(open[22]).toBe(shade[22]);
+  });
+  it("CD21 露点の一日の平均は、気象庁の 1 時間ごとの露点 24 個から。1 つでも欠け・資料不足なら作らず、その時刻を残す。台帳の「いつから」より前の日は作らない", () => {
+    const d = "2026-12-09";
+    const of = (over: Record<number, Cells>, date = d) => itemOf(computeDay(date, hourPage(date, over), tenPage(date)), "dew.day");
+    expect(of({ 1: { dew: "12.0" }, 24: { dew: "-2.4 )" } })).toMatchObject({ vals: [0.4], missing: {} });
+    expect(of({ 1: { dew: "12.0" }, 5: { dew: "×" }, 9: { dew: "3.0 ]" } })).toMatchObject({ vals: [null], missing: { 5: "dew", 9: "dew" } });
+    expect(of({}, "2026-11-30")).toBeUndefined();
+    // 露点だけの訂正も、元の観測の版に出る
+    expect(computeDay(d, hourPage(d, { 1: { dew: "1.0" } }), null).used.hour).not.toBe(computeDay(d, hourPage(d), null).used.hour);
   });
   it("CD5 別の日の頁・行の足りない頁・見出しの変わった頁は断る", () => {
     expect(() => computeDay("2026-12-09", hourPage("2026-12-08"), null)).toThrow("頁ではない");
@@ -219,12 +218,14 @@ describe("台帳", () => {
   });
   it("CD18 式の答えが変わったら、版を上げる（答えと版を一緒に控える。変えるときは、台帳の版と、ここの両方を直す）", () => {
     const d = "2026-08-09";
+    const dewDay = computeDay("2026-12-09", hourPage("2026-12-09", { 1: { dew: "12.0" } }), null);
     const c = computeDay(d, hourPage(d, { 12: { temp: "31.0", humidity: "70", wind: "2.0", sun: "0.8" } }), tenPage(d));
-    const at = (id: string, i: number) => itemOf(c, id).vals[i];
+    const at = (id: string, i: number) => (id === "dew.day" ? itemOf(dewDay, id).vals[0] : itemOf(c, id).vals[i]);
     expect(Object.fromEntries(COMPUTED_ITEM_IDS.map((id) => [id, [versionOf(id), at(id, 11)]]))).toEqual({
       "feels.bom": ["bom.1 vapor.1 wind10.1", 36.6],
       "dew.10min": ["vapor.1", -5.7],
       "vapor.10min": ["vapor.1", 4],
+      "dew.day": ["dewMean.1", 0.5],
       "wind.10m": ["wind10.1", 1.18],
       "sunwarm.open": ["sunwarm.1", 35.04],
       "sunwarm.shade": ["sunwarm.1", 9.67],

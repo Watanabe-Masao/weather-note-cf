@@ -39,6 +39,9 @@ function file(day: string, block: number, now: number, gone: string[] = []) {
       temp: [hm === "14:00" ? d.peak : hm === "05:00" ? d.low : 10, 0],
       precipitation1h: [0.5, 0],
       sun1h: [0, 0],
+      humidity: [60, 0],
+      wind: [2, 0],
+      normalPressure: [1015, 0],
       ...(hm === "00:00" && before ? { maxTemp: [before.peak + 0.4, 0], minTemp: [before.low - 0.4, 0], precipitation24h: [12, 0] } : {}),
     };
   }
@@ -137,6 +140,15 @@ describe("昨日と今日ここまで", () => {
     expect([r.max, closingLimit(r.row, "max"), closingLimit(r.row, "min")]).toEqual([16, "lower", "upper"]);
     const { asked } = await runs(db, "2026-12-22T04:00", "2026-12-22T06:00", { gone, r2: false });
     expect(asked.filter((a) => a.startsWith("20261221"))).toEqual([]);
+  });
+
+  it("0時の締めが入っていても、途中の観測が欠けていれば3時まで取り直し、あとから出た観測が入る", async () => {
+    const db = d1();
+    const gone = ["2026-12-21T23:30"];
+    await runs(db, "2026-12-21T22:55", "2026-12-22T01:55", { gone, r2: false });
+    expect((await of(db, "2026-12-21"))!.row.quality).toMatchObject({ max: "normal", temp: "partial" });
+    await runs(db, "2026-12-22T02:00", "2026-12-22T02:30", { r2: false });
+    expect((await of(db, "2026-12-21"))!.row.quality).toMatchObject({ max: "normal", temp: "normal" });
   });
 
   it("夜のあいだ止まっていても、動き出した最初の回に昨日を締まった値で作り直す（使った観測は0時まで）", async () => {

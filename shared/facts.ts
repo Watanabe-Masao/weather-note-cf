@@ -60,6 +60,8 @@ export interface PastDay {
   rain: number | null;
   /** 日照時間（時間）。 */
   sun: number | null;
+  /** 露点の一日の平均（℃。shared/computedItems.ts の dew.day）。入れるのは昨日だけで、朝 6 時から気象庁の頁を読んだあと。まだの日・欠けのある日・ほかの日には欄が無い。 */
+  dew?: number;
   from: "table" | "quick";
 }
 /** 人が選んだ比べ方（前年の同じ日付・前年の同じ曜日・1日前・1週前・1週後・日付を選ぶ）。 */

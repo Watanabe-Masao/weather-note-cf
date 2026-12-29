@@ -1,7 +1,7 @@
 // 計算して保存する値の表（2026-12-28 渡辺さん：「自分なら先に計算した値を保管しておきますけどね」「アプリの共通のデータとしして扱うべきもの」、
 // 札「この形で進める」、外部レビュー R3「ここだけ直せば作ってよい」）。高知の、値 1 つの 1 日分を 1 行に、観測から計算した値を D1 に残す。
 // 何を残すかは台帳（shared/computedItems.ts）で決め、読む側（画面・札・記事）は計算しない。
-//   vals … 値の並び（1 時間ごと 24 個・10 分ごと 144 個。無い時刻は null で、0 や近くの値で埋めない）、missing … 値の無い時刻と、そのわけ
+//   vals … 値の並び（1 時間ごと 24 個・10 分ごと 144 個・1 日に 1 個。無い時刻は null で、0 や近くの値で埋めない）、missing … 値の無い時刻と、そのわけ
 //   conditions … 計算の条件（風速計の高さ・10 m の風に直した割合）、version … 使った式の版（台帳の versionOf）
 //   source … どこから読んだか、source_revision … 元の観測の版（棚は tar の名前、気象庁の頁は使った値の印）。観測が訂正されると変わる
 //   final … 確定した観測から計算したか（「今後訂正されない」ではない）
@@ -18,6 +18,7 @@
 import { anemometerHeightOn } from "../../shared/availability";
 import { COMPUTED_ITEM_IDS, COMPUTED_ITEMS, type ComputedItemId, versionOf } from "../../shared/computedItems";
 import { addDays, daysOfMonth, jstHour, jstToday } from "../../shared/dates";
+import { dewMeanOf } from "../../shared/dewMean";
 import { at10m, readFeelHour, utciOf } from "../../shared/feelHour";
 import { feelsLikeOf, WIND_EXPONENT, windTo10 } from "../../shared/feelsLike";
 import { FIXED_AFTER_DAYS } from "../../shared/fixed";
@@ -97,7 +98,7 @@ export function ensureComputedItemsSchema(db: Db): Promise<void> {
 
 type Num = number | null;
 /** 値の無いわけ：無い項目の名前。range は、値はあるが式に入れられない（湿度が 0% 以下など）。 */
-export type Lack = "temp" | "humidity" | "wind" | "sun" | "rain" | "range";
+export type Lack = "temp" | "humidity" | "dew" | "wind" | "sun" | "rain" | "range";
 export interface ItemDay {
   item: ComputedItemId;
   vals: Num[];
@@ -123,7 +124,14 @@ function mustBeDay(html: string, date: string): void {
   if (!html.includes(`${y}年${m}月${d}日`)) throw new Error(`${date} の頁ではない`);
 }
 
-const USED = ["temp", "humidity", "wind", "rain", "sun"] as const;
+/** 露点の一日の平均（台帳の「いつから」より前の日は空）。無い時刻が 1 つでもあれば値を作らず、その時刻を全部残す。 */
+function dewDayOf(date: string, rows: ReturnType<typeof parseFullDay>): ItemDay[] {
+  if (date < COMPUTED_ITEMS["dew.day"].since) return [];
+  const dews = rows.map((r) => (typeof r.dew === "number" && r.quality.dew !== "insufficient" ? r.dew : null));
+  return [{ item: "dew.day", vals: [dewMeanOf(dews)], missing: Object.fromEntries(dews.flatMap((v, i) => (v === null ? [[String(i + 1), "dew" as const]] : []))), conditions: {} }];
+}
+
+const USED = ["temp", "humidity", "dew", "wind", "rain", "sun"] as const;
 /** 1 日分の計算。ten は 10 分ごとの頁（TEN_FIRST_DAY より前の日は null）。 */
 export function computeDay(date: string, hourly: string, ten: string | null): ComputedDay {
   mustBeDay(hourly, date);
@@ -148,7 +156,7 @@ export function computeDay(date: string, hourly: string, ten: string | null): Co
     put(open, at, ok ? utciOf(hour, "sun") : hour, 2);
     put(shade, at, ok ? utciOf(hour, "shade") : hour, 2);
   }
-  const items = [bom, wind10, openWarm, shadeWarm, open, shade];
+  const items = [bom, wind10, openWarm, shadeWarm, open, shade, ...dewDayOf(date, rows)];
   const hour = JSON.stringify(rows.map((r) => USED.map((k) => r.raw[k])));
   if (ten === null) return { items, used: { hour, ten: null } };
   mustBeDay(ten, date);
@@ -236,7 +244,7 @@ const save = (db: Db, days: readonly SavedDay[], source: Source, final: boolean,
       STATION, source, final ? 1 : 0, at,
       JSON.stringify(
         days.flatMap(({ date, c, revision }) =>
-          c.items.map((x) => ({ item: x.item, date, vals: JSON.stringify(x.vals), missing: JSON.stringify(x.missing), conditions: JSON.stringify(x.conditions), version: versionOf(x.item), revision: revision[COMPUTED_ITEMS[x.item].step] })),
+          c.items.map((x) => ({ item: x.item, date, vals: JSON.stringify(x.vals), missing: JSON.stringify(x.missing), conditions: JSON.stringify(x.conditions), version: versionOf(x.item), revision: COMPUTED_ITEMS[x.item].step === "ten" ? revision.ten : revision.hour })),
         ),
       ),
     )

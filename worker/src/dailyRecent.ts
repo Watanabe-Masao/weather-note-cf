@@ -126,10 +126,10 @@ export async function saveRecentDays(db: Db, bucket: Bucket | null, now = Date.n
     const upTo = (day: string, h: number) => [0, 3, 6, 9, 12, 15, 18, 21].filter((b) => b <= h).map((b): [string, number] => [day, b]);
 
     const writes = [];
-    // 昨日：まだ無い・日付が変わってから読んでいない・0時の観測がまだ入っていない（3時まで）とき。
+    // 昨日：まだ無い・日付が変わってから読んでいない・0時の観測がまだ入っていないか、途中の観測が欠けている（3時まで）とき。
     const old = await db.prepare("SELECT row, fetched_at FROM daily_recent WHERE station = ? AND date = ? AND provider = 'JMA-recent'").bind(station, yesterday).first<{ row: string; fetched_at: string }>();
     const quality = old ? (JSON.parse(old.row) as WeatherRow).quality : null;
-    const closed = quality?.max === "normal" && quality?.min === "normal";
+    const closed = quality != null && Object.values(quality).every((q) => q === "normal");
     if (!old || old.fetched_at < keyTime(`${today.replaceAll("-", "")}000000`) || (!closed && hour <= CLOSING_HOURS)) {
       const w = await build(yesterday, [...upTo(yesterday, 23), [today, 0]]);
       if (w) writes.push(w), saved.push(yesterday);

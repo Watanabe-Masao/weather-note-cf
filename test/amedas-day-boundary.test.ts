@@ -27,6 +27,16 @@ describe("速報の取り込みの日界（D1）", () => {
     expect(since({ "20261226142000": day["20261226142000"] })).toEqual({ from: 14 });
     expect(since({ "20261226140000": day["20261226140000"] })).toBeUndefined();
   });
+  it("一日の平均と数は、10 分ごとの 144 の時刻だけから作る（ほかの時刻の記録は数えない）", () => {
+    const day: Record<string, object> = {};
+    for (let i = 1; i <= 143; i++) day[`20261108${String(Math.floor(i / 6)).padStart(2, "0")}${(i % 6) * 10 || "00"}00`] = { temp: [10, 0] };
+    const temp = (d: object) => {
+      const { daily } = aggregateRecentDay(d as PointData, "2026-11-08");
+      return `${daily.temp} ${daily.quality.temp}`;
+    };
+    expect(temp({ ...day, "20261109000000": { temp: [10, 0] } })).toBe("10 normal");
+    expect(temp({ ...day, "20261108120500": { temp: [40, 0] } })).toBe("10 partial");
+  });
   it("次の日の 0:00 の記録は、前の日の 24 時として入る", () => {
     const { hourly } = aggregateRecentDay({ ...evening, ...midnight }, "2026-11-08");
     expect(hourly.at(-1)).toMatchObject({ date: "2026-11-08", n: 24 });

@@ -4,7 +4,7 @@ import { spreadBasisSaid, spreadLeadSaid, spreadPointSaid } from "../../../share
 import type { CardFacts, SaidCard } from "./card";
 
 export const spreadDew = (f: CardFacts): SaidCard | null => {
-  const s = spreadDewState(f.today, f.station, f.past, f.hours);
+  const s = spreadDewState(f.today, f.station, f.past);
   if (s === null) return null;
   const main = spreadLeadSaid(s.say);
   if (main === null) return null;

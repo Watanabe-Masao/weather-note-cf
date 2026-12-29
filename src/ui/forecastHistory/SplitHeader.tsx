@@ -144,6 +144,13 @@ export function actualLead(when: "past" | "today" | "ahead", state: OneState, la
   return "時間ごとの記録はありません";
 }
 
+/** 時間帯（6 時間ずつ）ごとの雨の実績。full は、6 時間の雨の値がそろったか（値の無い時間を 0 と数えて「雨の観測なし」と言わない）。 */
+export const rainSlots = (hours: ActualDay["hours"]) =>
+  [0, 1, 2, 3].map((c) => {
+    const hs = hours.filter((x) => x.h > c * 6 && x.h <= c * 6 + 6);
+    return { full: hs.length === 6 && hs.every((x) => x.precip != null), sum: Math.round(hs.reduce((t, x) => t + (x.precip ?? 0), 0) * 10) / 10 };
+  });
+
 export function SplitHeader({
   s,
   slots,
@@ -205,11 +212,8 @@ export function SplitHeader({
   const aMin: ActualValue | null = ranges ? valueOf(ranges.min) : plain.min;
   const poor = !!ranges && [ranges.max, ranges.min].some((r) => r.state === "unknown" && r.reason === "insufficient-quality");
 
-  // 時間帯ごとの雨の実績（6 時間がそろった時間帯だけ）。どこで降ったかの一言は、4 つともそろったときだけ言う。
-  const rains = [0, 1, 2, 3].map((c) => {
-    const hs = hours.filter((x) => x.h > c * 6 && x.h <= c * 6 + 6);
-    return { full: hs.length === 6, sum: Math.round(hs.reduce((t, x) => t + (x.precip ?? 0), 0) * 10) / 10 };
-  });
+  // どこで降ったかの一言は、4 つともそろったときだけ言う。
+  const rains = rainSlots(hours);
   const wet = rains.every((r) => r.full) ? SLOTS.filter((_, c) => rains[c].sum > 0) : null;
 
   return (

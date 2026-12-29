@@ -1,7 +1,8 @@
 // 寒暖差・日照・湿りの「この時季の幅」（shared/claims/seasonSpread.ts・shared/seasonSpread.ts、12/26 道B 順2）。
 // 12/3 の寒暖差の表：155 日、最小 3.4・10% 7.1・25% 9.2・75% 12.3・90% 13.16・最大 15.6℃（5 年の値から別に数えて照らした）。
 import { describe, expect, it } from "vitest";
-import { dewMeanOf, seasonSpreadOf } from "../../shared/claims/seasonSpread";
+import { seasonSpreadOf } from "../../shared/claims/seasonSpread";
+import { dewMeanOf } from "../../shared/dewMean";
 import { SEASON_SPREAD, type SpreadItem } from "../../shared/seasonSpread";
 
 const of = (item: SpreadItem, v: number | null, date = "2026-12-03", station = "47893") => seasonSpreadOf({ station, date, item, v });

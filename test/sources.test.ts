@@ -107,6 +107,12 @@ describe("Open-Meteo daily totals from the hourly forecast", () => {
     expect(rows[0].snow).toBe(1.4);
   });
 
+  it("24 個あっても、同じ時刻が 2 つで別の時刻が無い日は、一日の値を作らない", () => {
+    const time = payload.hourly.time.map((t, i, all) => (i === 5 ? all[4] : t));
+    const { rows } = normalizeForecast({ ...payload, hourly: { ...payload.hourly, time } });
+    expect([rows[0].radiation, rows[0].snow]).toEqual([null, null]);
+  });
+
   it("shows the forecast visibility in km stopped at 20, and keeps the whole value for judging", () => {
     const { hourlyRows } = normalizeForecast({ ...payload, hourly: { ...payload.hourly, visibility: payload.hourly.time.map((_, i) => (i === 1 ? 43_500 : 6_150)) } });
     expect(hourlyRows[1]).toMatchObject({ visibility: 20, visibilityFull: 43.5 });

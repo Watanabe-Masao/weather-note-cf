@@ -344,7 +344,7 @@ export const HOLDINGS: readonly Holding[] = [
 /** 気象の表のうち、上の一覧に載せない物と、そのわけ（日ごとに見る値の入れ物ではない）。 */
 export const NOT_HELD_TABLES: Readonly<Record<string, string>> = {
   normals_daily: "平年値（1991〜2020年の平均）。日ごとの記録ではない",
-  computed_items: "観測から計算した値（体感温度・日差しの熱・10mの風・露点・水蒸気圧）。元の観測は obs-hourly・obs-10min の行",
+  computed_items: "観測から計算した値（体感温度・日差しの熱・10mの風・露点・露点の一日の平均・水蒸気圧）。元の観測は obs-hourly・obs-10min の行",
   computed_item_months: "computed_items を、どの版の式とどの棚の tar から作ったかの記録",
   forecast_issues: "forecast_entries の、発表ごとの見出し",
   archive_copies: "電文の R2 の写しの記録",
