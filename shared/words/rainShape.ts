@@ -1,4 +1,4 @@
-// 言葉：雨の降り方（shared/claims/rainShape.ts の主張）。画面にはまだつながない。
+// 言葉：雨の降り方（shared/claims/rainShape.ts の主張）。画面では、昨日の雨の札（shared/words/rainShapeCard.ts）が形の文と時刻の言い方を使う。
 // 1 つの話は、時間の形 1 文と、量の寄り方 0〜1 文（rainShapeWords）。形の言葉は状態ごとに 1 つで、互いに排他。
 // 予報は「見込み」で終え、時刻に「ごろ」を付ける。観測は過ぎた形で言い切る。観測と予報の両方を使う日は、終わりに「◯時からは見込み」と添える。
 // 「やむ」と言うのは、間の時間が全部降っていないと確かなときだけ（予報の 0mm、観測の「--」）。0.5mm 未満の雨が残るなら「弱まる」。
@@ -19,7 +19,8 @@ const clock = (t: HourAt) => (t.day === "next" ? say`翌日の${t.hour}時` : sa
 const about = (t: HourAt) => (t.ahead ? say`${clock(t)}ごろ` : clock(t));
 const slot = (t: HourAt) => say`${clock(t)}台`;
 /** まとまりの言い方：1 時間は「15時台」、2 時間以上は「14時から16時ごろ」。 */
-const at = (x: SpanAt) => (x.long === "hour" ? slot(x.from) : say`${clock(x.from)}から${about(x.to)}`);
+export const rainSpanSaid = (x: SpanAt): Said => (x.long === "hour" ? slot(x.from) : say`${clock(x.from)}から${about(x.to)}`);
+const at = rainSpanSaid;
 
 /** 雨の始まり：端の外から続いていれば、対象の時間の始まりを「降り始め」と言わない。 */
 const from = (i: I): Said => {

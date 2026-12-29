@@ -125,7 +125,7 @@ function doc(): string {
   return [
     "# 雨の降り方の型",
     "",
-    "試験（`test/words/rain-shape.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。決まりの本体は `shared/claims/rainShape.ts`、言い方は `shared/words/rainShape.ts`。画面にはまだつながない。",
+    "試験（`test/words/rain-shape.test.ts`）が作る表（`npm run wpe-map`）。手で直さない。決まりの本体は `shared/claims/rainShape.ts`、言い方は `shared/words/rainShape.ts`。画面では、昨日の雨の札（`shared/claims/rainShapeCard.ts`）が使う。",
     "",
     "1 時間ごとの雨の並びを、**時間の形（必ずちょうど 1 つ）**と**量の寄り方（言うのは多くて 1 つ）**で言う。雨の時間は 1 時間 0.5mm 以上。",
     "",

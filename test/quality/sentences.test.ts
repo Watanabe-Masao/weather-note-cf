@@ -31,7 +31,8 @@ import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason
 import { contrastSaid, feelSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
 import { clockOf, dayOf, type PastDay, stationIdOf } from "../../shared/facts";
-import { yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
+import { hourTopSaid, yearDotDegreeSaid, yearDotRainSaid } from "../../shared/words/plotDay";
+import { rainShape } from "../../worker/src/cards/rainShape";
 import { sinceMax } from "../../worker/src/cards/sinceMax";
 import { sinceMin } from "../../worker/src/cards/sinceMin";
 import { sinceRain } from "../../worker/src/cards/sinceRain";
@@ -393,10 +394,24 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         for (let d = "1978-01-01"; d < TODAY; d = addDays(d, 1)) out.push({ date: d, max: 15, min: 5, rain: 3, from: "table", ...(d === addDays(TODAY, -1) ? o : {}) });
         return out;
       };
-      const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], ahead: [], past: past(o) });
+      const f = (o: Partial<PastDay>) => ({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours: [], ahead: [], past: past(o) });
       const say = (o: Partial<PastDay>) => [sinceMax(f(o)), sinceMin(f(o)), sinceRain(f(o))].flatMap((c) => (c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : []));
       const all = [...say({ max: 21, min: 9, rain: 85 }), ...say({ max: 8, min: -2, rain: 4 }), ...say({ max: 15.1, min: 5.2, from: "quick" })];
       return { observed: all, plain: [...all, readSaid(yearDotDegreeSaid(21)), readSaid(yearDotRainSaid(85))] };
+    },
+  },
+  {
+    // 昨日の雨の降り方の札（12/29）。過ぎた日だけなので予報の場面は無く、差は言わない（K3）。1 時間でも値が無い日は札ごと出ない（K4 の代わりに test/data/rain-shape-card.test.ts の RC4）。
+    name: "昨日の雨の降り方の札（shared/words/rainShapeCard.ts、図の字は shared/words/plotDay.ts）",
+    files: ["shared/words/rainShapeCard.ts"],
+    scenes: () => {
+      const say = (vs: number[]) => {
+        const hours = [2, 1].flatMap((ago) => Array.from({ length: 24 }, (_, i) => ({ date: addDays(TODAY, -ago), n: i + 1, type: "actual", provider: "JMA-recent", provisional: true, raw: {}, quality: {}, rain: ago === 1 ? (vs[i - 9] ?? 0) : 0 }) as unknown as WeatherRow));
+        const c = rainShape({ today: dayOf(TODAY), station: stationIdOf(ST)!, now: clockOf(noonOf(TODAY)), recent: [], hours, ahead: [], past: [] });
+        return c ? [readSaid(c.main) + c.more.map(readSaid).join(""), ...c.basis.map(readSaid)] : [];
+      };
+      const all = [[5, 5, 5, 5], [1, 2, 4, 6, 8], [8, 6, 4, 2, 1], [1, 12.5, 1], [1, 1, 7, 9, 8, 1], [2, 3, 5, 5, 8, 7, 4, 2], [2, 3, 8, 3, 2, 2, 3, 8, 3, 2]].flatMap(say);
+      return { observed: all, plain: [...all, readSaid(hourTopSaid(12.5, "only")), readSaid(hourTopSaid(8, "top"))] };
     },
   },
   {

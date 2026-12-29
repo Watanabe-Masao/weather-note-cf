@@ -144,6 +144,25 @@ describe("続きを言わない日は、札を返さない（端末は前から�
   });
 });
 
+describe("雨の降り方の札：1 時間ごとの観測が、D1 から端末まで届く", () => {
+  const RAIN = [0, 0.5, 1.5, 3, 5, 6.5, 5.5, 2, 2.5, 1.5, 0, 0.5];
+  /** 毎正時だけの観測。h 時の記録が、その前の 1 時間の量を持つ（24 時は次の日の 0 時の記録）。 */
+  const rainy = (date: string, vs: number[], upTo = 24): PointData =>
+    Object.fromEntries(Array.from({ length: upTo }, (_, i) => [`${(i === 23 ? addDays(date, 1) : date).replaceAll("-", "")}${p2((i + 1) % 24)}0000`, { temp: [8, 0], precipitation1h: [vs[i] ?? 0, 0] }])) as unknown as PointData;
+  const wet = async (lastHour: number) => {
+    const db = await world({ hour: 9, past: [] });
+    for (const [date, vs, upTo] of [[d(-2), [], 24], [d(-1), RAIN, lastHour], [B, [], 9]] as const) {
+      const { daily, hourly } = aggregateRecentDay(rainy(date, [...vs], upTo), date);
+      db.raw.prepare("INSERT INTO daily_recent (station, date, provider, row, hours, observed_to, fetched_at) VALUES (?, ?, 'JMA-recent', ?, ?, ?, 'x')").run(KOCHI, date, JSON.stringify(daily), JSON.stringify(hourly), `${date}T09:00:00.000Z`);
+    }
+    return heard(db, 9);
+  };
+  it("昨日の 24 時間がそろえば札が届き、24 時の記録がまだなら出ない", async () => {
+    expect(await wet(24)).toMatchObject([{ card: "rainShape", main: "昨日の雨28.5mmは、", more: ["4時から7時がピーク"], basis: ["1時から12時まで雨で、10時台にいったん弱まった（速報値を含む）", "棒＝1時間ごとの雨の量"] }]);
+    expect(await wet(23)).toEqual([]);
+  });
+});
+
 describe("同じ日の、気象庁の表の行と速報の行", () => {
   const at = (row: WeatherRow): SeenDay => ({ row, observed_to: null });
   const quick = aggregateRecentDay(points(d(-1), 24, 14.2), d(-1)).daily;

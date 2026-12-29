@@ -19,7 +19,12 @@ export const yearDotNowSaid = (date: string): Said => say`昨日 ${+date.slice(5
 /** 年ごとの点の図の、昨日の線の字：値で並べる図（「昨日 26.7℃」「昨日 85.0mm」）。 */
 export const yearDotDegreeSaid = (v: number): Said => say`昨日 ${sayNumber(v, 1, "℃")}`;
 export const yearDotRainSaid = (v: number): Said => say`昨日 ${sayNumber(v, 1)}mm`;
+/** 1 時間ごとの棒の図：いちばん多い 1 時間の量（強まったのが 1 時間だけの日は「最大」と言わない）と、目盛りの時刻。 */
+export const hourTopSaid = (v: number, mark: "top" | "only"): Said => (mark === "only" ? say`1時間に ${sayNumber(v, 1)}mm` : say`1時間に最大 ${sayNumber(v, 1)}mm`);
+export const hourTickSaid = (h: number): Said => say`${h}時`;
 /** 札の印：昨日の観測を話す札。 */
 export const pastSourceSaid: Said = say`昨日までの観測`;
+/** 札の印：昨日の一日だけを話す札。 */
+export const ydaySourceSaid: Said = say`昨日の観測`;
 /** 札の印：この先の予報も言う日は「観測と予報」。 */
 export const runSourceSaid = (ahead: boolean): Said => (ahead ? say`観測と予報` : say`観測`);

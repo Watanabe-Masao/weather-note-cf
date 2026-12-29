@@ -20,6 +20,8 @@ import { type MonthRainInput, monthRainOf } from "./monthRain";
 import { periodLowDiffClaim } from "./periodLow";
 import { rainDryOf, type StreakInput } from "./rainDry";
 import { type MonthRainRankSay, monthRainRankOf } from "./monthRainRankCard";
+import type { RainShape } from "./rainShape";
+import { rainShapeCardOf, type RainShapeSay } from "./rainShapeCard";
 import type { SameSeasonItem } from "./sameSeason";
 import { type SeasonFirstCard, type SeasonFirstSay, seasonFirstCardOf } from "./seasonFirstCard";
 import { type SeasonNormals, type SeasonTempClaim, seasonTempClaimOf } from "./seasonTemp";
@@ -78,6 +80,16 @@ function sinceRankOn(today: Day, station: StationId, past: readonly PastDay[], i
 export const sinceRankMaxState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "max");
 export const sinceRankMinState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "min");
 export const sinceRankRainState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "rain");
+/** 昨日の雨の降り方（いつ強まったかを言える日だけ）：文の材料・降り始めからやむまで（時刻は昨日の 0 時から数えるので、昨日を基準の日にする）・図の点。 */
+export interface RainShapeStates {
+  say: State<RainShapeSay>;
+  shape: State<RainShape>;
+  figure: Plotted;
+}
+export function rainShapeStates(today: Day, station: StationId, hours: readonly WeatherRow[], past: readonly PastDay[]): RainShapeStates | null {
+  const c = rainShapeCardOf(today, station, hours, past);
+  return c && { say: stated({ day: today, of: c.say }), shape: stated({ day: c.shape.date, of: c.shape }), figure: plotted({ day: today, points: c.points }) };
+}
 /** 1 mm 以上の雨が無い日の続き。days は昨日までの日（古い順）。 */
 export const rainDryState = (today: Day, station: StationId, days: readonly AggDay[]): State<StreakInput> | null => on(today, rainDryOf(station, today, days));
 /** 今月の雨の日と前年の同じ曜日。 */
