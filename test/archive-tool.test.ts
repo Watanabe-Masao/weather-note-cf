@@ -7,6 +7,8 @@ import { gzipSync } from "node:zlib";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { args, filesOfTar, gapsOf, githubSource, KINDS, manifestOf, run, safeOut, timeOfKey } from "../scripts/archive.mjs";
+// @ts-expect-error 型の無い .mjs
+import { opens } from "../scripts/restore-drill-worker.mjs";
 import { endOf } from "../shared/dataHoldings";
 import { tar } from "../worker/src/offsite";
 import { R2_TABLES } from "../worker/src/r2Tables";
@@ -77,6 +79,46 @@ describe("目録", () => {
     expect(src.reads).toEqual([]);
     // 同じ物が2つの tar にあっても1つに数える
     expect(second.said).toEqual(["2026-11-27  chart:1 amedas:1 tanki:1", "2026-11-28  chart:1"]);
+  });
+});
+
+describe("戻す練習", () => {
+  // 2026-12-30：ひまわりの画像を控えに足したとき練習の道具に足し忘れ、2,184件が「知らない種類」になった。戻す手順は、練習が通らないと先へ進めない。
+  it("控えの全部の種類を開ける（種類を足したら、ここに見本を足す）", async () => {
+    const png = new Uint8Array(80);
+    png.set([0x89, 0x50]);
+    png.set([0, 0, 0, 0, 0x49, 0x45, 0x4e, 0x44, 0xae, 0x42, 0x60, 0x82], 68);
+    const jpg = new Uint8Array(200).fill(1);
+    jpg.set([0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 1, 0, 1, 0]);
+    jpg.set([0xff, 0xd9], 198);
+    const xml = new Uint8Array(gzipSync("<Report>"));
+    const json = new Uint8Array(gzipSync("{}"));
+    const pdf = enc.encode("%PDF-1");
+    const samples: Record<string, [string, Uint8Array]> = {
+      forecast: ["telegrams/forecast/2026-11/x.xml.gz", xml],
+      warning: ["telegrams/warning/2026-11/x.xml.gz", xml],
+      outlook: ["telegrams/warning-outlook/2026-12/x.xml.gz", xml],
+      typhoon: ["telegrams/typhoon/2026-11/x.xml.gz", xml],
+      longrange: ["telegrams/longrange/2026-11/x.xml.gz", xml],
+      chart: [CHART, png],
+      "chart-forecast": ["wxchart/forecast/2026-11/20261126185431_0_Z__C_010000_20261126120000_MET_CHT_JCIfsas24_x.png", png],
+      radar: ["radar/hrpns/2026-11/20261126153000/8/222/102.png", png],
+      rain: ["radar/rasrf/2026-11/20261126153000/immed/8/222/102.png", png],
+      "rain-forecast": ["radar-fc/rasrf/2026-12/20261216150000/member/20261216180000/8/222/102.png", png],
+      satellite: ["satellite/ir/2026-12/20261227150000/6/55/25.jpg", jpg],
+      amedas: [AMEDAS, json],
+      model: ["miss/model/2026-12/20261225T1800.json.gz", json],
+      ensemble: ["miss/ensemble/2026-12/20261227T1800.json.gz", json],
+      wind: ["miss/wind/2026-12/47893-2026-12-24.json.gz", json],
+      tanki: [PDF, pdf],
+      shukan: ["miss/shukan/2026-11/20261127T1540.pdf", pdf],
+    };
+    for (const { id } of KINDS as { id: string }[]) {
+      const [key, data] = samples[id] ?? ["", new Uint8Array()];
+      const why = (b: Uint8Array) => opens({ key, kind: id }, b, { get: async () => ({ body: b, arrayBuffer: async () => b.slice().buffer }) }).catch(String);
+      expect(await why(data), id).toBeNull();
+      expect(await why(data.slice(0, 4)), `${id}：切れた物`).not.toBeNull();
+    }
   });
 });
 

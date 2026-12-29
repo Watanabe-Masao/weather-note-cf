@@ -2,14 +2,16 @@
 // 受け取ったファイルを空の R2 に入れ、読み返して目録の大きさ・sha256 と比べ、アプリが使っている関数で開く。
 import { gunzip, isPng, sha256 } from "../worker/src/r2Files";
 import { radarFile } from "../worker/src/radarArchive";
+import { isWholeTile } from "../worker/src/satelliteArchive";
 import { wxchartFile } from "../worker/src/wxchartSaved";
 
 const picture = async (r) => (r.status !== 200 ? `HTTP ${r.status}` : isPng(new Uint8Array(await r.arrayBuffer())) ? null : "PNG ではない");
 
-/** 開けなければ、わけを返す。 */
-async function opens({ key, kind }, data, bucket) {
+/** 開けなければ、わけを返す。控えの種類（archive.mjs の KINDS）を足したら、ここで開けるようにする（足し忘れは test/archive-tool.test.ts が落とす）。 */
+export async function opens({ key, kind }, data, bucket) {
   if (kind === "radar" || kind === "rain") return picture(await radarFile(`/api/radar-file/${key}`, bucket));
   if (kind === "chart" || kind === "chart-forecast") return picture(await wxchartFile(`/api/wxchart-file/${key}`, bucket));
+  if (kind === "satellite") return isWholeTile(data) ? null : "256×256 の JPEG ではないか、途中で切れている";
   if (key.endsWith(".gz")) {
     const text = new TextDecoder().decode(await gunzip(data));
     if (key.endsWith(".xml.gz")) return /<Report[\s>]/.test(text) ? null : "電文の形ではない";
