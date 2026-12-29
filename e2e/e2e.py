@@ -128,6 +128,11 @@ def _watchdog():
                 _spy["dumped"] = True
                 try: _spy["spy"].dump()
                 except Exception as e: print(f"[cdp] 書けなかった：{e}", flush=True)
+                # #634：計算を回し続けているのか、待ったままなのか（e2e/thread_state.py）。画面を撮る前に読む。
+                try:
+                    from thread_state import report
+                    report(say=lambda m: print(m, flush=True))
+                except Exception as e: print(f"[thread] 書けなかった：{type(e).__name__}: {_mask(e)[:120]}", flush=True)
             if first: _hang_dump("1")
         if idle < 90: warned = 0.0
         if idle > HANG:
