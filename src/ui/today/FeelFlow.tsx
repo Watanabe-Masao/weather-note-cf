@@ -1,9 +1,11 @@
 // 体感の一日の流れの札（2026-12-29 渡辺さん「もしくは札自体を分けて役割を変えますか？」）：一日どう変わるか。わけは、すぐ下の札（FeelReason.tsx）が時間帯を選んで見せる。
 // 上から、一日の流れの文 → 7 つの時間帯の体感の差の棒（上＝比べる日より高い、下＝低い、網かけ＝見込み）。押す所は、日なた・日かげだけ（下の札と一緒に替わる）。
 // 計算と「言えるか」はサーバー（shared/claims/feelFlow.ts）、文は shared/words/feelFlow.ts。ここは描くだけ。
-import { Fragment, type ReactNode, useId } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useId } from "react";
+import type { CozySun } from "../../../shared/claims/cozySun";
 import type { FeelFlow as Flow } from "../../../shared/claims/feelFlow";
 import { type Exposure, type FeelBaseDay, type FeelReason, heatOf, isGap } from "../../../shared/claims/feelReason";
+import { cozySaid, cozyWhenSaid } from "../../../shared/words/cozySun";
 import * as W from "../../../shared/words/feelFlow";
 import { FIGURE } from "../../design/figure";
 import { DATA } from "../../design/tokens";
@@ -11,12 +13,13 @@ import { signedDiff } from "../../shownDiff";
 import { signedDiffText } from "../DiffText";
 import { FactCard } from "../figures/FactCard";
 import { Frame } from "../figures/figures";
+import { ItemIcon } from "../icons";
 import { ForecastHatch } from "../kit";
 import { SaidText } from "../SaidText";
 
 const SIDES = ["sun", "shade"] as const;
 
-export function FeelFlow({ flow, reason, exposure, pair, tag, note, dry }: { flow: Readonly<Record<Exposure, Flow>>; reason: FeelReason; exposure: Exposure; pair: FeelBaseDay | null; tag: ReactNode; note: ReactNode; dry?: ReactNode }) {
+export function FeelFlow({ flow, cozy, reason, exposure, pair, tag, note, dry }: { flow: Readonly<Record<Exposure, Flow>>; cozy: CozySun | null; reason: FeelReason; exposure: Exposure; pair: FeelBaseDay | null; tag: ReactNode; note: ReactNode; dry?: ReactNode }) {
   return (
     <FactCard
       wide
@@ -31,6 +34,7 @@ export function FeelFlow({ flow, reason, exposure, pair, tag, note, dry }: { flo
               <Say key={e} flow={flow[e]} exposure={e} pair={pair} on={e === exposure} />
             ))}
           </span>
+          {cozy && <Cozy cozy={cozy} on={exposure === "sun"} />}
           {dry}
         </span>
       }
@@ -72,6 +76,24 @@ function Say({ flow, exposure, pair, on }: { flow: Flow; exposure: Exposure; pai
           ))}
         </span>
       )}
+    </span>
+  );
+}
+
+/** 風をよけられる日なたの一言。日なたの話なので、日かげの面では見えなくする（場所は残し、図を動かさない）。 */
+function Cozy({ cozy, on }: { cozy: CozySun; on: boolean }) {
+  const [where, said] = cozySaid(cozy);
+  return (
+    <span className={on ? "fwhy-air fwhy-cozy" : "fwhy-air fwhy-cozy unseen"} aria-hidden={on ? undefined : true} data-cozy style={{ "--fwhy-tone": DATA.radiation } as CSSProperties}>
+      <ItemIcon id="radiation" />
+      <b>
+        <SaidText said={where} />
+        <wbr />
+        <SaidText said={said} />
+      </b>
+      <small>
+        <SaidText said={cozyWhenSaid(cozy)} />
+      </small>
     </span>
   );
 }

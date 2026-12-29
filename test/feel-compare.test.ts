@@ -73,7 +73,7 @@ describe("答え", () => {
     const joined = [...seen, ...coming.filter((r) => r.n > 13)];
     const yesterday = feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), joined)!;
     const flow = feelFlowsOf({ station: KOCHI, base: YESTERDAY, target: TODAY, before: rows(YESTERDAY), after: joined }, yesterday);
-    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: FEEL_COMPARE_VERSION, station: KOCHI, today: TODAY, yesterday, flow, previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
+    expect(await feelTodayAnswer(src, TODAY, at(13))).toEqual({ version: FEEL_COMPARE_VERSION, station: KOCHI, today: TODAY, yesterday, flow, cozy: null, previous: feelStepsOf(KOCHI, TODAY, rows(YESTERDAY), joined) });
     await expect(feelTodayAnswer(sources({ current: async () => seen, forecast: () => Promise.reject(new Error("予報を取れない")) }), TODAY, at(13))).rejects.toThrow("予報を取れない");
   });
   it("値の欠けた時刻は使わず、使った時刻の一覧に出る", async () => {
@@ -234,7 +234,7 @@ describe("版", () => {
       version: 4,
       formula: "utci.1 wind10.1 sunwarm.1",
       lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
-      names: "after band bands base before by contrast felt flatTemp flow forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
+      names: "after band bands base before by contrast cozy felt flatTemp flow forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",
     });
   });
 });

@@ -237,6 +237,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/shownDiff.ts": "src/shownDiff.ts", // 見せる差の符号と矢印
   "shared/words/todayBoard.ts": "src/ui/today/TodayBoard.tsx", // 今日のページの札の見出しと添え書き
   "shared/words/feelReason.ts": "src/ui/today/FeelReason.tsx", // 体感が変わったわけの札
+  "shared/words/cozySun.ts": "src/ui/today/FeelFlow.tsx", // 体感の一日の流れの札に添える、風をよけられる日なた
   "shared/words/feelFlow.ts": "src/ui/today/FeelFlow.tsx", // 体感の一日の流れの札
   "shared/words/dryDay.ts": "src/ui/today/DryLine.tsx", // 体感の札の、空気の乾きの一言
   "shared/words/daySummary.ts": "src/daySummaryLines.ts", // 1 日のまとめの 6 行

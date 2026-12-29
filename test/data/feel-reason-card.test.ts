@@ -2,6 +2,7 @@
 // 体感が変わったわけの札（src/ui/today/FeelReason.tsx）：表の行を押すと図が替わる・日かげへの切り替え・時間・印・値がそろわない行。
 import { describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
+import { cozySunOf } from "../../shared/claims/cozySun";
 import { feelFlowsOf } from "../../shared/claims/feelFlow";
 import { FEEL_COMPARE_VERSION, feelReasonOf, feelStepsOf, type FeelToday } from "../../shared/claims/feelReason";
 import type { WeatherRow } from "../../shared/types";
@@ -16,7 +17,7 @@ const hours = (date: string, over: (n: number) => Record<string, unknown> = () =
 const answerOf = (before: WeatherRow[], after: WeatherRow[]): FeelToday => {
   const yesterday = feelReasonOf("47893", TODAY, before, after);
   const flow = yesterday && feelFlowsOf({ station: "47893", base: addDays(TODAY, -1), target: TODAY, before, after }, yesterday);
-  return { version: FEEL_COMPARE_VERSION, station: "47893", today: TODAY, yesterday, flow, previous: feelStepsOf("47893", TODAY, before, after) };
+  return { version: FEEL_COMPARE_VERSION, station: "47893", today: TODAY, yesterday, flow, cozy: yesterday && cozySunOf("47893", after, yesterday), previous: feelStepsOf("47893", TODAY, before, after) };
 };
 const keep = (answer: FeelToday | null, got = Date.now()) => (answer ? localStorage.setItem("weather-note:feel-today", JSON.stringify({ answer, got })) : localStorage.removeItem("weather-note:feel-today"));
 /** humidity＝日ごとの平均湿度（空気の乾きの一言。無ければ決められない）。 */
@@ -158,6 +159,13 @@ describe("体感が変わったわけの札", () => {
     const s = store(hours(TODAY, (n) => ({ temp: n < 18 ? 18 : 8, ...(n > 17 ? { type: "forecast" } : {}) })), hours("2026-11-25"));
     expect(draw(() => {}, flow, s)).toBe("夕方までは昨日より気温が上がって暖かく感じられたはず。夜にかけては寒く感じられそう");
     expect(draw(tab("日かげ"), flow, s)).toBe("日かげなら、夕方までは昨日より気温が上がって暖かく感じられたはず。夜にかけては寒く感じられそう");
+  });
+  it("風をよけられる日なたの一言は、日なたの面だけで見せる。日かげの面では場所だけ残す", () => {
+    const s = store(hours(TODAY, (n) => ({ temp: 14, wind: 6, sun: n > 6 && n < 17 ? 1 : 0, ...(n > 9 ? { type: "forecast", wind: 4 } : {}) })));
+    const read = (b: HTMLElement) => { const c = b.querySelector("[data-cozy]")!; return [c.querySelector("b")!.textContent, c.querySelector("small")!.textContent, c.classList.contains("unseen")]; };
+    expect(draw(() => {}, read, s)).toEqual(["風をよけられる日なたなら、ポカポカするかも", "昼過ぎ（11〜15時）の見込み", false]);
+    expect(draw(tab("日かげ"), read, s)[2]).toBe(true);
+    expect(draw(() => {}, (b) => b.querySelectorAll("[data-cozy]").length, store(mixed, cloudyMorning))).toBe(0);
   });
   it("空気がよく乾く日だけ、一日の流れの文の下に別の文で添える。わけの札で時間帯を押しても、1 つ前の時間と比べても残る", () => {
     const air = (b: HTMLElement) => b.querySelector(":not(.unseen) > .fwhy-air")?.textContent ?? null;

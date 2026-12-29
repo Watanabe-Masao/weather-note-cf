@@ -21,6 +21,7 @@ import { apparentTemperature, FORECAST_WIND_HEIGHT, sunWarming, windAtPerson } f
 import { at10m, type Exposure, type FeelHour, readFeelHour, swapFits, utciOf } from "../feelHour";
 import { hoursOf } from "../timeBands";
 import type { WeatherRow } from "../types";
+import type { CozySun } from "./cozySun";
 import type { FeelFlow } from "./feelFlow";
 import { WORD_BOUNDS } from "../wpe/ledger";
 
@@ -172,6 +173,8 @@ export interface FeelToday {
   yesterday: FeelReason | null;
   /** 一日の流れ（yesterday と同じ比べから）。 */
   flow: Readonly<Record<Exposure, FeelFlow>> | null;
+  /** 風をよけられる日なたならポカポカする昼過ぎ（flow と同じ札に出す）。 */
+  cozy: CozySun | null;
   previous: FeelReason | null;
 }
 
@@ -190,6 +193,8 @@ export interface FeelPair {
   previous: FeelReason | null;
   /** 一日の流れ。base が前の日のときだけ。 */
   flow: Readonly<Record<Exposure, FeelFlow>> | null;
+  /** 風をよけられる日なたならポカポカする昼過ぎ（flow と同じ札に出す）。 */
+  cozy: CozySun | null;
 }
 
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */

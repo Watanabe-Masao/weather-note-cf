@@ -12,7 +12,7 @@ import { useFeelToday } from "../../src/data/useFeelToday";
 const TODAY = "2026-11-26";
 const KEY = "weather-note:feel-today";
 const clock = (at: string) => Date.parse(`${TODAY}T${at}:00+09:00`);
-const answer = (over: Partial<FeelToday> = {}): FeelToday => ({ version: FEEL_COMPARE_VERSION, station: "47893", today: TODAY, yesterday: null, flow: null, previous: null, ...over });
+const answer = (over: Partial<FeelToday> = {}): FeelToday => ({ version: FEEL_COMPARE_VERSION, station: "47893", today: TODAY, yesterday: null, flow: null, cozy: null, previous: null, ...over });
 const keep = (a: FeelToday, at: string) => localStorage.setItem(KEY, JSON.stringify({ answer: a, got: clock(at) }));
 
 let seen: ReturnType<typeof useFeelToday>;

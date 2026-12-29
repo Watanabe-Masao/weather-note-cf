@@ -23,7 +23,7 @@ const hours = (date: string, over: Record<string, unknown> = {}) =>
 const answerOf = (base: string, target: string, over: Record<string, unknown> = { temp: 19, wind: 11 }): FeelPair => {
   const r = feelPairOf(KOCHI, base, target, hours(base), hours(target, over));
   const head = { version: FEEL_COMPARE_VERSION, station: KOCHI, base, target };
-  return "refused" in r ? { ...head, reason: null, refused: r.refused, previous: null, flow: null } : { ...head, reason: r, refused: null, previous: null, flow: null };
+  return "refused" in r ? { ...head, reason: null, refused: r.refused, previous: null, flow: null, cozy: null } : { ...head, reason: r, refused: null, previous: null, flow: null, cozy: null };
 };
 const asked: string[] = [];
 let close = () => {};

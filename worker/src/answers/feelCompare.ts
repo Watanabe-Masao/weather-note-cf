@@ -2,6 +2,7 @@
 // 聞かれた 2 つの時間の観測（今日なら予報も）を集め、状態の層（shared/claims/feelReason.ts の feelCompareOf）へ渡して、答えをそのまま返す。
 // ここは計算も線も文も持たない。4 つに分けた数は、いつも「言えるか」（say）と一緒に返す。答えは保存しない。
 // 開けているのは「違う日の同じ時間」だけ：言えるかの線は、昨日の同じ時間との比べで決めた物なので。
+import { cozySunOf } from "../../../shared/claims/cozySun";
 import { feelFlowsOf } from "../../../shared/claims/feelFlow";
 import { FEEL_COMPARE_VERSION, feelCompareOf, type FeelHours, type FeelPair, feelPairOf, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
 import { versionOf } from "../../../shared/computedItems";
@@ -127,7 +128,8 @@ export async function feelTodayAnswer(src: FeelSources, today: string, now: numb
   const rows = [STATION, today, before.rows, after.rows] as const;
   const yesterday = feelReasonOf(...rows);
   const flow = yesterday && feelFlowsOf({ station: STATION, base: addDays(today, -1), target: today, before: before.rows, after: after.rows }, yesterday);
-  return { version: FEEL_COMPARE_VERSION, station: STATION, today, yesterday, flow, previous: feelStepsOf(...rows) };
+  const cozy = yesterday && cozySunOf(STATION, after.rows, yesterday);
+  return { version: FEEL_COMPARE_VERSION, station: STATION, today, yesterday, flow, cozy, previous: feelStepsOf(...rows) };
 }
 
 /** 「比べる」と「日ごと」の札の答え：選んだ 2 日の、同じ時間帯どうしの比べを、1 回で返す。fixed＝両日とも確定した観測。 */
@@ -141,5 +143,6 @@ export async function feelPairAnswer(ask: { base: string; target: string }, src:
   const previous = dayBefore ? feelStepsOf(STATION, ask.target, before.rows, after.rows) : null;
   // 一日の流れの線は、前の日との比べで数えて決めたので、それだけ
   const flow = dayBefore && said.reason ? feelFlowsOf({ station: STATION, base: ask.base, target: ask.target, before: before.rows, after: after.rows }, said.reason) : null;
-  return { body: { version: FEEL_COMPARE_VERSION, station: STATION, base: ask.base, target: ask.target, ...said, previous, flow }, fixed: before.fixed && after.fixed };
+  const cozy = dayBefore && said.reason ? cozySunOf(STATION, after.rows, said.reason) : null;
+  return { body: { version: FEEL_COMPARE_VERSION, station: STATION, base: ask.base, target: ask.target, ...said, previous, flow, cozy }, fixed: before.fixed && after.fixed };
 }

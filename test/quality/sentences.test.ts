@@ -29,6 +29,7 @@ import { DRY_LINES } from "../../shared/dryAir";
 import { drySaid, dryWhySaid } from "../../shared/words/dryDay";
 import { feelFlowsOf } from "../../shared/claims/feelFlow";
 import { feelReasonOf, feelStepsOf, isGap } from "../../shared/claims/feelReason";
+import { cozySaid, cozyWhenSaid } from "../../shared/words/cozySun";
 import { FLOW_AHEAD, flowSaid } from "../../shared/words/feelFlow";
 import { contrastSaid, feelSaid, daysSaid, spanSaid, spansSaid, stepSaid, valueSaid } from "../../shared/words/feelReason";
 import { AHEAD_WAIT, DAY_LABEL, DAY_MEAN, DECK_HEAD, dayLengthSaid, FLOW_HEAD, flowLinesSaid } from "../../shared/words/todayBoard";
@@ -326,6 +327,15 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       };
       const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual"), ...steps(hours(TODAY, "actual", cold)), ...steps(hours(TODAY, "actual", cold), "yesterday"), ...pairs(hours(TODAY, "actual", cold))], [...texts(hours(TODAY, "forecast", cold)), split("forecast"), ...steps(hours(TODAY, "forecast", cold)), ...pairs(hours(TODAY, "forecast", cold))]];
       return { plain: seen, observed: seen, forecast: ahead };
+    },
+  },
+  {
+    // 12/30：風をよけられる日なたの一言。文の数は時間だけ。
+    name: "風をよけられる日なた（shared/words/cozySun.ts、状態は shared/claims/cozySun.ts）",
+    files: ["shared/words/cozySun.ts"],
+    scenes: () => {
+      const texts = (over: boolean, forecast: boolean) => { const c = { from: 11, to: 15, over, forecast }; return [[...cozySaid(c), cozyWhenSaid(c)].map(readSaid).join("")]; };
+      return { plain: texts(true, false), observed: texts(true, false), forecast: texts(false, true) };
     },
   },
   {

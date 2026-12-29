@@ -3,6 +3,7 @@
 // 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。夜明け前の 1 つ前は昨日の夜遅く）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
 import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
 import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelBaseDay, type FeelPart, type FeelReason as Reason, type FeelRefusal, type FeelSide, edgesOf, HEAT_TOP, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+import type { CozySun } from "../../../shared/claims/cozySun";
 import type { FeelFlow as Flow } from "../../../shared/claims/feelFlow";
 import type { Said } from "../../../shared/said";
 import * as W from "../../../shared/words/feelReason";
@@ -39,7 +40,7 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   const here = station === FEEL_STATION;
   const { answer, waiting, old } = useFeelToday(station, today, here);
   if (!here) return null;
-  return <FeelCards answer={answer && { same: answer.yesterday, previous: answer.previous, flow: answer.flow }} waiting={waiting} old={old} dry={<DryLine store={store} station={station} today={today} />} />;
+  return <FeelCards answer={answer && { same: answer.yesterday, previous: answer.previous, flow: answer.flow, cozy: answer.cozy }} waiting={waiting} old={old} dry={<DryLine store={store} station={station} today={today} />} />;
 }
 
 /** 日なたと日かげの切り替え。 */
@@ -55,12 +56,12 @@ const KeptNote = ({ old }: { old: KeptFrom }) => (
  * 前の日との比べの 2 枚（「今日」と「日ごと」）：一日の流れ（FeelFlow）と、時間帯を選んで見るわけ（FeelCard）。2026-12-29 渡辺さん「札自体を分けて役割を変えますか？」：
  * 1 枚だと、時間帯を押したあと、一日の一言に戻れなかった。日なた・日かげは 2 枚で一緒に替わる。流れを作れないときは、わけの札だけ（わけもそこで言う）。
  */
-export function FeelCards({ answer, dry, ...rest }: { answer: { same: Reason | null; previous: Reason | null; flow: Readonly<Record<Exposure, Flow>> | null } | null; waiting: boolean; old?: KeptFrom | null; pair?: FeelBaseDay | null; refused?: FeelRefusal | null; dry?: ReactNode; day?: string }) {
+export function FeelCards({ answer, dry, ...rest }: { answer: { same: Reason | null; previous: Reason | null; flow: Readonly<Record<Exposure, Flow>> | null; cozy: CozySun | null } | null; waiting: boolean; old?: KeptFrom | null; pair?: FeelBaseDay | null; refused?: FeelRefusal | null; dry?: ReactNode; day?: string }) {
   const [exposure, onExposure] = useState<Exposure>("sun");
   const { old, pair = null } = rest;
   return (
     <>
-      {answer?.same && answer.flow ? <FeelFlow flow={answer.flow} reason={answer.same} exposure={exposure} pair={pair} tag={<Sides on={exposure} onPick={onExposure} />} note={old && <KeptNote old={old} />} dry={dry} /> : !answer && rest.waiting && <FeelFlowWait />}
+      {answer?.same && answer.flow ? <FeelFlow flow={answer.flow} cozy={answer.cozy} reason={answer.same} exposure={exposure} pair={pair} tag={<Sides on={exposure} onPick={onExposure} />} note={old && <KeptNote old={old} />} dry={dry} /> : !answer && rest.waiting && <FeelFlowWait />}
       <FeelCard {...rest} answer={answer} shared={{ exposure, onExposure }} />
     </>
   );

@@ -25,5 +25,5 @@ export function FeelDayCard({ store, station, date, today }: { store: WeatherSto
 }
 function Day({ store, station, date, today }: { store: WeatherStore; station: string; date: string; today: string }) {
   const { answer, waiting } = useFeelPair(station, addDays(date, -1), date, today);
-  return <FeelCards day={date} answer={answer && { same: answer.reason, previous: answer.previous, flow: answer.flow }} waiting={waiting} pair={date === today ? null : "yesterday"} refused={answer?.refused ?? null} dry={<DryLine store={store} station={station} today={date} />} />;
+  return <FeelCards day={date} answer={answer && { same: answer.reason, previous: answer.previous, flow: answer.flow, cozy: answer.cozy }} waiting={waiting} pair={date === today ? null : "yesterday"} refused={answer?.refused ?? null} dry={<DryLine store={store} station={station} today={date} />} />;
 }

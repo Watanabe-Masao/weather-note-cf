@@ -35,6 +35,7 @@
 | 出来事-07 | ◆ | `northDryOf` | 晴れが 2 日以上続いた中で昼の風が北寄りに変わったかと、昼の露点の前の日との差（12/27、記事から出た仮説 K-04 を確かめて型に。毎日の記事の材料のため） | 日照・日射・風・湿度・気圧ほか | なし |
 | 出来事-08 | ◆ | `edgeTimeOf` | 日の最高・最低が、予報の時間帯（最高 9〜18 時・最低 0〜9 時）の外で出たか（12/28、同上） | 気温 | あり |
 | 出来事-10 | ◆ | `dryDayOf` | 空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える） | 風・湿度・気圧ほか | あり |
+| 出来事-11 | ◆ | `cozySunOf` | 風をよけられる日なたならポカポカする昼過ぎ：風だけを式の下限に替えた日なたの体感温度（UTCI）が 25 以上で、開けた日なたでは 25 未満、日照が半分以上（札「体感の一日の流れ」に添える） | 気温・日照・日射・風・湿度・気圧ほか | あり |
 | 順位-01 | ● | `standing.rank@3` | 範囲の中の順位 | 気温・日照・日射 | あり |
 | 順位-02 | ● | `agg.extreme@2` | いちばん低い・高い値 | 気温 | あり |
 | 順位-03 | ◆ | `sameSeasonOf` | 1978 年からの前後 7 日（年ごとの同じ月日の前後）の中の順位と、もっと高い・低い（雨は多い）日のあった年の数、上位の日付（12/26、毎日の記事の材料のため。最近 5 年の幅は usualOf） | 気温・雨・雪 | あり |
@@ -219,6 +220,7 @@
 | 出来事-04 | ◆ | `seasonFirstOf` | 季節の始まり（冬日・夏日など 7 つの線の、今季・今年はじめて、はじめて 3 日続いた、何日ぶり、1978 年からの中の早い・遅い。12/26、毎日の記事の材料のため） |
 | 出来事-07 | ◆ | `northDryOf` | 晴れが 2 日以上続いた中で昼の風が北寄りに変わったかと、昼の露点の前の日との差（12/27、記事から出た仮説 K-04 を確かめて型に。毎日の記事の材料のため） |
 | 出来事-10 | ◆ | `dryDayOf` | 空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える） |
+| 出来事-11 | ◆ | `cozySunOf` | 風をよけられる日なたならポカポカする昼過ぎ：風だけを式の下限に替えた日なたの体感温度（UTCI）が 25 以上で、開けた日なたでは 25 未満、日照が半分以上（札「体感の一日の流れ」に添える） |
 | 差-08 | ◆ | `upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） |
 | 出来事-08 | ◆ | `edgeTimeOf` | 日の最高・最低が、予報の時間帯（最高 9〜18 時・最低 0〜9 時）の外で出たか（12/28、同上） |
 
@@ -228,7 +230,7 @@
 |---|---|---|---|---|---|---|---|
 | 続き | ● `day.run@1`（画面なし）<br>◆ `flowStateOf`<br>◆ `seasonFirstOf`<br>◆ `stillOf`（画面なし） | ● `agg.streak@1`<br>◆ `rainShapeOf`<br>◆ `monthDryRunOf`（画面なし）<br>◆ `rainMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `sunMarksOf`（画面なし）<br>◐ `longestRun` | ◆ `windRunsOf`（画面なし） | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4` |
 | 傾向 | ◆ `flowStateOf`<br>◐ `trendOf`（画面なし）<br>◐ `aheadOf`（画面なし）<br>○ 傾向（A24） | — | — | — | — | — | ● `series.features@4` |
-| 出来事 | ◆ `seasonFirstOf`<br>◆ `edgeTimeOf` | ◆ `rainShapeOf`<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし） | ◆ `northDryOf`（画面なし）<br>◆ `dryDayOf`<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
+| 出来事 | ◆ `seasonFirstOf`<br>◆ `cozySunOf`<br>◆ `edgeTimeOf` | ◆ `rainShapeOf`<br>◐ `rainState`<br>○ 今日の雨 | ◆ `northDryOf`（画面なし）<br>◆ `cozySunOf` | ◆ `northDryOf`（画面なし）<br>◆ `dryDayOf`<br>◆ `cozySunOf`<br>◐ `rainState` | ◆ `skyFlowOf`（画面なし） | — | ● `series.features@4`<br>○ このあと |
 | 順位・極値 | ● `standing.rank@3`<br>● `agg.extreme@2`<br>● `day.delta@1`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`<br>◆ `seasonFirstOf`<br>◆ `monthDaysOf`<br>◆ `monthTopOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf` | ◆ `rainShapeOf`<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `monthDryRunOf`（画面なし） | ● `standing.rank@3`<br>◆ `seasonSpreadOf` | ◆ `seasonSpreadOf`<br>◆ `monthTopOf`（画面なし） | — | — | ● `series.features@4` |
 | 数え・割合・最多 | ● `agg.count@2`<br>◆ `sameSeasonOf`<br>◆ `seasonSpreadOf`<br>◆ `monthDaysOf`<br>◐ `aheadState`<br>◐ `MonthReport`<br>◐ `FeelMonth`<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `shareOf`（画面なし）<br>◆ `sameSeasonOf`<br>◆ `rainRangeOf`（画面なし）<br>◆ `monthDaysOf`<br>◆ `rainMarksOf`（画面なし）<br>◐ `WeekDetail` | ● `agg.count@2`<br>◆ `seasonSpreadOf`<br>◆ `sunMarksOf`（画面なし）<br>◐ `WeekDetail` | ◆ `seasonSpreadOf`<br>◐ `statsOf` | ◆ `tallyKinds`（画面なし） | — | — |
 | 差 | ● `temp.change@2`<br>● `day.delta@1`<br>◆ `pairDiffOf`<br>◆ `nearAll`<br>◆ `nightFallOf`<br>◆ `hourDiffOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◆ `turnOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◆ `threeHourlyOf`（画面なし）<br>◐ `dayMonth`<br>◐ `standoutsOf`<br>◐ `summaryCells`<br>◐ `aheadState` | ◆ `pairDiffOf`<br>◐ `summaryCells` | ◆ `pairDiffOf`<br>◆ `northDryOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◆ `turnOf`（画面なし）<br>◐ `summaryCells` | ◆ `northDryOf`（画面なし）<br>◆ `hourDiffOf`（画面なし）<br>◆ `feelReasonOf`<br>◆ `exposuresOf`<br>◆ `partsOf`<br>◆ `cancelOf`<br>◆ `againstOf`<br>◆ `feelStepsOf`<br>◆ `turnOf`（画面なし）<br>◆ `hourStepOf`（画面なし）<br>◆ `upperDiffOf`（画面なし）<br>◆ `dewMoveOf`（画面なし）<br>◐ `summaryCells` | ◆ `threeHourlyOf`（画面なし） | — | ● `series.features@4` |
@@ -273,6 +275,7 @@
 | 差-16 | ◆ | `shared/claims/feelReason.ts#feelStepsOf` | 今日の時間帯と 1 つ前の時間帯（夜明け前は昨日の夜遅く）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え） | 差 | — | — |
 | 差-17 | ◆ | `shared/claims/feelFlow.ts#turnOf` | 体感の一日の流れの反転：前の日との体感温度（UTCI）の差を時間帯の順に読み、同じ向きの区間がちょうど 2 つで向きが逆（前の区間が全部観測のときだけ。札「体感の一日の流れ」） | 差 | — | — |
 | 出来事-10 | ◆ | `shared/claims/dryDay.ts#dryDayOf` | 空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える） | 出来事 | — | — |
+| 出来事-11 | ◆ | `shared/claims/cozySun.ts#cozySunOf` | 風をよけられる日なたならポカポカする昼過ぎ：風だけを式の下限に替えた日なたの体感温度（UTCI）が 25 以上で、開けた日なたでは 25 未満、日照が半分以上（札「体感の一日の流れ」に添える） | 出来事 | — | — |
 | 差-07 | ◆ | `shared/claims/prevHours.ts#hourStepOf` | 気温か露点が 1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。高知の周りの地点に使う（12/28、記事から出た型の候補。毎日の記事の材料のため） | 差 | — | — |
 | 差-08 | ◆ | `shared/claims/upperDiff.ts#upperDiffOf` | 上空（高層の観測）の気温・湿度・露点の、12 時間前と前の日の同じ時刻との差（12/28、同上） | 差 | — | — |
 | 続き-05 | ◆ | `shared/claims/tenMinutes.ts#rainMarksOf` | 10 分ごとの雨の記録の続き・回数（0.5mm に届かない雨も数える）（12/28、記事から出た型の候補。毎日の記事の材料のため） | 続き・数え・割合・最多 | — | — |
@@ -347,6 +350,7 @@
 | 差-16 | ◆ | `feelStepsOf` | `worker/src/answers/feelCompare.ts` |
 | 差-17 | ◆ | `turnOf` | 画面なし |
 | 出来事-10 | ◆ | `dryDayOf` | `src/ui/today/DryLine.tsx` |
+| 出来事-11 | ◆ | `cozySunOf` | `worker/src/answers/feelCompare.ts` |
 | 差-07 | ◆ | `hourStepOf` | 画面なし |
 | 差-08 | ◆ | `upperDiffOf` | 画面なし |
 | 続き-05 | ◆ | `rainMarksOf` | 画面なし |
