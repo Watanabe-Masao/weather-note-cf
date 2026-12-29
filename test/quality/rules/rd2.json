@@ -51,7 +51,7 @@
        "file": "test/data/state-parts.test.ts",
        "test": "行の無い日の文は、取得の状態から言う（S2b） 1 日の画面の文字のまとめ：開いている間に日の値を取れなくなったら「取れませんでした」（RS06：状態を見ずに「ありません」と言い切らない）",
        "wrong": "この日の記録が見つかりません",
-       "exact": true
+       "exact": false
       }
      ]
     },
@@ -67,7 +67,7 @@
        "file": "test/data/state-parts.test.ts",
        "test": "行の無い日の文は、取得の状態から言う（S2b） ひと目：日の値を取れなかった日は「取れませんでした」（RS07）",
        "wrong": "この日の記録が見つかりません",
-       "exact": true
+       "exact": false
       }
      ]
     },
