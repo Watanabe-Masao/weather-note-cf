@@ -57,7 +57,7 @@ import { collectDailyHistory, seasonHistoryOf } from "./dailyHistory";
 import { collectNormals, normalsOf } from "./normals";
 import { health, keepError, markStart, timed } from "./health";
 import { claimHealthWatch, watchHealth } from "./healthWatch";
-import { feelAskKey, feelAskOf, feelCompareAnswer, type FeelSources, feelTodayAnswer } from "./answers/feelCompare";
+import { feelAskKey, feelAskOf, feelCompareAnswer, feelPairAnswer, feelPairAskOf, feelPairKey, type FeelSources, feelTodayAnswer } from "./answers/feelCompare";
 import { claimWeeklyAudit, runWeeklyAudit } from "./weeklyAudit";
 import { copyOffsite, wakeShelf } from "./offsite";
 import { collectTyphoons } from "./typhoonArchive";
@@ -343,6 +343,14 @@ async function handle(req: Request, ctx: ExecutionContext, db?: Db, env: Account
       const station = findStation(q.get("station"));
       if (station.blockNo !== COMPUTED_STATION) throw new BadRequest("高知（47893）だけです。");
       return jsonResponse(await feelTodayAnswer(feelSources(station), today, Date.now()));
+    }
+    case "/api/feel-pair": {
+      // 「比べる」のページの札「体感が変わったわけ」の答え（answers/feelCompare.ts、2026-12-29）：選んだ 2 日の、全部の時間帯。高知だけ。端に置くのは、両日とも確定した答えだけ。
+      const ask = feelPairAskOf(q, today);
+      if (typeof ask === "string") throw new BadRequest(ask);
+      const station = findStation(q.get("station"));
+      const rev = [ask.base, ask.target].map((d) => correctionRev(station.blockNo, d, d)).join("-");
+      return cachedJson(url.origin, `${CACHE_VERSION}/feel-pair/${feelPairKey(ask)}/r${rev}`, waitUntil, async () => ({ ...(await feelPairAnswer(ask, feelSources(station), today, Date.now())), ttl: RECHECK_TTL }));
     }
     case "/api/season-history": {
       // 季節の各年の日ごとの値（12/11 道B の年の並び）：日ごとの記録の表（dailyHistory.ts）から。表は定時に埋まっていくので、端に 30 分。

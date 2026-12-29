@@ -1,12 +1,12 @@
 // 体感を比べる API（worker/src/answers/feelCompare.ts）と、今日の 1 時間ごとの決まり（shared/dayHours.ts）。設計書の 8 章の試験。
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { type FeelBand, FACTORS, FEEL_COMPARE_VERSION, FEEL_REASON_LINES, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
+import { type FeelBand, FACTORS, FEEL_COMPARE_VERSION, FEEL_REASON_LINES, feelPairOf, feelReasonOf, feelStepsOf, type FeelToday, isGap } from "../shared/claims/feelReason";
 import { versionOf } from "../shared/computedItems";
 import { addDays } from "../shared/dates";
 import { dayHoursOf } from "../shared/dayHours";
 import type { WeatherRow } from "../shared/types";
-import { feelAskOf, feelCompareAnswer, type FeelCompareBody, type FeelSources, feelTodayAnswer } from "../worker/src/answers/feelCompare";
+import { feelAskOf, feelCompareAnswer, type FeelCompareBody, feelPairAnswer, feelPairAskOf, type FeelSources, feelTodayAnswer } from "../worker/src/answers/feelCompare";
 
 const KOCHI = "47893";
 const TODAY = "2026-11-26";
@@ -117,6 +117,51 @@ describe("断る", () => {
     expect((await ask(...PAST, other)).body).toMatchObject({ refused: "few" });
     const twice = sources({ table: async (date) => ({ date, rows: [...rows(date), ...rows(date, undefined, [12])], fixed: true }) });
     expect(answered((await ask(...PAST, twice)).body).used).toEqual([13, 14, 15]);
+  });
+});
+
+describe("選んだ 2 日の札の答え（/api/feel-pair）", () => {
+  const windy = (n: number) => ({ temp: 15, wind: 9, sun: n > 7 && n < 17 ? 1 : null });
+  const pair = (base: string, target: string, src: FeelSources, now = at(20)) => feelPairAnswer({ base, target }, src, TODAY, now);
+  it("前年の同じ日と：どの時間帯も /api/feel-compare と同じ答えで、昨日を選べば今日のページの札と同じ", async () => {
+    const [base, target] = ["2025-11-10", "2026-11-10"];
+    const src = sources({ table: async (date) => ({ date, rows: rows(date, date === target ? windy : undefined), fixed: true }) });
+    const { body, fixed } = await pair(base, target, src);
+    expect([body.base, body.target, body.refused, fixed]).toEqual([base, target, null, true]);
+    const bands = body.reason!.bands.filter((b): b is FeelBand => !isGap(b));
+    expect(bands).toHaveLength(7);
+    for (const b of bands) {
+      const one = answered((await ask(`${base}T${b.from}-${b.to}`, `${target}T${b.from}-${b.to}`, src)).body);
+      expect([b.sun.total, b.sun.say, b.shade.total]).toEqual([one.open.total, one.open.say, one.shade.total]);
+      expect(b.over).toBe(true);
+    }
+    const noon = bands.find((b) => b.id === "noon")!;
+    expect(noon.sun.say).toMatchObject({ kind: "against", way: "colder", by: "wind" });
+    const now = sources({ current: async () => rows(TODAY, windy) });
+    expect((await pair(YESTERDAY, TODAY, now, at(24))).body.reason).toEqual((await feelTodayAnswer(now, TODAY, at(24))).yesterday);
+  });
+  it("比べられないときは、わけを返す。読めなかったときは、わけにせず投げる", async () => {
+    expect((await pair("2023-03-01", "2026-11-10", sources())).body).toMatchObject({ reason: null, refused: "gauge" });
+    const ahead = addDays(TODAY, 1);
+    const coming = sources({ current: async () => rows(TODAY), forecast: async () => rows(ahead, () => ({ type: "forecast" })) });
+    expect((await pair(ahead, TODAY, coming, at(24))).body).toMatchObject({ reason: null, refused: "baseForecast" });
+    const thin = sources({ table: async (date) => ({ date, rows: rows(date, () => ({ humidity: null })), fixed: true }) });
+    expect((await pair("2025-11-10", "2026-11-10", thin)).body).toMatchObject({ reason: null, refused: "few" });
+    await expect(pair("2025-11-10", "2026-11-10", sources({ table: async (date) => ({ date, rows: [], fixed: false, error: "取得に失敗しました。" }) }))).rejects.toThrow("取得に失敗しました。");
+  });
+  it("一部の時間帯だけ比べられないときは、その行だけ空ける", () => {
+    const [base, target] = ["2026-11-10", "2026-11-11"];
+    const r = feelPairOf(KOCHI, base, target, rows(base), rows(target, (n) => (n > 11 && n < 16 ? { wind: null } : {})));
+    if ("refused" in r) throw new Error(r.refused);
+    expect(r.bands.filter(isGap)).toEqual([{ id: "noon", from: 11, to: 15, gap: true }]);
+  });
+  it("入口：地点・実在する日・違う日だけ", () => {
+    const q = (base: string, target: string, station = KOCHI) => feelPairAskOf(new URLSearchParams({ station, base, target }), TODAY);
+    expect(q("2025-11-10", "2026-11-10")).toEqual({ base: "2025-11-10", target: "2026-11-10" });
+    expect(q("2025-11-10", "2026-11-10", "47662")).toContain("高知");
+    for (const bad of ["2026-02-30", "2026-11-10T1-2", ""]) expect(q(bad, "2026-11-10"), bad).toContain("指定が正しくありません");
+    expect(q("2026-11-10", "2026-11-10")).toContain("違う日");
+    expect(q("2025-11-10", "2027-11-10")).toContain("範囲の外");
   });
 });
 

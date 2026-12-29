@@ -2,7 +2,7 @@
 // 聞かれた 2 つの時間の観測（今日なら予報も）を集め、状態の層（shared/claims/feelReason.ts の feelCompareOf）へ渡して、答えをそのまま返す。
 // ここは計算も線も文も持たない。4 つに分けた数は、いつも「言えるか」（say）と一緒に返す。答えは保存しない。
 // 開けているのは「違う日の同じ時間」だけ：言えるかの線は、昨日の同じ時間との比べで決めた物なので。
-import { FEEL_COMPARE_VERSION, feelCompareOf, type FeelHours, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
+import { FEEL_COMPARE_VERSION, feelCompareOf, type FeelHours, type FeelPair, feelPairOf, feelReasonOf, type FeelRefusal, type FeelSide, feelStepsOf, type FeelToday } from "../../../shared/claims/feelReason";
 import { versionOf } from "../../../shared/computedItems";
 import { addDays, FIRST_DAY } from "../../../shared/dates";
 import { dayHoursOf } from "../../../shared/dayHours";
@@ -41,6 +41,14 @@ export function feelAskOf(q: URLSearchParams, today: string): FeelAsk | string {
   if (base.date === target.date || base.from !== target.from || base.to !== target.to) return "比べられるのは、違う日の同じ時間だけです。";
   return { station: STATION, base, target };
 }
+
+/** 選んだ 2 日の札が聞くこと（base＝比べる元の日、target＝この日）。断るときは、そのわけの文。 */
+export function feelPairAskOf(q: URLSearchParams, today: string): { base: string; target: string } | string {
+  const [base, target] = [q.get("base") ?? "", q.get("target") ?? ""];
+  const ask = feelAskOf(new URLSearchParams({ station: q.get("station") ?? "", base: `${base}T0-24`, target: `${target}T0-24` }), today);
+  return typeof ask === "string" ? ask : { base, target };
+}
+export const feelPairKey = (a: { base: string; target: string }) => `v${FEEL_COMPARE_VERSION}/${versionOf("utci.open")}/${a.base}/${a.target}`.replaceAll(" ", "_");
 const spanKey = (s: FeelHours) => `${s.date}T${s.from}-${s.to}`;
 export const feelAskKey = (a: FeelAsk) => `v${FEEL_COMPARE_VERSION}/${versionOf("utci.open")}/${spanKey(a.base)}/${spanKey(a.target)}`.replaceAll(" ", "_");
 
@@ -117,4 +125,13 @@ export async function feelTodayAnswer(src: FeelSources, today: string, now: numb
   const [before, after] = await Promise.all([day(addDays(today, -1)), day(today)]);
   const rows = [STATION, today, before.rows, after.rows] as const;
   return { version: FEEL_COMPARE_VERSION, station: STATION, today, yesterday: feelReasonOf(...rows), previous: feelStepsOf(...rows) };
+}
+
+/** 「比べる」のページの札の答え：選んだ 2 日の、同じ時間帯どうしの比べを、1 回で返す。fixed＝両日とも確定した観測。 */
+export async function feelPairAnswer(ask: { base: string; target: string }, src: FeelSources, today: string, now: number): Promise<{ body: FeelPair; fixed: boolean }> {
+  const day = (date: string) => rowsFor({ date, from: 0, to: 24 }, STATION, src, today, now);
+  const [before, after] = await Promise.all([day(ask.base), day(ask.target)]);
+  const r = feelPairOf(STATION, ask.base, ask.target, before.rows, after.rows);
+  const said = "refused" in r ? { reason: null, refused: r.refused } : { reason: r, refused: null };
+  return { body: { version: FEEL_COMPARE_VERSION, station: STATION, base: ask.base, target: ask.target, ...said }, fixed: before.fixed && after.fixed };
 }

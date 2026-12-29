@@ -6,6 +6,7 @@ export { Chart } from "./Chart";
 export { CompareBoard } from "./CompareBoard";
 export { DayDetail } from "./DayDetail";
 export { GlanceTiles } from "./DayGlance";
+export { FeelPairCard } from "./FeelPairCard";
 export { HourFace } from "./HourFace";
 export { LightTrend } from "./LightTrend";
 export { metricById } from "../metrics";

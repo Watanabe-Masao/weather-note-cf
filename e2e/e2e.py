@@ -640,6 +640,9 @@ with sync_playwright() as p:
         # まとめの 2 つの面（12/18 渡辺さん 案 A）：開くと概要（1日の概要と同じ札）。今日の答えは「今日」のページにあり、ここには出さない。
         ov = pg.evaluate("(() => { const s = document.querySelector('aside.sheet'); const sel = s.querySelector('.cs-face [aria-selected=\"true\"]'); return [sel ? sel.textContent : '', [...s.querySelectorAll('.cs-overview .dg-tile-head')].map((e) => e.textContent.trim()), s.querySelectorAll('.cs-group-head').length, s.querySelectorAll('.today-answer').length]; })()")
         check("A0o 比較のまとめは概要から：気温・降水を含む札が並び、表の仲間と今日の答えは出さない", ov[0] == "概要" and len(ov[1]) >= 6 and any(h.startswith("気温") for h in ov[1]) and ov[2] == 0 and ov[3] == 0, ov)
+        fp = pg.locator("aside.sheet .cs-ov-wrap .fwhy-reason"); fp.first.wait_for(timeout=15000)
+        fv = pg.locator("aside.sheet .cs-ov-wrap .fwhy-value > [role='rowheader']").all_inner_texts()
+        check("A0p 比較のまとめの概要：札の下に、体感が変わったわけの札（比べる元は選んだ比較日、12/29）", fp.count() == 1 and len(fv) == 2 and fv[1] == "この日" and "昨日" not in fv[0], fv)
         pg.locator("aside.sheet .cs-face [role='tab']", has_text="表").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))

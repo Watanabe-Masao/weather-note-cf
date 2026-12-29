@@ -172,6 +172,19 @@ export interface FeelToday {
   previous: FeelReason | null;
 }
 
+/** 選んだ 2 日の、比べる元がどの日か（比べ方の名前と同じ。src/compare.ts の presetOf が日付から決める）。 */
+export type FeelBaseDay = "sameDate" | "sameWeekday" | "yesterday" | "lastWeek" | "nextWeek" | "custom";
+
+/** 選んだ 2 日の札の答え（/api/feel-pair）。比べられなければ reason は null で、わけが refused。 */
+export interface FeelPair {
+  version: number;
+  station: string;
+  base: string;
+  target: string;
+  reason: FeelReason | null;
+  refused: FeelRefusal | null;
+}
+
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */
 function hourOf(row: WeatherRow | undefined, station: string): Hour | null {
   const h = row && readFeelHour(row, station);
@@ -318,11 +331,11 @@ export function feelCompareOf(station: string, base: FeelHours, target: FeelHour
   return { used: met.map((x) => x.n), forecast, usedForecast: pairs.some(([, b]) => b.forecast), values, sun: sideOf(pairs, "sun", values, forecast), shade: sideOf(pairs, "shade", values, forecast) };
 }
 
-/** 昨日の同じ時間帯との比べ。 */
-function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
+/** 元の日（base）の同じ時間帯との比べ。比べられなければ、そのわけ（why。札の行には出さない）。 */
+function bandOf(now: Slot, base: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | (FeelGap & { why: FeelRefusal }) {
   const span: FeelSpan = { id: now.id, from: now.from, to: now.to };
-  const r = feelCompareOf(station, { ...span, date: addDays(today, -1) }, { ...span, date: today }, before, after);
-  if ("refused" in r) return { ...span, gap: true };
+  const r = feelCompareOf(station, { ...span, date: base }, { ...span, date: today }, before, after);
+  if ("refused" in r) return { ...span, gap: true, why: r.refused };
   const { used, forecast, values, sun, shade } = r;
   return { ...span, base: null, only: used.length < now.hours.length ? used.length : null, forecast, over: overOf(after, today, now.to, forecast), values, noBeam: noBeamOf(now.id, values), sun, shade };
 }
@@ -407,14 +420,28 @@ function headOf(bands: readonly FeelBand[], exposure: Exposure): FeelHead {
   return wins ? { band: best.band, contrast: best.contrast } : plain;
 }
 
-/** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
-export function feelReasonOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
-  const bands = feelParts(today, station).map((w) => bandOf(slotOf(w, today), today, before, after, station));
-  const ready = bands.filter((b): b is FeelBand => !isGap(b));
-  if (!ready.length) return null;
+/**
+ * 選んだ 2 日の、同じ時間帯どうしの比べ（「比べる」のページの札。2026-12-29 渡辺さんの札「「比べる」から作る」）。時間帯の区切りは、比べる方の日（target）の太陽で決める。
+ * 線は昨日との比べと同じ物を使う：測った日射で分けた答えと、いちばん効いた物が 98%、上がり下がりが 99.6% 同じだった（前週・前年同日・前年同曜日の日なた。高知の 2021-11〜2026-11）。
+ * 比べられる時間帯が 1 つも無ければ、そのわけ。
+ */
+export function feelPairOf(station: string, base: string, target: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | { refused: FeelRefusal } {
+  const made = feelParts(target, station).map((w) => bandOf(slotOf(w, target), base, target, before, after, station));
+  const ready = made.filter((b): b is FeelBand => !isGap(b));
+  if (!ready.length) {
+    const whys = made.flatMap((b) => ("why" in b ? [b.why] : []));
+    return { refused: (["gauge", "baseForecast"] as const).find((w) => whys.includes(w)) ?? "few" };
+  }
   const awake = ready.filter((b) => !ASLEEP.includes(b.id));
   const first = awake.length ? awake : ready;
+  const bands = made.map((b) => (isGap(b) ? { id: b.id, from: b.from, to: b.to, gap: b.gap } : b));
   return { bands, head: { sun: headOf(first, "sun"), shade: headOf(first, "shade") }, reach: reachOf(ready) };
+}
+
+/** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
+export function feelReasonOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
+  const r = feelPairOf(station, addDays(today, -1), today, before, after);
+  return "refused" in r ? null : r;
 }
 
 /** 1 つ前の時間と比べる（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」「朝なら前日の夜との比較」）。夜明け前は昨日の夜遅くと、ほかは今日の 1 つ前の時間帯と。 */
@@ -458,5 +485,5 @@ const reachOf = (bands: readonly FeelBand[]): number =>
   }));
 
 /** 表のますの濃さ：この差でいちばん濃くする（見せ方の刻み）。 */
-const HEAT_TOP = 6;
+export const HEAT_TOP = 6;
 export const heatOf = (part: number): { way: Way | null; share: number } => ({ way: Math.abs(part) < 0.05 ? null : part > 0 ? "warmer" : "colder", share: Math.min(1, Math.abs(part) / HEAT_TOP) });
