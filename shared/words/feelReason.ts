@@ -60,7 +60,7 @@ export const REFUSED: Readonly<Record<FeelRefusal, Said>> = {
   baseForecast: say`比べる日がまだ予報なので、比べられません`,
 };
 
-const FELT: Readonly<Record<FeltWord, Said>> = { warm: say`暖かく`, hot: say`暑く`, cold: say`寒く`, cool: say`涼しく` };
+export const FELT: Readonly<Record<FeltWord, Said>> = { warm: say`暖かく`, hot: say`暑く`, cold: say`寒く`, cool: say`涼しく` };
 /** わけの言い方：その物がどう変わって、暖かい・寒い側へ動いたか。 */
 export const REASON: Readonly<Record<Factor, Readonly<Record<Way, Said>>>> = {
   sun: { warmer: say`日差しが増えて`, colder: say`日差しが減って` },
@@ -145,9 +145,12 @@ export function daysSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: bo
   }
 }
 /** 過ぎた時間は「〜のはず」、これからの時間は「〜そう」（体感は計算なので、過ぎた時間も言い切らない）。 */
-const become = (over: boolean): Said => (over ? say`だったはず` : say`になりそう`);
+export const become = (over: boolean): Said => (over ? say`だったはず` : say`になりそう`);
 /** 「（日差しが減って）（少し）寒く感じられそう」。過ぎた時間は「感じられたはず」。 */
-const feltSaid = (s: { by: Factor | null; way: Way; felt: FeltWord; slight: boolean }, over: boolean, why: typeof REASON = REASON): Said => say`${s.by ? why[s.by][s.way] : say``}${s.slight ? say`少し` : say``}${FELT[s.felt]}${over ? say`感じられたはず` : say`感じられそう`}`;
+export const feltSaid = (s: { by: Factor | null; way: Way; felt: FeltWord; slight: boolean }, over: boolean, why: typeof REASON = REASON): Said => say`${s.by ? why[s.by][s.way] : say``}${s.slight ? say`少し` : say``}${FELT[s.felt]}${over ? say`感じられたはず` : say`感じられそう`}`;
+
+/** 時間帯の一言の頭に、その時間帯の名前を付ける（「昼過ぎは、昨日より」「日かげの昼過ぎは、昨日より」）。一日の話は「体感の一日の流れ」の札がするので、この札はどの時間帯の話かを先に言う（2026-12-29 渡辺さん「札自体を分けて役割を変えますか？」）。lines は、日かげと言わない形。 */
+export const partLed = (id: FeelSpan["id"], shade: boolean, [lead, main]: readonly [Said, Said]): readonly [Said, Said] => [say`${shade ? say`日かげの` : say``}${PART_NAME[id]}は、${lead}`, main];
 
 /** 2 つの側の対比（「日かげは昨日とほぼ同じでも、日なたは／日差しが減って寒く感じられそう」）。band は開いた時間帯。 */
 export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boolean, over: boolean, pair: FeelBaseDay | null = null): readonly [Said, Said] {

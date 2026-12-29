@@ -11,6 +11,9 @@
 .fwhy-say.both > span { text-wrap: balance; }
 /* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
 .fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); line-height: 1.2; font-size: var(--size-base); }
+/* 印の右に、文と時間を縦に並べる（狭い幅で印だけの行を作らない）。 */
+.fwhy-answer .fwhy-cozy { display: grid; grid-template-columns: auto 1fr; margin-top: var(--space-2); }
+.fwhy-answer .fwhy-cozy > small { grid-column: 2; margin: 0; }
 .fwhy-air > small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); white-space: nowrap; }
 .fact .tb-feel-wait { display: block; }
 .fwhy-reason { display: grid; gap: var(--space-3); min-width: 0; }
@@ -27,6 +30,9 @@
 .fwhy-num.lead { font-size: var(--size-lg); }
 .fwhy-num.tight { font-size: var(--size-sm); }
 .fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
+/* 一日の流れの図の下の字。 */
+.fflow-name { fill: var(--ink-primary); font-size: var(--size-xs); font-weight: var(--weight-bold); }
+.fflow-hour { fill: var(--ink-secondary); font-size: var(--size-xs); font-family: var(--font-numeric); }
 .fwhy-before { fill: var(--surface-inset); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .fwhy-after { fill: var(--ink-primary); }
 .fwhy-after-line { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }

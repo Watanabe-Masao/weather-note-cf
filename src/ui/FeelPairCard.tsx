@@ -5,7 +5,7 @@ import { addDays } from "../../shared/dates";
 import type { WeatherStore } from "../data/store";
 import { useFeelPair } from "../data/useFeelPair";
 import { DryLine } from "./today/DryLine";
-import { FEEL_STATION, FeelCard } from "./today/FeelReason";
+import { FEEL_STATION, FeelCard, FeelCards } from "./today/FeelReason";
 
 /** まだ来ていない日は出さない：わけは、観測がそろってから言う物なので。 */
 const shows = (station: string, base: string | null, target: string, today: string): base is string => station === FEEL_STATION && !!base && base !== target && base <= today && target <= today;
@@ -25,5 +25,5 @@ export function FeelDayCard({ store, station, date, today }: { store: WeatherSto
 }
 function Day({ store, station, date, today }: { store: WeatherStore; station: string; date: string; today: string }) {
   const { answer, waiting } = useFeelPair(station, addDays(date, -1), date, today);
-  return <FeelCard day={date} answer={answer && { same: answer.reason, previous: answer.previous }} waiting={waiting} pair={date === today ? null : "yesterday"} refused={answer?.refused ?? null} dry={<DryLine store={store} station={station} today={date} />} />;
+  return <FeelCards day={date} answer={answer && { same: answer.reason, previous: answer.previous, flow: answer.flow, cozy: answer.cozy }} waiting={waiting} pair={date === today ? null : "yesterday"} refused={answer?.refused ?? null} dry={<DryLine store={store} station={station} today={date} />} />;
 }

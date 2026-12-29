@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { feelFlowsOf } from "../../shared/claims/feelFlow";
 import { type FeelBaseDay, type FeelPair, FEEL_COMPARE_VERSION, feelPairOf, feelStepsOf } from "../../shared/claims/feelReason";
 import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
@@ -22,7 +23,7 @@ const hours = (date: string, over: Record<string, unknown> = {}) =>
 const answerOf = (base: string, target: string, over: Record<string, unknown> = { temp: 19, wind: 11 }): FeelPair => {
   const r = feelPairOf(KOCHI, base, target, hours(base), hours(target, over));
   const head = { version: FEEL_COMPARE_VERSION, station: KOCHI, base, target };
-  return "refused" in r ? { ...head, reason: null, refused: r.refused, previous: null } : { ...head, reason: r, refused: null, previous: null };
+  return "refused" in r ? { ...head, reason: null, refused: r.refused, previous: null, flow: null, cozy: null } : { ...head, reason: r, refused: null, previous: null, flow: null, cozy: null };
 };
 const asked: string[] = [];
 let close = () => {};
@@ -48,8 +49,9 @@ async function open(base: string | null, answer: FeelPair | null, { target = TAR
   dumpCards(() => `<div data-in-sheet>${el.innerHTML}</div>`);
   return el;
 }
-const say = (el: HTMLElement) => el.querySelector(".fwhy-say:not(.unseen)")?.textContent;
-const span = (el: HTMLElement) => el.querySelector(".fwhy-span:not(.unseen)")?.textContent;
+// 「日ごと」は、上に一日の流れの札がある。わけの札の字は後に並ぶ。
+const say = (el: HTMLElement) => [...el.querySelectorAll(".fwhy-say:not(.unseen)")].at(-1)?.textContent;
+const span = (el: HTMLElement) => [...el.querySelectorAll(".fwhy-span:not(.unseen)")].at(-1)?.textContent;
 const values = (el: HTMLElement) => [...el.querySelectorAll("[data-value] > [role=rowheader]")].map((e) => e.textContent);
 
 describe("「比べる」の、体感が変わったわけの札", () => {
@@ -122,7 +124,9 @@ describe("「日ごと」の、体感が変わったわけの札", () => {
   const store = { ...fakeStore({ days: {}, ...FIXED }), prefetch: () => {} } as unknown as Parameters<typeof FeelDayCard>[0]["store"];
   const dayAnswer = (date: string, over?: Record<string, unknown>): FeelPair => {
     const base = addDays(date, -1);
-    return { ...answerOf(base, date, over), previous: feelStepsOf(KOCHI, date, hours(base), hours(date, over ?? { temp: 19, wind: 11 })) };
+    const [before, after] = [hours(base), hours(date, over ?? { temp: 19, wind: 11 })];
+    const answer = answerOf(base, date, over);
+    return { ...answer, previous: feelStepsOf(KOCHI, date, before, after), flow: answer.reason && feelFlowsOf({ station: KOCHI, base, target: date, before, after }, answer.reason) };
   };
   async function openDay(date: string, { station = KOCHI, today = TODAY } = {}) {
     vi.stubGlobal("fetch", async (url: string) => {
@@ -147,11 +151,11 @@ describe("「日ごと」の、体感が変わったわけの札", () => {
   it("過ぎた日：前日と比べ、続いた日なので「強まって」。1つ前の時間とにすると、夜明け前は前日の夜遅くと比べる", async () => {
     const { el } = await openDay(TARGET);
     expect(asked).toEqual([`/api/feel-pair?station=${KOCHI}&base=2026-11-27&target=${TARGET}`]);
-    expect(say(el)).toMatch(/^前日より気温は(高くても|上がっても)、風が強まって(少し)?寒く感じられたはず$/);
+    expect(say(el)).toMatch(/^.+は、前日より気温は(高くても|上がっても)、風が強まって(少し)?寒く感じられたはず$/);
     expect(values(el)).toEqual(["前日", "この日"]);
     act(() => tab(el, "1つ前の時間と").click());
     act(() => el.querySelector<HTMLElement>("[data-band=predawn] button")!.click());
-    expect(say(el)).toMatch(/^前日の夜遅く/);
+    expect(say(el)).toMatch(/^夜明け前は、前日の夜遅く/);
     expect(values(el)[0]).toBe("前日の夜遅く");
     expect(el.textContent).toContain("夜明け前は前日の夜遅くと、ほかはこの日の1つ前の時間と比べた差です。");
     expect(el.textContent).not.toMatch(/昨日|今日/);

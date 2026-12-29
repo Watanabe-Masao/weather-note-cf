@@ -111,7 +111,7 @@ export function TodayBoard({ store, station, today, mode = "sameDate", partnerOf
               dayCard("humidity", UNIT.percent, DATA.humidity, (x, y) => <ShareRing size="m" color={DATA.humidity} share={x == null ? null : x / 100} compare={y == null ? null : y / 100} label="平均湿度" />, <SaidText said={DAY_MEAN} />),
             ]}
           />
-          <Suspense fallback={<div className="wide tb-feel-wait" />}><FeelReason store={store} station={station} today={today} /></Suspense>
+          <Suspense fallback={<div className="wide tb-feel-wait two" />}><FeelReason store={store} station={station} today={today} /></Suspense>
         </>
       )}
       {rangeRule && <FactCard wide tone={DATA.hot} label="前後 3 日の気温" answer={<SaidText said={ahead ?? AHEAD_WAIT} />} figure={<RangeFigure size="l" color={DATA.hot} scale={rangeRule.scale} ticks={rangeRule.ticks} days={range} start="3日前" end="3日後" label="3 日前から 3 日後の最低と最高" />} basis="棒＝その日の最低〜最高" note="色＝今日" />}
