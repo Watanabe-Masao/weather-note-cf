@@ -2,7 +2,7 @@
 
 前半は、`research/` の各 README の「行き先」の表から、道具が作った物です。ここは手で直さず、README を直して `npm run ledgers` を回します。後半は「作った物の棚卸し」です。書き方は [research/README.md](../research/README.md) にあります。
 
-フォルダ 43個、問い 67個（使った 41・やめた 12・待つ 14）。
+フォルダ 43個、問い 68個（使った 41・やめた 13・待つ 14）。
 
 ## 次に見る日のある物（近い順）
 
@@ -36,6 +36,7 @@
 | [article-hypotheses](../research/article-hypotheses/README.md) | K-03 雨のあと間をあけて北寄りの風に変わるか／K-05 晴れて風の弱い夜は予報より低いか | 成り立たなかった | やめた：成り立たなかった。記事で「よくあること」と書かない |
 | [article-hypotheses](../research/article-hypotheses/README.md) | K-02 降水確率50%以上でモデルも昼の雨を見込む日は、最高が低く外れるか | 線に届かない（差が10ポイントに足りない） | やめた：先に決めた線に届かなかった。手がかりとしてだけ残す |
 | [article-hypotheses](../research/article-hypotheses/README.md) | K-01 南風の予報が西風のまま早く雨になると、最高が低く外れるか | まだ言えない（5年で11日） | 待つ：当てはまる日が増えるのを待つ。合えば記事で使う型の候補にし、合わなければやめる |
+| [article-hypotheses](../research/article-hypotheses/README.md) | 西北西の風で乾く日：晴れた日に昼の風が西北西へ変わると、露点が3℃以上下がりやすいか | まだ言えない（2016〜2021年で6日。先に決めた30日に届かない） | やめた：当てはまる日が少なく、2006〜2015年を足しても、これから待っても、30日に届く見込みが近くに無い。記事で「よくあること」と書かない |
 | [black-globe](../research/black-globe/README.md) | 高知の黒球温度は取れるか。日なたの体感の確かめに使えるか | 4〜10月だけ取れる（黒球で測った値は2020年から）。冬の値は無い | 使った：`research/black-globe-estimate/analyze.ts` |
 | [black-globe](../research/black-globe/README.md) | 黒球の置き場所と測り方を、気象台に問い合わせるか。夏の値を取り続けるか | 文案はあるが送っていない | やめた：待っていた研究の表が終わり、再開の合図が来ない。暑さの記事か画面で要るときに再開する（12/27 渡辺さん） |
 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 測る高さの違う昔の風と今の風を、そろえて使えるか | 旧観測地点の 15.5m 相当へ、統計で換算する | 使った：`shared/availability.ts` |
