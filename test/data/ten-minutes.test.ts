@@ -90,4 +90,8 @@ describe("最高・最低が出た時刻", () => {
     expect(edge("min", "00:00")).toEqual({ kind: "none", why: "midnight" });
     expect(edge("max", "12:00", null, null)).toEqual({ kind: "none", why: "noValue" });
   });
+  it("TM12 一日の中に無い時刻は、時刻が無いのと同じに断る。24:00 は一日の終わりとして使う", () => {
+    for (const t of ["25:99", "24:01", "12:60", "9:00"]) expect(edge("max", t), t).toEqual({ kind: "none", why: "noTime" });
+    expect(edge("min", "24:00")).toMatchObject({ kind: "ok", outside: true });
+  });
 });
