@@ -2,6 +2,7 @@
 // - 観測：daily_recent（dailyRecent.ts、いまは高知だけ）の今日と前の日。気象庁の表の行と速報の行の 2 つがある日は、最高の採り方
 //   （src/data/authority.ts：表が上、表に値が無ければ速報で埋める）で 1 つにする。Worker は画面のコードを読めないので、
 //   同じ答えになることは試験（test/card-facts.test.ts）が照らす。
+// - 1 時間ごと：同じ表の速報の行が持つ、毎正時の観測（おとといから今日ここまで）。
 // - 予報：気象庁の発表の日ごとの値（forecastHistory.ts の forecastOfficial）。
 // - 過ぎた日：日ごとの記録の表（dailyHistory.ts、1978 年から）と、そのあとの日の daily_recent。同じ日は、気象庁の表の行を採り、無ければ締まった速報の値。
 //   表は 1 日に何度も変わらないので、読んだ物を同じ起動の中で PAST_KEEP_MS だけ使い回す（読むのは約 1.8 万行）。
@@ -33,6 +34,17 @@ async function recentDays(db: Db, station: StationId, today: Day): Promise<SeenD
     return r && { row: JSON.parse(r.row) as WeatherRow, observed_to: r.observed_to == null ? null : clockOf(Date.parse(r.observed_to)) };
   };
   return [...new Set(results.map((r) => r.date))].flatMap((d) => maxRowOf(seen(d, "JMA"), seen(d, "JMA-recent")) ?? []);
+}
+
+/** 1 時間ごとの観測を読む日の数（昨日の雨が、前の日や今日へ続くかを見るので、おとといから）。 */
+const HOUR_DAYS = 2;
+async function recentHours(db: Db, station: StationId, today: Day): Promise<WeatherRow[]> {
+  await ensureDailyRecentSchema(db);
+  const { results } = await db
+    .prepare("SELECT hours FROM daily_recent WHERE station = ? AND provider = 'JMA-recent' AND hours IS NOT NULL AND date >= ? AND date <= ? ORDER BY date")
+    .bind(station, addDays(today, -HOUR_DAYS), today)
+    .all<{ hours: string }>();
+  return results.flatMap((r) => JSON.parse(r.hours) as WeatherRow[]);
 }
 
 const PAST_KEEP_MS = 30 * 60_000;
@@ -86,15 +98,16 @@ export async function cardFacts(db: Db | undefined, station: StationId, now: Clo
   };
   const kept = db && STATION_PLACES[station] ? db : null;
   const nowIso = `${new Date(now + 9 * 3_600_000).toISOString().slice(0, 19)}+09:00`;
-  const [recent, ahead, past] = kept
+  const [recent, hours, ahead, past] = kept
     ? await Promise.all([
         read<SeenDay>(() => recentDays(kept, station, today)),
+        read<WeatherRow>(() => recentHours(kept, station, today)),
         read<OfficialDay>(async () => {
           const r = await forecastOfficial(kept, station, today, nowIso);
           return r.supported ? r.days : [];
         }),
         read<PastDay>(() => pastDays(kept, station, today, now)),
       ])
-    : [[], [], []];
-  return { today, station, now, recent, ahead, past };
+    : [[], [], [], []];
+  return { today, station, now, recent, hours, ahead, past };
 }

@@ -16,7 +16,7 @@ const past = (over: Over): PastDay[] => {
   for (let d = "1978-01-01"; d <= "2026-06-15"; d = addDays(d, 1)) out.push({ date: d, max: 20, min: 10, rain: 0, from: "table", ...over[d] });
   return out;
 };
-const facts = (over: Over) => ({ today: dayOf("2026-06-16"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-06-16T09:00:00+09:00")), recent: [], ahead: [], past: past(over) });
+const facts = (over: Over) => ({ today: dayOf("2026-06-16"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-06-16T09:00:00+09:00")), recent: [], hours: [], ahead: [], past: past(over) });
 const main = (c: SaidCard | null) => c && readSaid(c.main) + c.more.map(readSaid).join("");
 const basis = (c: SaidCard | null) => c?.basis.map(readSaid);
 const points = (c: SaidCard | null) => readPlotted(c!.figure!).points.map((p) => `${p.date} ${p.v}`);

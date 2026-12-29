@@ -73,7 +73,8 @@ const KNOWN = [
   "src/ui/month/RecentNote.tsx", // ここ5年の説明の表（段 3）
   "src/ui/YearReview.tsx", // 年の概要の注（段 2）
 ];
-const PATTERN = /02-29|2\/29|2月29日|29 February|setUTCDate\(0\)/;
+// 前に数字があるもの（12/29・12月29日）は、うるう日ではない
+const PATTERN = /02-29|(?<!\d)2\/29|(?<!\d)2月29日|29 February|setUTCDate\(0\)/;
 function files(dir: string): string[] {
   return readdirSync(dir).flatMap((n) => {
     const p = join(dir, n);

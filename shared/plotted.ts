@@ -5,12 +5,16 @@
 //   heardPlotted … 端末の受け口（src/data/todayCards.ts）が、届いた物をこの型に戻す
 // 読み込んでよい所は test/layers の exit.keys が見る。
 
-/** 図の 1 点：日・値・観測か予報か。今日ここまでの観測は、何時までの分かも持つ。 */
+/** 図で目立たせる点（どれかは状態の層が決める）：part＝目立たせる、top＝その中でいちばん大きく字を添える、only＝目立たせるのが 1 つだけで字を添える。 */
+const MARKS = ["part", "top", "only"] as const;
+export type PlotMark = (typeof MARKS)[number];
+/** 図の 1 点：日・値・観測か予報か。upTo は、今日ここまでの観測なら何時までの分か、1 時間ごとの値なら何時までの 1 時間か。 */
 export interface PlotPoint {
   date: string;
   v: number;
   how: "observed" | "forecast";
   upTo?: number;
+  mark?: PlotMark;
 }
 export interface Plot {
   /** 図の「今日」の日。「昨日・今日・明日」の字はこの日から描く。 */
@@ -36,12 +40,12 @@ class Plotted {
 export type { Plotted };
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-const isPoint = (p: PlotPoint) => DAY.test(p.date) && Number.isFinite(p.v) && (p.how === "observed" || p.how === "forecast") && (p.upTo === undefined || Number.isInteger(p.upTo));
+const isPoint = (p: PlotPoint) => DAY.test(p.date) && Number.isFinite(p.v) && (p.how === "observed" || p.how === "forecast") && (p.upTo === undefined || Number.isInteger(p.upTo)) && (p.mark === undefined || MARKS.includes(p.mark));
 
 /** 決めた欄だけを写す（余分な物は運ばない）。 */
 export const plotted = ({ day, points }: Plot): Plotted => {
   if (!DAY.test(day) || !points.length || !points.every(isPoint)) throw new TypeError("図の点の形ではない");
-  return new Plotted(KEY, { day, points: points.map(({ date, v, how, upTo }) => ({ date, v, how, ...(upTo === undefined ? {} : { upTo }) })) });
+  return new Plotted(KEY, { day, points: points.map(({ date, v, how, upTo, mark }) => ({ date, v, how, ...(upTo === undefined ? {} : { upTo }), ...(mark === undefined ? {} : { mark }) })) });
 };
 export const heardPlotted = (p: Plot): Plotted => plotted(p);
 export const readPlotted = (p: Plotted): Plot => {

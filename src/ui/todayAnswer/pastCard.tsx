@@ -7,7 +7,7 @@ import { daysBetween } from "../../../shared/dates";
 import { formatNumber } from "../../../shared/numbers";
 import { type Plotted, readPlotted } from "../../../shared/plotted";
 import type { Said } from "../../../shared/said";
-import { pastSourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
+import { hourTickSaid, hourTopSaid, pastSourceSaid, ydaySourceSaid, yearDotDegreeSaid, yearDotNowSaid, yearDotRainSaid } from "../../../shared/words/plotDay";
 import { seasonMonthSaid } from "../../../shared/words/seasonTemp";
 import { FIGURE } from "../../design/figure";
 import { DATA, lineLook } from "../../design/tokens";
@@ -78,7 +78,7 @@ export function ValueDots({ figure, unit, color, label }: { figure: Plotted; uni
 }
 
 /** 1978 年からの中で言う札の共通の形：札の名前と印 → 前置きと言いたいこと → 点の図 → 根拠の行。 */
-function PastTile({ card, id, label, color, figure }: { card: SaidCard; id: string; label: string; color: string; figure: ReactNode }) {
+function PastTile({ card, id, label, color, figure, source = pastSourceSaid }: { source?: Said; card: SaidCard; id: string; label: string; color: string; figure: ReactNode }) {
   return (
     <div className="nw-tile" data-key={id}>
       <FactCard
@@ -87,7 +87,7 @@ function PastTile({ card, id, label, color, figure }: { card: SaidCard; id: stri
         label={label}
         tag={
           <span className="nw-src">
-            <SaidText said={pastSourceSaid} />
+            <SaidText said={source} />
           </span>
         }
         answer={
@@ -134,4 +134,47 @@ export function SinceTile({ card }: { card: SinceCard }) {
   const { label, color: name, unit } = ITEMS[card.card];
   const color = DATA[name];
   return <PastTile card={card} id="since" label={label} color={color} figure={card.figure && <ValueDots figure={card.figure} unit={unit} color={color} label="1978年からの、年ごとの値と、昨日" />} />;
+}
+
+const H = FIGURE.hourBars;
+const HOUR_TICKS = [0, 6, 12, 18, 24];
+/** 昨日の 24 時間の雨の棒：強まった時間（印の付いた点）だけを雨の色にし、いちばん多い 1 時間に量の字を添える。どれに印を付けるかは Worker が決めた物。 */
+function HourBars({ figure, color, label }: { figure: Plotted; color: string; label: string }) {
+  const { points } = readPlotted(figure);
+  const scale = { lo: 0, hi: Math.max(...points.map((p) => p.v)) };
+  return (
+    <Frame size="l" label={label} kind="hour-bars" height={H.height}>
+      {(g) => {
+        const step = (g.x1 - g.x0) / points.length;
+        return (
+          <>
+            <line x1={g.x0} x2={g.x1} y1={H.axis} y2={H.axis} stroke="var(--line-strong)" />
+            {points.map((p, i) => {
+              const h = share(p.v, scale) * H.rise;
+              const mid = g.x0 + step * (i + 0.5);
+              return (
+                <g key={i}>
+                  <rect data-point={p.mark ?? "hour"} x={g.x0 + step * i + H.gap / 2} width={step - H.gap} y={H.axis - h} height={h} rx={H.radius} fill={p.mark ? color : "var(--ink-tertiary)"} />
+                  {(p.mark === "top" || p.mark === "only") && (
+                    <text x={mid} y={H.name} textAnchor={mid < g.x0 + H.side ? "start" : mid > g.x1 - H.side ? "end" : "middle"} className="chart-tick" style={{ fill: color, fontWeight: "var(--weight-bold)" }}>
+                      <SaidText said={hourTopSaid(p.v, p.mark)} />
+                    </text>
+                  )}
+                </g>
+              );
+            })}
+            {HOUR_TICKS.map((t) => (
+              <text key={t} x={g.x0 + step * t} y={H.axis + H.tick} textAnchor={t === 0 ? "start" : t === points.length ? "end" : "middle"} className="chart-tick">
+                <SaidText said={hourTickSaid(t)} />
+              </text>
+            ))}
+          </>
+        );
+      }}
+    </Frame>
+  );
+}
+/** 雨の降り方の札（12/29 渡辺さん「この形と条件で作る」）：伝えたいことは「昨日の雨が、いつ強まったか」。だから、その時間の棒だけに色を付ける。 */
+export function RainShapeTile({ card }: { card: SaidCard }) {
+  return <PastTile card={card} id="rainShape" label="雨の降り方" color={DATA.rain} source={ydaySourceSaid} figure={card.figure && <HourBars figure={card.figure} color={DATA.rain} label="昨日の1時間ごとの雨の量" />} />;
 }

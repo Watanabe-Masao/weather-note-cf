@@ -22,6 +22,7 @@ describe("線の表", () => {
       "monthRain.amountDiff": [{ mm: 20 }, 1, "provisional", "unused"],
       "monthRain.amountTimes": [{ times: 2 }, 1, "provisional", "unused"],
       "sinceRank.top": [{ rank: 3 }, 1, "provisional", "unused"],
+      "rainShape.card": [{ mm: 10 }, 1, "provisional", "unused"],
     });
   });
   it("どの行も、根拠の場所と、人が読む説明を持つ", () => {
