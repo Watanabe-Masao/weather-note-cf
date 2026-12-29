@@ -131,13 +131,13 @@ function Bars({ reason, exposure }: { reason: FeelReason; exposure: Exposure }) 
                   ) : (
                     <>
                       <rect x={x - bar / 2} y={up ? zero - h : zero} width={bar} height={h} rx={Math.min(F.radius, h / 2)} className="fwhy-bar" />
-                      <text x={x} y={up ? zero - h - F.above : zero + h + F.below} textAnchor="middle" className="fwhy-num">
+                      <text x={x} y={up ? zero - h - F.above : zero + h + F.below} textAnchor="middle" className={step < F.tight ? "fwhy-num tight" : "fwhy-num"}>
                         {signedDiffText(signedDiff(total, 0, 1))}
                       </text>
                     </>
                   )}
-                  {/* 左端の「夜明け前」は、狭い幅だと列より長いので、図の左端にそろえる */}
-                  <text x={i === 0 && step < F.nameWidth ? 0 : x} y={foot + F.name} textAnchor={i === 0 && step < F.nameWidth ? "start" : "middle"} className="fflow-name">
+                  {/* 左端の「夜明け前」は、狭い幅だと列より長いので、図の左端にそろえ、隣の「朝」を字の分だけ離す */}
+                  <text x={i === 0 && step < F.nameWidth ? 0 : i === 1 ? Math.max(x, F.nameWidth + F.name) : x} y={foot + F.name} textAnchor={i === 0 && step < F.nameWidth ? "start" : "middle"} className="fflow-name">
                     <SaidText said={W.flowPart(b.id)} />
                   </text>
                 </g>
