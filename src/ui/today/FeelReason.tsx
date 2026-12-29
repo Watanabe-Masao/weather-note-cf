@@ -50,7 +50,21 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
       options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.BASIS_NAME[id]} /> }))}
     />
   );
-  if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={answer ? bases() : <span className={waiting ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={answer ? W.FEEL_REASON_NONE : waiting ? W.FEEL_REASON_WAIT : W.FEEL_REASON_LOST} />} />;
+  // 比べられない答えでも、古ければ時刻を添える（そのあと値がそろったかもしれない）
+  const keptNote = old && (
+    <span className="fwhy-kept" data-kept>
+      <SaidText said={W.keptSaid(clockOf(old.at), old.again)} />
+    </span>
+  );
+  if (!r) {
+    const why = (
+      <span>
+        <SaidText said={answer ? W.FEEL_REASON_NONE : waiting ? W.FEEL_REASON_WAIT : W.FEEL_REASON_LOST} />
+        {keptNote}
+      </span>
+    );
+    return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={answer ? bases() : <span className={waiting ? "tb-feel-wait" : "tb-wait"} />} basis={why} />;
+  }
   const exposure = picked.exposure ?? "sun";
   const at = (id: FeelPart | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
   const head = r.head[exposure];
@@ -93,11 +107,7 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
           {bases(band.id)}
           <p className="fwhy-span">
             <SaidText said={span} />
-            {old !== null && (
-              <span data-kept>
-                <SaidText said={W.keptSaid(clockOf(old))} />
-              </span>
-            )}
+            {keptNote}
           </p>
           <Steps band={band} side={side} reach={Math.max(FIGURE.feelSteps.least, r.reach)} />
           <Table r={r} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
