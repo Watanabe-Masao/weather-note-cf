@@ -19,7 +19,7 @@ class App(http.server.SimpleHTTPRequestHandler):
 
 # 今日のページの、全幅の札の幅（画面の幅から、左右の余白 24px ずつを引いた物）。
 STAGE = """() => { document.body.innerHTML = '<div style="width:342px"><div id="stage" class="nw-tiles"></div></div>'; return document.fonts.ready.then(() => 0); }"""
-MEASURE = """(cards) => { const s = document.getElementById("stage"), top = {}; for (const h of cards) { s.innerHTML = h; for (const c of __cards(s)) if (!(top[c.name] >= c.height)) top[c.name] = c.height; } return top; }"""
+MEASURE = """(cards) => { const s = document.getElementById("stage"), top = {}; for (const h of cards) { s.innerHTML = h; for (const c of __cards(s)) { const k = c.limit === __CARD_LIMIT.height ? c.name : `${c.name}（シートの中、上限 ${c.limit}px）`; if (!(top[k]?.[0] >= c.height)) top[k] = [c.height, c.limit]; } } return top; }"""
 
 
 def main(folder):
@@ -36,17 +36,19 @@ def main(folder):
         limit = pg.evaluate("__CARD_LIMIT"); assert limit["width"] == 390
         pg.evaluate(STAGE)
         # 見張りが働くことを先に確かめる：上限ちょうどは通り、1px 高い札は見つかる。
-        for extra, want in ((0, 0), (1, 1)):
-            found = pg.evaluate("(h) => { const s = document.getElementById('stage'); s.innerHTML = `<div class='dg-tile' style='box-sizing:border-box;height:${h}px'></div>`; return __tall(s).length; }", limit["height"] + extra)
-            if found != want: sys.exit(f"測り方が働いていません（{limit['height'] + extra}px の札：{found}）")
+        for where, extra, want in (("", 0, 0), ("", 1, 1), ("data-in-sheet", 0, 0), ("data-in-sheet", 1, 1)):
+            most = limit["sheet" if where else "height"]
+            found = pg.evaluate("([h, where]) => { const s = document.getElementById('stage'); s.innerHTML = `<div ${where}><div class='dg-tile' style='box-sizing:border-box;height:${h}px'></div></div>`; return __tall(s).length; }", [most + extra, where])
+            if found != want: sys.exit(f"測り方が働いていません（{most + extra}px の札：{found}）")
         top = {}
         for i in range(0, len(cards), 200):
-            for k, h in pg.evaluate(MEASURE, cards[i:i + 200]).items(): top[k] = max(h, top.get(k, 0))
+            for k, h in pg.evaluate(MEASURE, cards[i:i + 200]).items(): top[k] = max(h, top.get(k, [0, 0]))
         b.close()
-    order = sorted(top.items(), key=lambda x: -x[1])
+    order = sorted(top.items(), key=lambda x: -x[1][0])
+    if not any(l == limit["sheet"] for _, (_, l) in order): sys.exit("シートの中の札が 1 枚も測れていません")
     print(f"札の高さ（幅 390、上限 {limit['height']}px）：{len(cards)} 個の形、{len(order)} 種類。高い順に")
-    for k, h in order[:8]: print(f"  {h}px  {k}")
-    over = [f"{k}：{h}px" for k, h in order if h > limit["height"]]
+    for k, (h, _) in order[:8]: print(f"  {h}px  {k}")
+    over = [f"{k}：{h}px" for k, (h, l) in order if h > l]
     if over: sys.exit("NG 上限を超える札があります（1 画面に収まるように詰めるか、説明を畳む。docs/design-system.md）：" + "、".join(over))
     print("OK")
 

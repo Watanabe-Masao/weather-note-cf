@@ -44,7 +44,8 @@ async function open(base: string | null, answer: FeelPair | null, { target = TAR
   close = () => { act(() => root.unmount()); el.remove(); client.clear(); close = () => {}; };
   await draw(base);
   await act(async () => { await vi.waitFor(() => { if (client.isFetching() || el.textContent!.includes("比べています")) throw new Error("読み込み中"); }); });
-  dumpCards(() => el.innerHTML);
+  // 「比べる」のまとめのシートの中の札として、低いほうの上限で測る（e2e/tall.js）
+  dumpCards(() => `<div data-in-sheet>${el.innerHTML}</div>`);
   return el;
 }
 const say = (el: HTMLElement) => el.querySelector(".fwhy-say:not(.unseen)")?.textContent;
@@ -56,7 +57,7 @@ describe("「比べる」の、体感が変わったわけの札", () => {
     const el = await open("2025-11-28", answerOf("2025-11-28", TARGET));
     expect(asked).toEqual([`/api/feel-pair?station=${KOCHI}&base=2025-11-28&target=${TARGET}`]);
     expect(say(el)).toMatch(/^前年の同じ日より気温は高くても、風が強くて(少し)?寒く感じられたはず$/);
-    expect(span(el)).toMatch(/^この日の.+（\d+〜\d+時）と前年の同じ日の体感の差（℃）$/);
+    expect(span(el)).toMatch(/^この日の.+（\d+〜\d+時）と前年の体感の差（℃）$/);
     expect(values(el)).toEqual(["前年", "この日"]);
     expect(el.textContent).not.toMatch(/昨日|今日/);
     // 比べる元の切り替え（昨日・1 つ前の時間）は無い
@@ -72,7 +73,7 @@ describe("「比べる」の、体感が変わったわけの札", () => {
   ])("比べる日が %s なら「%s」", async (base, full, short) => {
     const el = await open(base, answerOf(base, TARGET));
     expect(say(el)).toContain(`${full}より`);
-    expect(span(el)).toContain(`と${full}の体感の差`);
+    expect(span(el)).toContain(`と${short}の体感の差`);
     expect(values(el)).toEqual([short, "この日"]);
   });
   it("押しても高さが動かないよう、出うる文を全部重ねておく", async () => {

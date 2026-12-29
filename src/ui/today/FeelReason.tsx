@@ -1,7 +1,7 @@
 // 体感が変わったわけの札（12/28 渡辺さん「むしろこの固定部分で」「これも欲しい」）：「今日」のページの湿度の札の下、全幅。
 // 上から、一言 → 選んだ時間帯の段の図（昨日の高さから、日差し・風・気温・湿度の順に上がり下がりして今日の高さに着く）→ 昨日・今日の実際の値 → 時間帯 × 要素の表（押すと、上がその時間帯に替わる）。
 // 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。夜明け前の 1 つ前は昨日の夜遅く）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
-import { type CSSProperties, type ReactNode, useState } from "react";
+import { type CSSProperties, Fragment, type ReactNode, useState } from "react";
 import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelBaseDay, type FeelPart, type FeelReason as Reason, type FeelRefusal, type FeelSide, edgesOf, HEAT_TOP, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
 import type { Said } from "../../../shared/said";
 import * as W from "../../../shared/words/feelReason";
@@ -182,7 +182,11 @@ const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null): Lines => 
 const OneRun = ({ lines }: { lines: Lines }) => (
   <span>
     {lines.map((s, i) => (
-      <SaidText key={i} said={s} />
+      <Fragment key={i}>
+        {/* 2 つの間でも折れるように：折れないと、長い対比が 3 行になる */}
+        {i > 0 && <wbr />}
+        <SaidText said={s} />
+      </Fragment>
     ))}
   </span>
 );
@@ -312,8 +316,8 @@ function Table({ r, pair, exposure, on, band, onPick }: { r: Reason; pair: FeelB
         <span role="columnheader" className="fwhy-col" />
         {FACTORS.map((f) => (
           <span key={f} role="columnheader" className="fwhy-col" style={toneOf(f)}>
-            <ItemIcon id={LOOK[f].icon} />
             <b>
+              <ItemIcon id={LOOK[f].icon} />
               <SaidText said={W.FACTOR_NAME[f]} />
             </b>
             <SaidText said={W.valueSaid(f, band.values[f], band.base !== null).unit} />

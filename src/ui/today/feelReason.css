@@ -4,11 +4,10 @@
 .fwhy-still { display: grid; }
 .fwhy-still > * { grid-area: 1 / 1; min-width: 0; }
 .fwhy-answer .unseen, .fwhy-still > .unseen { visibility: hidden; pointer-events: none; }
-.fwhy-say { line-height: 1.45; }
+.fwhy-say { font-size: var(--size-md); line-height: 1.4; }
 /* 前半と後半は、いつも行を分ける。入れば 1 行にすると、時間帯を押すたびに行の数が変わり、下の表が動く。 */
 .fwhy-say > span { display: block; }
 /* 対比の一言（「朝は…でも、昼過ぎは…」）は長いので、一回り小さくして 2 行に収める（札を 1 画面に収める）。 */
-.fwhy-say.both { font-size: var(--size-md); }
 .fwhy-say.both > span { text-wrap: balance; }
 /* 空気の乾き（当たる日だけ）：体感の一言とは別の文なので、段を変えて一回り小さく。 */
 .fwhy-answer .fwhy-air { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); line-height: 1.2; font-size: var(--size-base); }
@@ -37,18 +36,23 @@
 /* 列は 時間帯・4 つの要素・体感の差。列の幅は図と同じ物を使う（FeelReason.tsx の COLUMNS）。 */
 .fwhy-table { display: grid; gap: var(--stroke-focus); }
 .fwhy-row { position: relative; display: grid; align-items: stretch; }
-.fwhy-col { display: grid; justify-items: center; align-content: end; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
-.fwhy-col b { color: var(--ink-primary); }
+.fwhy-col { display: grid; justify-items: center; align-content: end; gap: 0; line-height: 1.2; font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+/* 印は名前の左に添える。名前と単位は、下の数と同じまん中にそろえたまま。 */
+.fwhy-col b { position: relative; color: var(--ink-primary); }
+.fwhy-col .item-icon { position: absolute; right: calc(100% + var(--space-1)); top: 50%; width: 1.25em; height: 1.25em; transform: translateY(-50%); }
+.fwhy-col .item-icon svg { display: block; width: 100%; height: 100%; }
+/* 列が細い画面では、印が隣の名前に付くので、上に重ねる。 */
+@media (max-width: 359px) { .fwhy-col .item-icon { position: static; display: block; margin: 0 auto; transform: none; } }
 /* 実際の値の 2 行：表のますより小さく、色を付けない。 */
-.fwhy-value { font-size: var(--size-sm); color: var(--ink-secondary); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.35; }
+.fwhy-value { font-size: var(--size-sm); color: var(--ink-secondary); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; text-align: center; line-height: 1.25; }
 /* 「昨日の夜遅く」が 2 行になると表が動くので、折らない。 */
 .fwhy-value > [role="rowheader"] { white-space: nowrap; padding-left: var(--space-2); text-align: left; font-size: var(--size-xs); }
-.fwhy-value[data-value="after"] { margin-bottom: var(--space-2); color: var(--ink-primary); }
+.fwhy-value[data-value="after"] { margin-bottom: var(--space-1); color: var(--ink-primary); }
 /* 下半分の見出し：線を引いて、上の実際の値と分ける。 */
-.fwhy-parts { padding-top: var(--space-2); border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-parts { padding-top: var(--space-1); line-height: 1.3; border-top: var(--stroke-hair) solid var(--line-strong); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
 .fwhy-parts > :first-child { grid-column: 1 / -2; padding-left: var(--space-2); }
 .fwhy-parts > :last-child { text-align: center; }
-.fwhy-row .fwhy-part, .fwhy-row .btn.fwhy-part { display: grid; align-content: center; justify-content: start; justify-items: start; text-align: left; gap: 0; width: 100%; height: 100%; min-height: 0; padding: var(--space-1) 0 var(--space-1) var(--space-2); border: 0; border-radius: var(--radius-sm); font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1.2; color: var(--ink-primary); white-space: nowrap; }
+.fwhy-row .fwhy-part, .fwhy-row .btn.fwhy-part { display: grid; align-content: center; justify-content: start; justify-items: start; text-align: left; gap: 0; width: 100%; height: 100%; min-height: 0; padding: 0 0 0 var(--space-2); border: 0; border-radius: var(--radius-sm); font-size: var(--size-sm); font-weight: var(--weight-bold); line-height: 1.1; color: var(--ink-primary); white-space: nowrap; }
 .fwhy-row .fwhy-part small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .fwhy-row .fwhy-part[aria-pressed="true"] { background: var(--accent-base); color: var(--surface-base); }
 .fwhy-row .fwhy-part[aria-pressed="true"] small { color: inherit; }
@@ -61,16 +65,16 @@
 .fwhy-row[data-on] { border-radius: var(--radius-sm); box-shadow: 0 0 0 var(--stroke-select) var(--accent-base); }
 .fwhy-row .fwhy-part.none { color: var(--ink-secondary); }
 .fwhy-gap { grid-column: 2 / -1; align-self: center; font-size: var(--size-xs); color: var(--ink-secondary); }
-.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1.05; color: var(--ink-secondary); white-space: nowrap; }
-.fwhy-total { align-self: center; text-align: center; line-height: 1.15; font-family: var(--font-numeric); font-size: var(--size-md); }
-.fwhy-cell { display: grid; place-items: center; min-height: 32px; border-radius: var(--radius-xs); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-base); }
+.fwhy-total small { display: block; font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1; color: var(--ink-secondary); white-space: nowrap; }
+.fwhy-total { align-self: center; text-align: center; line-height: 1; font-family: var(--font-numeric); font-size: var(--size-md); }
+.fwhy-cell { display: grid; place-items: center; align-content: center; line-height: 1.05; min-height: 27px; border-radius: var(--radius-xs); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-base); }
 .fwhy-cell small { font-family: var(--font-family); font-weight: var(--weight-regular); font-size: var(--size-xs); line-height: 1; color: var(--ink-secondary); }
 .fwhy-cell[data-way="warmer"], .fwhy-key i[data-way="warmer"] { background: color-mix(in srgb, var(--data-hot) calc(10% + 50% * var(--heat)), transparent); }
 .fwhy-cell[data-way="colder"], .fwhy-key i[data-way="colder"] { background: color-mix(in srgb, var(--data-cold) calc(10% + 50% * var(--heat)), transparent); }
 .fwhy-cell[data-lead] { font-weight: var(--weight-bold); box-shadow: 0 0 0 var(--stroke-select) var(--ink-primary) inset; }
 
-/* 札の下の 1 行：枠の意味（いつも見える）と、畳んだ説明を開く所。見た目は 1 行、押せる高さは 44px（上下の余白に重ねる）。 */
-.fwhy-how { margin: calc(-1 * var(--space-3)) 0 calc(-1 * var(--space-5)); font-size: var(--size-xs); color: var(--ink-secondary); }
+/* 札の下の 1 行：枠の意味（いつも見える）と、畳んだ説明を開く所。見た目は 1 行、押せる高さは 44px（上下の余白と、札の下のすき間に重ねる）。 */
+.fwhy-how { margin: calc(-1 * var(--space-3)) 0 calc(-1 * (var(--space-5) + var(--space-4))); font-size: var(--size-xs); color: var(--ink-secondary); }
 .fwhy-how > summary { display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); min-height: var(--tap-min); cursor: pointer; list-style: none; }
 .fwhy-how > summary::-webkit-details-marker { display: none; }
 .fwhy-how > summary:focus-visible { outline: var(--stroke-focus) solid var(--line-strong); }
