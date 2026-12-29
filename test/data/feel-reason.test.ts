@@ -75,8 +75,7 @@ describe("日の差さない時間帯（12/28 渡辺さんの問い「日射を�
     expect(b.noBeam).toBe(true);
     // 今日は雨で空が暗いので、開けた場所のほうが日差しの分だけ余計に下がる。
     expect(b.sun.parts.sun).toBeLessThan(b.shade.parts.sun);
-    expect(readSaid(spanSaid(b, "sun"))).toContain("日は差しません");
-    expect(readSaid(spanSaid(b, "shade"))).not.toContain("日は差しません");
+    // 言葉（「直射なし」の説明）は札の試験（feel-reason-card.test.ts）
   });
   it("どちらかの日に日が差せば印を付けない。夜にも付けない", () => {
     const r = of(day(BEFORE), day(TODAY, dull));
@@ -107,7 +106,7 @@ describe("対比（12/28 渡辺さん「〇〇は同じでも　朝と昼過ぎ�
     expect(head(same, "shade")).toBe("日かげの朝は昨日とほぼ同じでも、昼過ぎは／気温が下がって寒く感じられたはず");
     const opposite = of(day(BEFORE), day(TODAY, (n) => ({ ...early({ temp: 19 })(n), ...noonOnly({ temp: 7 })(n) })));
     expect(head(opposite, "sun")).toBe("朝は昨日より暖かくても、昼過ぎは／気温が下がって寒く感じられたはず");
-    expect(readSaid(spansSaid(band(opposite, "morning"), band(opposite, "noon")))).toBe("今日の朝（6〜8時のうち1時間）と昼過ぎ（11〜15時）を昨日と比べて");
+    expect(readSaid(spansSaid(band(opposite, "morning"), band(opposite, "noon")))).toBe("今日の朝（6〜8時のうち1時間）と昼過ぎ（11〜15時）を昨日と比べた体感の差（℃）");
     const morning = of(day(BEFORE), day(TODAY, early({ temp: 7 })));
     expect([morning.head.sun.band, head(morning, "sun")]).toEqual(["morning", "昼過ぎは昨日とほぼ同じでも、朝は／気温が下がって寒く感じられたはず"]);
   });
@@ -183,7 +182,7 @@ describe("欠けと予報", () => {
   const noon = [13, 14, 15];
   it("欠けた時刻は計算に入れず、使った時間を言う。半分に満たなければ出さない", () => {
     const one = band(of(day(BEFORE), day(TODAY, (n) => (n === noon[0] ? { humidity: null } : {}))), "noon");
-    expect(readSaid(spanSaid(one, "sun"))).toContain(`のうち${one.only}時間`);
+    expect(readSaid(spanSaid(one))).toContain(`のうち${one.only}時間`);
     const most = of(day(BEFORE), day(TODAY, (n) => (n > 12 ? { wind: null } : {})));
     expect(isGap(most.bands.find((b) => b.id === "noon")!)).toBe(true);
   });
@@ -200,7 +199,7 @@ describe("欠けと予報", () => {
     expect(b.values.wind.after).toBe(3);
     expect(b.values.wind.before).toBeLessThan(3);
     expect(text(b, "sun")).toBe("昨日より寒く感じられそう");
-    expect(readSaid(spanSaid(b, "sun"))).toContain("見込み");
+    expect(readSaid(spanSaid(b))).toContain("見込み");
   });
   it("昨日が予報のままの時刻は比べない", () => {
     expect(feelReasonOf(KOCHI, TODAY, day(BEFORE, () => ({ type: "forecast" })), day(TODAY))).toBeNull();

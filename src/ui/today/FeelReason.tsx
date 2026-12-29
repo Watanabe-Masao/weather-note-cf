@@ -74,7 +74,7 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   // 時間帯を押したら、その時間帯だけの一言。はじめは、2 つの側の対比があればそれを言う。
   const contrast = at(picked.band) ? null : head.contrast;
   const [lead, main] = contrast ? W.contrastSaid(contrast, band.id, exposure === "shade", band.over) : bandSaid(band, exposure);
-  const span = contrast?.kind === "parts" ? W.spansSaid(at("morning")!, at("noon")!) : W.spanSaid(band, exposure);
+  const span = contrast?.kind === "parts" ? W.spansSaid(at("morning")!, at("noon")!) : W.spanSaid(band);
   // 押すたびに文の行の数が変わると、下の切り替えと表が動く（2026-12-29 渡辺さん「個人的には4は気になります」）。出うる文を全部、見えない形で重ねて、いちばん高い物に高さをそろえる。
   const all = everySaid(answer);
   return (
@@ -128,28 +128,35 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
           <Table r={r} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
         </div>
       }
-      basis={
-        <span className="fwhy-keys">
-          <span>
-            <i data-way="warmer" />
-            <SaidText said={W.RAISE_KEY} />
-          </span>
-          <span>
-            <i data-way="colder" />
-            <SaidText said={W.LOWER_KEY} />
-          </span>
-          <span>
+    >
+      {/* 札が iPhone の 1 画面に収まるよう、説明は畳む（2026-12-29 渡辺さん「せめて画面に収まるサイズに」）。枠の意味だけは、開かなくても見える */}
+      <details className="fwhy-how">
+        <summary>
+          <span className="fwhy-key">
             <i data-lead />
             <SaidText said={W.LEAD_KEY} />
           </span>
-          <span className="fwhy-note">
-            {band.base && <SaidText said={W.PREVIOUS_NOTE} />}
-            <SaidText said={W.LEAD_NOTE} />
-            <SaidText said={W.FEEL_REASON_NOTE} />
+          <span className="fwhy-open">
+            <SaidText said={W.HOW_TO_READ} />
           </span>
+        </summary>
+        <span className="fwhy-key">
+          <i data-way="warmer" />
+          <SaidText said={W.RAISE_KEY} />
         </span>
-      }
-    />
+        <span className="fwhy-key">
+          <i data-way="colder" />
+          <SaidText said={W.LOWER_KEY} />
+        </span>
+        <p>
+          {band.base && <SaidText said={W.PREVIOUS_NOTE} />}
+          <SaidText said={W.LEAD_NOTE} />
+          <SaidText said={W.PARTS_NOTE} />
+          <SaidText said={W.FEEL_REASON_NOTE} />
+          {exposure === "sun" && r.bands.some((b) => !isGap(b) && b.noBeam) && <SaidText said={W.NO_BEAM_NOTE} />}
+        </p>
+      </details>
+    </FactCard>
   );
 }
 
@@ -178,7 +185,7 @@ function everySaid(answer: FeelToday): { says: Lines[]; heads: Lines[]; spans: L
       return [{ said: W.contrastSaid(c, band, e === "shade", at(band).over), span }];
     }),
   );
-  return { says: each.map(({ b, e }) => bandSaid(b, e)), heads: heads.map((h) => h.said), spans: [...each.map(({ b, e }) => [W.spanSaid(b, e)]), ...heads.flatMap((h) => h.span)] };
+  return { says: each.map(({ b, e }) => bandSaid(b, e)), heads: heads.map((h) => h.said), spans: [...each.map(({ b }) => [W.spanSaid(b)]), ...heads.flatMap((h) => h.span)] };
 }
 /** 高さだけを取る、見えない写し。読み上げにも出ない。 */
 function Unseen({ of, className = "fwhy-say" }: { of: readonly Lines[]; className?: string }) {
@@ -229,7 +236,7 @@ function Steps({ band, side, reach }: { band: FeelBand; side: FeelSide; reach: n
               const [cx, cy] = [x(i), top + h / 2];
               const tip = rise ? -F.arrow / 2 : F.arrow / 2;
               return (
-                <g key={s.factor} data-step={s.factor} style={toneOf(s.factor)}>
+                <g key={s.factor} data-step={s.factor} data-way={heatOf(side.parts[s.factor]).way ?? undefined}>
                   <rect x={cx - bar / 2} y={top} width={bar} height={h} rx={Math.min(F.radius, h / 2)} className="fwhy-bar" />
                   {h > F.arrowFrom && <path d={`M${cx - F.arrow} ${cy - tip}L${cx} ${cy + tip}L${cx + F.arrow} ${cy - tip}`} className="fwhy-arrow" />}
                   <text x={cx} y={rise ? top - F.num.above : top + h + (main ? F.num.lead : F.num.below)} textAnchor="middle" className={tight ? "fwhy-num tight" : main ? "fwhy-num lead" : "fwhy-num"}>
@@ -331,7 +338,7 @@ function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposur
         // 予報が入るか・一部の時刻だけか・日が差さないかは、別の話なので、当たる物を全部出す（2026-12-29 外部レビュー ③）
         const marks = [b.forecast ? W.FORECAST_MARK : [], b.only === null ? [] : W.onlySaid(b.only), exposure === "sun" && b.noBeam ? W.NO_BEAM_MARK : []].flat();
         return (
-          <div key={b.id} className="fwhy-row" role="row" style={COLUMNS} data-band={b.id}>
+          <div key={b.id} className="fwhy-row" role="row" style={COLUMNS} data-band={b.id} data-on={b.id === on || undefined}>
             <span role="rowheader">
               <Button kind="quiet" size="sm" className="fwhy-part" aria-pressed={b.id === on} onClick={() => onPick(b.id)}>
                 {name}
