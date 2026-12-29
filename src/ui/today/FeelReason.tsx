@@ -89,11 +89,11 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
             <Unseen of={all.says} />
             {/* はじめの対比は 1 続きで折る */}
             {all.heads.map((l, i) => (
-              <span key={i} className="fwhy-say unseen" aria-hidden="true">
+              <span key={i} className="fwhy-say both unseen" aria-hidden="true">
                 <OneRun lines={l} />
               </span>
             ))}
-            <span className="fwhy-say">
+            <span className={contrast ? "fwhy-say both" : "fwhy-say"}>
               {contrast ? (
                 <OneRun lines={[lead, main]} />
               ) : (
@@ -335,8 +335,8 @@ function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposur
             </div>
           );
         const side = b[exposure];
-        // 予報が入るか・一部の時刻だけか・日が差さないかは、別の話なので、当たる物を全部出す（2026-12-29 外部レビュー ③）
-        const marks = [b.forecast ? W.FORECAST_MARK : [], b.only === null ? [] : W.onlySaid(b.only), exposure === "sun" && b.noBeam ? W.NO_BEAM_MARK : []].flat();
+        // 予報が入るか・一部の時刻だけか・日が差さないか（日差しのます）は、別の話なので、当たる物を全部出す（2026-12-29 外部レビュー ③）
+        const marks = [b.forecast ? W.FORECAST_MARK : [], b.only === null ? [] : W.onlySaid(b.only)].flat();
         return (
           <div key={b.id} className="fwhy-row" role="row" style={COLUMNS} data-band={b.id} data-on={b.id === on || undefined}>
             <span role="rowheader">
@@ -349,6 +349,12 @@ function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposur
               return (
                 <span key={f} role="cell" className="fwhy-cell" data-way={heat.way ?? undefined} data-lead={side.lead === f || undefined} style={{ "--heat": heat.share } as CSSProperties}>
                   {signed(side.parts[f])}
+                  {/* 日差しの話なので、日差しのますに。体感の差の下に積むと、印の重なる日に行が高くなり、札が 1 画面に収まらない */}
+                  {f === "sun" && exposure === "sun" && b.noBeam && (
+                    <small>
+                      <SaidText said={W.NO_BEAM_MARK} />
+                    </small>
+                  )}
                 </span>
               );
             })}
