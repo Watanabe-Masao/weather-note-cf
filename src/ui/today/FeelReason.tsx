@@ -21,7 +21,7 @@ import "./feelReason.css";
 
 /** 日ごとの観測所のうち、風の高さと式を確かめた所（高知だけ、12/28 渡辺さん）。 */
 export const FEEL_STATION = "47893";
-type Basis = keyof typeof W.BASIS_NAME;
+type Basis = "yesterday" | "previous";
 const LOOK: Readonly<Record<Factor, { icon: string; color: keyof typeof DATA }>> = {
   sun: { icon: "radiation", color: "radiation" },
   wind: { icon: "wind", color: "wind" },
@@ -41,11 +41,15 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
 }
 
 /**
- * 札の本体。「今日」のページ（昨日・1 つ前の時間との比べ）と「比べる」のページ（選んだ 2 日、src/ui/FeelPairCard.tsx）が、同じこれを使う。
+ * 札の本体。「今日」のページ（昨日・1 つ前の時間との比べ）と「比べる」「日ごと」のページ（選んだ 2 日・前の日、src/ui/FeelPairCard.tsx）が、同じこれを使う。
  * pair＝選んだ 2 日の比べ方（日の名前だけが替わる）。previous を渡さなければ、比べる元の切り替えは出さない。
  */
-export function FeelCard({ answer, waiting, old = null, pair = null, refused = null, dry }: { answer: { same: Reason | null; previous?: Reason | null } | null; waiting: boolean; old?: KeptFrom | null; pair?: FeelBaseDay | null; refused?: FeelRefusal | null; dry?: ReactNode }) {
-  const [picked, setPicked] = useState<{ exposure?: Exposure; band?: FeelPart; basis?: Basis }>({});
+export function FeelCard({ answer, waiting, old = null, pair = null, refused = null, dry, day = "" }: { answer: { same: Reason | null; previous?: Reason | null } | null; waiting: boolean; old?: KeptFrom | null; pair?: FeelBaseDay | null; refused?: FeelRefusal | null; dry?: ReactNode; day?: string }) {
+  const [kept, setKept] = useState<{ exposure?: Exposure; band?: FeelPart; basis?: Basis; day?: string }>({ day });
+  // 日を替えたら、押していた時間帯だけ忘れる（その日の一言から）。日なた・日かげと、比べる元は、続けて見比べられるようにそのまま
+  const ofDay = (k: typeof kept): typeof kept => (k.day === day ? k : { ...k, band: undefined, day });
+  const picked = ofDay(kept);
+  const setPicked = (to: (p: typeof kept) => typeof kept) => setKept((k) => to(ofDay(k)));
   const basis = picked.basis ?? "yesterday";
   // 選んだ比べ方で比べられなければ、もう片方の比べに替えずに、比べられないと言う（2026-12-29 外部レビュー ②）
   const r = answer && (basis === "yesterday" ? answer.same : answer.previous);
@@ -56,7 +60,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
       value={basis}
       // 開いていた時間帯のまま、比べる元だけを替える
       onChange={(to) => setPicked((p) => ({ ...p, basis: to, band: p.band ?? from }))}
-      options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.BASIS_NAME[id]} /> }))}
+      options={(["yesterday", "previous"] as const).map((id) => ({ id, label: <SaidText said={W.basisName(id, pair)} /> }))}
     />
   );
   // 比べられない答えでも、古ければ時刻を添える（そのあと値がそろったかもしれない）
@@ -68,7 +72,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
   if (!r) {
     const why = (
       <span>
-        <SaidText said={answer ? W.REFUSED[refused ?? "few"] : waiting ? W.waitSaid(pair !== null) : W.FEEL_REASON_LOST} />
+        <SaidText said={answer ? W.REFUSED[(basis === "yesterday" && refused) || "few"] : waiting ? W.waitSaid(pair !== null) : W.FEEL_REASON_LOST} />
         {keptNote}
       </span>
     );
@@ -90,7 +94,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
       wide
       tone={DATA.hot}
       label={label}
-      tag={<Segmented label="日なたか日かげか" value={exposure} onChange={(e) => setPicked({ ...picked, exposure: e })} options={(["sun", "shade"] as const).map((id) => ({ id, label: <SaidText said={W.EXPOSURE_NAME[id]} /> }))} />}
+      tag={<Segmented label="日なたか日かげか" value={exposure} onChange={(e) => setPicked((p) => ({ ...p, exposure: e }))} options={(["sun", "shade"] as const).map((id) => ({ id, label: <SaidText said={W.EXPOSURE_NAME[id]} /> }))} />}
       answer={
         <span className="fwhy-answer">
           <span className="fwhy-still">
@@ -135,7 +139,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
             </p>
           </div>
           <Steps band={band} pair={pair} side={side} reach={Math.max(FIGURE.feelSteps.least, r.reach)} />
-          <Table r={r} pair={pair} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
+          <Table r={r} pair={pair} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked((p) => ({ ...p, exposure, band: id }))} />
         </div>
       }
     >
@@ -159,7 +163,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
           <SaidText said={W.LOWER_KEY} />
         </span>
         <p>
-          {band.base && <SaidText said={W.PREVIOUS_NOTE} />}
+          {band.base && <SaidText said={W.previousNote(pair)} />}
           <SaidText said={W.LEAD_NOTE} />
           <SaidText said={W.partsNote(pair !== null)} />
           <SaidText said={W.heatNote(HEAT_TOP)} />
@@ -173,7 +177,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
 
 type Lines = readonly Said[];
 /** その時間帯だけの一言（2 行）。 */
-const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null): Lines => (pair ? W.daysSaid(b[e].say, pair, e === "shade", b.over) : b.base ? W.stepSaid(b[e].say, b.base, e === "shade", b.over) : W.feelSaid(b[e].say, e === "shade", b.over));
+const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null): Lines => (b.base ? W.stepSaid(b[e].say, b.base, e === "shade", b.over, pair) : pair ? W.daysSaid(b[e].say, pair, e === "shade", b.over) : W.feelSaid(b[e].say, e === "shade", b.over));
 /** 対比の一言。「日なたは」だけの行を作らないよう、2 つを 1 続きで折る。 */
 const OneRun = ({ lines }: { lines: Lines }) => (
   <span>
@@ -243,13 +247,15 @@ function Steps({ band, pair, side, reach }: { band: FeelBand; pair: FeelBaseDay 
               const rise = s.to > s.from;
               const [top, h] = [Math.min(y(s.from), y(s.to)), Math.max(2, Math.abs(y(s.to) - y(s.from)))];
               const main = side.lead === s.factor;
+              // 「前日の夜遅く」は長く、最初の棒の下（上）まで届くので、最初の数は反対の側に置く
+              const overBar = i === 0 && band.base?.yesterday ? up : rise;
               const [cx, cy] = [x(i), top + h / 2];
               const tip = rise ? -F.arrow / 2 : F.arrow / 2;
               return (
                 <g key={s.factor} data-step={s.factor} data-way={heatOf(side.parts[s.factor]).way ?? undefined}>
                   <rect x={cx - bar / 2} y={top} width={bar} height={h} rx={Math.min(F.radius, h / 2)} className="fwhy-bar" />
                   {h > F.arrowFrom && <path d={`M${cx - F.arrow} ${cy - tip}L${cx} ${cy + tip}L${cx + F.arrow} ${cy - tip}`} className="fwhy-arrow" />}
-                  <text x={cx} y={rise ? top - F.num.above : top + h + (main ? F.num.lead : F.num.below)} textAnchor="middle" className={tight ? "fwhy-num tight" : main ? "fwhy-num lead" : "fwhy-num"}>
+                  <text x={cx} y={overBar ? top - F.num.above : top + h + (main ? F.num.lead : F.num.below)} textAnchor="middle" className={tight ? "fwhy-num tight" : main ? "fwhy-num lead" : "fwhy-num"}>
                     {signed(side.parts[s.factor])}
                   </text>
                 </g>
@@ -257,7 +263,7 @@ function Steps({ band, pair, side, reach }: { band: FeelBand; pair: FeelBaseDay 
             })}
             <circle cx={x0} cy={y(0)} r={F.before} className="fwhy-before" />
             <text x={band.base?.yesterday ? 0 : x0} y={y(0) + (up ? F.day.far : -F.day.near)} textAnchor={band.base?.yesterday ? "start" : "middle"} className="fwhy-day">
-              <SaidText said={band.base ? W.baseSaid(band.base) : W.beforeName(pair)} />
+              <SaidText said={band.base ? W.baseSaid(band.base, pair) : W.beforeName(pair)} />
             </text>
             <line x1={x1} x2={x1} y1={y(0)} y2={end} className="fwhy-after-line" />
             <circle cx={x1} cy={end} r={F.after} className="fwhy-after" />
@@ -286,7 +292,7 @@ function Values({ band, pair }: { band: FeelBand; pair: FeelBaseDay | null }) {
       {(["before", "after"] as const).map((at) => (
         <div key={at} className="fwhy-row fwhy-value" role="row" style={COLUMNS} data-value={at}>
           <span role="rowheader">
-            <SaidText said={at === "before" ? (band.base ? W.baseSaid(band.base) : W.beforeName(pair)) : band.base ? W.PART_NAME[band.id] : W.afterName(pair)} />
+            <SaidText said={at === "before" ? (band.base ? W.baseSaid(band.base, pair) : W.beforeName(pair)) : band.base ? W.PART_NAME[band.id] : W.afterName(pair)} />
           </span>
           {said.map(({ f, v }) => (
             <span key={f} role="cell">

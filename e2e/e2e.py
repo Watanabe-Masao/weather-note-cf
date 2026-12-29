@@ -1599,6 +1599,10 @@ with sync_playwright() as p:
                   and pg.locator(".side-target .strip-col.is-center .cell-kind").count() == 1)
         check("SD1d 1日のまとめはひと目（絵）：表は天気・札・最高・最低・降水（肌感なし、12/6）、気温の比べ・項目の絵。いちばん上を押すと文字のまとめ", glance, sum_labels)
         if shots: pg.screenshot(path=f"{shots}-day-summary-table.png")  # まとめの表（画面の上、12/7 確認用）
+        # 体感が変わったわけの札（12/29）：グラフの下。今日を見ているので「昨日・今日」、切り替えも「今日」のページと同じ。
+        pg.locator(".day-detail .fwhy-reason").first.wait_for(timeout=15000)
+        fd = [pg.locator(".day-detail .fwhy-value > [role='rowheader']").all_inner_texts(), pg.locator(".day-detail .fwhy-reason [role=tab]").all_inner_texts()]
+        check("SD1f 1日のまとめの下に、体感が変わったわけの札（切り替えは前の日・1つ前の時間）", len(fd[0]) == 2 and any("1つ前" in t for t in fd[1]), fd)
         # 日々の流れ（#646、12/20 見本 8）：「統計」の面の下の段。線と面・「ふつう」の帯（最近 5 年のこの時季、shared/usual.ts）・数の表。線に触れるとその日の吹き出し。
         no_stand_in_glance = pg.locator(".day-detail .dg-stand").count() == 0
         pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計").click(); calm()

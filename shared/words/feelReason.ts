@@ -45,8 +45,8 @@ export const partsNote = (pair: boolean): Said => say`上げ下げした分は�
 export const heatNote = (top: number): Said => say`色は${top}℃でいちばん濃くなり、それより大きい分も同じ濃さです。`;
 export const FEEL_REASON_NOTE: Said = say`UTCI による体感温度の差で、気温の差ではありません。日差しの分は、日照の時間だけでなく、雨と太陽の高さも合わせて推しています。`;
 /** 比べる元の切り替え（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」）。 */
-export const BASIS_NAME = { yesterday: say`昨日の同じ時間と`, previous: say`1つ前の時間と` } as const;
-export const PREVIOUS_NOTE: Said = say`夜明け前は昨日の夜遅くと、ほかは今日の1つ前の時間と比べた差です。`;
+export const basisName = (id: "yesterday" | "previous", pair: FeelBaseDay | null): Said => (id === "previous" ? say`1つ前の時間と` : say`${beforeName(pair)}の同じ時間と`);
+export const previousNote = (pair: FeelBaseDay | null): Said => say`夜明け前は${beforeName(pair)}の夜遅くと、ほかは${afterName(pair)}の1つ前の時間と比べた差です。`;
 export const waitSaid = (pair: boolean): Said => (pair ? say`2日の体感を比べています` : say`昨日と今日の体感を比べています`);
 /** 取れなくて、前の答えも無い。 */
 export const FEEL_REASON_LOST: Said = say`いまは読み込めないので、比べられません`;
@@ -69,7 +69,7 @@ export const REASON: Readonly<Record<Factor, Readonly<Record<Way, Said>>>> = {
   humidity: { warmer: say`湿度が変わって`, colder: say`湿度が変わって` },
 };
 
-/** 選んだ 2 日の比べのわけの言い方：続いた日ではないので、「増えて・強まって」でなく「多くて・強くて」。 */
+/** 選んだ 2 日の比べのわけの言い方：続いた日でなければ、「増えて・強まって」でなく「多くて・強くて」（whyOf）。 */
 const PAIR_REASON: typeof REASON = {
   sun: { warmer: say`日差しが多くて`, colder: say`日差しが少なくて` },
   wind: { warmer: say`風が弱くて`, colder: say`風が強くて` },
@@ -96,10 +96,10 @@ const FELT_THOUGH: Readonly<Record<FeltWord, Said>> = { warm: say`暖かくて�
 export const hoursSaid = (b: FeelSpan): Said => say`${b.from}〜${b.to}時`;
 
 /** 比べる元の時間帯の名前（「昨日の夜遅く」「朝」）。 */
-export const baseSaid = (b: FeelFrom): Said => say`${b.yesterday ? say`昨日の` : say``}${PART_NAME[b.id]}`;
+export const baseSaid = (b: FeelFrom, pair: FeelBaseDay | null = null): Said => say`${b.yesterday ? say`${beforeName(pair)}の` : say``}${PART_NAME[b.id]}`;
 /** 1 つ前の時間と比べた一言（向きと大きさまで。要因は言わない）。 */
-export function stepSaid(s: FeelSay, base: FeelFrom, shade: boolean, over: boolean): readonly [Said, Said] {
-  const from = say`${shade ? say`日かげなら、` : say``}${baseSaid(base)}`;
+export function stepSaid(s: FeelSay, base: FeelFrom, shade: boolean, over: boolean, pair: FeelBaseDay | null = null): readonly [Said, Said] {
+  const from = say`${shade ? say`日かげなら、` : say``}${baseSaid(base, pair)}`;
   if (s.kind === "same") return [say`${from}と比べて、`, say`体感はほぼ同じ${become(over)}`];
   if (s.kind === "unclear" || s.kind === "cancel") return [say`${from}と比べて`, say`暖かいか寒いか、はっきりしません`];
   return [say`${from}より`, feltSaid({ ...s, by: null }, over)];
@@ -122,6 +122,9 @@ export function feelSaid(s: FeelSay, shade: boolean, over: boolean): readonly [S
       return [s.flatTemp && !shade ? say`平均気温はほぼ同じでも、` : than, feltSaid(s, over)];
   }
 }
+/** 前日との比べは続いた日なので、昨日との比べと同じ「強まって」。ほかの日とは「強くて」。 */
+const whyOf = (pair: FeelBaseDay | null) => (pair && pair !== "yesterday" ? PAIR_REASON : REASON);
+const thoughOf = (pair: FeelBaseDay) => (pair === "yesterday" ? THOUGH : PAIR_THOUGH);
 /** 選んだ 2 日の一言（2 行）。1 行目で、どの日と比べたかを必ず言う。 */
 export function daysSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: boolean): readonly [Said, Said] {
   const { short, full } = PAIR_BASE[pair];
@@ -130,15 +133,15 @@ export function daysSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: bo
     case "same":
       return [say`${at}${full}と比べて、`, say`体感はほぼ同じ${become(over)}`];
     case "cancel":
-      return [say`${at}${short}より${PAIR_THOUGH[s.though][s.thoughWay]}`, say`${PAIR_REASON[s.by][s.byWay]}体感はほぼ同じ${become(over)}`];
+      return [say`${at}${short}より${thoughOf(pair)[s.though][s.thoughWay]}`, say`${whyOf(pair)[s.by][s.byWay]}体感はほぼ同じ${become(over)}`];
     case "against":
-      return [say`${at}${full}より${PAIR_THOUGH.temp[s.way === "warmer" ? "colder" : "warmer"]}`, feltSaid(s, over, PAIR_REASON)];
+      return [say`${at}${full}より${thoughOf(pair).temp[s.way === "warmer" ? "colder" : "warmer"]}`, feltSaid(s, over, whyOf(pair))];
     case "unclear":
       return [say`${at}${full}と比べて`, say`暖かいか寒いか、はっきりしません`];
     case "change":
       return [say`${at}${full}より`, feltSaid({ ...s, by: null }, over)];
     case "reason":
-      return [s.flatTemp && !shade ? say`${short}と平均気温はほぼ同じでも、` : say`${at}${full}より`, feltSaid(s, over, PAIR_REASON)];
+      return [s.flatTemp && !shade ? say`${short}と平均気温はほぼ同じでも、` : say`${at}${full}より`, feltSaid(s, over, whyOf(pair))];
   }
 }
 /** 過ぎた時間は「〜のはず」、これからの時間は「〜そう」（体感は計算なので、過ぎた時間も言い切らない）。 */
@@ -149,7 +152,7 @@ const feltSaid = (s: { by: Factor | null; way: Way; felt: FeltWord; slight: bool
 /** 2 つの側の対比（「日かげは昨日とほぼ同じでも、日なたは／日差しが減って寒く感じられそう」）。band は開いた時間帯。 */
 export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boolean, over: boolean, pair: FeelBaseDay | null = null): readonly [Said, Said] {
   const [other, here] = c.kind === "exposures" ? [EXPOSURE_NAME[c.other.exposure], EXPOSURE_NAME[shade ? "shade" : "sun"]] : [say`${shade ? say`日かげの` : say``}${PART_NAME[c.other.band]}`, PART_NAME[band]];
-  return [say`${other}は${beforeName(pair)}${c.other.felt ? say`より${FELT_THOUGH[c.other.felt]}` : say`とほぼ同じでも、`}${here}は`, feltSaid(c, over, pair ? PAIR_REASON : REASON)];
+  return [say`${other}は${beforeName(pair)}${c.other.felt ? say`より${FELT_THOUGH[c.other.felt]}` : say`とほぼ同じでも、`}${here}は`, feltSaid(c, over, whyOf(pair))];
 }
 
 /** どの時間を比べたか。昨日の夜遅くと比べることは、すぐ上の一言と図の字が言うので、ここでは「昨日の」を略して 1 行に収める。1 つ前の時間との比べの見込みは、長いので「体感の」も略す（札の題が言う）。すぐ下の図の題も兼ね、数が体感の差（℃）だと言う（2026-12-29 外部のデザイン評価 ③）。一部の時刻だけ・予報が入るときは、それも言う（日が差さないことは、表の印と、畳んだ説明で言う）。 */
