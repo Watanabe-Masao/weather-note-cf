@@ -1,4 +1,4 @@
-// 「比べる」のページの札「体感が変わったわけ」の答え（/api/feel-pair）。計算はサーバーで、画面は描くだけ。
+// 「比べる」と「日ごと」のページの札「体感が変わったわけ」の答え（/api/feel-pair）。計算はサーバーで、画面は描くだけ。
 import { useQuery } from "@tanstack/react-query";
 import { FEEL_COMPARE_VERSION, type FeelPair } from "../../shared/claims/feelReason";
 import { fetchJson, unreadable } from "./fetchJson";

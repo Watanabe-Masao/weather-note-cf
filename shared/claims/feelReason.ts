@@ -161,7 +161,7 @@ export interface FeelReason {
  * （端末の前の答えを新しい形の札が描くと、アプリ全体が「画面を表示できませんでした」になり、開き直しても直らない。2026-12-29 外部レビュー）。
  * 上げ忘れは test/feel-compare.test.ts の「版」が落とす。
  */
-export const FEEL_COMPARE_VERSION = 2;
+export const FEEL_COMPARE_VERSION = 3;
 
 /** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
 export interface FeelToday {
@@ -183,6 +183,8 @@ export interface FeelPair {
   target: string;
   reason: FeelReason | null;
   refused: FeelRefusal | null;
+  /** target の日の中の、1 つ前の時間との比べ（「日ごと」の札）。base が前の日のときだけ。比べられる時間帯が無ければ null。 */
+  previous: FeelReason | null;
 }
 
 /** 1 時間の計算の入力（shared/feelHour.ts）。計算できなければ null。 */

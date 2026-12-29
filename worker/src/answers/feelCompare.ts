@@ -127,11 +127,13 @@ export async function feelTodayAnswer(src: FeelSources, today: string, now: numb
   return { version: FEEL_COMPARE_VERSION, station: STATION, today, yesterday: feelReasonOf(...rows), previous: feelStepsOf(...rows) };
 }
 
-/** 「比べる」のページの札の答え：選んだ 2 日の、同じ時間帯どうしの比べを、1 回で返す。fixed＝両日とも確定した観測。 */
+/** 「比べる」と「日ごと」の札の答え：選んだ 2 日の、同じ時間帯どうしの比べを、1 回で返す。fixed＝両日とも確定した観測。 */
 export async function feelPairAnswer(ask: { base: string; target: string }, src: FeelSources, today: string, now: number): Promise<{ body: FeelPair; fixed: boolean }> {
   const day = (date: string) => rowsFor({ date, from: 0, to: 24 }, STATION, src, today, now);
   const [before, after] = await Promise.all([day(ask.base), day(ask.target)]);
   const r = feelPairOf(STATION, ask.base, ask.target, before.rows, after.rows);
   const said = "refused" in r ? { reason: null, refused: r.refused } : { reason: r, refused: null };
-  return { body: { version: FEEL_COMPARE_VERSION, station: STATION, base: ask.base, target: ask.target, ...said }, fixed: before.fixed && after.fixed };
+  // 1 つ前の時間との比べ（夜明け前は前の日の夜遅くと）は、前の日の行がある、前日との比べのときだけ作れる
+  const previous = ask.base === addDays(ask.target, -1) ? feelStepsOf(STATION, ask.target, before.rows, after.rows) : null;
+  return { body: { version: FEEL_COMPARE_VERSION, station: STATION, base: ask.base, target: ask.target, ...said, previous }, fixed: before.fixed && after.fixed };
 }

@@ -138,7 +138,11 @@ describe("選んだ 2 日の札の答え（/api/feel-pair）", () => {
     const noon = bands.find((b) => b.id === "noon")!;
     expect(noon.sun.say).toMatchObject({ kind: "against", way: "colder", by: "wind" });
     const now = sources({ current: async () => rows(TODAY, windy) });
-    expect((await pair(YESTERDAY, TODAY, now, at(24))).body.reason).toEqual((await feelTodayAnswer(now, TODAY, at(24))).yesterday);
+    // 前の日との比べ（「日ごと」）だけ、1 つ前の時間との比べも付き、どちらも今日のページの札と同じ
+    const card = await feelTodayAnswer(now, TODAY, at(24));
+    expect((await pair(YESTERDAY, TODAY, now, at(24))).body).toMatchObject({ reason: card.yesterday, previous: card.previous });
+    expect(card.previous).not.toBeNull();
+    expect(body.previous).toBeNull();
   });
   it("比べられないときは、わけを返す。読めなかったときは、わけにせず投げる", async () => {
     expect((await pair("2023-03-01", "2026-11-10", sources())).body).toMatchObject({ reason: null, refused: "gauge" });
@@ -223,7 +227,7 @@ describe("版", () => {
     };
     walk(answer);
     expect({ version: FEEL_COMPARE_VERSION, formula: versionOf("utci.open"), lines: FEEL_REASON_LINES, names: [...names].sort().join(" ") }).toEqual({
-      version: 2,
+      version: 3,
       formula: "utci.1 wind10.1 sunwarm.1",
       lines: { same: 2, slight: 3, margin: 1, other: 0.5, flatTemp: 1, hours: 0.5, hot: 25, cool: 20 },
       names: "after band bands base before by contrast felt flatTemp forecast from gap head humidity id kind lead noBeam only over parts previous reach say shade slight station sun temp to today total values version way wind yesterday",

@@ -67,6 +67,7 @@ import { useSummaryLines } from "./useSummaryLines";
 import { SaidText } from "./SaidText";
 import { SummaryText } from "./SummaryText";
 import { DayGlance } from "./DayGlance";
+import { FeelDayCard } from "./FeelPairCard";
 import { dateLabel } from "../design/format";
 import { ModalSheet } from "./ModalSheet";
 import { useLookback } from "../data/lookback";
@@ -317,6 +318,8 @@ export function DayDetail({ store, station, date, today, metric, summary, onPick
               ) : null
             }
           />
+          {/* 札を押すとすぐ下のグラフが替わるので、その間には置かず、グラフの下に */}
+          {row && store && <FeelDayCard store={store} station={station} date={date} today={today} />}
           {textOpen && (
             <ModalSheet title={`${dateLabel(date)}のまとめ`} label={`${dateLabel(date)}の文字のまとめ`} onClose={() => setTextOpen(false)} size="fit" className="day-text-sheet">
             <div className="dd-hero">

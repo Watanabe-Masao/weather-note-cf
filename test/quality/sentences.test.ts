@@ -308,9 +308,9 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       const texts = (after: WeatherRow[]) =>
         feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
           isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp); return [...feelSaid(b[e].say, e === "shade", b.over), spanSaid(b), t.after, t.unit].map(readSaid).join(""); }));
-      const steps = (after: WeatherRow[]) =>
+      const steps = (after: WeatherRow[], pair: "yesterday" | null = null) =>
         feelStepsOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
-          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp, true); return [...stepSaid(b[e].say, b.base!, e === "shade", b.over), spanSaid(b), t.after, t.unit].map(readSaid).join(""); }));
+          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp, true); return [...stepSaid(b[e].say, b.base!, e === "shade", b.over, pair), spanSaid(b, pair), t.after, t.unit].map(readSaid).join(""); }));
       // 選んだ 2 日の比べ（「比べる」のページ）
       const pairs = (after: WeatherRow[]) =>
         feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
@@ -322,7 +322,7 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
         const at = (id: string) => r.bands.flatMap((b) => (b.id === id && !isGap(b) ? [b] : []))[0]!;
         return [...contrastSaid(r.head.sun.contrast!, r.head.sun.band, false, at(r.head.sun.band).over), spansSaid(at("morning"), at("noon"))].map(readSaid).join("");
       };
-      const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual"), ...steps(hours(TODAY, "actual", cold)), ...pairs(hours(TODAY, "actual", cold))], [...texts(hours(TODAY, "forecast", cold)), split("forecast"), ...steps(hours(TODAY, "forecast", cold)), ...pairs(hours(TODAY, "forecast", cold))]];
+      const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual"), ...steps(hours(TODAY, "actual", cold)), ...steps(hours(TODAY, "actual", cold), "yesterday"), ...pairs(hours(TODAY, "actual", cold))], [...texts(hours(TODAY, "forecast", cold)), split("forecast"), ...steps(hours(TODAY, "forecast", cold)), ...pairs(hours(TODAY, "forecast", cold))]];
       return { plain: seen, observed: seen, forecast: ahead };
     },
   },

@@ -1,14 +1,16 @@
 // @vitest-environment jsdom
-// 「比べる」のまとめの、体感が変わったわけの札（src/ui/FeelPairCard.tsx）：日の名前・わけの言い方・比べられないわけ・出さない日。札の本体の動きは feel-reason-card.test.ts。
+// 「比べる」と「日ごと」のまとめの、体感が変わったわけの札（src/ui/FeelPairCard.tsx）：日の名前・わけの言い方・比べられないわけ・出さない日。札の本体の動きは feel-reason-card.test.ts。
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { type FeelBaseDay, type FeelPair, FEEL_COMPARE_VERSION, feelPairOf } from "../../shared/claims/feelReason";
+import { type FeelBaseDay, type FeelPair, FEEL_COMPARE_VERSION, feelPairOf, feelStepsOf } from "../../shared/claims/feelReason";
+import { addDays } from "../../shared/dates";
 import type { WeatherRow } from "../../shared/types";
 import { readSaid } from "../../shared/said";
 import { daysSaid } from "../../shared/words/feelReason";
-import { FeelPairCard } from "../../src/ui/FeelPairCard";
+import { FeelDayCard, FeelPairCard } from "../../src/ui/FeelPairCard";
+import { FIXED, fakeStore } from "../support/store";
 import { dumpCards } from "../support/cardDump";
 import "../support/renderPart";
 
@@ -20,7 +22,7 @@ const hours = (date: string, over: Record<string, unknown> = {}) =>
 const answerOf = (base: string, target: string, over: Record<string, unknown> = { temp: 19, wind: 11 }): FeelPair => {
   const r = feelPairOf(KOCHI, base, target, hours(base), hours(target, over));
   const head = { version: FEEL_COMPARE_VERSION, station: KOCHI, base, target };
-  return "refused" in r ? { ...head, reason: null, refused: r.refused } : { ...head, reason: r, refused: null };
+  return "refused" in r ? { ...head, reason: null, refused: r.refused, previous: null } : { ...head, reason: r, refused: null, previous: null };
 };
 const asked: string[] = [];
 let close = () => {};
@@ -109,8 +111,72 @@ describe("「比べる」の、体感が変わったわけの札", () => {
     for (const [m, name] of Object.entries(names) as [FeelBaseDay, string][]) {
       expect(text({ kind: "same" }, m)).toContain(name);
       expect(text({ kind: "unclear" }, m)).toContain(name);
-      expect(text({ kind: "cancel", though: "temp", thoughWay: "warmer", by: "wind", byWay: "colder" }, m)).toBe(`${name}より気温は高くても、風が強くて体感はほぼ同じだったはず`);
-      expect(text({ kind: "reason", way: "colder", felt: "cold", slight: false, by: "wind", flatTemp: true }, m)).toBe(`${name}と平均気温はほぼ同じでも、風が強くて寒く感じられたはず`);
+      expect(text({ kind: "cancel", though: "temp", thoughWay: "warmer", by: "wind", byWay: "colder" }, m)).toBe(`${name}より気温は${m === "yesterday" ? "上がっても、風が強まって" : "高くても、風が強くて"}体感はほぼ同じだったはず`);
+      expect(text({ kind: "reason", way: "colder", felt: "cold", slight: false, by: "wind", flatTemp: true }, m)).toBe(`${name}と平均気温はほぼ同じでも、風が${m === "yesterday" ? "強まって" : "強くて"}寒く感じられたはず`);
     }
+  });
+});
+
+describe("「日ごと」の、体感が変わったわけの札", () => {
+  const store = { ...fakeStore({ days: {}, ...FIXED }), prefetch: () => {} } as unknown as Parameters<typeof FeelDayCard>[0]["store"];
+  const dayAnswer = (date: string, over?: Record<string, unknown>): FeelPair => {
+    const base = addDays(date, -1);
+    return { ...answerOf(base, date, over), previous: feelStepsOf(KOCHI, date, hours(base), hours(date, over ?? { temp: 19, wind: 11 })) };
+  };
+  async function openDay(date: string, { station = KOCHI, today = TODAY } = {}) {
+    vi.stubGlobal("fetch", async (url: string) => {
+      asked.push(String(url));
+      return new Response(JSON.stringify(dayAnswer(new URL(String(url), "http://x").searchParams.get("target")!)), { headers: { "content-type": "application/json" } });
+    });
+    const el = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(el);
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const show = async (d: string) => {
+      await act(async () => root.render(createElement(QueryClientProvider, { client }, createElement(FeelDayCard, { store, station, date: d, today }))));
+      await act(async () => { await vi.waitFor(() => { if (client.isFetching() || el.textContent!.includes("比べています")) throw new Error("読み込み中"); }); });
+    };
+    close = () => { act(() => root.unmount()); el.remove(); client.clear(); close = () => {}; };
+    await show(date);
+    dumpCards(() => el.innerHTML);
+    return { el, show };
+  }
+  const tab = (el: HTMLElement, name: string) => [...el.querySelectorAll<HTMLElement>("[role=tab]")].find((e) => e.textContent === name)!;
+  const pressed = (el: HTMLElement) => [...el.querySelectorAll("[role=tab][aria-selected=true]")].map((e) => e.textContent);
+
+  it("過ぎた日：前日と比べ、続いた日なので「強まって」。1つ前の時間とにすると、夜明け前は前日の夜遅くと比べる", async () => {
+    const { el } = await openDay(TARGET);
+    expect(asked).toEqual([`/api/feel-pair?station=${KOCHI}&base=2026-11-27&target=${TARGET}`]);
+    expect(say(el)).toMatch(/^前日より気温は(高くても|上がっても)、風が強まって(少し)?寒く感じられたはず$/);
+    expect(values(el)).toEqual(["前日", "この日"]);
+    act(() => tab(el, "1つ前の時間と").click());
+    act(() => el.querySelector<HTMLElement>("[data-band=predawn] button")!.click());
+    expect(say(el)).toMatch(/^前日の夜遅く/);
+    expect(values(el)[0]).toBe("前日の夜遅く");
+    expect(el.textContent).toContain("夜明け前は前日の夜遅くと、ほかはこの日の1つ前の時間と比べた差です。");
+    expect(el.textContent).not.toMatch(/昨日|今日/);
+  });
+  it("日を替えると、時間帯は忘れ、日なた・日かげと比べる元は残る", async () => {
+    const { el, show } = await openDay(TARGET);
+    const first = span(el);
+    act(() => tab(el, "日かげ").click());
+    act(() => el.querySelector<HTMLElement>("[data-band=night] button")!.click());
+    expect(span(el)).toContain("夜");
+    await show("2026-11-27");
+    expect(asked).toHaveLength(2);
+    expect(pressed(el)).toEqual(expect.arrayContaining(["日かげ", "前日の同じ時間と"]));
+    act(() => tab(el, "日なた").click());
+    expect(span(el)).toBe(first);
+  });
+  it("今日を見ているときは「今日」のページと同じ言い方。まだ来ていない日・ほかの地点は、聞きもせず出さない", async () => {
+    const { el } = await openDay(TARGET, { today: TARGET });
+    expect(values(el)).toEqual(["昨日", "今日"]);
+    expect(el.textContent).not.toMatch(/前日|この日/);
+    close();
+    asked.length = 0;
+    for (const o of [{ today: "2026-11-27" }, { station: "47891" }]) {
+      expect((await openDay(TARGET, o)).el.textContent).toBe("");
+      close();
+    }
+    expect(asked).toEqual([]);
   });
 });

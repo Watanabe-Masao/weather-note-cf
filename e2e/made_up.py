@@ -329,7 +329,8 @@ def api(path, q):
     if path == "/api/feel-pair":
         # 「比べる」の同じ札（選んだ 2 日）。中身は上の札の「昨日との比べ」と同じ形なので、その答えを使い、日だけを頼まれた 2 日にする。
         with open(os.path.join(HERE, "feel-today.json"), encoding="utf-8") as f: made = json.load(f)
-        return {"version": made["version"], "station": "47893", "base": q["base"], "target": q["target"], "reason": made["yesterday"], "refused": None}
+        d0, d1 = (datetime.date.fromisoformat(q[k]) for k in ("base", "target"))
+        return {"version": made["version"], "station": "47893", "base": q["base"], "target": q["target"], "reason": made["yesterday"], "refused": None, "previous": made["previous"] if d1 - d0 == datetime.timedelta(days=1) else None}
     if path == "/api/recent":
         return {"daily": row(datetime.date.fromisoformat(q["date"])), "rows": []}
     return {"error": "nope"}
