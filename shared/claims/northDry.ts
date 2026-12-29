@@ -13,6 +13,7 @@ import type { WeatherRow } from "../types";
 import { meets, TH } from "../weatherThresholds";
 import { windOf } from "../windDirection";
 import { r1 } from "../wpe/ops/standing";
+import { rowsAt } from "./prevHours";
 
 export const NORTH_DRY_STATION = "47893";
 /** 露点がこれだけ下がったら「大きく乾いた」と数えた（℃）。 */
@@ -34,9 +35,9 @@ const isNorth = (deg: number) => deg >= 303.75 || deg < 56.25;
 /** rows：その日と前の日の、1 時間ごとの観測の行。 */
 export function northDryOf(x: { station: string; date: string; rows: readonly WeatherRow[] }): NorthDryClaim {
   if (x.station !== NORTH_DRY_STATION) return { kind: "none", why: "station" };
-  const at = new Map(x.rows.filter((r) => r.type === "actual").map((r) => [`${r.date}/${r.n}`, r]));
+  const at = rowsAt(x.rows);
   const num = (d: string, h: number, k: string): number | null => {
-    const r = at.get(`${d}/${h}`);
+    const r = at(d, h);
     return typeof r?.[k] === "number" && r.quality[k] !== "insufficient" ? (r[k] as number) : null;
   };
   const sunny = (d: string): boolean | null => {
@@ -49,7 +50,7 @@ export function northDryOf(x: { station: string; date: string; rows: readonly We
     let e = 0;
     let n = 0;
     for (const h of WIND_HOURS) {
-      const r = at.get(`${d}/${h}`);
+      const r = at(d, h);
       const dir = r ? windOf(r) : null;
       const speed = num(d, h, "wind");
       if (dir === null || speed === null) return null;

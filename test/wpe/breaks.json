@@ -1650,6 +1650,17 @@
       "expect": "PH6"
     },
     {
+      "id": "PH-7",
+      "kind": "同じ時刻の行が2つあるとき、あとの行を使う",
+      "file": "shared/claims/prevHours.ts",
+      "from": "at.has(`${r.date}/${r.n}`) ? null : r",
+      "to": "r",
+      "tests": [
+        "test/data/prev-hours.test.ts"
+      ],
+      "expect": "PH7"
+    },
+    {
       "id": "NC-1",
       "kind": "夜の冷え方の札で、夕方の底を数えず、今朝の値だけから下がりを出す",
       "file": "shared/claims/nightFallCard.ts",
