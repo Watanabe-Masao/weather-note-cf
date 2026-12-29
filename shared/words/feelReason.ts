@@ -6,7 +6,7 @@ import { type Said, say, sayClock, sayNumber } from "../said";
 export const FEEL_REASON_HEAD: Said = say`体感が変わったわけ`;
 export const EXPOSURE_NAME: Readonly<Record<Exposure, Said>> = { sun: say`日なた`, shade: say`日かげ` };
 export const FACTOR_NAME: Readonly<Record<Factor, Said>> = { sun: say`日差し`, wind: say`風`, temp: say`気温`, humidity: say`湿度` };
-export const PART_NAME: Readonly<Record<FeelBand["id"], Said>> = { morning: say`朝`, forenoon: say`昼前`, noon: say`昼過ぎ`, evening: say`夕方`, night: say`夜` };
+export const PART_NAME: Readonly<Record<FeelBand["id"], Said>> = { predawn: say`夜明け前`, morning: say`朝`, forenoon: say`昼前`, noon: say`昼過ぎ`, evening: say`夕方`, night: say`夜`, late: say`夜遅く` };
 export const BEFORE: Said = say`昨日`;
 export const AFTER: Said = say`今日`;
 export const TOTAL_HEAD: Said = say`体感の差`;
@@ -25,7 +25,7 @@ export const LEAD_KEY: Said = say`いちばん効いた要因`;
 export const FEEL_REASON_NOTE: Said = say`UTCI による体感温度の差で、気温の差ではありません。日差しの分は、日照の時間だけでなく、雨と太陽の高さも合わせて推しています。`;
 /** 比べる元の切り替え（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」）。 */
 export const BASIS_NAME = { yesterday: say`昨日の同じ時間と`, previous: say`1つ前の時間と` } as const;
-export const PREVIOUS_NOTE: Said = say`朝は昨日の夜と、ほかは今日の1つ前の時間と比べた差です。`;
+export const PREVIOUS_NOTE: Said = say`夜明け前は昨日の夜遅くと、ほかは今日の1つ前の時間と比べた差です。`;
 export const FEEL_REASON_WAIT: Said = say`昨日と今日の体感を比べています`;
 /** 取れなくて、前の答えも無い。 */
 export const FEEL_REASON_LOST: Said = say`いまは読み込めないので、比べられません`;
@@ -54,7 +54,7 @@ const FELT_THOUGH: Readonly<Record<FeltWord, Said>> = { warm: say`暖かくて�
 /** 時間帯の名前の下に、いつも添える時間（「11〜15時」）。 */
 export const hoursSaid = (b: FeelSpan): Said => say`${b.from}〜${b.to}時`;
 
-/** 比べる元の時間帯の名前（「昨日の夜」「朝」）。 */
+/** 比べる元の時間帯の名前（「昨日の夜遅く」「朝」）。 */
 export const baseSaid = (b: FeelFrom): Said => say`${b.yesterday ? say`昨日の` : say``}${PART_NAME[b.id]}`;
 /** 1 つ前の時間と比べた一言（向きと大きさまで。要因は言わない）。 */
 export function stepSaid(s: FeelSay, base: FeelFrom, shade: boolean): readonly [Said, Said] {

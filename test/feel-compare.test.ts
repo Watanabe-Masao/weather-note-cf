@@ -56,7 +56,7 @@ describe("答え", () => {
     const src = sources({ current: async () => seen, forecast: async () => coming });
     const card = feelReasonOf(KOCHI, TODAY, rows(YESTERDAY), [...seen, ...coming.filter((r) => r.n > 13)])!;
     const bands = card.bands.filter((b): b is FeelBand => !isGap(b));
-    expect(bands).toHaveLength(5);
+    expect(bands).toHaveLength(7);
     expect(new Set(bands.map((b) => b.forecast))).toEqual(new Set([true, false]));
     for (const b of bands) {
       const { open, shade, forecast } = answered((await ask(`${YESTERDAY}T${b.from}-${b.to}`, `${TODAY}T${b.from}-${b.to}`, src, at(13))).body);

@@ -80,7 +80,7 @@ export interface FeelContrast {
   kind: "exposures" | "parts";
   how: "same" | "opposite";
   /** 先に言う側（ほぼ同じ側・逆の側）の時間帯と面、その暖かい・寒い。 */
-  other: { band: PartId; exposure: Exposure; felt: FeltWord | null };
+  other: { band: FeelPart; exposure: Exposure; felt: FeltWord | null };
   way: Way;
   felt: FeltWord;
   slight: boolean;
@@ -88,7 +88,7 @@ export interface FeelContrast {
 }
 /** はじめに出す一言：開く時間帯と、2 つの側の対比（無ければ、その時間帯の一言）。 */
 export interface FeelHead {
-  band: PartId;
+  band: FeelPart;
   contrast: FeelContrast | null;
 }
 export type FeltWord = "warm" | "hot" | "cold" | "cool";
@@ -100,13 +100,26 @@ export interface FeelSide {
   lead: Factor | null;
   say: FeelSay;
 }
+/**
+ * 札の時間帯：太陽で決まる 5 つ（shared/dayParts.ts）の前後に、0 時からの「夜明け前」と、24 時までの「夜遅く」を足して、一日を切れ目なく覆う
+ * （2026-12-29 渡辺さん「20から24時と24から6時を追加すべき？」）。
+ */
+export type FeelPart = PartId | "predawn" | "late";
+const feelParts = (date: string, station: string): readonly { id: FeelPart; from: number; to: number }[] => {
+  const parts = dayParts(date, station);
+  return [{ id: "predawn", from: 0, to: parts[0]!.from }, ...parts, { id: "late", from: parts[parts.length - 1]!.to, to: 24 * 60 }];
+};
+/** 暗い時間帯：直射の印を付けない。 */
+const DARK: readonly FeelPart[] = ["predawn", "night", "late"];
+/** はじめの一言に選ばない時間帯：多くの人が寝ている。 */
+const ASLEEP: readonly FeelPart[] = ["predawn", "late"];
 /** 時間帯と、その初めと終わり（時）。季節で動くので、名前にはいつも時間を添える（12/28 渡辺さん「朝とか使う時は念のため時間を入れて」）。 */
 export interface FeelSpan {
-  id: PartId;
+  id: FeelPart;
   from: number;
   to: number;
 }
-/** 比べる元の時間帯（1 つ前の時間と比べるとき）。yesterday＝朝の元になる、昨日の夜。 */
+/** 比べる元の時間帯（1 つ前の時間と比べるとき）。yesterday＝夜明け前の元になる、昨日の夜遅く。 */
 export interface FeelFrom extends FeelSpan {
   yesterday: boolean;
   /** 一部の時刻だけで計算したときの、使った時刻の数。 */
@@ -235,7 +248,7 @@ interface Slot extends FeelSpan {
   date: string;
   hours: readonly number[];
 }
-const slotOf = (w: { id: PartId; from: number; to: number }, date: string): Slot => {
+const slotOf = (w: { id: FeelPart; from: number; to: number }, date: string): Slot => {
   const hours = hoursOf(w);
   return { id: w.id, date, hours, from: (hours[0] ?? 1) - 1, to: hours[hours.length - 1] ?? 0 };
 };
@@ -302,7 +315,7 @@ function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: 
   const { used, forecast, values, sun, shade } = r;
   return { ...span, base: null, only: used.length < now.hours.length ? used.length : null, forecast, values, noBeam: noBeamOf(now.id, values), sun, shade };
 }
-const noBeamOf = (id: PartId, v: FeelBand["values"]) => id !== "night" && v.sun.before === 0 && v.sun.after === 0;
+const noBeamOf = (id: FeelPart, v: FeelBand["values"]) => !DARK.includes(id) && v.sun.before === 0 && v.sun.after === 0;
 
 /** 1 つ前の時間帯との比べ。長さが違うので、すべての組を等しく平均する（足すと、2 つの時間帯の平均の体感の差にちょうど一致する）。 */
 function stepOf(was: Slot, now: Slot, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[], station: string): FeelBand | FeelGap {
@@ -363,7 +376,7 @@ function headOf(bands: readonly FeelBand[], exposure: Exposure): FeelHead {
   };
   const told = bands.filter((b) => b[exposure].lead != null || b[exposure].say.kind === "cancel" || b[exposure].say.kind === "against");
   const alone = [...(told.length ? told : bands)].sort((a, b) => weight(b) - weight(a))[0]!;
-  const at = (id: PartId) => bands.find((b) => b.id === id);
+  const at = (id: FeelPart) => bands.find((b) => b.id === id);
   const [morning, noon] = [at("morning"), at("noon")];
   const gapOf = (c: FeelContrast, here: FeelBand) => Math.abs(here[exposure].total - bands.find((b) => b.id === c.other.band)![c.other.exposure].total);
   const found = [
@@ -384,24 +397,28 @@ function headOf(bands: readonly FeelBand[], exposure: Exposure): FeelHead {
 
 /** 昨日と今日の時間ごとの行から。計算できる時間帯が 1 つも無ければ null。 */
 export function feelReasonOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
-  const bands = dayParts(today, station).map((w) => bandOf(slotOf(w, today), today, before, after, station));
+  const bands = feelParts(today, station).map((w) => bandOf(slotOf(w, today), today, before, after, station));
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
-  return { bands, head: { sun: headOf(ready, "sun"), shade: headOf(ready, "shade") }, reach: reachOf(ready) };
+  const awake = ready.filter((b) => !ASLEEP.includes(b.id));
+  const first = awake.length ? awake : ready;
+  return { bands, head: { sun: headOf(first, "sun"), shade: headOf(first, "shade") }, reach: reachOf(ready) };
 }
 
-/** 1 つ前の時間と比べる（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」「朝なら前日の夜との比較」）。朝は昨日の夜（日暮れから 3 時間）と、ほかは今日の 1 つ前の時間帯と。 */
+/** 1 つ前の時間と比べる（2026-12-29 渡辺さん「基準を昨日と時間で切り替え」「朝なら前日の夜との比較」）。夜明け前は昨日の夜遅くと、ほかは今日の 1 つ前の時間帯と。 */
 export function feelStepsOf(station: string, today: string, before: readonly WeatherRow[], after: readonly WeatherRow[]): FeelReason | null {
   const yesterday = addDays(today, -1);
-  const night = dayParts(yesterday, station).find((w) => w.id === "night");
-  const slots = dayParts(today, station).map((w) => slotOf(w, today));
+  const last = feelParts(yesterday, station).find((w) => w.id === "late");
+  const slots = feelParts(today, station).map((w) => slotOf(w, today));
   const bands = slots.map((now, i) => {
-    const was = i ? slots[i - 1] : night && slotOf(night, yesterday);
+    const was = i ? slots[i - 1] : last && slotOf(last, yesterday);
     return was ? stepOf(was, now, today, before, after, station) : { id: now.id, from: now.from, to: now.to, gap: true as const };
   });
   const ready = bands.filter((b): b is FeelBand => !isGap(b));
   if (!ready.length) return null;
-  const widest = (e: Exposure): FeelHead => ({ band: [...ready].sort((a, b) => Math.abs(b[e].total) - Math.abs(a[e].total))[0]!.id, contrast: null });
+  const awake = ready.filter((b) => !ASLEEP.includes(b.id));
+  const first = awake.length ? awake : ready;
+  const widest = (e: Exposure): FeelHead => ({ band: [...first].sort((a, b) => Math.abs(b[e].total) - Math.abs(a[e].total))[0]!.id, contrast: null });
   return { bands, head: { sun: widest("sun"), shade: widest("shade") }, reach: reachOf(ready) };
 }
 

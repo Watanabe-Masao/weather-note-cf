@@ -1,10 +1,9 @@
 // 体感が変わったわけの札（12/28 渡辺さん「むしろこの固定部分で」「これも欲しい」）：「今日」のページの湿度の札の下、全幅。
 // 上から、一言 → 選んだ時間帯の段の図（昨日の高さから、日差し・風・気温・湿度の順に上がり下がりして今日の高さに着く）→ 昨日・今日の実際の値 → 時間帯 × 要素の表（押すと、上がその時間帯に替わる）。
-// 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。朝の 1 つ前は昨日の夜）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
+// 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。夜明け前の 1 つ前は昨日の夜遅く）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
 import { type CSSProperties, useState } from "react";
-import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelReason as Reason, type FeelSide, edgesOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelPart, type FeelReason as Reason, type FeelSide, edgesOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
 import * as W from "../../../shared/words/feelReason";
-import type { PartId } from "../../../shared/dayParts";
 import type { WeatherStore } from "../../data/store";
 import { useFeelToday } from "../../data/useFeelToday";
 import { FIGURE } from "../../design/figure";
@@ -36,13 +35,13 @@ const toneOf = (f: Factor) => ({ "--fwhy-tone": DATA[LOOK[f].color] }) as CSSPro
 export function FeelReason({ store, station, today }: { store: WeatherStore; station: string; today: string }) {
   const here = station === STATION;
   const { answer, waiting, old } = useFeelToday(station, today, here);
-  const [picked, setPicked] = useState<{ exposure?: Exposure; band?: PartId; basis?: Basis }>({});
+  const [picked, setPicked] = useState<{ exposure?: Exposure; band?: FeelPart; basis?: Basis }>({});
   if (!here) return null;
   const basis = picked.basis ?? "yesterday";
   // 選んだ比べ方で比べられなければ、もう片方の比べに替えずに、比べられないと言う（2026-12-29 外部レビュー ②）
   const r = answer && answer[basis];
   const label = <SaidText said={W.FEEL_REASON_HEAD} />;
-  const bases = (from?: PartId) => (
+  const bases = (from?: FeelPart) => (
     <Segmented
       label="どの時間と比べるか"
       value={basis}
@@ -53,7 +52,7 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   );
   if (!r) return <FactCard wide tone={DATA.hot} label={label} answer={null} figure={answer ? bases() : <span className={waiting ? "tb-feel-wait" : "tb-wait"} />} basis={<SaidText said={answer ? W.FEEL_REASON_NONE : waiting ? W.FEEL_REASON_WAIT : W.FEEL_REASON_LOST} />} />;
   const exposure = picked.exposure ?? "sun";
-  const at = (id: PartId | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
+  const at = (id: FeelPart | undefined) => r.bands.find((b): b is FeelBand => b.id === id && !isGap(b));
   const head = r.head[exposure];
   const band = at(picked.band) ?? at(head.band)!;
   const side = band[exposure];
@@ -179,7 +178,8 @@ function Steps({ band, side, reach }: { band: FeelBand; side: FeelSide; reach: n
             </text>
             <line x1={x1} x2={x1} y1={y(0)} y2={end} className="fwhy-after-line" />
             <circle cx={x1} cy={end} r={F.after} className="fwhy-after" />
-            <text x={x1} y={end + (up ? -F.day.near - F.day.value : F.day.far)} textAnchor="middle" className="fwhy-day">
+            {/* 「夜明け前」は 4 字で右端から出るので、端にそろえる */}
+            <text x={band.base?.yesterday ? w : x1} y={end + (up ? -F.day.near - F.day.value : F.day.far)} textAnchor={band.base?.yesterday ? "end" : "middle"} className="fwhy-day">
               <SaidText said={band.base ? W.PART_NAME[band.id] : W.AFTER} />
             </text>
             <text x={x1} y={end + (up ? -F.day.near : F.day.far + F.day.value)} textAnchor="middle" className="fwhy-num lead">
@@ -216,7 +216,7 @@ function Values({ band }: { band: FeelBand }) {
   );
 }
 
-function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposure; on: PartId; band: FeelBand; onPick: (id: PartId) => void }) {
+function Table({ r, exposure, on, band, onPick }: { r: Reason; exposure: Exposure; on: FeelPart; band: FeelBand; onPick: (id: FeelPart) => void }) {
   return (
     <div className="fwhy-table" role="table" aria-label="時間帯ごとの、体感の差の分け方">
       <div className="fwhy-row" role="row" style={COLUMNS}>
