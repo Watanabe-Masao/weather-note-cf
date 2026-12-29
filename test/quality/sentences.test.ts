@@ -307,16 +307,16 @@ const REGISTRY: { name: string; files: string[]; scenes: () => SentenceScenes }[
       const hours = (date: string, type: "actual" | "forecast", o: Record<string, unknown>) => Array.from({ length: 24 }, (_, i) => ({ ...R(date, type, { temp: 13.04, humidity: 50, wind: 3.04, rain: 0, sun: i > 6 && i < 17 ? 1 : 0, ...o }), n: i + 1 }) as WeatherRow);
       const texts = (after: WeatherRow[]) =>
         feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
-          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp); return [...feelSaid(b[e].say, e === "shade"), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
+          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp); return [...feelSaid(b[e].say, e === "shade", b.over), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
       const steps = (after: WeatherRow[]) =>
         feelStepsOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), after)!.bands.flatMap((b) =>
-          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp, true); return [...stepSaid(b[e].say, b.base!, e === "shade"), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
+          isGap(b) ? [] : (["sun", "shade"] as const).map((e) => { const t = valueSaid("temp", b.values.temp, true); return [...stepSaid(b[e].say, b.base!, e === "shade", b.over), spanSaid(b, e), t.after, t.unit].map(readSaid).join(""); }));
       const cold = { temp: 6.04, sun: 0 };
       // 朝は暖かく、昼過ぎは寒い日：はじめの一言が対比になる
       const split = (type: "actual" | "forecast") => {
         const r = feelReasonOf(ST, TODAY, hours(addDays(TODAY, -1), "actual", {}), hours(TODAY, type, {}).map((x) => ({ ...x, sun: x.n > 6 && x.n < 18 ? 1 : 0, temp: x.n < 9 ? 20.04 : x.n > 11 && x.n < 16 ? 5.04 : 13.04 }) as WeatherRow))!;
         const at = (id: string) => r.bands.flatMap((b) => (b.id === id && !isGap(b) ? [b] : []))[0]!;
-        return [...contrastSaid(r.head.sun.contrast!, r.head.sun.band, false), spansSaid(at("morning"), at("noon"))].map(readSaid).join("");
+        return [...contrastSaid(r.head.sun.contrast!, r.head.sun.band, false, at(r.head.sun.band).over), spansSaid(at("morning"), at("noon"))].map(readSaid).join("");
       };
       const [seen, ahead] = [[...texts(hours(TODAY, "actual", cold)), split("actual"), ...steps(hours(TODAY, "actual", cold))], [...texts(hours(TODAY, "forecast", cold)), split("forecast"), ...steps(hours(TODAY, "forecast", cold))]];
       return { plain: seen, observed: seen, forecast: ahead };

@@ -1,5 +1,5 @@
 // 今月の雨の日の札（src/ui/todayAnswer/monthRainCard.tsx、12/19 見本 第 3 版）：一言は言葉の層の lead・leadWord のまま、
-// しずくの数は組の差の a・b と同じ（数え直さない）、しずくは縮めず 1 段 9 つで折り返す、主文と読み上げは sr-only に残す。
+// しずくの数は組の差の a・b と同じ（数え直さない）、しずくは縮めず 1 段 10 個で折り返す、主文と読み上げは sr-only に残す。
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
@@ -68,14 +68,14 @@ describe("今月の雨の日の札", () => {
     expect(html).toContain("比べられた日では、前年より雨の日も量も<b>少ない</b>");
     expect(html).toContain("比べられた 17 日（1 日は記録が無く外した）");
   });
-  it("しずくは縮めず 1 段 9 つで折り返す", () => {
-    expect(DROPS_PER_ROW).toBe(9);
-    expect([dropRows(0), dropRows(3), dropRows(9), dropRows(14), dropRows(30)]).toEqual([[], [3], [9], [9, 5], [9, 9, 9, 3]]);
+  it("しずくは縮めず 1 段 10 個で折り返す", () => {
+    expect(DROPS_PER_ROW).toBe(10);
+    expect([dropRows(0), dropRows(3), dropRows(10), dropRows(14), dropRows(31)]).toEqual([[], [3], [10], [10, 4], [10, 10, 10, 1]]);
     const { html } = render(inputOf("111011101110111011", "001000100001000100"));
     const a = side(html, "a");
     expect(a.split("<svg").length - 1).toBe(2);
-    expect(a).toContain('width="162"');
-    expect(a).toContain('width="90"');
+    expect(a).toContain('width="180"');
+    expect(a).toContain('width="72"');
   });
   it("降った量：今年と前年の合計と、同じ目盛りの棒（長い方が全幅）、日ごとの区切り", () => {
     const { html } = render(inputOf("001000001000000100", "100110010010100110")); // 5 mm の日が 3 日と 8 日

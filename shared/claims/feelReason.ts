@@ -132,6 +132,8 @@ export interface FeelBand extends FeelSpan {
   only: number | null;
   /** 予報の時刻が入る。 */
   forecast: boolean;
+  /** もう過ぎた時間帯（終わりの時刻か、その後の観測が届いている）。一言を「感じられたはず」と言う。 */
+  over: boolean;
   /** 昨日と今日の実際の値（日差しは日照の時間の合計、ほかは平均）。1 つ前の時間との比べでは、長さが違うので、日差しは 1 時間あたりの分。 */
   values: Readonly<Record<Factor, { before: number; after: number }>>;
   /** 昨日も今日も日が差さない（値は、空からの日射だけの開けた場所の値）。 */
@@ -159,7 +161,7 @@ export interface FeelReason {
  * （端末の前の答えを新しい形の札が描くと、アプリ全体が「画面を表示できませんでした」になり、開き直しても直らない。2026-12-29 外部レビュー）。
  * 上げ忘れは test/feel-compare.test.ts の「版」が落とす。
  */
-export const FEEL_COMPARE_VERSION = 1;
+export const FEEL_COMPARE_VERSION = 2;
 
 /** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
 export interface FeelToday {
@@ -267,6 +269,8 @@ const rowsAt = (rows: readonly WeatherRow[], slot: Pick<Slot, "date" | "hours">)
   });
 /** 高さの違う風速計どうしは比べない（予報は 10m の風）。 */
 const sameGauge = (a: Hour, b: Hour) => a.forecast || b.forecast || a.wind.height === b.wind.height;
+/** その時間帯が過ぎたか：予報が入らず、終わりの時刻か、その後の観測がある。 */
+const overOf = (rows: readonly WeatherRow[], today: string, to: number, forecast: boolean) => !forecast && rows.some((r) => r.date === today && r.n >= to && r.type !== "forecast");
 const someForecast = (rows: readonly (WeatherRow | undefined)[]) => rows.some((r) => r?.type === "forecast");
 const valuesOf = (before: readonly Hour[], after: readonly Hour[], sunJoin: (v: readonly number[]) => number): FeelBand["values"] => {
   const pair = (of: (h: Hour) => number, join: (v: readonly number[]) => number) => ({ before: join(before.map(of)), after: join(after.map(of)) });
@@ -320,7 +324,7 @@ function bandOf(now: Slot, today: string, before: readonly WeatherRow[], after: 
   const r = feelCompareOf(station, { ...span, date: addDays(today, -1) }, { ...span, date: today }, before, after);
   if ("refused" in r) return { ...span, gap: true };
   const { used, forecast, values, sun, shade } = r;
-  return { ...span, base: null, only: used.length < now.hours.length ? used.length : null, forecast, values, noBeam: noBeamOf(now.id, values), sun, shade };
+  return { ...span, base: null, only: used.length < now.hours.length ? used.length : null, forecast, over: overOf(after, today, now.to, forecast), values, noBeam: noBeamOf(now.id, values), sun, shade };
 }
 const noBeamOf = (id: FeelPart, v: FeelBand["values"]) => !DARK.includes(id) && v.sun.before === 0 && v.sun.after === 0;
 
@@ -349,6 +353,7 @@ function stepOf(was: Slot, now: Slot, today: string, before: readonly WeatherRow
     base: { id: was.id, from: was.from, to: was.to, yesterday, only: from.length < was.hours.length ? from.length : null },
     only: to.length < now.hours.length ? to.length : null,
     forecast,
+    over: overOf(after, today, now.to, forecast),
     values: shown,
     noBeam: noBeamOf(now.id, values),
     sun: side("sun"),

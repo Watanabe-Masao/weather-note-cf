@@ -30,3 +30,25 @@ def tiles_out(page, url):
         page.wait_for_timeout(300)
         out[view] = page.evaluate(OUT)
     return out
+
+
+# 「体感が変わったわけ」の表（手順 FO の TA8、2026-12-29 渡辺さんの画面録画：押した行の 1 つ上が選ばれ、押すたびに表が上下に動いた）。
+ROW = """(id) => { const e = document.querySelector(`.fwhy-table [data-band=${id}]`), r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height, r.y + scrollY]; }"""
+ON = "document.querySelector('.fwhy-part[aria-pressed=true]').closest('[data-band]').dataset.band"
+
+
+def feel_rows(page):
+    """どちらの比べ方でも、行の左（時間帯の名前）と中ほど（数）の、上寄り・下寄りを指で押す。選ばれなかった行と、表の始まりの高さの種類を返す（空と 1 種類ならよい）。"""
+    wrong, tops = [], set()
+    tabs = page.locator(".fwhy-reason [role='tab']")
+    for tab in range(tabs.count()):
+        tabs.nth(tab).click()
+        for band in page.evaluate("[...document.querySelectorAll('.fwhy-table [data-band]:has(button)')].map((e) => e.dataset.band)"):
+            page.locator(f".fwhy-table [data-band={band}]").scroll_into_view_if_needed()
+            for fx, fy in ((0.1, 0.2), (0.6, 0.8)):
+                page.evaluate("(id) => [...document.querySelectorAll('.fwhy-table [data-band] button')].find((b) => b.closest('[data-band]').dataset.band !== id).click()", band)
+                x, y, w, h, _ = page.evaluate(ROW, band)
+                page.mouse.click(x + w * fx, y + h * fy)
+                if page.evaluate(ON) != band: wrong.append(f"{band}@{fx}/{fy} → {page.evaluate(ON)}")
+                tops.add(round(page.evaluate(ROW, "predawn")[4]))
+    return wrong, sorted(tops)

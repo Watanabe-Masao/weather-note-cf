@@ -2,7 +2,8 @@
 // 上から、一言 → 選んだ時間帯の段の図（昨日の高さから、日差し・風・気温・湿度の順に上がり下がりして今日の高さに着く）→ 昨日・今日の実際の値 → 時間帯 × 要素の表（押すと、上がその時間帯に替わる）。
 // 比べるのは昨日の同じ時間か、1 つ前の時間（2026-12-29、切り替え。夜明け前の 1 つ前は昨日の夜遅く）。ページの比べる日ではない。計算と「言えるか」はサーバー（/api/feel-today、shared/claims/feelReason.ts）、文は shared/words/feelReason.ts。ここは描くだけ。
 import { type CSSProperties, useState } from "react";
-import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelPart, type FeelReason as Reason, type FeelSide, edgesOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+import { type Exposure, type Factor, FACTORS, type FeelBand, type FeelPart, type FeelReason as Reason, type FeelSide, type FeelToday, edgesOf, heatOf, isGap, stepsOf } from "../../../shared/claims/feelReason";
+import type { Said } from "../../../shared/said";
 import * as W from "../../../shared/words/feelReason";
 import type { WeatherStore } from "../../data/store";
 import { useFeelToday } from "../../data/useFeelToday";
@@ -72,8 +73,10 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
   const side = band[exposure];
   // 時間帯を押したら、その時間帯だけの一言。はじめは、2 つの側の対比があればそれを言う。
   const contrast = at(picked.band) ? null : head.contrast;
-  const [lead, main] = contrast ? W.contrastSaid(contrast, band.id, exposure === "shade") : band.base ? W.stepSaid(side.say, band.base, exposure === "shade") : W.feelSaid(side.say, exposure === "shade");
+  const [lead, main] = contrast ? W.contrastSaid(contrast, band.id, exposure === "shade", band.over) : bandSaid(band, exposure);
   const span = contrast?.kind === "parts" ? W.spansSaid(at("morning")!, at("noon")!) : W.spanSaid(band, exposure);
+  // 押すたびに文の行の数が変わると、下の切り替えと表が動く（2026-12-29 渡辺さん「個人的には4は気になります」）。出うる文を全部、見えない形で重ねて、いちばん高い物に高さをそろえる。
+  const all = everySaid(answer);
   return (
     <FactCard
       wide
@@ -81,34 +84,46 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
       label={label}
       tag={<Segmented label="日なたか日かげか" value={exposure} onChange={(e) => setPicked({ ...picked, exposure: e })} options={(["sun", "shade"] as const).map((id) => ({ id, label: <SaidText said={W.EXPOSURE_NAME[id]} /> }))} />}
       answer={
-        <span className="fwhy-say">
-          {contrast ? (
-            // 「日なたは」だけの行を作らないよう、対比は 1 続きで折る
-            <span>
-              <SaidText said={lead} />
-              <SaidText said={main} />
+        <span className="fwhy-answer">
+          <span className="fwhy-still">
+            <Unseen of={all.says} />
+            {/* はじめの対比は 1 続きで折る */}
+            {all.heads.map((l, i) => (
+              <span key={i} className="fwhy-say unseen" aria-hidden="true">
+                <OneRun lines={l} />
+              </span>
+            ))}
+            <span className="fwhy-say">
+              {contrast ? (
+                <OneRun lines={[lead, main]} />
+              ) : (
+                <>
+                  <span>
+                    <SaidText said={lead} />
+                  </span>
+                  <span>
+                    <SaidText said={main} />
+                  </span>
+                </>
+              )}
             </span>
-          ) : (
-            <>
-              <span>
-                <SaidText said={lead} />
-              </span>
-              <span>
-                <SaidText said={main} />
-              </span>
-            </>
-          )}
-          {/* 今日一日の話なので、時間帯を押している間は出さない */}
-          {!at(picked.band) && basis === "yesterday" && <DryLine store={store} station={station} today={today} />}
+          </span>
+          {/* 今日一日の話なので、時間帯を押している間は見せない。場所は残す（下の表を動かさない） */}
+          <span className={!at(picked.band) && basis === "yesterday" ? undefined : "unseen"} aria-hidden={!at(picked.band) && basis === "yesterday" ? undefined : true}>
+            <DryLine store={store} station={station} today={today} />
+          </span>
         </span>
       }
       figure={
         <div className="fwhy-reason">
           {bases(band.id)}
-          <p className="fwhy-span">
-            <SaidText said={span} />
-            {keptNote}
-          </p>
+          <div className="fwhy-still">
+            <Unseen of={all.spans} className="fwhy-span" />
+            <p className="fwhy-span">
+              <SaidText said={span} />
+              {keptNote}
+            </p>
+          </div>
           <Steps band={band} side={side} reach={Math.max(FIGURE.feelSteps.least, r.reach)} />
           <Table r={r} exposure={exposure} on={band.id} band={band} onPick={(id) => setPicked({ ...picked, exposure, band: id })} />
         </div>
@@ -129,12 +144,53 @@ export function FeelReason({ store, station, today }: { store: WeatherStore; sta
           </span>
           <span className="fwhy-note">
             {band.base && <SaidText said={W.PREVIOUS_NOTE} />}
+            <SaidText said={W.LEAD_NOTE} />
             <SaidText said={W.FEEL_REASON_NOTE} />
           </span>
         </span>
       }
     />
   );
+}
+
+type Lines = readonly Said[];
+/** その時間帯だけの一言（2 行）。 */
+const bandSaid = (b: FeelBand, e: Exposure): Lines => (b.base ? W.stepSaid(b[e].say, b.base, e === "shade", b.over) : W.feelSaid(b[e].say, e === "shade", b.over));
+/** 対比の一言。「日なたは」だけの行を作らないよう、2 つを 1 続きで折る。 */
+const OneRun = ({ lines }: { lines: Lines }) => (
+  <span>
+    {lines.map((s, i) => (
+      <SaidText key={i} said={s} />
+    ))}
+  </span>
+);
+/** この答えで出うる一言と、比べた時間の文の全部（どちらの比べ方も、日なたも日かげも）。 */
+function everySaid(answer: FeelToday): { says: Lines[]; heads: Lines[]; spans: Lines[] } {
+  const sides = ["sun", "shade"] as const;
+  const reasons = (["yesterday", "previous"] as const).flatMap((k) => answer[k] ?? []);
+  const each = reasons.flatMap((r) => r.bands.flatMap((b) => (isGap(b) ? [] : sides.map((e) => ({ b, e })))));
+  const heads = reasons.flatMap((r) =>
+    sides.flatMap((e) => {
+      const { contrast: c, band } = r.head[e];
+      const at = (id: FeelPart) => r.bands.find((x): x is FeelBand => x.id === id && !isGap(x))!;
+      if (!c) return [];
+      const span = c.kind === "parts" ? [[W.spansSaid(at("morning"), at("noon"))]] : [];
+      return [{ said: W.contrastSaid(c, band, e === "shade", at(band).over), span }];
+    }),
+  );
+  return { says: each.map(({ b, e }) => bandSaid(b, e)), heads: heads.map((h) => h.said), spans: [...each.map(({ b, e }) => [W.spanSaid(b, e)]), ...heads.flatMap((h) => h.span)] };
+}
+/** 高さだけを取る、見えない写し。読み上げにも出ない。 */
+function Unseen({ of, className = "fwhy-say" }: { of: readonly Lines[]; className?: string }) {
+  return of.map((lines, n) => (
+    <span key={n} className={`${className} unseen`} aria-hidden="true">
+      {lines.map((s, i) => (
+        <span key={i}>
+          <SaidText said={s} />
+        </span>
+      ))}
+    </span>
+  ));
 }
 
 /** 段の図。左の輪が比べる元（昨日か 1 つ前の時間）、右の点が今日。 */
