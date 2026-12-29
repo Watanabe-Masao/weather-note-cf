@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, createElement, type ComponentType } from "react";
 import { createRoot } from "react-dom/client";
 import type { WeatherRow } from "../../shared/types";
+import { dumpCards } from "./cardDump";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 // jsdom に無いもの（グラフの幅を測る・画面の広さを見る）。測らない・広さは決まった値で返す。
@@ -25,6 +26,7 @@ export function renderPart<P extends object>(C: ComponentType<P>, props: P, then
   act(() => draw(props));
   if (then) act(() => then(document.body, (p) => draw(p)));
   const text = read ? read(document.body) : textOf(document.body);
+  dumpCards(() => document.body.innerHTML);
   act(() => root.unmount());
   el.remove();
   return text;

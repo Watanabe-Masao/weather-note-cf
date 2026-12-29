@@ -15,6 +15,7 @@
     "lookback:material": "node scripts/lookback-material.mjs",
     "lookback:publish": "node scripts/lookback-publish.mjs",
     "shot": "node scripts/shot.mjs",
+    "card-height": "D=$(mktemp -d) && WN_CARD_DUMP=$D vitest run --config e2e/card-height.config.ts && python3 e2e/card_height.py $D",
     "ledgers": "node scripts/ledgers.mjs",
     "silent-types": "node scripts/silent-types.mjs",
     "research": "node scripts/research.mjs",

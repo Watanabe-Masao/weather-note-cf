@@ -9,6 +9,7 @@ import type { WeatherRow } from "../../shared/types";
 import { readSaid } from "../../shared/said";
 import { daysSaid } from "../../shared/words/feelReason";
 import { FeelPairCard } from "../../src/ui/FeelPairCard";
+import { dumpCards } from "../support/cardDump";
 import "../support/renderPart";
 
 const KOCHI = "47893";
@@ -41,6 +42,7 @@ async function open(base: string | null, answer: FeelPair | null, { target = TAR
   close = () => { act(() => root.unmount()); el.remove(); client.clear(); close = () => {}; };
   await draw(base);
   await act(async () => { await vi.waitFor(() => { if (client.isFetching() || el.textContent!.includes("比べています")) throw new Error("読み込み中"); }); });
+  dumpCards(() => el.innerHTML);
   return el;
 }
 const say = (el: HTMLElement) => el.querySelector(".fwhy-say:not(.unseen)")?.textContent;

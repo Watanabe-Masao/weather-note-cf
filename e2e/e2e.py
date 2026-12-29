@@ -507,7 +507,7 @@ with sync_playwright() as p:
     # 押さずに今日の答え（段3 の 0 回）。表の画面は、見かたを覚えていない端末では 1日モード（11/29 渡辺さん）。
     def fo():
         c2 = b.new_context(viewport={"width": W, "height": 844}, device_scale_factor=1, is_mobile=True, has_touch=True, locale="ja-JP", timezone_id="Asia/Tokyo")
-        plain_text(c2); c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
+        plain_text(c2); c2.add_init_script(path=os.path.join(HERE, "calm.js")); c2.add_init_script(path=os.path.join(HERE, "tall.js")); c2.add_init_script(CLOCK)  # 決まった時計（今日の答えの作り物の前年の行がある日）
         c2.route("**/api/**", handle)
         LATEST["on"] = True
         p2 = c2.new_page()
@@ -521,6 +521,7 @@ with sync_playwright() as p:
         check("TA3 上に 2 つの日の帯、6 つの値のチップは 最高・最低・降水・日照・風・湿度（気圧・空気は出さない、12/19 渡辺さん）、下の帯は出さない", ta[6] == 2 and all(any(h.startswith(k) for h in ta[4]) for k in ["最高", "最低", "降水", "日照", "風", "湿度"]) and not any(h.startswith("気圧") or h.startswith("空気") for h in ta[4]) and ta[5] == 0, ta[4:])
         p2.wait_for_selector(".fwhy-table", timeout=15000); wrong, tops = feel_rows(p2)
         check("TA8 体感が変わったわけ：押した行が選ばれ、どれを押しても表の高さが動かない", wrong == [] and len(tops) == 1, [wrong, tops])
+        if W == 390: check("TA9 今日のページの札は、どれも 1 画面に収まる高さ（上限は tall.js、ほかの札の形は card_height.py）", p2.evaluate("__cards().length") > 3 and p2.evaluate("__tall()") == [], p2.evaluate("__cards()"))
         # 比べるのまとめを 1 行に畳んでいても、今日のページは畳まれない（12/28 外部レビュー T02：畳んだ覚え書きが共通で、今日の札が全部消えた）。
         p2.evaluate("localStorage.setItem('weather-note:summary-collapsed', '1')"); p2.reload()
         p2.wait_for_selector(".today-page .today-board .fact", timeout=15000)
