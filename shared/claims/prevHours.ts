@@ -32,6 +32,20 @@ const rowsAt = (rows: readonly WeatherRow[]) => {
 /** 見せる桁の値。無い・資料不足なら null。 */
 const valueOf = (r: WeatherRow | undefined, k: HourDiffItem): number | null => (typeof r?.[k] === "number" && r.quality[k] !== "insufficient" ? shown(r[k] as number) : null);
 
+/** date の朝へ続く夜の気温：前の日の 17 時から 24 時と、その日の 1 時から 9 時までの 17 個を、時刻の順に。1 つでも値が無ければ null。 */
+export function nightTempsOf(date: string, rows: readonly WeatherRow[]): { date: string; n: number; v: number }[] | null {
+  const at = rowsAt(rows);
+  const hours = Array.from({ length: NIGHT_FALL.to - NIGHT_FALL.from + 1 + NIGHT_FALL.until }, (_, i) => {
+    const n = NIGHT_FALL.from + i;
+    return n <= NIGHT_FALL.to ? { date: addDays(date, -1), n } : { date, n: n - NIGHT_FALL.to };
+  });
+  const temps = hours.flatMap((h) => {
+    const v = valueOf(at(h.date, h.n), "temp");
+    return v === null ? [] : [{ ...h, v }];
+  });
+  return temps.length === hours.length ? temps : null;
+}
+
 /** 17 時から 24 時まで。d は下がった分（上がったなら負）。 */
 export interface EveningFall {
   from: number;

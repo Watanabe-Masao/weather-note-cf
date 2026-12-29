@@ -1650,6 +1650,28 @@
       "expect": "PH6"
     },
     {
+      "id": "NC-1",
+      "kind": "夜の冷え方の札で、夕方の底を数えず、今朝の値だけから下がりを出す",
+      "file": "shared/claims/nightFallCard.ts",
+      "from": "Math.min(...temps.map((t) => t.v))",
+      "to": "Math.min(...temps.filter((t) => t.date === date).map((t) => t.v))",
+      "tests": [
+        "test/data/night-fall-card.test.ts"
+      ],
+      "expect": "NF6"
+    },
+    {
+      "id": "NC-2",
+      "kind": "前の夜に欠けがあっても「いちばん」と言う",
+      "file": "shared/claims/nightFallCard.ts",
+      "from": "if (others.length !== NIGHTS) return null;",
+      "to": "",
+      "tests": [
+        "test/data/night-fall-card.test.ts"
+      ],
+      "expect": "NF4b"
+    },
+    {
       "id": "NR-1",
       "kind": "0 時から 1 時の動きを、この日の 24 時から数える",
       "file": "shared/claims/prevHours.ts",
