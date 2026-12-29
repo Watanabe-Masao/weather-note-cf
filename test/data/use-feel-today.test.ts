@@ -38,7 +38,7 @@ it("届いた答えの版が違えば使わず、残してある答えも上書�
   keep(answer(), "08:12");
   await open("17:00", async () => Response.json(answer({ version: FEEL_COMPARE_VERSION + 1 })));
   await pass(5_000);
-  expect(seen).toMatchObject({ answer: { version: FEEL_COMPARE_VERSION }, old: clock("08:12") });
+  expect(seen).toMatchObject({ answer: { version: FEEL_COMPARE_VERSION }, old: { at: clock("08:12") } });
   expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ answer: answer(), got: clock("08:12") });
 });
 it("同じ版の新しい答えが届けば、それに替えて残す", async () => {
@@ -47,4 +47,25 @@ it("同じ版の新しい答えが届けば、それに替えて残す", async (
   await pass(100);
   expect(seen).toMatchObject({ answer: answer(), waiting: false, old: null });
   expect(JSON.parse(localStorage.getItem(KEY)!).answer).toEqual(answer());
+});
+it("古い答えは、取り直している間も古いまま。新しい答えが届くまで、取れた時刻が消えない", async () => {
+  keep(answer(), "08:12");
+  await open("17:00", () => new Promise((_ok, no) => setTimeout(() => no(new Error("時間切れ")), 35_000)));
+  const again = new Set<boolean | undefined>();
+  for (let s = 0; s < 1_500; s += 5) {
+    expect(seen.old?.at, `${s} 秒`).toBe(clock("08:12"));
+    again.add(seen.old!.again);
+    await pass(5_000);
+  }
+  expect(again).toEqual(new Set([true, false]));
+});
+it("新しい答えも、取り直せないまま 20 分たてば古くなる", async () => {
+  let ok = true;
+  await open("12:00", async () => (ok ? Response.json(answer()) : Response.error()));
+  await pass(100);
+  ok = false;
+  await pass(19 * 60_000);
+  expect(seen.old).toBeNull();
+  await pass(2 * 60_000);
+  expect(seen.old?.at).toBeGreaterThanOrEqual(clock("12:00"));
 });

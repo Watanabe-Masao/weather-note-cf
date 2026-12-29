@@ -6,8 +6,9 @@ import { firstCold } from "./firstCold";
 import { firstWarm } from "./firstWarm";
 import { maxFlow } from "./maxFlow";
 import { monthRainRank } from "./monthRainRank";
+import { rainShape } from "./rainShape";
 import { sinceMax } from "./sinceMax";
 import { sinceMin } from "./sinceMin";
 import { sinceRain } from "./sinceRain";
 
-export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];
+export const todayCards: readonly CardMaker[] = [firstCold, firstWarm, rainShape, sinceMax, sinceMin, sinceRain, maxFlow, monthRainRank];

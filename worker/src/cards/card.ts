@@ -6,6 +6,7 @@
 import type { SaidCard } from "../../../shared/cardWire";
 import type { Clock, Day, PastDay, SeenDay, StationId } from "../../../shared/facts";
 import type { OfficialDay } from "../../../shared/jmaOfficial";
+import type { WeatherRow } from "../../../shared/types";
 
 export type { SaidCard } from "../../../shared/cardWire";
 /** 札を作る元の事実。読むのは取得と保存の側で、札を足すときに、その札が要る事実をここに足す（線・真偽・状態の名前は足さない）。 */
@@ -16,6 +17,8 @@ export interface CardFacts {
   now: Clock;
   /** 今日ここまでと、前の日の観測（1 日 1 行。Worker に残していない地点は空）。 */
   recent: readonly SeenDay[];
+  /** おとといから今日ここまでの、1 時間ごとの観測（同じく空のことがある）。 */
+  hours: readonly WeatherRow[];
   /** 今日から先の、気象庁の予報（同じく空のことがある）。 */
   ahead: readonly OfficialDay[];
   /** 1978 年から昨日までの日ごとの値（古い順。表がまだ無い地点は空）。 */

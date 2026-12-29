@@ -125,6 +125,8 @@ describe("体感が変わったわけの札", () => {
     expect(draw(() => {}, note, s)).toBeNull();
     vi.useFakeTimers({ now: Date.parse(`${TODAY}T10:00:00+09:00`), toFake: ["Date"] });
     expect(draw(() => {}, note, s, "47893", Date.parse(`${TODAY}T08:12:00+09:00`))).toBe("8:12に読み込んだ内容です。いまは新しくできません");
+    // 比べられない答えでも同じ
+    expect(draw(() => {}, note, store(hours(TODAY, () => ({ humidity: null }))), "47893", Date.parse(`${TODAY}T08:12:00+09:00`))).toBe("8:12に読み込んだ内容です。いまは新しくできません");
     vi.useRealTimers();
     expect(draw(() => {}, (b) => b.textContent, Object.assign(store(mixed), { answer: { ...answerOf(cloudyMorning, mixed), today: "2026-11-25" } }))).toContain("いまは読み込めない");
   });

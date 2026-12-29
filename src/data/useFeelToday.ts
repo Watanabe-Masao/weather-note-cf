@@ -35,8 +35,13 @@ async function load(station: string, today: string): Promise<FeelToday> {
   return answer;
 }
 
-/** answer が無いときは、読み込み中（waiting）か、取れなかったか。old＝取り直せないまま古くなった答えの、取れた時刻。 */
-export function useFeelToday(station: string, today: string, on: boolean): { answer: FeelToday | null; waiting: boolean; old: number | null } {
+export interface KeptFrom {
+  at: number;
+  again: boolean;
+}
+
+/** answer が無いときは、読み込み中（waiting）か、取れなかったか。old＝古くなった答えの、取れた時刻（at）と、いま取り直しているか（again）。取り直している間も、新しい答えが届くまでは古いまま。 */
+export function useFeelToday(station: string, today: string, on: boolean): { answer: FeelToday | null; waiting: boolean; old: KeptFrom | null } {
   const q = useQuery({
     queryKey: ["feel-today", station, today],
     queryFn: () => load(station, today),
@@ -57,5 +62,5 @@ export function useFeelToday(station: string, today: string, on: boolean): { ans
   }, [at]);
   const answer = q.data ?? null;
   const fetching = q.fetchStatus === "fetching";
-  return { answer, waiting: !answer && fetching, old: answer && !fetching && Date.now() - at >= OLD_MS ? at : null };
+  return { answer, waiting: !answer && fetching, old: answer && Date.now() - at >= OLD_MS ? { at, again: fetching } : null };
 }

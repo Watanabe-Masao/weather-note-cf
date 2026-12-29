@@ -23,7 +23,7 @@ import { maxCardOf } from "./maxLines";
 import { minLowDates, minLowInputOf, minLowNeed, winterLineOf } from "./minLowInput";
 import { type Bead, RainBeads, Say, WarmthFlow, WinterLow } from "./nearCards";
 import { SaidText } from "../SaidText";
-import { FirstTile, isFirst, isSince, SinceTile } from "./pastCard";
+import { FirstTile, isFirst, isSince, RainShapeTile, SinceTile } from "./pastCard";
 import { RunTile } from "./RunCard";
 import { SunSplit, SunTurn } from "./sunCards";
 import { MonthRainTile } from "./monthRainCard";
@@ -81,6 +81,8 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const first = cards?.find(isFirst);
   // 1978 年からの順位（同じく 12/28）：昨日が 3 番目までの日だけ。
   const since = cards?.find(isSince);
+  // 昨日の雨の降り方（12/29 渡辺さん「この形と条件で作る」）：10mm 以上で、強まった時間を言える日だけ。
+  const shape = cards?.find((c) => c.card === "rainShape");
   const min = minCardOf(store, station, today);
   const sun = sunCardOf(station, today);
   const month = monthRainCardOf(store, station, today);
@@ -90,13 +92,14 @@ export function NearWords({ store, station, today }: { store: WeatherStore | nul
   const season = seasonCardOf(today, station, store.getDay(station, today).row ?? null, normals);
   // 去年のこの時期と比べる（12/19）：今日の最高は同じ行の同じ主張。去年の窓の 31 日がそろったときだけ。
   const lastYear = lastYearCardOf(store, station, today);
-  if (!first && !since && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
+  if (!first && !since && !shape && !rainShown && !month && !run && !max && !season && !lastYear && !min && !sun) return null;
   return (
     <section className="near-words" aria-label="前後の日と比べて">
       <p className="ta-head">前後の日と比べて</p>
       <div className="nw-tiles">
         {first && <FirstTile card={first} />}
         {since && <SinceTile card={since} />}
+        {shape && <RainShapeTile card={shape} />}
         {rainShown && <RainTile input={rainShown.input} say={rainShown.say} last={rainShown.last} />}
         {month && <MonthRainTile input={month.input} result={month.result} words={month.words} {...(rank ? { rank } : {})} />}
         {run && <RunTile card={run} />}

@@ -29,8 +29,8 @@ export const PREVIOUS_NOTE: Said = say`夜明け前は昨日の夜遅くと、�
 export const FEEL_REASON_WAIT: Said = say`昨日と今日の体感を比べています`;
 /** 取れなくて、前の答えも無い。 */
 export const FEEL_REASON_LOST: Said = say`いまは読み込めないので、比べられません`;
-/** 取り直せないまま古くなった答えに添える、取れた時刻。 */
-export const keptSaid = (clock: string): Said => say`${sayClock(clock)}に読み込んだ内容です。いまは新しくできません`;
+/** 古くなった答えに添える、取れた時刻。again＝いま取り直している（まだ、できるともできないとも言えない）。 */
+export const keptSaid = (clock: string, again: boolean): Said => (again ? say`${sayClock(clock)}に読み込んだ内容です。新しくしています` : say`${sayClock(clock)}に読み込んだ内容です。いまは新しくできません`);
 export const FEEL_REASON_NONE: Said = say`1時間ごとの値がそろっていないので、比べられません`;
 
 const FELT: Readonly<Record<FeltWord, Said>> = { warm: say`暖かく`, hot: say`暑く`, cold: say`寒く`, cool: say`涼しく` };
