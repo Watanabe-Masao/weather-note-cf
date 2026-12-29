@@ -44,6 +44,14 @@ export interface SeenDay {
   row: WeatherRow;
   observed_to: Clock | null;
 }
+/** 1 日の 10 分ごとの気温（worker/src/dailyRecent.ts の表の速報の行）。temps は 0:10 から 24:00 までの 144 個（欠けは null）。
+ *  max・min は、締めの記録にある日の最高・最低と、出た時刻（"HH:MM"。時刻だけ無ければ null）。締めの前は null。 */
+export interface TenDay {
+  date: string;
+  temps: readonly (number | null)[];
+  max: { v: number; at: string | null } | null;
+  min: { v: number; at: string | null } | null;
+}
 /** 過ぎた日 1 日の値（1978 年からの日ごとの記録の表と、今月までの日の行から）。欠測・資料不足・まだ締まっていない値は null。from は気象庁の表（table）か、速報（quick）か。 */
 export interface PastDay {
   date: string;

@@ -31,5 +31,7 @@ export const WEIGHT_LINES = {
   "sinceRank.top": { says: "昨日の最高・最低・雨の量が、1978 年からの前後 7 日の中で何番目までなら札に出すか（番目）", value: { rank: 3 }, version: 1, grounds: "provisional", ref: "12/28 渡辺さん「3つとも作る」（札の条件に書いた線）", oneDegree: "unused" },
   // 雨の降り方の札：昨日の雨の量の下限。高知の 2021-12〜2026-11 で、強まった時間も言える日は 1 年に約 44 日。
   "rainShape.card": { says: "昨日の雨の降り方の札に出す、一日の雨の量の下限（mm）", value: { mm: 10 }, version: 1, grounds: "provisional", ref: "12/29 渡辺さん「この形と条件で作る」（札の条件に書いた線）", oneDegree: "unused" },
+  // いつもと違う時間に出た日の札：日の最高（最低）と、日中（朝）の中のいちばんの値との差の下限。最低が朝の外で出る日は 1 年に約 71 日あり、そのままでは出すぎる。
+  "edgeTime.gap": { says: "昨日の最高・最低が、日中・朝の時間帯の外で出た札に出す、時間帯の中の値との差の下限（℃）", value: { gap: 2 }, version: 1, grounds: "provisional", ref: "12/29 渡辺さん「2℃以上違う日だけ出す」", oneDegree: "unused" },
 } as const satisfies Record<string, WeightLine>;
 export type WeightLineId = keyof typeof WEIGHT_LINES;

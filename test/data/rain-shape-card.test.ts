@@ -19,7 +19,7 @@ interface Scene {
 }
 const card = (vs: readonly (number | null)[], { before = [], next = 0, daily }: Scene = {}) => {
   const past: PastDay[] = daily === undefined ? [] : [{ date: "2026-12-28", max: 15, min: 5, rain: daily, from: "table" }];
-  return rainShape({ today: dayOf("2026-12-29"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-12-29T09:00:00+09:00")), recent: [], hours: [...day("2026-12-27", before), ...day("2026-12-28", vs), row("2026-12-29", 1, next)], ahead: [], past });
+  return rainShape({ today: dayOf("2026-12-29"), station: stationIdOf("47893")!, now: clockOf(Date.parse("2026-12-29T09:00:00+09:00")), recent: [], hours: [...day("2026-12-27", before), ...day("2026-12-28", vs), row("2026-12-29", 1, next)], ten: [], ahead: [], past });
 };
 const main = (c: SaidCard | null) => c && readSaid(c.main) + c.more.map(readSaid).join("");
 const basis = (c: SaidCard | null) => c?.basis.map(readSaid);

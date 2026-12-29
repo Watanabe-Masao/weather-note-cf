@@ -163,6 +163,18 @@ describe("雨の降り方の札：1 時間ごとの観測が、D1 から端末�
   });
 });
 
+describe("いつもと違う時間に出た日の札：10 分ごとの気温が、D1 から端末まで届く", () => {
+  it("昨日の最低が夜に出た日。10 分ごとの気温を残していない前からの行では出ない", async () => {
+    const db = await world({ hour: 9, past: [] });
+    const day = d(-1);
+    const temps = Array.from({ length: 144 }, (_, i) => (i < 60 ? 13 : 15));
+    db.raw.prepare("INSERT INTO daily_recent (station, date, provider, row, ten, fetched_at) VALUES (?, ?, 'JMA-recent', '{}', ?, 'x')").run(KOCHI, day, JSON.stringify({ date: day, temps, max: { v: 15, at: "13:05" }, min: { v: 8, at: "23:38" } }));
+    expect(await heard(db, 9)).toMatchObject([{ card: "edgeMin", main: "昨日の最低8.0℃は、朝ではなく", more: ["23時38分ごろに出た"] }]);
+    db.raw.exec("UPDATE daily_recent SET ten = NULL");
+    expect(await heard(db, 9)).toEqual([]);
+  });
+});
+
 describe("同じ日の、気象庁の表の行と速報の行", () => {
   const at = (row: WeatherRow): SeenDay => ({ row, observed_to: null });
   const quick = aggregateRecentDay(points(d(-1), 24, 14.2), d(-1)).daily;

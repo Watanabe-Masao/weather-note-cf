@@ -2,6 +2,7 @@
 // 日の極値（maxTemp・minTemp、0時の観測に入る）は10分ごとの値より外側に置く（締めの前と後で値が違うことを見るため）。
 import { describe, expect, it } from "vitest";
 import { closingLimit } from "../shared/closing";
+import type { TenDay } from "../shared/facts";
 import type { Station, WeatherRow } from "../shared/types";
 import { amedasKey } from "../worker/src/amedasArchive";
 import { recordArrival } from "../worker/src/amedasArrival";
@@ -119,6 +120,10 @@ describe("昨日と今日ここまで", () => {
     const after = (await of(db, "2026-12-21"))!;
     expect([after.max, after.min, after.rain, closingLimit(after.row, "max"), closingLimit(after.row, "min")]).toEqual([16.4, 2.6, 12, null, null]);
     expect(after.hours!.at(-1)).toMatchObject({ n: 24, date: "2026-12-21" });
+    // 10分ごとの気温（144 個、24 時は次の日の 0 時の記録）と、日の極値。締めの前の行には、極値が無い。
+    const ten = (r: Saved) => JSON.parse((r as unknown as { ten: string }).ten) as TenDay;
+    expect([ten(before).temps.length, ten(before).temps[143], ten(before).min]).toEqual([144, null, null]);
+    expect([ten(after).temps[143], ten(after).temps[29], ten(after).min]).toEqual([10, 3, { v: 2.6, at: null }]);
     expect(await of(db, "2026-12-22")).toBeUndefined();
     await runs(db, "2026-12-22T01:00", "2026-12-22T01:15");
     expect((await of(db, "2026-12-22"))!.hours!.map((h) => h.n)).toEqual([1]);

@@ -3,7 +3,7 @@
 // 計算と比べは今の画面と同じ主張がする（ここは組にするだけ）。材料が足りず状態が決まらなければ null。
 // 受け取るのは事実だけ。線の値・段の名前・真偽は受け取らない（test/layers の state.facts）。
 // 札に出すかの線（あと 2℃ 以内・3 日からなど）と順は、ここで決めない。
-import type { Clock, Day, PastDay, SeenDay, SoFarMax, StationId } from "../facts";
+import type { Clock, Day, PastDay, SeenDay, SoFarMax, StationId, TenDay } from "../facts";
 import type { OfficialDay } from "../jmaOfficial";
 import { type Plotted, plotted } from "../plotted";
 import type { WeatherRow } from "../types";
@@ -12,6 +12,7 @@ import type { AggDay } from "../wpe/publicPeriod";
 import { maxPairsOf, type X1Input } from "../x1/near";
 import { maxFlowState, type MaxFlowState, type MaxNearState, nearState } from "../x1/state";
 import { dayValueClaim } from "./day";
+import { type EdgeTimeSay, edgeTimeCardOf } from "./edgeTimeCard";
 import type { FlowSay } from "./dayFlow";
 import { type LastYearMaxClaim, lastYearMaxClaimOf } from "./lastYearMax";
 import { type MaxRunBasis, maxRunCardOf } from "./maxRunCard";
@@ -80,6 +81,17 @@ function sinceRankOn(today: Day, station: StationId, past: readonly PastDay[], i
 export const sinceRankMaxState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "max");
 export const sinceRankMinState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "min");
 export const sinceRankRainState = (today: Day, station: StationId, past: readonly PastDay[]): SinceRankStates | null => sinceRankOn(today, station, past, "rain");
+/** 昨日の最高・最低が、日中・朝の時間帯の外で出たか：文の材料と、図の点。どれだけ違えば札に出すかは重さの側。 */
+export interface EdgeTimeStates {
+  say: State<EdgeTimeSay>;
+  figure: Plotted;
+}
+function edgeTimeOn(today: Day, ten: readonly TenDay[], past: readonly PastDay[], item: EdgeTimeSay["item"]): EdgeTimeStates | null {
+  const c = edgeTimeCardOf(today, ten, past, item);
+  return c && { say: stated({ day: today, of: c.say }), figure: plotted({ day: today, points: c.points }) };
+}
+export const edgeMaxState = (today: Day, ten: readonly TenDay[], past: readonly PastDay[]): EdgeTimeStates | null => edgeTimeOn(today, ten, past, "max");
+export const edgeMinState = (today: Day, ten: readonly TenDay[], past: readonly PastDay[]): EdgeTimeStates | null => edgeTimeOn(today, ten, past, "min");
 /** 昨日の雨の降り方（いつ強まったかを言える日だけ）：文の材料・降り始めからやむまで（時刻は昨日の 0 時から数えるので、昨日を基準の日にする）・図の点。 */
 export interface RainShapeStates {
   say: State<RainShapeSay>;

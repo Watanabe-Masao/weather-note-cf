@@ -64,6 +64,8 @@ export const FIGURE = {
   yearDots: { height: 92, step: 7, r: 2.6, now: 5, axis: 70, tick: 16, name: 12, line: 18, pad: 8, side: 36 },
   /** 1 時間ごとの棒の図（同じ pastCard.tsx）：高さ、軸の位置、いちばん高い棒、棒の間と角、上の字と軸の下の字、上の字を端から離す幅。 */
   hourBars: { height: 104, axis: 84, rise: 62, gap: 2, radius: 1.5, name: 13, tick: 16, side: 58 },
+  /** 一日の気温の線の図（同じ pastCard.tsx）：高さ、帯の上の字と上の端、線の上と下、軸、軸の下の字、点の上と下の字、2 つの点、端に寄せる幅。 */
+  dayLine: { height: 132, name: 13, band: 18, top: 34, bottom: 92, axis: 112, tick: 16, above: 10, below: 18, r: 4, now: 5, side: 36 },
   /** 値が無い・これから の印（点線）。 */
   dash: { none: "2 4", pending: "1.5 1.5", tick: "1 2" },
   /** 統計の図：箱の高さ（描く所に対する割合）、ヒストグラムの棒の太さ（列に対する割合）、散布図の高さと点。 */
