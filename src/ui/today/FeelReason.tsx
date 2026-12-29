@@ -173,7 +173,7 @@ export function FeelCard({ answer, waiting, old = null, pair = null, refused = n
 
 type Lines = readonly Said[];
 /** その時間帯だけの一言（2 行）。 */
-const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null): Lines => (pair ? W.pairSaid(b[e].say, pair, e === "shade", b.over) : b.base ? W.stepSaid(b[e].say, b.base, e === "shade", b.over) : W.feelSaid(b[e].say, e === "shade", b.over));
+const bandSaid = (b: FeelBand, e: Exposure, pair: FeelBaseDay | null): Lines => (pair ? W.daysSaid(b[e].say, pair, e === "shade", b.over) : b.base ? W.stepSaid(b[e].say, b.base, e === "shade", b.over) : W.feelSaid(b[e].say, e === "shade", b.over));
 /** 対比の一言。「日なたは」だけの行を作らないよう、2 つを 1 続きで折る。 */
 const OneRun = ({ lines }: { lines: Lines }) => (
   <span>

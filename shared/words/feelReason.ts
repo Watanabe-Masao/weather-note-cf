@@ -123,7 +123,7 @@ export function feelSaid(s: FeelSay, shade: boolean, over: boolean): readonly [S
   }
 }
 /** 選んだ 2 日の一言（2 行）。1 行目で、どの日と比べたかを必ず言う。 */
-export function pairSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: boolean): readonly [Said, Said] {
+export function daysSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: boolean): readonly [Said, Said] {
   const { short, full } = PAIR_BASE[pair];
   const at = shade ? say`日かげなら、` : say``;
   switch (s.kind) {

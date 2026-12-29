@@ -7,7 +7,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type FeelBaseDay, type FeelPair, FEEL_COMPARE_VERSION, feelPairOf } from "../../shared/claims/feelReason";
 import type { WeatherRow } from "../../shared/types";
 import { readSaid } from "../../shared/said";
-import { pairSaid } from "../../shared/words/feelReason";
+import { daysSaid } from "../../shared/words/feelReason";
 import { FeelPairCard } from "../../src/ui/FeelPairCard";
 import "../support/renderPart";
 
@@ -103,7 +103,7 @@ describe("「比べる」の、体感が変わったわけの札", () => {
   });
   it("どの比べ方でも、ほぼ同じ・打ち消しの一言まで、比べた日の名前が入る", () => {
     const names: Record<FeelBaseDay, string> = { sameDate: "前年", sameWeekday: "前年", yesterday: "前日", lastWeek: "前週", nextWeek: "翌週", custom: "比較日" };
-    const text = (s: Parameters<typeof pairSaid>[0], m: FeelBaseDay) => pairSaid(s, m, false, true).map(readSaid).join("");
+    const text = (s: Parameters<typeof daysSaid>[0], m: FeelBaseDay) => daysSaid(s, m, false, true).map(readSaid).join("");
     for (const [m, name] of Object.entries(names) as [FeelBaseDay, string][]) {
       expect(text({ kind: "same" }, m)).toContain(name);
       expect(text({ kind: "unclear" }, m)).toContain(name);
