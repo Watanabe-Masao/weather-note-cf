@@ -42,6 +42,7 @@
     "exact /api/current",
     "exact /api/daily",
     "exact /api/feel-compare",
+    "exact /api/feel-pair",
     "exact /api/feel-today",
     "exact /api/forecast",
     "exact /api/forecast-history",
