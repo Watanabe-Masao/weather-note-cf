@@ -115,6 +115,11 @@
      "expect": 2.8
     },
     {
+     "module": "shared/claims/dayRange.ts",
+     "expr": "M.dayRangeOf(20.04,10.06)",
+     "expect": 9.9
+    },
+    {
      "module": "shared/x1/question.ts",
      "expr": "M.shownDiff({knowing:{v:22.14,digits:1,kind:'fixed',how:'observed'}},{knowing:{v:19.26,digits:1,kind:'fixed',how:'observed'}}).d",
      "expect": 2.8
