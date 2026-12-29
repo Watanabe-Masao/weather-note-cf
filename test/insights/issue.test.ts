@@ -56,9 +56,15 @@ describe("発表と実績の結論の文", () => {
     expect(of(today, "issue.hit")).toBeUndefined();
   });
   it("予報がどう動いてきたか：先の日は「動いている」、過ぎた日は「動いた」。変わらなければ「のまま」", () => {
-    expect(of({ ...base, when: "ahead" }, "issue.range")).toBe("最高気温の予報は、7日前11時の発表の18.0℃から前日17時の発表の15.0℃まで、15.0〜18.0℃の間で動いている。");
-    expect(of(base, "issue.range")).toBe("最高気温の予報は、7日前11時の発表の18.0℃から前日17時の発表の15.0℃まで、15.0〜18.0℃の間で動いた。");
-    expect(of({ ...base, when: "ahead", slots: [s("2日前11時", 16, 6), s("前日11時", 16, 6)] }, "issue.range")).toBe("最高気温の予報は、2日前11時の発表から16.0℃のまま。");
+    expect(of({ ...base, when: "ahead" }, "issue.range")).toBe("9〜18時の最高気温の予報は、前日11時の発表の16.0℃から前日17時の発表の15.0℃まで、15.0〜16.0℃の間で動いている。");
+    expect(of(base, "issue.range")).toBe("9〜18時の最高気温の予報は、前日11時の発表の16.0℃から前日17時の発表の15.0℃まで、15.0〜16.0℃の間で動いた。");
+    expect(of({ ...base, when: "ahead", slots: [s("2日前11時", 16, 6), s("前日11時", 16, 6)] }, "issue.range")).toBe("9〜18時の最高気温の予報は、2日前11時の発表から16.0℃のまま。");
+    // 先の日：週間の発表しか無ければ1日の最高で言い、下に添える行は無い。府県の発表が1つだけなら、その値だけ言う（12/29 渡辺さん）。
+    const ahead = (slots: IssueSlot[]) => issueInsights({ ...base, when: "ahead", actual: null, slots }).find((i) => i.kind === "issue.range")!;
+    const weekly = ahead(SLOTS.slice(0, 2));
+    expect([weekly.text, weekly.head, weekly.rows]).toEqual(["1日の最高気温の予報は、7日前11時の発表の18.0℃から3日前17時の発表の17.0℃まで、17.0〜18.0℃の間で動いている。", undefined, undefined]);
+    const mixed = ahead(SLOTS.slice(0, 3));
+    expect([mixed.head, mixed.rows?.map((r) => `${r.k} ${r.v}`)]).toEqual(["9〜18時の最高気温の予報は、前日11時の発表で16.0℃。", ["予報の幅（1日の最高） 17.0〜18.0℃"]]);
     expect(of({ ...base, slots: [SLOTS[3]] }, "issue.range")).toBeUndefined();
   });
   it("変わった回数：比べる材料が無いとき・1度も変わっていないときは言わない", () => {

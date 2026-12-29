@@ -154,23 +154,36 @@ export function issueInsights(x: IssueInput): Insight[] {
   }
 
   // 予報がどう動いてきたか（最高）：最初の発表から、いちばん新しい発表まで。先の日は先頭に、ほかの日は「発表を通して」に。
+  // 最高は、同じ時間の範囲の発表どうしだけで言う（週間は 1 日、府県は 9〜18時。12/29 渡辺さん）。先の日の文は、いちばん新しい発表と同じ範囲で言い、
+  // もう片方の範囲があれば、その幅を文の下に小さく添える。ほかの日は、範囲ごとに 1 行ずつ。
   if (withMax.length >= P.issue.rangeMin) {
-    const first = withMax[0];
-    const last = withMax[withMax.length - 1];
-    const lo = Math.min(...withMax.map((s) => s.max));
-    const hi = Math.max(...withMax.map((s) => s.max));
-    const ahead = x.when !== "past";
-    const text =
-      lo === hi
-        ? `最高気温の予報は、${first.word}の発表から${fc(lo)}℃のまま${ahead ? "" : "だった"}。`
-        : `最高気温の予報は、${first.word}の発表の${fc(first.max)}℃から${last.word}の発表の${fc(last.max)}℃まで、${fc(lo)}〜${fc(hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
-    out.push({ kind: "issue.range", section: x.when === "ahead" ? "day" : "issue", score: x.when === "ahead" ? P.issue.mainScore : P.issue.rangeScore, must: x.when === "ahead", facts: { lo, hi }, text, rows: (["VPFW50", "VPFD51"] as const).flatMap((kind) => {
+    const spanOf = (kind: IssueSlot["kind"]) => {
       const of = withMax.filter((s) => s.kind === kind);
-      if (!of.length) return [];
-      const [a, b] = [Math.min(...of.map((s) => s.max)), Math.max(...of.map((s) => s.max))];
-      const [p, q] = [of[0], of[of.length - 1]];
-      return [{ k: `予報の幅（${SPAN[kind]}）`, v: a === b ? `${fc(a)}℃${of.length > 1 ? "のまま" : ""}` : `${fc(a)}〜${fc(b)}℃`, d: p === q ? `${p.word}の発表` : a === b ? `${p.word}の発表から` : `${p.word}の発表 ${fc(p.max)}℃ → ${q.word}の発表 ${fc(q.max)}℃` }];
-    }) });
+      if (!of.length) return null;
+      const lo = Math.min(...of.map((s) => s.max));
+      const hi = Math.max(...of.map((s) => s.max));
+      return { name: SPAN[kind], first: of[0], last: of[of.length - 1], lo, hi, one: of.length === 1, still: lo === hi };
+    };
+    type Span = NonNullable<ReturnType<typeof spanOf>>;
+    const ahead = x.when !== "past";
+    const textOf = (r: Span) => {
+      const name = `${r.name}気温の予報は、${r.first.word}の発表`;
+      if (r.one) return `${name}で${fc(r.lo)}℃。`;
+      if (r.still) return `${name}から${fc(r.lo)}℃のまま${ahead ? "" : "だった"}。`;
+      return `${name}の${fc(r.first.max)}℃から${r.last.word}の発表の${fc(r.last.max)}℃まで、${fc(r.lo)}〜${fc(r.hi)}℃の間で動い${ahead ? "ている" : "た"}。`;
+    };
+    const rowOf = (r: Span) => ({
+      k: `予報の幅（${r.name}）`,
+      v: r.one ? `${fc(r.lo)}℃` : r.still ? `${fc(r.lo)}℃のまま` : `${fc(r.lo)}〜${fc(r.hi)}℃`,
+      d: r.one ? `${r.first.word}の発表` : r.still ? `${r.first.word}の発表から` : `${r.first.word}の発表 ${fc(r.first.max)}℃ → ${r.last.word}の発表 ${fc(r.last.max)}℃`,
+    });
+    const newest = withMax[withMax.length - 1].kind;
+    const main = spanOf(newest)!;
+    const other = spanOf(newest === "VPFD51" ? "VPFW50" : "VPFD51");
+    const text = textOf(main);
+    const facts = { lo: main.lo, hi: main.hi };
+    if (x.when === "ahead") out.push({ kind: "issue.range", section: "day", score: P.issue.mainScore, must: true, facts, text, ...(other ? { head: text, rows: [rowOf(other)] } : {}) });
+    else out.push({ kind: "issue.range", section: "issue", score: P.issue.rangeScore, must: false, facts, text, rows: [spanOf("VPFW50"), spanOf("VPFD51")].filter((r) => r != null).map(rowOf) });
   }
 
   // 変わった回数（同じ種類の発表どうし）。比べる材料が無いときと、1度も変わっていないときは言わない（一覧の上の枠が言う）。
