@@ -182,9 +182,8 @@ function everySaid(answer: FeelToday): { says: Lines[]; heads: Lines[]; spans: L
 }
 /** 高さだけを取る、見えない写し。読み上げにも出ない。 */
 function Unseen({ of, className = "fwhy-say" }: { of: readonly Lines[]; className?: string }) {
-  const once = [...new Map(of.map((l) => [JSON.stringify(l), l])).entries()];
-  return once.map(([key, lines]) => (
-    <span key={key} className={`${className} unseen`} aria-hidden="true">
+  return of.map((lines, n) => (
+    <span key={n} className={`${className} unseen`} aria-hidden="true">
       {lines.map((s, i) => (
         <span key={i}>
           <SaidText said={s} />
