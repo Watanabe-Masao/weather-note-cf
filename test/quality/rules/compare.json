@@ -1106,7 +1106,7 @@
      "src/ui/Chart.tsx 読み取りの表（tableCells、12/12 に足した）",
      "src/data/insightInput.ts rowOf（気づきの材料から資料不足を外す）",
      "src/claimWords.ts claimValueText（値を言葉にする入口。12/14 SA-C-04）",
-     "src/ui/DayGlance.tsx Tiles（「この1か月」の幅から外す）",
+     "src/ui/day/DayTiles.tsx（「この1か月」の幅から外す）",
      "src/ui/DaySummaryCard.tsx（日のまとめの札の差）"
     ]
    },
@@ -1272,7 +1272,7 @@
     {
      "id": "C22-g",
      "why": "ひと目の「この1か月」の幅に、その日の資料不足の値を入れる（統計値に入れない DS-10 を破る）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/DayTiles.tsx",
      "find": "(r.quality?.[k] === \"insufficient\" ? null : num(r[k]))",
      "replace": "num(r[k])",
      "catch": [

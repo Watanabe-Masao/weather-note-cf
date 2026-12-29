@@ -794,7 +794,7 @@
     "define": "src/design/format.ts DIGITS",
     "compute": "src/chartMetrics.ts hourlyExtreme",
     "use": [
-     "src/ui/DayGlance.tsx 気圧の札",
+     "src/ui/day/DayTiles.tsx 気圧の札",
      "shared/claims/daySummary.ts airState"
     ]
    },
@@ -803,7 +803,7 @@
     {
      "id": "D9-a",
      "why": "ひと目の札だけ桁を整数に戻す（#961 の前の形）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/DayTiles.tsx",
      "find": "rangeText(pLo, pHi, digitsOf(\"hPa\"))",
      "replace": "rangeText(pLo, pHi, 0)",
      "catch": [
@@ -831,7 +831,7 @@
     {
      "id": "D9-c",
      "why": "ひと目の最高の欄に、最低の主張を渡す（段2 で主張から作るように移した所の、親の側）",
-     "file": "src/ui/DayGlance.tsx",
+     "file": "src/ui/day/DayTiles.tsx",
      "find": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k)))",
      "replace": "tempText(tap(`glance.${date}.${k}`, store, dayValueClaim(row, station, k === \"max\" ? \"min\" : k)))",
      "catch": [
@@ -1072,9 +1072,9 @@
    "scope": "ひと目の気温の札の「この1か月 …℃ の中」と幅の棒",
    "canon": {
     "define": "shared/insights/month.ts trendOf（観測した日だけ）",
-    "compute": "src/ui/DayGlance.tsx Tiles（month）",
+    "compute": "src/ui/day/DayTiles.tsx（month）",
     "use": [
-     "src/ui/DayGlance.tsx Tiles（気温の札の見出しと TempRange）"
+     "src/ui/day/DayTiles.tsx（気温の札の幅の一言と目盛り）"
     ]
    },
    "answers": [],
@@ -1082,9 +1082,9 @@
     {
      "id": "D11-a",
      "why": "前の 30 日の予報の日を幅に入れる（#1023 の前の形に戻す）",
-     "file": "src/ui/DayGlance.tsx",
-     "find": "  const month = [...x.before.filter((r) => r.type !== \"forecast\"), row];",
-     "replace": "  const month = [...x.before, row];",
+     "file": "src/ui/day/DayTiles.tsx",
+     "find": ".before.filter((r) => r.type !== \"forecast\"), row];",
+     "replace": ".before, row];",
      "catch": [
       {
        "file": "test/data/glance-range-observed.test.ts",
@@ -1184,7 +1184,7 @@
       {
        "file": "test/data/claims-closing.test.ts",
        "test": "締めの観測に極値が無いとき・片方だけのとき（S2） 1 日後からの比べ（12/16 を見る、12/15 は締めの前の下限）",
-       "wrong": "最高気温は1日前より2.6℃以下高い。",
+       "wrong": "最高気温は1日前より2.6℃以上高い。",
        "exact": false
       }
      ]

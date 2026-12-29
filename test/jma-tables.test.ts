@@ -81,6 +81,22 @@ describe("hourly table", () => {
     expect(isFixedHourlyDay("2025-11-01", rows().slice(0, 23), TODAY)).toBe(false);
   });
 
+  it("読めなかった値があれば確定にしない（日ごとの表と同じ。知らない書き方・見つからない列）。気象庁が値なし・資料不足と示した値は読めている", () => {
+    const page = fixture("hourly.html");
+    const fixed = (html: string) => isFixedHourlyDay("2025-11-01", parseTable(html, true).map((r) => ({ ...r, date: "2025-11-01", type: "actual", provider: "JMA" })), TODAY);
+    const noon = rows()[11].raw.temp;
+    const cell = (to: string) => {
+      const at = page.indexOf(`>${noon}<`);
+      expect(at).toBeGreaterThan(0);
+      return `${page.slice(0, at)}>${to}<${page.slice(at + noon.length + 2)}`;
+    };
+    expect(fixed(cell(`${noon}&amp;`))).toBe(false);
+    for (const to of ["×", "///", `${noon} ]`, `${noon} )`]) expect(fixed(cell(to)), to).toBe(true);
+    const noSun = page.replace(/日照/g, "日の照り");
+    expect(noSun).not.toBe(page);
+    expect(fixed(noSun)).toBe(false);
+  });
+
   it("leaves snow empty when none was noted, without calling it unpublished", () => {
     const hours = rows();
     expect(hours.every((h) => h.snow == null && !h.unpublished?.includes("snow"))).toBe(true);
