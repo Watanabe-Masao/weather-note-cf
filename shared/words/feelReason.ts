@@ -135,7 +135,7 @@ export function daysSaid(s: FeelSay, pair: FeelBaseDay, shade: boolean, over: bo
     case "cancel":
       return [say`${at}${short}より${thoughOf(pair)[s.though][s.thoughWay]}`, say`${whyOf(pair)[s.by][s.byWay]}体感はほぼ同じ${become(over)}`];
     case "against":
-      return [say`${at}${full}より${thoughOf(pair).temp[s.way === "warmer" ? "colder" : "warmer"]}`, feltSaid(s, over, whyOf(pair))];
+      return [say`${at}${shade ? short : full}より${thoughOf(pair).temp[s.way === "warmer" ? "colder" : "warmer"]}`, feltSaid(s, over, whyOf(pair))];
     case "unclear":
       return [say`${at}${full}と比べて`, say`暖かいか寒いか、はっきりしません`];
     case "change":
@@ -157,7 +157,7 @@ export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boole
 
 /** どの時間を比べたか。昨日の夜遅くと比べることは、すぐ上の一言と図の字が言うので、ここでは「昨日の」を略して 1 行に収める。1 つ前の時間との比べの見込みは、長いので「体感の」も略す（札の題が言う）。すぐ下の図の題も兼ね、数が体感の差（℃）だと言う（2026-12-29 外部のデザイン評価 ③）。一部の時刻だけ・予報が入るときは、それも言う（日が差さないことは、表の印と、畳んだ説明で言う）。 */
 export const spanSaid = (b: FeelBand, pair: FeelBaseDay | null = null): Said =>
-  say`${b.base ? say`` : say`${afterName(pair)}の`}${partSaid(b)}と${b.base ? say`${PART_NAME[b.base.id]}（${withinSaid(b.base)}）` : pair ? PAIR_BASE[pair].full : BEFORE}の${b.forecast && b.base ? say`差の見込み（℃）` : say`体感の差（℃）${b.forecast ? say`の見込み` : say``}`}`;
+  say`${b.base ? say`` : say`${afterName(pair)}の`}${partSaid(b)}と${b.base ? say`${PART_NAME[b.base.id]}（${withinSaid(b.base)}）` : beforeName(pair)}の${b.forecast && b.base ? say`差の見込み（℃）` : say`体感の差（℃）${b.forecast ? say`の見込み` : say``}`}`;
 const withinSaid = (b: FeelSpan & { only: number | null }): Said => say`${hoursSaid(b)}${b.only === null ? say`` : say`のうち${b.only}時間`}`;
 const partSaid = (b: FeelBand): Said => say`${PART_NAME[b.id]}（${withinSaid(b)}）`;
 /** 朝と昼過ぎの対比のとき：両方の時間を言う。 */

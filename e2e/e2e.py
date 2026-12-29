@@ -643,6 +643,9 @@ with sync_playwright() as p:
         fp = pg.locator("aside.sheet .cs-ov-wrap .fwhy-reason"); fp.first.wait_for(timeout=15000)
         fv = pg.locator("aside.sheet .cs-ov-wrap .fwhy-value > [role='rowheader']").all_inner_texts()
         check("A0p 比較のまとめの概要：札の下に、体感が変わったわけの札（比べる元は選んだ比較日、12/29）", fp.count() == 1 and len(fv) == 2 and fv[1] == "この日" and "昨日" not in fv[0], fv)
+        if W == 390:
+            with open(os.path.join(HERE, "tall.js"), encoding="utf-8") as f: pg.evaluate(f.read())
+            check("A0q 比較のまとめの概要の札は、どれもシートの中で見える高さに収まる（上限は tall.js の sheet）", pg.evaluate("__cards(document.querySelector('.cs-ov-wrap')).length") > 3 and pg.evaluate("__tall(document.querySelector('.cs-ov-wrap'))") == [], pg.evaluate("__cards(document.querySelector('.cs-ov-wrap'))"))
         pg.locator("aside.sheet .cs-face [role='tab']", has_text="表").click(); calm()
         heads = [t.strip() for t in pg.locator("aside.sheet .cs-group-head").all_inner_texts()]
         check("A0 比較のまとめ：帯の先頭から開き、見出しは「まとめ」、仲間は帯と同じ順", pg.locator(".item-bar [data-item='summary'][aria-selected='true']").count() == 1 and heads == ["気温", "空・光", "雨・風", "大気", "空気"] and "まとめ" in pg.locator("aside.sheet .sheet-head-title").first.inner_text(), str(heads))
