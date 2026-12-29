@@ -140,8 +140,9 @@ describe("札の一覧の全部の札が、元の観測から端末へ送る形�
   it("CR2 何もない日には、どの札も出ない（場面の札が、いつも出ている札ではないことの確かめ）", () => {
     expect(quiet).toEqual([]);
   });
-  it.each(Object.keys(SCENES))("CR3 %s", async (id) => {
-    const cards = await reached(SCENES[id]!);
-    expect(cards.includes(id) ? "届いた" : `${id} が届かない`).toBe("届いた");
+  it("CR3 どの札も、その場面で届く（届かない札の名前を出す）", async () => {
+    const lost: string[] = [];
+    for (const [id, scene] of Object.entries(SCENES)) if (!(await reached(scene)).includes(id)) lost.push(id);
+    expect(lost.map((id) => `${id} が届かない`).join("、")).toBe("");
   });
 });

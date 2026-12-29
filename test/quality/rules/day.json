@@ -2884,7 +2884,7 @@
      "catch": [
       {
        "file": "test/today-cards-reach.test.ts",
-       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3",
+       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
        "wrong": "spreadDew が届かない",
        "exact": true
       }
@@ -2899,7 +2899,7 @@
      "catch": [
       {
        "file": "test/today-cards-reach.test.ts",
-       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3",
+       "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 どの札も、その場面で届く",
        "wrong": "rainShape が届かない",
        "exact": true
       }
