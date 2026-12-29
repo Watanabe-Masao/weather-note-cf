@@ -2885,8 +2885,8 @@
       {
        "file": "test/today-cards-reach.test.ts",
        "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 spreadDew",
-       "wrong": "to include 'spreadDew'",
-       "exact": false
+       "wrong": "spreadDew が届かない",
+       "exact": true
       }
      ]
     },
@@ -2900,8 +2900,8 @@
       {
        "file": "test/today-cards-reach.test.ts",
        "test": "札の一覧の全部の札が、元の観測から端末へ送る形まで届く CR3 rainShape",
-       "wrong": "to include 'rainShape'",
-       "exact": false
+       "wrong": "rainShape が届かない",
+       "exact": true
       }
      ]
     }
@@ -2933,8 +2933,8 @@
       {
        "file": "test/sources.test.ts",
        "test": "Open-Meteo daily totals from the hourly forecast 24 個あっても",
-       "wrong": "10.8",
-       "exact": false
+       "wrong": "[ 10.8, 1.4 ]",
+       "exact": true
       }
      ]
     },
@@ -2948,8 +2948,8 @@
       {
        "file": "test/amedas-day-boundary.test.ts",
        "test": "速報の取り込みの日界（D1） 一日の平均と数は",
-       "wrong": "normal",
-       "exact": false
+       "wrong": "10.2 normal",
+       "exact": true
       }
      ]
     }

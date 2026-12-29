@@ -960,7 +960,7 @@
       {
        "file": "test/data/confidence.test.ts",
        "test": "信頼度 from an ensemble says nothing when the rain runs",
-       "wrong": "to be null",
+       "wrong": "maxSd: 0.3, minSd: 0.3",
        "exact": false
       }
      ]
@@ -990,8 +990,8 @@
       {
        "file": "test/daily-recent.test.ts",
        "test": "昨日と今日ここまで 0時の締めが入っていても",
-       "wrong": "\"temp\": \"partial\"",
-       "exact": false
+       "wrong": "最高 normal・気温 partial",
+       "exact": true
       }
      ]
     }

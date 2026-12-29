@@ -146,9 +146,13 @@ describe("昨日と今日ここまで", () => {
     const db = d1();
     const gone = ["2026-12-21T23:30"];
     await runs(db, "2026-12-21T22:55", "2026-12-22T01:55", { gone, r2: false });
-    expect((await of(db, "2026-12-21"))!.row.quality).toMatchObject({ max: "normal", temp: "partial" });
+    const quality = async () => {
+      const q = (await of(db, "2026-12-21"))!.row.quality;
+      return `最高 ${q.max}・気温 ${q.temp}`;
+    };
+    expect(await quality()).toBe("最高 normal・気温 partial");
     await runs(db, "2026-12-22T02:00", "2026-12-22T02:30", { r2: false });
-    expect((await of(db, "2026-12-21"))!.row.quality).toMatchObject({ max: "normal", temp: "normal" });
+    expect(await quality()).toBe("最高 normal・気温 normal");
   });
 
   it("夜のあいだ止まっていても、動き出した最初の回に昨日を締まった値で作り直す（使った観測は0時まで）", async () => {

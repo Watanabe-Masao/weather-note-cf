@@ -141,6 +141,7 @@ describe("札の一覧の全部の札が、元の観測から端末へ送る形�
     expect(quiet).toEqual([]);
   });
   it.each(Object.keys(SCENES))("CR3 %s", async (id) => {
-    expect(await reached(SCENES[id]!)).toContain(id);
+    const cards = await reached(SCENES[id]!);
+    expect(cards.includes(id) ? "届いた" : `${id} が届かない`).toBe("届いた");
   });
 });
