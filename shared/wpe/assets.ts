@@ -119,7 +119,7 @@ export const ASSET_META: Readonly<Record<string, AssetMeta>> = {
     evidence: STAGE5,
   },
   // パターン：持続の2つ（閾値の研究の記録が無い → 暫定。演算 series.features の品質の保証とは別）
-  "humidity.highPersist@2": { verification: "provisional", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: "閾値（90%・6回）は仮。研究の記録が無い。湿度の急変の研究（保留中）とは別の型" },
+  "humidity.highPersist@2": { verification: "provisional", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: "閾値（90%・6回）は仮。研究の記録が無い。湿度の急変の研究（2026-12-30 に終えた）とは別の型" },
   "wind.strongPersist@2": { verification: "provisional", dataUses: ["past-observed"], claimUses: ["fact"], published: false, limits: "閾値（10 m/s・3回）は仮。研究の記録が無い。2023-03-02 に風速計の場所と高さが変わった" },
   // パターン：気温の2型（Phase 3。固定・時期別の確かめ・本体と研究の 3,653 日の一致）
   "temp.fallSharp@2": {
