@@ -3,7 +3,8 @@
 // 決まり（何が壊れるか、から）：
 //   - 気温と湿度は、その時刻の値（前の 10 分の平均ではない）。動きは「○時○分から○時○分」と、時刻から時刻で書く。
 //   - 露点は、10 分ごとの気温と湿度からの計算（shared/vapor.ts）。湿度が 1% 刻みなので、0.3℃ くらいの上下は刻みのせいでも出る。
-//   - 「急に」「急変」とは言わない（線がまだ無い。2027-03 の研究で決める）。いちばん大きい物と、その大きさだけを返す。
+//   - 「急に」「急変」とは言わない（線がまだ無い。線を決めるかの行き先と日は research/wpe-humidity/README.md）。いちばん大きい物と、その大きさだけを返す。
+//   - 始まりと終わりの湿度と気温も並べる。湿度は気温が上がるだけでも下がるので、露点の代わりにはしない（いちばん大きい所は露点で選ぶ）。
 //   - 値の無い時刻が 1 つでもあれば、いちばんは言わない（無い所がいちばんだったかもしれない）。
 //   - 風向は並べるだけで、風が変わったので乾いた、のようなわけは言わない。
 import { roundJma } from "../numbers";
@@ -25,6 +26,9 @@ export interface DewMove {
   a: number;
   b: number;
   d: number;
+  /** 始まりと終わりの湿度（%）と気温（℃）。表の値のまま。 */
+  humidity: [number, number];
+  temp: [number, number];
   wind: [TenRow["direction"], TenRow["direction"]];
 }
 export type DewMoveClaim =
@@ -48,7 +52,7 @@ export function dewMoveOf(rows: readonly TenValueRow[]): DewMoveClaim {
   }
   const moves = dew.slice(DEW_WINDOW).map((b, i): DewMove => {
     const [from, to] = [rows[i]!, rows[i + DEW_WINDOW]!];
-    return { from: from.time, to: to.time, a: dew[i]!, b, d: roundJma(b - dew[i]!, DIGITS), wind: [from.direction, to.direction] };
+    return { from: from.time, to: to.time, a: dew[i]!, b, d: roundJma(b - dew[i]!, DIGITS), humidity: [from.humidity!, to.humidity!], temp: [from.temp!, to.temp!], wind: [from.direction, to.direction] };
   });
   const least = Math.min(...moves.map((m) => m.d));
   const most = Math.max(...moves.map((m) => m.d));
