@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// きのうの振り返り：記事の置き場の記事を、アプリの画面に出す形へ変えて、アプリへ送る（docs/lookback.md 2-3章）。
+// きのうの振り返り：記事の置き場の記事を、アプリの画面に出す形へ変えて、アプリへ送る（docs/lookback.md 2-2章）。
 //
 //   node scripts/lookback-publish.mjs <記事の置き場の根> [日付 ...] [--send] [--ok-only] [--out <置く場所>]
 //
