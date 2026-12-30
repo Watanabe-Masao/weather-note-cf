@@ -74,7 +74,8 @@ export function turnOf(days: Days, bands: readonly FeelBand[], exposure: Exposur
     if ("refused" in r) return [];
     const { say, lead } = r[exposure];
     if (!("felt" in say) || say.way !== way) return [];
-    const steady = lead !== null && g.every((b) => b[exposure].parts[lead] > 0 === (way === "warmer"));
+    // 0（日の出前の日差しなど、効いていない）は、同じ向きに効いたと数えない
+    const steady = lead !== null && g.every((b) => b[exposure].parts[lead] * (way === "warmer" ? 1 : -1) > 0);
     return [{ size: g.length, run: { first: a.id, last: z.id, alone: g.length === 1, way, felt: say.felt, slight: say.slight, by: steady ? lead : null, forecast: r.forecast } }];
   });
   const [one, two] = told;

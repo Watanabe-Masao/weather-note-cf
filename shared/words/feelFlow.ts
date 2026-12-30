@@ -35,7 +35,7 @@ export function flowSaid(f: FeelFlow, exposure: Exposure, pair: FeelBaseDay | nu
         : { lines: [say`${first}${joinSaid(a)}、`, say`${thenOf(b)}${feltSaid(b, true)}`], apart: false };
     }
     case "contrast":
-      return { lines: contrastSaid(f.contrast, f.band, shade, f.over, pair), apart: false };
+      return { lines: contrastSaid(f.contrast, f.band, shade, f.over, pair), apart: f.contrast.other.later };
     case "same":
       return { lines: [say`${at}一日を通して${base}と`, say`ほぼ同じ体感${become(f.over)}`], apart: false };
     case "top": {

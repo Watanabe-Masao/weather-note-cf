@@ -163,6 +163,8 @@ export const partLed = (id: FeelSpan["id"], shade: boolean, [lead, main]: readon
 /** 2 つの側の対比（「日かげは昨日とほぼ同じでも、日なたは／日差しが減って寒く感じられそう」）。band は開いた時間帯。 */
 export function contrastSaid(c: FeelContrast, band: FeelSpan["id"], shade: boolean, over: boolean, pair: FeelBaseDay | null = null): readonly [Said, Said] {
   const [other, here] = c.kind === "exposures" ? [EXPOSURE_NAME[c.other.exposure], EXPOSURE_NAME[shade ? "shade" : "sun"]] : [say`${shade ? say`日かげの` : say``}${PART_NAME[c.other.band]}`, PART_NAME[band]];
+  // 言いたい側だけが過ぎたときは、1 文にすると先の側が見込みだと伝わらないので、時間の順に 2 文で言う
+  if (c.other.later) return [say`${shade ? say`日かげでは、` : say``}${PART_NAME[band]}は${beforeName(pair)}より${feltSaid({ ...c, felt: feltFor(c.felt, pair) }, over, whyOf(pair))}。`, say`${PART_NAME[c.other.band]}は${beforeName(pair)}とほぼ同じ体感${become(false)}`];
   return [say`${other}は${beforeName(pair)}${c.other.felt ? say`より${FELT_THOUGH[feltFor(c.other.felt, pair)]}` : say`とほぼ同じでも、`}${here}は`, feltSaid({ ...c, felt: feltFor(c.felt, pair) }, over, whyOf(pair))];
 }
 
