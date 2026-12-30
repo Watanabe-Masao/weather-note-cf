@@ -222,7 +222,9 @@ async function one<T>(db: Db, q: string, ...v: unknown[]): Promise<T | null> {
       .prepare(q)
       .bind(...v)
       .first<T>();
-  } catch {
+  } catch (e) {
+    // まだ無い表のほかに、D1 の失敗もここに来る。数を 0 に見せたわけを Workers Logs で追えるよう、問い合わせの頭だけ残す（12/31 朝の確認）。
+    console.error(JSON.stringify({ wn: "health-query", q: q.slice(0, 80), error: (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200) }));
     return null; // a table not made yet
   }
 }
@@ -234,7 +236,8 @@ async function all<T>(db: Db, q: string, ...v: unknown[]): Promise<T[]> {
         .bind(...v)
         .all<T>()
     ).results;
-  } catch {
+  } catch (e) {
+    console.error(JSON.stringify({ wn: "health-query", q: q.slice(0, 80), error: (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200) }));
     return [];
   }
 }
