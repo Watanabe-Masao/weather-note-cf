@@ -121,7 +121,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/feelReason.ts#cancelOf", label: "打ち消し：体感は昨日との差が小さいが、日差し・風・気温の 2 つが大きく逆に効いた（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言）", kinds: ["diff"], els: ["temp", "sun", "air"], role: "source", via: ["feelReasonOf"] },
   { at: "shared/claims/feelReason.ts#againstOf", label: "気温と体感が逆：平均気温の上がり下がりと、体感の向きが逆（予報が入るときは言わない）（札「体感が変わったわけ」のはじめの一言）", kinds: ["diff"], els: ["temp", "sun", "air"], role: "source", via: ["feelReasonOf"] },
   { at: "shared/claims/feelReason.ts#feelStepsOf", label: "今日の時間帯と 1 つ前の時間帯（夜明け前は昨日の夜遅く）の体感温度（UTCI）の差と、それを 4 つに分けた分。一言は向きと大きさまで（札「体感が変わったわけ」の切り替え）", kinds: ["diff"], els: ["temp", "sun", "air"], role: "source" },
-  { at: "shared/claims/feelFlow.ts#turnOf", label: "体感の一日の流れの反転：前の日との体感温度（UTCI）の差を時間帯の順に読み、同じ向きの区間がちょうど 2 つで向きが逆（前の区間が全部観測のときだけ。札「体感の一日の流れ」）", kinds: ["diff"], els: ["temp", "sun", "air"], role: "source" },
+  { at: "shared/claims/feelFlow.ts#turnOf", label: "体感の一日の流れの反転：前の日との体感温度（UTCI）の差を時間帯の順に読み、同じ向きの区間がちょうど 2 つで向きが逆（前の区間が全部観測のときだけ。札「体感の一日の流れ」）", kinds: ["diff"], els: ["temp", "sun", "air"], role: "source", via: ["feelFlowsOf"] },
   { at: "shared/claims/dryDay.ts#dryDayOf", label: "空気がよく乾いた日：最小湿度と実効湿度が、どちらも高知市の乾燥注意報の基準（40%・60%）まで下がった日。注意報が出たとは言わない（札「体感が変わったわけ」の一言に添える）", kinds: ["event"], els: ["air"], role: "source" },
   { at: "shared/claims/cozySun.ts#cozySunOf", label: "風をよけられる日なたならポカポカする昼過ぎ：風だけを式の下限に替えた日なたの体感温度（UTCI）が 25 以上で、開けた日なたでは 25 未満、日照が半分以上（札「体感の一日の流れ」に添える）", kinds: ["event"], els: ["temp", "sun", "air"], role: "source" },
   { at: "shared/claims/prevHours.ts#hourStepOf", label: "気温か露点が 1 時間でいちばん大きく下がった・上がった時刻と、その前後の風向。高知の周りの地点に使う（12/28、記事から出た型の候補。毎日の記事の材料のため）", kinds: ["diff"], els: ["temp", "air"], role: "source" },

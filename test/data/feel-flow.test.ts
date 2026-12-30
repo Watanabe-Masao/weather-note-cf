@@ -49,6 +49,23 @@ describe("体感の一日の流れ", () => {
     expect(flows(over).sun).toMatchObject({ kind: "contrast", contrast: { kind: "parts" } });
     expect(said(over)).toBe("朝は昨日より暖かくても、昼過ぎは気温が下がって寒く感じられたはず");
   });
+  it("区間の中に、その物が効いていない時間帯（0）があれば、要因を言わない", () => {
+    // 日が一日出ない：昼は日差しが減って寒いが、夜明け前は日差しの分が 0 で、気温だけが下げた
+    const over: Over = (n) => ({ sun: 0, temp: n <= 8 ? 11 : n <= 17 ? 13 : 19 });
+    const { runs } = flows(over).sun as Extract<ReturnType<typeof flows>["sun"], { kind: "turn" }>;
+    expect(runs[0]).toMatchObject({ first: "predawn", way: "colder", by: null });
+    expect(said(over)).toMatch(/^夕方までは昨日より(少し)?寒く、夜にかけては気温が上がって/);
+  });
+  it("朝が過ぎて昼過ぎが見込みのあいだの対比は、時間の順に 2 文で言い、昼過ぎは「なりそう」", () => {
+    const over = temps(13, 19, 13, 13, 13, 13, 13);
+    expect(said(over)).toBe("昼過ぎは昨日とほぼ同じでも、朝は気温が上がって暖かく感じられたはず");
+    expect(said(ahead(8, over))).toBe("朝は昨日より気温が上がって暖かく感じられたはず。昼過ぎは昨日とほぼ同じ体感になりそう");
+    expect(said(ahead(8, over), "shade")).toBe("日かげでは、朝は昨日より気温が上がって暖かく感じられたはず。昼過ぎは昨日とほぼ同じ体感になりそう");
+    expect(flowSaid(flows(ahead(8, over)).sun, "sun", null).apart).toBe(true);
+    expect(said(ahead(0, over))).toBe("昼過ぎは昨日とほぼ同じでも、朝は暖かく感じられそう");
+    // 朝が先の対比は、昼過ぎの側が「〜そう」と言うので、そのまま
+    expect(said(ahead(8, temps(13, 13, 13, 19, 13, 13, 13)))).toBe("朝は昨日とほぼ同じでも、昼過ぎは暖かく感じられそう");
+  });
   it("どの時間帯も差が 2 未満なら、一日を通してほぼ同じ。予報が残れば「なりそう」", () => {
     expect(said(() => ({}))).toBe("一日を通して昨日とほぼ同じ体感だったはず");
     expect(said(ahead(12, () => ({})), "shade")).toBe("日かげでは、一日を通して昨日とほぼ同じ体感になりそう");

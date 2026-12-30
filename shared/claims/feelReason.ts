@@ -83,8 +83,8 @@ export type FeelSay =
 export interface FeelContrast {
   kind: "exposures" | "parts";
   how: "same" | "opposite";
-  /** 先に言う側（ほぼ同じ側・逆の側）の時間帯と面、その暖かい・寒い。 */
-  other: { band: FeelPart; exposure: Exposure; felt: FeltWord | null };
+  /** 先に言う側（ほぼ同じ側・逆の側）の時間帯と面、その暖かい・寒い。later＝言いたい側はもう過ぎたのに、こちらはまだ（朝が過ぎ、昼過ぎは見込み）。 */
+  other: { band: FeelPart; exposure: Exposure; felt: FeltWord | null; later: boolean };
   way: Way;
   felt: FeltWord;
   slight: boolean;
@@ -165,7 +165,7 @@ export interface FeelReason {
  * （端末の前の答えを新しい形の札が描くと、アプリ全体が「画面を表示できませんでした」になり、開き直しても直らない。2026-12-29 外部レビュー）。
  * 上げ忘れは test/feel-compare.test.ts の「版」が落とす。
  */
-export const FEEL_COMPARE_VERSION = 5;
+export const FEEL_COMPARE_VERSION = 6;
 
 /** 札 1 枚分の答え（/api/feel-today）：昨日の同じ時間との比べと、1 つ前の時間との比べ。比べられる時間帯が無い方は null。 */
 export interface FeelToday {
@@ -400,7 +400,7 @@ function contrastOf(kind: FeelContrast["kind"], other: { band: FeelBand; exposur
   if (!saidB || Math.abs(a.total - b.total) < CONTRAST_LINES.apart) return null;
   const how = Math.abs(a.total) < CONTRAST_LINES.still ? "same" : saidA && saidA.way !== saidB.way ? "opposite" : null;
   if (!how) return null;
-  return { kind, how, other: { band: other.band.id, exposure: other.exposure, felt: how === "same" ? null : saidA!.felt }, way: saidB.way, felt: saidB.felt, slight: saidB.slight, by: b.lead };
+  return { kind, how, other: { band: other.band.id, exposure: other.exposure, felt: how === "same" ? null : saidA!.felt, later: how === "same" && here.band.over && !other.band.over }, way: saidB.way, felt: saidB.felt, slight: saidB.slight, by: b.lead };
 }
 
 /** 日なたと日かげの対比：同じ時間帯の、もう片方の面と。 */
