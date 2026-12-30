@@ -12,6 +12,7 @@
     "archive": "node scripts/archive.mjs",
     "archive:drill": "node scripts/restore-drill.mjs",
     "shelf": "node scripts/shelf.mjs",
+    "score": "node scripts/score.mjs",
     "lookback:material": "node scripts/lookback-material.mjs",
     "lookback:publish": "node scripts/lookback-publish.mjs",
     "shot": "node scripts/shot.mjs",
