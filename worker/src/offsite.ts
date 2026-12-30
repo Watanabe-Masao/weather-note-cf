@@ -104,8 +104,8 @@ export async function pendingDays(db: Db, now: number): Promise<string[]> {
   return out;
 }
 
-/** receivedAt：返事を受け取り終えた時刻（それを残す表だけ。無い物は欄ごと無い）。 */
-export type DayFile = { key: string; table: string; bytes: number; sha256: string; receivedAt?: string };
+/** receivedAt：返事を受け取り終えた時刻。runs：どの計算の値か（アンサンブルだけ）。どちらも、それを残す表だけで、無い物は欄ごと無い。 */
+export type DayFile = { key: string; table: string; bytes: number; sha256: string; receivedAt?: string; runs?: unknown };
 
 /**
  * 控えを始めたあとで一覧に足した表の、足す前の日の分を載せる日（表の名前 → 日）。済んだ日は開き直さず（置いたファイルは
@@ -126,21 +126,21 @@ export async function filesOfDay(db: Db, day: string, late: ReadonlyMap<string, 
   // 保存の時刻は UTC の ISO（…Z）。日本時間のその日の 0時〜翌0時。
   const from = new Date(Date.parse(`${day}T00:00:00+09:00`)).toISOString();
   const to = new Date(Date.parse(`${day}T00:00:00+09:00`) + DAY).toISOString();
-  const seen = new Map<string, { key: string; table: string; sha: string; received: string | null }>();
+  const seen = new Map<string, { key: string; table: string; sha: string; received: string | null; runs: string | null }>();
   for (const s of R2_TABLES) {
     const rows = await soft(
       async () =>
         (
           await db
-            .prepare(`SELECT ${s.key} AS key, ${s.sha} AS sha, ${s.received ?? "NULL"} AS received FROM ${s.table} WHERE ${s.at} >= ? AND ${s.at} < ? ORDER BY ${s.key}`)
+            .prepare(`SELECT ${s.key} AS key, ${s.sha} AS sha, ${s.received ?? "NULL"} AS received, ${s.runs ?? "NULL"} AS runs FROM ${s.table} WHERE ${s.at} >= ? AND ${s.at} < ? ORDER BY ${s.key}`)
             .bind(late.get(s.table) === day ? "" : from, to)
-            .all<{ key: string; sha: string; received: string | null }>()
+            .all<{ key: string; sha: string; received: string | null; runs: string | null }>()
         ).results,
       [],
     );
-    for (const r of rows) if (!seen.has(r.key)) seen.set(r.key, { key: r.key, table: s.table, sha: r.sha, received: r.received });
+    for (const r of rows) if (!seen.has(r.key)) seen.set(r.key, { key: r.key, table: s.table, sha: r.sha, received: r.received, runs: r.runs });
   }
-  return [...seen.values()].map((x) => ({ key: x.key, table: x.table, bytes: 0, sha256: x.sha, ...(x.received ? { receivedAt: x.received } : {}) }));
+  return [...seen.values()].map((x) => ({ key: x.key, table: x.table, bytes: 0, sha256: x.sha, ...(x.received ? { receivedAt: x.received } : {}), ...(x.runs ? { runs: JSON.parse(x.runs) } : {}) }));
 }
 
 // ---- tar（ustar）：ヘッダー512バイト＋中身を512バイトの倍数に。最後に空の512バイトを2つ。----

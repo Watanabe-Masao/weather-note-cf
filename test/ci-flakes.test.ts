@@ -35,7 +35,7 @@ describe("台帳の読み方（反証の試験）", () => {
 
 describe("CI の揺れの台帳（docs/ci-flakes.md）", () => {
   const rows = flakesOf(read("docs/ci-flakes.md"));
-  const e2e = read("e2e/e2e.py") + read("e2e/lookback.py");
+  const e2e = read("e2e/e2e.py") + read("e2e/lookback.py") + read("e2e/event.py");
   it("行の書き方：日付・流れ・手順がある。種類は 止まり・確かめ・外。PR と工程は #番号か idea-flow の id", () => {
     expect(rows.length).toBeGreaterThan(0);
     for (const r of rows) {
@@ -46,10 +46,10 @@ describe("CI の揺れの台帳（docs/ci-flakes.md）", () => {
       expect(r.work, JSON.stringify(r)).toMatch(/^(#\d+|[a-z]+-\d+|)$/);
     }
   });
-  it("e2e の手順は、e2e.py か lookback.py にある名前（手順か、確かめの名前の頭）", () => {
+  it("e2e の手順は、e2e.py・lookback.py・event.py にある名前（手順か、確かめの名前の頭）", () => {
     for (const r of rows.filter((x) => x.flow.startsWith("e2e"))) {
-      const known = e2e.includes(`step("${r.step}"`) || new RegExp(`check\\(f?["']${r.step}[ {]`).test(e2e);
-      expect(known, `${r.step} が e2e/e2e.py・lookback.py に無い`).toBe(true);
+      const known = e2e.includes(`step("${r.step}"`) || new RegExp(`check\\(f?["']${r.step}[ {（]`).test(e2e);
+      expect(known, `${r.step} が e2e/e2e.py・lookback.py・event.py に無い`).toBe(true);
     }
   });
   it("同じ手順が 2 回出たら、直す工程がある", () => {
