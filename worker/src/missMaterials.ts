@@ -56,6 +56,8 @@ export const ensureMissSchema = (db: Db): Promise<void> =>
       ["ALTER TABLE miss_saved ADD COLUMN received_at TEXT"],
       // v2 モデルとアンサンブルの返事の、値の部分だけの sha256（2026-12-27）。返事には作るのにかかった時間が入り、値が同じでもファイルの sha256 は変わるため。
       ["ALTER TABLE miss_saved ADD COLUMN content_sha256 TEXT"],
+      // v3 返事がどの計算から作られたか（2026-12-30、アンサンブルだけ）。返事そのものには書かれていない。
+      ["ALTER TABLE miss_saved ADD COLUMN runs TEXT"],
     ]);
   });
 
@@ -71,6 +73,8 @@ export const MISS_FIELDS = [
 const KNOWN_EMPTY = new Set(["shortwave_radiation_jma_gsm", "wind_gusts_10m_jma_gsm"]);
 /** アンサンブルのモデル（Open-Meteo の書き方）と、1本ずつの予報の本数（もとの1本を含む）。 */
 export const ENSEMBLE_MODELS = { ecmwf_ifs025_ensemble: 51, ncep_gefs025: 31, icon_global_eps: 40 } as const;
+/** アンサンブルのモデル → 計算の時刻の案内（meta.json）の名前。ICON だけ、値を頼む名前と違う（2026-12-30 の実物）。 */
+export const ENSEMBLE_RUN_NAMES: Record<keyof typeof ENSEMBLE_MODELS, string> = { ecmwf_ifs025_ensemble: "ecmwf_ifs025_ensemble", ncep_gefs025: "ncep_gefs025", icon_global_eps: "dwd_icon_eps" };
 /** アンサンブルに頼む項目。割れ方を見る物だけに絞る（本数の分だけ欄が増える）。850hPa の気温は ECMWF だけにある（2026-12-27 の実物）。 */
 export const ENSEMBLE_FIELDS = ["temperature_2m", "precipitation", "cloud_cover", "wind_speed_10m", "wind_direction_10m", "pressure_msl", "temperature_850hPa"] as const;
 export const ENSEMBLE_EMPTY = new Set(["temperature_850hPa_ncep_gefs025", "temperature_850hPa_icon_global_eps"]);
@@ -122,6 +126,23 @@ export function ensembleUrl(station: Station): string {
   );
 }
 
+export const ensembleRunUrl = (model: keyof typeof ENSEMBLE_MODELS) => `https://ensemble-api.open-meteo.com/data/${ENSEMBLE_RUN_NAMES[model]}/static/meta.json`;
+
+/** 案内の1つから、計算の始まりの時刻（init）と、取れるようになった時刻（available）。UTC の ISO。読めなければ null（「分からない」）。 */
+export function runOf(body: string): { init: string; available: string } | null {
+  try {
+    const m = JSON.parse(body) as Record<string, unknown>;
+    const iso = (k: string) => {
+      const v = m[k];
+      if (typeof v !== "number" || !(v > 0)) throw new Error(k);
+      return new Date(v * 1000).toISOString();
+    };
+    return { init: iso("last_run_initialisation_time"), available: iso("last_run_availability_time") };
+  } catch {
+    return null;
+  }
+}
+
 /** 1時間ごとに続けて値が要る長さ（今日の0時から、5日先の24時まで）。その先は、計算が届かない回があるので見ない。 */
 export const ENSEMBLE_SOLID_H = 145;
 
@@ -162,6 +183,7 @@ interface Item {
   n?: number;
   lastModified?: string | null;
   contentSha?: string;
+  runs?: string;
 }
 
 /** 定時処理：種類ごとに、取りに行く時なら取って残す。1つの種類の失敗は、ほかを止めない。 */
@@ -182,8 +204,8 @@ export async function saveMissMaterials(
     const receivedAt = new Date(clock()).toISOString(); // ここに来た時には、返事は全部届いている
     await bucket.put(i.key, i.body, { httpMetadata: { contentType: i.type }, customMetadata: { source: i.url, valid: i.validAt } });
     await db
-      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at, received_at, content_sha256) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
-      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at, receivedAt, i.contentSha ?? null)
+      .prepare("INSERT OR REPLACE INTO miss_saved (key, kind, valid_at, n, last_modified, url, bytes, sha256, fetched_at, received_at, content_sha256, runs) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+      .bind(i.key, i.kind, i.validAt, i.n ?? null, i.lastModified ?? null, i.url, i.body.length, await sha256(i.body), at, receivedAt, i.contentSha ?? null, i.runs ?? null)
       .run();
   };
   const ask = async (url: string, init?: RequestInit) => {
@@ -214,11 +236,13 @@ export async function saveMissMaterials(
   const station = stations.find((s) => s.blockNo === STATION);
   const slot = `${today}T${String(Math.floor(Number(jstMinute(now).slice(11, 13)) / MODEL_EVERY_H) * MODEL_EVERY_H).padStart(2, "0")}:00`;
   const fromSlot = Date.parse(`${slot}:00+09:00`);
-  const computed = (kind: "model" | "ensemble", url: string, check: (body: string) => { missing: string[]; empty: boolean }) =>
+  const computed = (kind: "model" | "ensemble", url: string, check: (body: string) => { missing: string[]; empty: boolean }, runsNow?: () => Promise<string>) =>
     run(
       kind,
       async () => !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = ? AND ok = 1 AND at >= ? LIMIT 1").bind(kind, new Date(fromSlot).toISOString()).first()),
       async () => {
+        // 計算の時刻は、値を頼む前に見る（あとに見ると、間に新しい計算へ替わったとき、古い値に新しい時刻が付く）。
+        const runs = await runsNow?.();
         const body = await text(url);
         const { missing, empty } = check(body);
         const error = missing.length ? `値の無い項目：${missing.join("・")}` : undefined;
@@ -227,7 +251,7 @@ export async function saveMissMaterials(
         const same = await db.prepare("SELECT 1 AS x FROM miss_saved WHERE kind = ? AND valid_at >= ? AND content_sha256 = ? LIMIT 1").bind(kind, slot, contentSha).first();
         if (error && same) return { saved: 0, error };
         const validAt = jstMinute(now);
-        await put({ key: `miss/${kind}/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind, validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)), contentSha });
+        await put({ key: `miss/${kind}/${today.slice(0, 7)}/${validAt.replace(/[-:]/g, "")}.json.gz`, kind, validAt, url, type: "application/gzip", body: await gzip(bytesOf(body)), contentSha, runs });
         return { saved: 1, error };
       },
     );
@@ -236,7 +260,13 @@ export async function saveMissMaterials(
       const missing = missingFields(body);
       return { missing, empty: missing.length === FORECAST_MODELS.length * MISS_FIELDS.length - KNOWN_EMPTY.size };
     });
-    await computed("ensemble", ensembleUrl(station), (body) => missingMembers(body, today));
+    // 1つの案内が読めなくても、値は残す（その印は null）。
+    const runsNow = async () => {
+      const models = Object.keys(ENSEMBLE_MODELS) as (keyof typeof ENSEMBLE_MODELS)[];
+      const runs = await Promise.all(models.map(async (m) => [m, await text(ensembleRunUrl(m)).then(runOf, () => null)]));
+      return JSON.stringify(Object.fromEntries(runs));
+    };
+    await computed("ensemble", ensembleUrl(station), (body) => missingMembers(body, today), runsNow);
   }
 
   // 上空の風：昨日の分がそろうまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。

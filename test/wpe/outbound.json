@@ -218,6 +218,10 @@
     "use": "outside",
     "why": "予報が外れた理由を後から調べる材料の原本を R2 に残す：画面に出さず、WPE の変数にはまだしていない"
   },
+  "worker/src/missMaterials.ts#ensembleRunUrl:host:ensemble-api.open-meteo.com": {
+    "use": "new",
+    "n": 1
+  },
   "worker/src/missMaterials.ts#ensembleUrl:host:ensemble-api.open-meteo.com": {
     "n": 1,
     "use": "outside",

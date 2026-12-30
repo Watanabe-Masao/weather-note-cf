@@ -6,7 +6,7 @@ import { FORECAST_MODELS } from "../shared/forecastModels";
 import { judgeHealth, type HealthView } from "../shared/healthJudge";
 import type { Station } from "../shared/types";
 import { health } from "../worker/src/health";
-import { ENSEMBLE_EMPTY, ENSEMBLE_FIELDS, ENSEMBLE_MODELS, ENSEMBLE_SOLID_H, ensembleUrl, MISS_FIELDS, missingFields, missingMembers, missMaterialsAt, missModelUrl, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
+import { ENSEMBLE_EMPTY, ENSEMBLE_FIELDS, ENSEMBLE_MODELS, ENSEMBLE_SOLID_H, ensembleRunUrl, ensembleUrl, MISS_FIELDS, missingFields, missingMembers, missMaterialsAt, missModelUrl, runOf, saveMissMaterials, windOfDay } from "../worker/src/missMaterials";
 import { ensureAmedasSchema } from "../worker/src/amedasArchive";
 import { ensureLongRangeSchema } from "../worker/src/longRangeArchive";
 import { filesOfDay } from "../worker/src/offsite";
@@ -37,9 +37,17 @@ const ENS = (drop: string[] = [], holes: Record<string, number> = {}, time: unkn
 const TANKI = "Fri, 25 Dec 2026 06:48:51 GMT";
 const SHUKAN = "Fri, 25 Dec 2026 01:00:51 GMT";
 
+/** 計算の時刻の案内（2026-12-30 20時すぎの実物の時刻）。 */
+const META: Record<string, string> = {
+  ecmwf_ifs025_ensemble: '{"last_run_availability_time":1798628420,"last_run_initialisation_time":1798588800}',
+  ncep_gefs025: '{"last_run_availability_time":1798609449,"last_run_initialisation_time":1798588800}',
+  dwd_icon_eps: '{"last_run_availability_time":1798602543,"last_run_initialisation_time":1798588800}',
+};
+const metaOf = (url: string) => META[/data\/(.+?)\//.exec(url)![1]] ?? "";
+
 type Reply = { status?: number; body?: string; modified?: string };
 /** 気象庁と Open-Meteo の代わり。If-Modified-Since が同じなら 304。 */
-function world(over: { model?: Reply; ensemble?: Reply; wind?: Reply; tanki?: Reply; shukan?: Reply } = {}) {
+function world(over: { model?: Reply; ensemble?: Reply; wind?: Reply; tanki?: Reply; shukan?: Reply } = {}, meta: (url: string) => string = metaOf) {
   const now = { model: { body: MODELS() }, ensemble: { body: ENS() }, wind: { body: WIND }, tanki: { body: "%PDF-1.7 短期", modified: TANKI }, shukan: { body: "%PDF-1.7 週間", modified: SHUKAN }, ...over } as Record<string, Reply>;
   const files = new Map<string, Uint8Array<ArrayBuffer>>();
   const asked: string[] = [];
@@ -48,6 +56,8 @@ function world(over: { model?: Reply; ensemble?: Reply; wind?: Reply; tanki?: Re
     get: async (k) => (files.has(k) ? { arrayBuffer: async () => files.get(k)!.slice().buffer } : null),
   };
   const get = async (url: string, init?: RequestInit) => {
+    // 計算の時刻の案内は、頼んだ物の数（asked）に入れない。
+    if (url.endsWith("/meta.json")) return new Response(meta(url), { status: 200 });
     const kind = url.includes("ensemble-api") ? "ensemble" : url.includes("open-meteo") ? "model" : url.includes("windprofiler") ? "wind" : url.includes("tanki") ? "tanki" : "shukan";
     asked.push(kind);
     const r = now[kind];
@@ -168,6 +178,36 @@ describe("外れた理由を調べる材料：保存", () => {
     const w = world();
     await saveMissMaterials(w.db, w.bucket, [KOCHI], at("18:00"), w.get, () => at("18:01"));
     expect(w.db.raw.prepare("SELECT DISTINCT fetched_at, received_at FROM miss_saved").all()).toEqual([{ fetched_at: "2026-12-25T09:00:00.000Z", received_at: "2026-12-25T09:01:00.000Z" }]);
+  });
+
+  it("アンサンブルは、モデルごとにどの計算の値かを残し、控えの目録にも載せる", async () => {
+    const w = world();
+    await w.run(at("18:00"));
+    const runs = {
+      ecmwf_ifs025_ensemble: { init: "2026-12-30T00:00:00.000Z", available: "2026-12-30T11:00:20.000Z" },
+      ncep_gefs025: { init: "2026-12-30T00:00:00.000Z", available: "2026-12-30T05:44:09.000Z" },
+      icon_global_eps: { init: "2026-12-30T00:00:00.000Z", available: "2026-12-30T03:49:03.000Z" },
+    };
+    const files = await filesOfDay(w.db, "2026-12-25");
+    expect(files.filter((f) => f.runs).map((f) => [f.key, f.runs])).toEqual([["miss/ensemble/2026-12/20261225T1800.json.gz", runs]]);
+  });
+
+  it("計算の時刻の案内が読めなくても、値は残す。読めなかったモデルだけが null", async () => {
+    const w = world({}, (url) => {
+      if (url === ensembleRunUrl("icon_global_eps")) throw new Error("止まった");
+      return url === ensembleRunUrl("ncep_gefs025") ? "<html>" : metaOf(url);
+    });
+    expect((await w.run(at("18:00"))).ensemble).toEqual({ ok: true, saved: 1 });
+    const { runs } = w.db.raw.prepare("SELECT runs FROM miss_saved WHERE kind = 'ensemble'").get() as { runs: string };
+    expect(JSON.parse(runs)).toEqual({ ecmwf_ifs025_ensemble: expect.objectContaining({ init: "2026-12-30T00:00:00.000Z" }), ncep_gefs025: null, icon_global_eps: null });
+    expect(runOf('{"last_run_initialisation_time":1798588800}')).toBeNull();
+  });
+
+  it("計算の時刻は、値を頼む前に見る", async () => {
+    const order: string[] = [];
+    const w = world({}, (url) => (order.push("meta"), metaOf(url)));
+    await saveMissMaterials(w.db, w.bucket, [KOCHI], at("18:00"), async (u, i) => (u.includes("/v1/ensemble") && order.push("values"), w.get(u, i)));
+    expect(order).toEqual(["meta", "meta", "meta", "values"]);
   });
 
   it("値の無い返事・読めない返事は残さない", async () => {

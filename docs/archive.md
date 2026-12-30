@@ -45,6 +45,7 @@ npm run archive -- get 2026-11-27 --kind chart,amedas --out /tmp/1127   # 取り
 - 目録（`manifest.json`）は手元の `~/.cache/weather-note-archive` に覚えるので、2回目から速くなります。
 - `--kind` を書かないと、解説資料を除く全部を取り出します。雨雲と解析雨量は1日で約1,300枚あるので、要る種類を書くのが速いです。
 - `.json.gz`・`.xml.gz` は `gunzip` で開きます。名前の中の時刻は、`amedas`・`model`・`ensemble`・`wind`・解説資料が日本時間、ほかは UTC です。`files` は日本時間で出します。
+- `ensemble` の目録（`manifest.json`）には `runs` があります：モデルごとの、計算の始まりの時刻（`init`）と、取れるようになった時刻（`available`）で、どちらも UTC です。同じ18時の回でも、モデルによって計算の新しさが違うので、何時間先の予報かはここで見ます。`available` が受け取った時刻の10分前より新しいときは、前の計算の値が混ざっていることがあります（Open-Meteo の[説明](https://open-meteo.com/en/docs/model-updates)）。`null` は案内を読めなかった回、欄が無いのは残し始める前（2026-12-30 の PR より前）の回です。
 - 絵の名前の終わりの `8/222/102` は地図のマスです（高知は `222/102`）。
 
 記事に使うときは、使った控えの種類を材料の欄に一行書きます。
