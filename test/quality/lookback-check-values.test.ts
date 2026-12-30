@@ -4,6 +4,8 @@ import { describe, expect, it } from "vitest";
 import { checkArticle } from "../../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
 import { checkValues, dewOf, laterOf, outsideOf } from "../../scripts/lookback-check-values.mjs";
+// @ts-expect-error 型の無い .mjs
+import { whatOf } from "../../scripts/lookback-check-what.mjs";
 
 const flat = (v: number | string) => Array.from({ length: 24 }, () => v as number | string | null);
 const day = (date: string, max: number | null, min: number, rain = 0) => ({ date, max, min, rain, sun: 5 });
@@ -65,6 +67,40 @@ describe("露点・対象時間・欠け", () => {
     expect(checkValues({ date: m.date, rows: ["wind"] }, m, []).warn).toEqual([{ rule: "欠け", where: "rows", msg: "風速の値が無い時刻がある（10時）。図と文で 0 や「無い」にしていないか" }]);
     expect(checkValues({ date: m.date, rows: ["hum"] }, m, []).warn).toEqual([]);
     expect(checkValues({ date: "2026-12-04" }, m, []).fail[0].rule).toBe("材料");
+  });
+});
+
+// 見つけたい故障：材料のどこかにある数を、別の項目・別の時刻・別の地点の値として書く（数の照らしは、どこかにあれば通す）。
+describe("何の数か", () => {
+  const m = material({
+    day: { max: 20.5, min: 5, rain: 12, sun: 1.9 },
+    neighbors: [{ name: "宿毛", sunTotal: 7.3 }, { name: "窪川", sunTotal: 6 }],
+    prevHours: { dew: flat(1), temp: flat(10.5) },
+  });
+  const bad = (s: string) => whatOf(s, m).bad.length;
+  it("一日の値・地点の日照・時刻の値は、その項目の値と違えば落とす", () => {
+    for (const [right, wrong] of [
+      ["一日の最高20.5℃は14時13分", "一日の最高17.0℃は14時13分"],
+      ["最高気温は20.5℃", "最高気温は17.0℃"],
+      ["一日の最低5.0℃は2時53分で、前の日（12月4日）に続いて低い値です", "一日の最低8.0℃は2時53分で、前の日（12月4日）に続いて低い値です"],
+      ["雨は一日で12.0mm", "雨は一日で0.5mm"],
+      ["日照は1.9時間でした", "日照は5.0時間でした"],
+      ["日照は宿毛7.3時間・窪川6.0時間", "日照は宿毛6.0時間・窪川7.3時間"],
+      ["露点は1時の10.0℃から13時の4.0℃へ", "露点は1時の4.0℃から13時の10.0℃へ"],
+    ]) expect([right, bad(right!), bad(wrong!) > 0]).toEqual([right, 0, true]);
+  });
+  it("前の日との差は、同じ大きさの差が逆の向きにしか無ければ落とす", () => {
+    expect(bad("最高は前の日（12月4日）より3.5℃高い値です")).toBe(0);
+    expect(bad("最高は前の日（12月4日）より3.5℃低い値です")).toBe(1);
+    expect(bad("1時から18時の気温は、前の日の同じ時刻より1.5〜1.5℃高く")).toBe(0);
+    expect(bad("1時から18時の気温は、前の日の同じ時刻より1.5〜1.5℃低く")).toBe(1);
+  });
+  it("別の日・予報・境目の数・前の日からの動きは、読まない", () => {
+    for (const s of ["前の日の一日の最高17.0℃", "12月4日は、一日の最低8.0℃", "予報の最高気温は18.0℃", "最高気温は17℃台", "一日の最低は8.0℃から5.0℃へ", "須崎の日照は5.0時間", "最高は前の日より9.9℃低い"]) expect([s, bad(s)]).toEqual([s, 0]);
+  });
+  it("記事の検査から呼ばれ、結び（次の日の話）は見ない", () => {
+    const run = (where: string) => checkValues({ date: m.date }, m, [{ where, text: "最高気温は22.0℃。" }]).fail.map((x: { rule: string }) => x.rule);
+    expect([run("lead"), run("end")]).toEqual([["何の数か"], []]);
   });
 });
 

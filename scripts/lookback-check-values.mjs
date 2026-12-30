@@ -1,6 +1,8 @@
 // 記事の検査のうち、材料の JSON（npm run lookback:material）の値で確かめる物：後の日・欠け・対象時間・露点（docs/lookback.md 2-2章）。
 // 読める形の文だけを値で確かめる。合えば何も出さず、食い違えば「落ち」。読めない形は、今までどおり「要確認」でレビュー役へ回す。
 
+import { whatOf } from "./lookback-check-what.mjs";
+
 const LATER = /((?<!り)はじめて|初めて|ぶり|番目|この(?:月|冬|秋|\d+月)(?:に入って|で)|今季|この冬いちばん)/;
 /** 「観測史上」の順位。この月の中だけの順位（claimOf）とは別の物なので、材料の records で見る。 */
 const HISTORY = /観測史上|\d{4}年(?:\d+月)?(?:から|以来)の(?:記録|観測|統計)/;
@@ -325,6 +327,8 @@ export function checkValues(a, data, texts) {
   for (const t of texts)
     for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
       if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s) || RAIN_RANGE.test(s) || SPREAD.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
+      // 結びは次の日の話、控えは別の日の式が並ぶので、何の数かは見ない。
+      if (t.where !== "end" && !t.where.startsWith("memo")) for (const msg of whatOf(s, data).bad) fail.push({ rule: "何の数か", where: t.where, msg });
       if (DRY.test(s)) put("露点", t.where, s, dewOf(s, data), "露点・水蒸気圧も同じ向きか");
     }
 
