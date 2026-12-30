@@ -15,7 +15,7 @@
 | 2027-01-17 | [x1-remaining](../research/x1-remaining/README.md) | 観測は、何分後に届くと見てよいか | 本番の記録を数えて、待つ時間を決める（SQL は渡辺さんに頼む） |
 | 2027-01-25 | [warning-typhoon-history](../research/warning-typhoon-history/README.md) | 保存した警報に抜けが無いか、別の記録で照らせるか | 12月分に差が無いか。PDF がまだなら1週間あと。警報の出た月で合わなければ、読み方を直すか、やめるか |
 | 2027-01-31 | [sky](../research/sky/README.md) | 描いた空は、実際の空の写真と合うか | 写真が足りるか。照合するか、やめるか |
-| 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。仮説のどれが残ったか。続けるか、やめるか |
+| 2027-02-28 | [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 記録が何日増えたか。車内を温めない形の計算が、新しい朝でも合うか。続けるか、やめるか |
 | 2027-03-01 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 3か月分で 2℃ の線を数え、場面ごとの重さを入れるか |
 | 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
 | 2027-03-31 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 春の霞んだ日に見比べられたか。無ければやめる |
@@ -87,7 +87,7 @@
 | [warnings](../research/warnings/README.md) | 警報・注意報の履歴を、どう保存し読むか | 電文を発表ごとに保存する | 使った：`worker/src/warningArchive.ts` |
 | [warnings-timeseries](../research/warnings-timeseries/README.md) | 警報の時系列と早期注意情報を保存できるか | できる | 使った：`worker/src/warningOutlook.ts` |
 | [weather-map-radar](../research/weather-map-radar/README.md) | 雨雲レーダーを使ってよいか・どう取るか | 使ってよい。取り方を決めた | 使った：`shared/radar.ts` |
-| [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | 今の式では、計算した5日を分けられない。12/30 に研究を再開し（渡辺さん）、仮説を6つ立てた（`kasetsu-2026-12-30.md`）。いちばんありそうなのは「車内はガラスを温めていない」と「付く水が少ない朝は凍って見えない」の組で、11/22 と 11/29 が説明できずに残る。12/27 の朝（凍った）はまだ計算していない | 待つ：仮説を 12/27 の朝と周りの地点の観測で確かめ、凍った朝と凍らず濡れていた朝の記録を待つ（記録の画面 `src/account/FrostSurvey.tsx`）。分けられれば知らせの候補にし、分けられなければやめる |
+| [windshield-frost](../research/windshield-frost/README.md) | フロントガラスが凍る朝を、前の晩に言えるか | まだ言えない。12/30 に再開し、仮説6つを立てて2つを確かめた（`kasetsu-2026-12-30.md`、`frost7.py`）。12/27 の朝（凍った）は、第4版の標準の組では霜の条件を満たさず、内側の熱を止めるか、雲量を 0 に置くと満たした（1朝。どちらが効いたかは分けられない）。「凍った朝ほど街の外が冷えていた」は、後免との差では見えなかった。11/23（凍らなかった）と 11/29（凍った）が、どの形でも説明できない | 待つ：当日に書いた、凍った朝・濡れていた朝・乾いていた朝の記録と見た時刻を待つ（記録の画面 `src/account/FrostSurvey.tsx`）。分けられれば知らせの候補にし、分けられなければやめる |
 | [wpe-common](../research/wpe-common/README.md) | 使ってよい期間を、研究の中で守れるか | 承認した設定からだけ読む道具にした | 使った：`test/research/wpe-common-access.test.ts`・`docs/wpe-research-rules.md` |
 | [wpe-humidity](../research/wpe-humidity/README.md) | 湿度の急な変化を、型にするか | しない。記事で言いたかった3日（2026-11-19・11-29・12-14）は、露点の型 `dewMoveOf` で3日とも拾えた。10分ごとの値がそろった40日（2026-11-17〜12-29）で、湿度が1時間に20ポイント以上下がった14日は、どれも露点が0.6℃以上下がっていた（20は数えるための数で、線ではない。冬の初めだけで、ほかの季節は数えていない） | やめた：今の露点の型で足りる。その文に湿度と気温を並べた（PR 1572）。露点が動かず湿度だけが大きく下がる日を、記事か画面で言いたくなったら再開する［決 2026-12-30-1702b］ |
 | [wpe-phase3](../research/wpe-phase3/README.md) | 気温の急な下がり・上がり、風向の変化を型にできるか | 3つとも評価の期間で合格 | 使った：`shared/wpe/patterns.ts` |
