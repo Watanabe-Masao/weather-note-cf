@@ -31,8 +31,10 @@ def read_obs():
             h = int(r['hour'] if 'hour' in r else r['time']) - 1
             if r['temp'] != '': o['temp'][i, h] = float(r['temp'])
             o['rain'][i, h] = float(r['rain'] or 0)
-            o['sun'][i, h] = float(r['sun'] or 0)
-            o['rad'][i, h] = float(r['radiation'] or 0)
+            # 昼（9〜16時）の空欄は欠け、夜の空欄は0（レビュー R10、2026-12-30 に直した）
+            day = 9 <= h + 1 <= 16
+            o['sun'][i, h] = float(r['sun'] or (nan if day else 0))
+            o['rad'][i, h] = float(r['radiation'] or (nan if day else 0))
     return o
 
 FIELD = {'temp': 'temperature_2m', 'cloud': 'cloud_cover', 'rad': 'shortwave_radiation', 'rain': 'precipitation',
@@ -140,7 +142,8 @@ def daily(r):
 o = daily(O); o['sf'] = 100 * O['rad'][:, 9:15].sum(1) / .0036 / (.75 * TOA[:, 9:15].sum(1))
 rain, sun = O['rain'].sum(1), O['sun'].sum(1)
 has = np.isfinite(o['max'])
-grp = np.where(rain >= 1, 2, np.where(sun >= 6, 0, 1)); GN = ['晴れ', 'くもり', '雨']; SN = ['冬', '春', '夏', '秋']
+# 天気の組。3＝日照が欠けて分けられない日
+grp = np.where(rain >= 1, 2, np.where(np.isnan(sun), 3, np.where(sun >= 6, 0, 1))); GN = ['晴れ', 'くもり', '雨']; SN = ['冬', '春', '夏', '秋']
 TH = {'ecmwf_ifs025': daily({'temp': thin(O['temp'], 3, 0)}), 'jma_gsm': daily({'temp': thin(O['temp'], 6, 3)})}
 
 def fake(m, lag):
