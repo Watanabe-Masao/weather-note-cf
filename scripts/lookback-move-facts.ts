@@ -21,7 +21,7 @@ function dewMoveSaid(c: DewMoveClaim): Said {
     case "none":
       return no(c.why === "rows" ? ROWS_WHY : "10分ごとの気温か湿度に、値の無い時刻がある");
     case "ok": {
-      const one = (m: DewMove) => `${m.from}の${m.a.toFixed(1)}℃から${m.to}の${m.b.toFixed(1)}℃（風向 ${windOf(m.wind[0])}→${windOf(m.wind[1])}）`;
+      const one = (m: DewMove) => `${m.from}の${m.a.toFixed(1)}℃から${m.to}の${m.b.toFixed(1)}℃（湿度 ${m.humidity[0]}%→${m.humidity[1]}%、気温 ${m.temp[0].toFixed(1)}℃→${m.temp[1].toFixed(1)}℃、風向 ${windOf(m.wind[0])}→${windOf(m.wind[1])}）`;
       const side = (ms: readonly DewMove[], word: string) => {
         const [first] = ms;
         if (!first) return `1時間で${word}所は無い`;

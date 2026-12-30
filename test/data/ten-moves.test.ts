@@ -17,8 +17,8 @@ describe("露点の動き", () => {
   it("MV1 1 時間でいちばん大きい下がりと上がりを、時刻と前後の風向つきで。一日の低い・高い時刻も", () => {
     // 12:00 まで 10℃、12:10〜13:00 に 0.5 ずつ下がって 7℃、18:10 に 8℃ へ上がったまま
     const c = dewMoveOf(day((i) => (i <= 72 ? 10 : i <= 78 ? 10 - 0.5 * (i - 72) : i <= 108 ? 7 : 8), { "13:00": { direction: "wnw" } }));
-    expect(c).toMatchObject({ kind: "ok", fall: [{ from: "12:00", to: "13:00", a: 10, b: 7, d: -3, wind: ["n", "wnw"] }], low: { v: 7 }, high: { v: 10 } });
-    expect(c.kind === "ok" && [c.rise.length, c.rise[0], c.low.at.length]).toEqual([6, { from: "17:10", to: "18:10", a: 7, b: 8, d: 1, wind: ["n", "n"] }, 31]);
+    expect(c).toMatchObject({ kind: "ok", fall: [{ from: "12:00", to: "13:00", a: 10, b: 7, d: -3, humidity: [100, 100], temp: [10, 7], wind: ["n", "wnw"] }], low: { v: 7 }, high: { v: 10 } });
+    expect(c.kind === "ok" && [c.rise.length, c.rise[0], c.low.at.length]).toEqual([6, { from: "17:10", to: "18:10", a: 7, b: 8, d: 1, humidity: [100, 100], temp: [7, 8], wind: ["n", "n"] }, 31]);
   });
   it("MV2 湿度で露点が動く（気温が同じでも）。動かない日は、下がった所も上がった所も無い", () => {
     const c = dewMoveOf(day(() => 10, Object.fromEntries(Array.from({ length: 72 }, (_, i) => [clock(73 + i), { humidity: 50 }]))));
@@ -105,6 +105,11 @@ describe("書く役が読む文", () => {
     const tied = said(facts({ valueOf: () => (d) => [9, 8, 7, 5, 6, 7][+d.slice(8) - 1]! }));
     expect((tied[2] as string[])[0], "並んだこの日も落とさない").toBe("12月1日からこの日までの6日のうち、大きい方から3番目に並ぶ（同じ値の日がほかに1日）。大きい方から：1日 9.0℃、2日 8.0℃、3日 7.0℃、6日 7.0℃");
     expect(JSON.stringify(all)).not.toMatch(/急|ので|当た|外れ/);
+  });
+  it("MV14 いちばん大きい所の始まりと終わりの湿度・気温・風向を、始まり→終わりの順に添える", () => {
+    // 08:30 と 09:30 は 2026-11-29 の原本の値（8.6℃・71%・西南西 → 12.2℃・40%・西）。ほかは、この 1 時間より大きく動かない作り物
+    const ten = day(() => 10, { ...Object.fromEntries(Array.from({ length: 144 }, (_, k) => [clock(k + 1), { humidity: 55 }])), "08:30": { temp: 8.6, humidity: 71, direction: "wsw" }, "09:30": { temp: 12.2, humidity: 40, direction: "w" } });
+    expect((said(facts({ ten, valueOf: () => () => null }))[0] as string[])[0]).toBe("1時間でいちばん大きく下がったのは4.6℃で、08:30の3.6℃から09:30の-1.0℃（湿度 71%→40%、気温 8.6℃→12.2℃、風向 西南西→西）");
   });
   it("MV11 取れなかった物は、わけつきで残す", () => {
     expect(said(facts({ ten: [], valueOf: () => () => null, threeHourly: null }))).toEqual([

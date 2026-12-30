@@ -129,7 +129,7 @@ export const OUTSIDE: readonly Outside[] = [
   { at: "shared/claims/tenMinutes.ts#rainMarksOf", label: "10 分ごとの雨の記録の続き・回数（0.5mm に届かない雨も数える）（12/28、記事から出た型の候補。毎日の記事の材料のため）", kinds: ["streak", "count"], els: ["rain"], role: "source" },
   { at: "shared/claims/tenMinutes.ts#sunMarksOf", label: "10 分ごとの、日が差した時間の続きと、10 分に足りなかった所（12/28、同上）", kinds: ["streak", "count"], els: ["sun"], role: "source" },
   { at: "shared/claims/tenMinutes.ts#windRunsOf", label: "10 分ごとの風向（北・東・南・西寄り）の、1 時間以上の続き（12/28、同上）", kinds: ["streak"], els: ["air"], role: "source" },
-  { at: "shared/claims/tenMoves.ts#dewMoveOf", label: "10 分ごとの露点（計算）の、1 時間でいちばん大きい下がり・上がりと時刻、前後の風向、一日の低い・高い時刻（12/28、同上）", kinds: ["diff"], els: ["air"], role: "source" },
+  { at: "shared/claims/tenMoves.ts#dewMoveOf", label: "10 分ごとの露点（計算）の、1 時間でいちばん大きい下がり・上がりと時刻、前後の湿度・気温・風向、一日の低い・高い時刻（12/28、同上）", kinds: ["diff"], els: ["air"], role: "source" },
   { at: "shared/claims/tenMoves.ts#stillOf", label: "10 分ごとの気温が 0.5℃ の幅の中におさまった、いちばん長い続き（12/28、同上）", kinds: ["streak"], els: ["temp"], role: "source" },
   { at: "shared/claims/monthTop.ts#monthTopOf", label: "寒暖差・最大風速・最大瞬間風速の、月の初めからこの日までの中の順位と、上位の日付（12/28、同上。最高・最低・日照は standing.rank）", kinds: ["rank"], els: ["temp", "air"], role: "source" },
   { at: "shared/claims/threeHourly.ts#threeHourlyOf", label: "前の日 17 時の 3 時間ごとの予報と記録：同じ時刻の気温の差と、3 時間ごとの天気の言葉と毎正時の空（12/28、同上。当たり外れは言わない）", kinds: ["diff"], els: ["temp", "weather"], role: "source" },
