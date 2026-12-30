@@ -19,7 +19,7 @@
 | 2027-03-01 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 3か月分で 2℃ の線を数え、場面ごとの重さを入れるか |
 | 2027-03-01 | [wpe-phase3](../research/wpe-phase3/README.md) | 風向の変化の、一時的な振れを外す型（S-D）を確かめるか | 今の型で足りない日があったか。無ければやめる |
 | 2027-03-31 | [visibility](../research/visibility/README.md) | 視程から空気の濁りを出して、月の見え方に使うか | 春の霞んだ日に見比べられたか。無ければやめる |
-| 2027-06-14 | [model-character](../research/model-character/README.md) | 4つの計算は、昼夜の差・雲と日ざしと気温のつながり・割れる前・同じ向きの外れに、決まった性格を持つか | 2026-12〜2027-05 の新しい日で、線を越えた物が同じ向きかを1回だけ数えるか |
+| 2027-06-14 | [model-character](../research/model-character/README.md) | 4つの計算は、昼夜の差・雲と日ざしと気温のつながり・割れる前・同じ向きの外れに、決まった傾向を持つか | 2027-01〜05 の日で、線を越えた物が同じ向きかを、同じ台本と線で1回だけ数えるか（2026-12 は先に見たので入れない。1〜5月も週1の頁で1日ずつは見るので「見ていない日」とは呼ばず、数え方と線を動かさないことで守る） |
 | 2027-06-25 | [ensemble-miss](../research/ensemble-miss/README.md) | アンサンブルの割れを足すと、最高気温・3日前の外れをよりよく見積もれるか（段2・段3） | 決まりを固め、段3へ進むかを渡辺さんに聞く |
 | 2027-06-25 | [ensemble-spread](../research/ensemble-spread/README.md) | アンサンブルが割れた日ほど、予報が動くか | 段2の結果と一緒に、続けるかやめるか |
 | 2027-11-15 | [black-globe-estimate](../research/black-globe-estimate/README.md) | 黒球温度を推定できるか | 9項目を1回だけ判定する |
@@ -61,7 +61,7 @@
 | [forecast-source](../research/forecast-source/README.md) | 雨が外れた日の気温の外れ方・雨の日のずれ（FS-10・11） | 空振りの日に気温が外れやすいとは言えない。ずれを前もって見分ける特徴も無かった | やめた：先に決めた線に届かなかった。切り口は広げない（11/25 の判断） |
 | [keep-candidates](../research/keep-candidates/README.md) | 後から取れない気象庁のデータのうち、何を貯めるか | 候補を選び、保存を始めた | 使った：`worker/src/longRangeArchive.ts`・`worker/src/warningArchive.ts`・`docs/data-map.md` |
 | [last-year-max](../research/last-year-max/README.md) | 「去年のこの時期」を何日の幅で比べるか | 前後15日 | 使った：`shared/claims/lastYearMax.ts` |
-| [model-character](../research/model-character/README.md) | 4つの計算は、昼夜の差・雲と日ざしと気温のつながり・割れる前・同じ向きの外れに、決まった性格を持つか | 昼夜の差は3つが小さめ、日ざしへの動きはヨーロッパとアメリカが小さめ、4つとも高すぎるのは雨の日に多い。割れる前は言えない | 待つ：研究用のページで週1で例を追う。次の冬〜夏も同じ向きなら性格として残し、変われば外す。アプリの画面には使わない |
+| [model-character](../research/model-character/README.md) | 4つの計算は、昼夜の差・雲と日ざしと気温のつながり・割れる前・同じ向きの外れに、決まった傾向を持つか | 昼夜の差は3つが小さめ、日ざしへの動きはヨーロッパとアメリカが小さめ、4つとも高すぎるのは雨の日に多い。割れる前は線に届かない | 待つ：研究用のページで週1で例を追う。次の冬〜夏も同じ向きなら傾向として残し、変われば外す。アプリの画面には使わない |
 | [moon-appearance](../research/moon-appearance/README.md) | 月の色・傾き・大きさと、端末の傾きをどう計算するか | 式と根拠を決めた | 使った：`shared/moonLook.ts`・`shared/skyLook.ts`・`shared/moon.ts` |
 | [one-degree](../research/one-degree/README.md) | 予報と観測を、同じ量として比べてよいか | 丸めだけで向きが食い違う。観測は丸めない | 使った：`shared/claims/flowInput.ts`・`shared/claims/grounds.ts` |
 | [one-degree](../research/one-degree/README.md) | 1℃ の重さを、場面ごと・季節ごとに変えるか。予報の動きは 2℃ からはっきり言うか | 勧めはあるが決めていない | 待つ：2026年12月からの予報がたまるのを待つ。合えば札の言い方の線にし、合わなければ今の線のままにする |
