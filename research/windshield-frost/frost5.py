@@ -24,7 +24,8 @@ def layers(d_out=2.1e-3, d_in=2.1e-3, d_pvb=0.76e-3, k_pvb=K_PVB):
 def es_surface(T):
     return frost.ew(T) if T > 0 else frost.ei(T)
 
-def run(rows, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, cloud_scale=1.0, dt_s=30, glass=None, cloud_shift=0):
+def run(rows, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, cloud_scale=1.0, dt_s=30, glass=None, cloud_shift=0, cabin_off=0.0):
+    # cabin_off：車内の空気が外の気温より何℃ 低いか（12/30 外部レビュー R1。0 なら第4版と同じ「車内＝気温」）
     K, Co, Ci = layers(**(glass or {}))
     t0 = dt.datetime(morning.year, morning.month, morning.day) - dt.timedelta(hours=12)   # 前の日の 12時から（車内＝気温なので、宵までに落ち着く）
     t1 = dt.datetime(morning.year, morning.month, morning.day) + dt.timedelta(hours=9)
@@ -47,7 +48,7 @@ def run(rows, morning, model="Prata", fu=0.5, hc=(2.8, 3.0), h_in=H_IN, cloud_sc
         Lh = frost.L_S if To <= 0 else frost.L_V
         q = K * (Ti - To)                                          # 内側→外側の面へ通る熱
         To += (Rn + h * (Ta - To) + q + Lh * E) / Co * dt_s
-        Ti += (h_in * (Ta - Ti) - q) / Ci * dt_s                   # 車内＝気温
+        Ti += (h_in * (Ta - cabin_off - Ti) - q) / Ci * dt_s       # 車内＝気温 − cabin_off
         t += dt.timedelta(seconds=dt_s)
         out.append(dict(t=t, Ta=Ta, Td=Td, To=To, Ti=Ti, M=M, c=c, u=u, cond=e > es_surface(To)))
     return out
