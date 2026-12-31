@@ -77,7 +77,12 @@ async function main() {
     }
   }
 
-  const mb = (b) => `${(b / 1e6).toFixed(1)}MB`;
+  // 読めなかった数（null）は 0 と書かない（12/31）。
+  const UNREAD = "読めなかった";
+  const say = (v, unit = "") => (v == null ? UNREAD : `${v.toLocaleString()}${unit}`);
+  const mb = (b) => (b == null ? UNREAD : `${(b / 1e6).toFixed(1)}MB`);
+  const sec = (ms) => (ms == null ? UNREAD : `${Math.round(ms / 1000)}秒`);
+  const unread = h?.unread ?? [];
 
   // 過去の記録の取り込み: not a problem; a note only when the record could not be asked (judgeHealth).
   const importReady = h?.state?.forecastImport ? await checkImport(h.state.forecastImport) : null;
@@ -87,7 +92,7 @@ async function main() {
   notes.push(...judged.notes.map((f) => f.text + runbookTag(f.key)));
 
   const lines = [`# Weather Note の状態（${new Date(now).toISOString()}）`, ""];
-  lines.push(problems.length ? `## 異常 ${problems.length}件` : "## 異常なし", ...problems.map((p) => `- ${p}`), "");
+  lines.push(problems.length ? `## 異常 ${problems.length}件` : unread.length ? "## 見えた範囲では異常なし（読めなかった数があります）" : "## 異常なし", ...problems.map((p) => `- ${p}`), "");
   if (notes.length) lines.push("## 気づいたこと", ...notes.map((p) => `- ${p}`), "");
   if (h) {
     const r = h.room, w = h.waste;
@@ -105,29 +110,31 @@ async function main() {
       "| 項目 | 今 | 上限との割合 |",
       "| --- | --- | --- |",
       `| データベースの大きさ | ${r.d1Size ? mb(r.d1Size.bytes) : "—"} | ${r.d1Size ? r.d1Size.percent + "%（10GB）" : "—"} |`,
-      `| 書き込み（月の見込み） | ${r.d1WritesMonth.estimate.toLocaleString()}行（1日 ${r.d1WritesMonth.rowsLastDay.toLocaleString()}行が増えた） | ${r.d1WritesMonth.percent}%（5,000万行） |`,
-      `| R2 | ${mb(r.r2.bytes)}（天気図 1日 ${r.r2.chartsLastDay}枚） | ${r.r2.percentOfFree}%（無料枠10GB） |`,
-      `| 定時処理 | 24時間で ${r.cron.runsLastDay}回・いちばん長い段 ${Math.round(r.cron.longestStageMs / 1000)}秒（待ち時間を含む）${r.cron.startLateMaxMs != null ? `・始まりの遅れ 最大 ${Math.round(r.cron.startLateMaxMs / 1000)}秒` : ""} | 計算時間は上の「実際の使用量」 |`,
+      `| 書き込み（月の見込み） | ${say(r.d1WritesMonth.estimate, "行")}（1日 ${say(r.d1WritesMonth.rowsLastDay, "行")}が増えた） | ${say(r.d1WritesMonth.percent, "%")}（5,000万行） |`,
+      `| R2 | ${mb(r.r2.bytes)}（天気図 1日 ${say(r.r2.chartsLastDay, "枚")}） | ${say(r.r2.percentOfFree, "%")}（無料枠10GB） |`,
+      `| 定時処理 | 24時間で ${say(r.cron.runsLastDay, "回")}・いちばん長い段 ${sec(r.cron.longestStageMs)}（待ち時間を含む）${r.cron.startLateMaxMs !== undefined ? `・始まりの遅れ 最大 ${sec(r.cron.startLateMaxMs)}` : ""} | 計算時間は上の「実際の使用量」 |`,
       "",
       "## 無駄（持ちすぎ・やり残し）",
       `- データベースの電文の原文：${mb(w.xmlInDatabase.bytes)}（うち R2 にも写し済み ${mb(w.xmlInDatabase.alsoInR2)}：二重持ち）`,
-      `- まだ R2 に写していない電文：${w.notCopiedToR2}通`,
-      `- まだ読んでいない電文：${w.unparsed}通・読めなかった電文：${w.parseFailed}通`,
-      `- 表示されない記録の写し（自前の電文と重なる分）：${w.recordCopiesNotShown.issues}発表・${w.recordCopiesNotShown.entries ?? 0}値`,
+      `- まだ R2 に写していない電文：${say(w.notCopiedToR2, "通")}`,
+      `- まだ読んでいない電文：${say(w.unparsed, "通")}・解析できなかった電文：${say(w.parseFailed, "通")}`,
+      `- 表示されない記録の写し（自前の電文と重なる分）：${say(w.recordCopiesNotShown.issues, "発表")}・${say(w.recordCopiesNotShown.entries, "値")}`,
       "",
       "## 定時処理（24時間）",
-      "| 段 | 回数 | 失敗 | 平均 | 最長 |",
-      "| --- | --- | --- | --- | --- |",
-      ...r.cron.stages.map((s) => `| ${s.stage} | ${s.runs} | ${s.failed} | ${s.avg_ms}ms | ${s.max_ms}ms |`),
+      ...(r.cron.stages
+        ? ["| 段 | 回数 | 失敗 | 平均 | 最長 |", "| --- | --- | --- | --- | --- |", ...r.cron.stages.map((s) => `| ${s.stage} | ${s.runs} | ${s.failed} | ${s.avg_ms}ms | ${s.max_ms}ms |`)]
+        : [`- ${UNREAD}`]),
       "",
       // 警報・注意報の電文 (warningArchive.ts): shown only, not judged (no problem or note is made of it yet).
       "## 警報・注意報の電文（高知県）",
       !h.state.warnings
         ? "- /api/health に警報・注意報の数がありません（アプリが古いかもしれません）。"
-        : `- 保存 ${h.state.warnings.telegrams}通・最新 ${Object.entries(h.state.warnings.latest).map(([k, v]) => `${k} ${v}`).join("・") || "なし"}・R2 に写していない ${h.state.warnings.notCopiedToR2}通・最後に取れた ${h.state.warnings.lastOk ?? "記録なし"}・取得の失敗（24時間） ${h.state.warnings.fetchFailuresLastDay}回`,
+        : `- 保存 ${say(h.state.warnings.telegrams, "通")}・最新 ${h.state.warnings.latest ? Object.entries(h.state.warnings.latest).map(([k, v]) => `${k} ${v}`).join("・") || "なし" : UNREAD}・R2 に写していない ${say(h.state.warnings.notCopiedToR2, "通")}・最後に取れた ${h.state.warnings.lastOk ?? (unread.includes("state.warnings.lastOk") ? UNREAD : "記録なし")}・取得の失敗（24時間） ${say(h.state.warnings.fetchFailuresLastDay, "回")}`,
       "",
       "## 過去の記録の取り込み",
-      !importReady
+      unread.includes("state.forecastImport")
+        ? "- 取り込み済みの月：読めなかった（取り込める月の知らせは、開きも閉じもしません）"
+        : !importReady
         ? "- /api/health に取り込みの月がありません（アプリが古いかもしれません）。"
         : importReady.next
         ? `- 取り込み済みの最後の月：${importReady.lastTaken ?? "なし"}・次の月：${importReady.next}（記録に${importReady.available === true ? "あります" : importReady.available === false ? "まだありません" : "あるか確かめられませんでした"}）`
@@ -137,7 +144,7 @@ async function main() {
   const md = lines.join("\n") + "\n";
   if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, md);
   writeFileSync("health-report.md", md);
-  writeFileSync("health-result.json", JSON.stringify({ problems, notes, importReady }, null, 1));
+  writeFileSync("health-result.json", JSON.stringify({ problems, notes, importReady, held: judged.held }, null, 1));
   console.log(md);
   // The numbers themselves, for the daily check (nothing of a person is in them).
   if (h) console.log("HEALTH_JSON " + JSON.stringify(h));

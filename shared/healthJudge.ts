@@ -26,6 +26,8 @@ export interface Finding {
 export interface Judged {
   problems: Finding[];
   notes: Finding[];
+  /** 数が読めず、判断できなかった知らせの key（`:` の前まで）。開いている知らせを「直りました」と閉じない（12/31）。 */
+  held: string[];
 }
 
 /** Whether the record has the month to take next: true / false only when it answered; null, with the reason, when it could not be asked. */
@@ -46,6 +48,8 @@ interface UsagePart {
 }
 /** The part of /api/health that is judged (worker/src/health.ts gives all of it). */
 export interface HealthView {
+  /** 読めなかった欄の置き場所（例 `waste.unparsed`、12/31）。その欄の null は 0 ではなく「分からない」。古い health には無い。 */
+  unread?: string[];
   state: {
     forecastLastOk: string | null;
     typhoonLastOk: string | null;
@@ -78,9 +82,9 @@ export interface HealthView {
     offsiteShort?: { day: string; error: string }[];
     warnings?: {
       lastOk: string | null;
-      fetchFailuresLastDay: number;
+      fetchFailuresLastDay: number | null;
       /** 高知地方気象台の洪水予報なのに末尾の番号が違って保存しなかった電文（dt-8・dt-9）。recent は 7 日以内に初めて見た数。古い health には無い。 */
-      unkeptKochi?: { count: number; latest: string | null; recent?: number };
+      unkeptKochi?: { count: number | null; latest: string | null; recent?: number | null };
     };
     /** 欠けの発見（worker/src/completeness.ts）。pending は新しい順。 */
     completeness?: {
@@ -93,24 +97,24 @@ export interface HealthView {
         forecast: { expected: number; kept: number };
       } | null;
     };
-    openAlerts: { key: string; since: string }[];
-    accountErrorsLastDay: { place: string; n: number }[];
+    openAlerts: { key: string; since: string }[] | null;
+    accountErrorsLastDay: { place: string; n: number }[] | null;
     /** 失敗の種類ごとの数（文言は出さない。#292、2026-11-19）。無い health もある。 */
-    accountErrorKindsLastDay?: { kind: string; n: number }[];
-    forecastImport?: { lastTaken: string | null; next: string | null };
+    accountErrorKindsLastDay?: { kind: string; n: number }[] | null;
+    forecastImport?: { lastTaken: string | null; next: string | null } | null;
   };
   room: {
     d1Size: { percent: number; bytes?: number } | null;
-    d1WritesMonth: { percent: number };
-    r2: { percentOfFree: number; bytes?: number };
-    cron: { runsLastDay: number; stages: Stage[]; missing?: number; gaps?: { from: string; to: string; n: number }[] };
+    d1WritesMonth: { percent: number | null };
+    r2: { percentOfFree: number | null; bytes?: number | null };
+    cron: { runsLastDay: number | null; stages: Stage[] | null; missing?: number | null; gaps?: { from: string; to: string; n: number }[] | null };
     /** まとめの文の言い回し（AI、β）の今日の使い方（worker/src/summaryText.ts）。 */
     summaryAi?: { near: boolean; today: { neurons: number; cap: number } } | null;
   };
   waste: {
-    unparsed: number;
-    parseFailed: number;
-    fetchFailuresLastDay: number;
+    unparsed: number | null;
+    parseFailed: number | null;
+    fetchFailuresLastDay: number | null;
   };
   usage?: {
     error?: string;
@@ -134,16 +138,39 @@ const jstClock = (iso: string) => {
   return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
 };
 /** 定時処理の抜け（health.ts cronGaps）を言葉に：大きい順に3つまで。続いて抜けたか、ばらばらかが分かるように。 */
-export function gapText(gaps: { from: string; to: string; n: number }[] | undefined): string {
+export function gapText(gaps: { from: string; to: string; n: number }[] | null | undefined): string {
   if (!gaps?.length) return "";
   const big = [...gaps].sort((a, b) => b.n - a.n).slice(0, 3);
   return `抜けた時間：${big.map((g) => (g.n === 1 ? `${jstClock(g.from)}` : `${jstClock(g.from)}〜${jstClock(g.to).split(" ")[1]}（${g.n}回）`)).join("・")}${gaps.length > 3 ? " ほか" : ""}。`;
 }
 
+/** 読めなかった欄を、まとまりの名前にする（先に合ったもの）。 */
+const UNREAD_NAMES: [RegExp, string][] = [
+  [/^room\.cron\./, "定時処理の回数"],
+  [/^state\.forecastImport$/, "過去の記録の取り込み"],
+  [/^state\.warnings\./, "警報・注意報の電文"],
+  [/^state\.\w+LastOk$/, "最後に取れた時刻"],
+  [/^state\.accountError/, "アカウントの処理の失敗"],
+  [/^state\.(openAlerts|watch)$/, "開いている警告・前の見張り"],
+  [/^state\.kochiLatest$/, "予報の最新の発表"],
+  [/^waste\./, "電文の数と大きさ"],
+  [/^room\./, "余裕（保存の量・書き込み）"],
+  [/^tables\./, "表の行数"],
+];
+export const unreadNames = (unread: string[]): string[] => [...new Set(unread.map((k) => UNREAD_NAMES.find(([re]) => re.test(k))?.[1] ?? k))];
+
 /** Judges /api/health (null when it could not be read: only the record's note, if any). */
 export function judgeHealth(h: HealthView | null, now: number, importReady: ImportReady | null = null): Judged {
   const problems: Finding[] = [];
   const notes: Finding[] = [];
+  const held: string[] = [];
+  const unread = new Set(h?.unread ?? []);
+  /** その欄を読めたか。読めなければ、その欄で決める知らせ（keys）を「判断できない」に入れる。 */
+  const canRead = (at: string, ...keys: string[]) => {
+    if (!unread.has(at)) return true;
+    held.push(...keys);
+    return false;
+  };
   const problem = (key: string, text: string) => problems.push({ key, text });
   const note = (key: string, text: string) => notes.push({ key, text });
   const ago = (iso: string | null | undefined) => (iso ? (now - Date.parse(iso)) / H : Infinity);
@@ -153,26 +180,28 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     const s = h.state,
       room = h.room,
       waste = h.waste;
+    // 読めなかった数（12/31 渡辺さん）：0 と見なさず、判断もしない。
+    if (unread.size) note("unread", `読めなかった数が ${unread.size}か所あります（${unreadNames([...unread]).join("・")}）。0 や「なし」ではなく「分からない」なので、そこは判断していません。`);
     // 状態
-    if (ago(s.forecastLastOk) > 0.5) problem("forecastStale", `予報の電文を最後に取れたのは ${hours(ago(s.forecastLastOk))}（5分ごとのはず）。`);
-    if (ago(s.typhoonLastOk) > 0.5) problem("typhoonStale", `台風の電文を最後に取れたのは ${hours(ago(s.typhoonLastOk))}。`);
-    if (s.chartsLastOk !== undefined && ago(s.chartsLastOk) > 1) note("chartsStale", `天気図の保存が最後にうまくいったのは ${hours(ago(s.chartsLastOk))}。`);
+    if (canRead("state.forecastLastOk", "forecastStale") && ago(s.forecastLastOk) > 0.5) problem("forecastStale", `予報の電文を最後に取れたのは ${hours(ago(s.forecastLastOk))}（5分ごとのはず）。`);
+    if (canRead("state.typhoonLastOk", "typhoonStale") && ago(s.typhoonLastOk) > 0.5) problem("typhoonStale", `台風の電文を最後に取れたのは ${hours(ago(s.typhoonLastOk))}。`);
+    if (canRead("state.chartsLastOk", "chartsStale") && s.chartsLastOk !== undefined && ago(s.chartsLastOk) > 1) note("chartsStale", `天気図の保存が最後にうまくいったのは ${hours(ago(s.chartsLastOk))}。`);
     // 雨雲レーダー：気象庁の一覧は約3時間分。2時間止まると、取り直せない時刻が出はじめる。
-    if (s.radarLastOk !== undefined) {
+    if (canRead("state.radarLastOk", "radarStale") && s.radarLastOk !== undefined) {
       if (ago(s.radarLastOk) > 2) problem("radarStale", `雨雲レーダーの保存が最後にうまくいったのは ${hours(ago(s.radarLastOk))}（約3時間を過ぎた分は取り直せない）。`);
       else if (ago(s.radarLastOk) > 1) note("radarStale", `雨雲レーダーの保存が最後にうまくいったのは ${hours(ago(s.radarLastOk))}。`);
     }
     // 長い先の予報：30分ごとに読む。配信の長い一覧は7日分なので、半日止まっても取り直せる（注意だけ）。
-    if (s.amedasLastOk !== undefined) {
+    if (canRead("state.amedasLastOk", "amedasStale") && s.amedasLastOk !== undefined) {
       // 気象庁は約10日置くので、すぐには失われない。半日で注意、2日で異常（取り直せる残りが減っていく）。
       if (ago(s.amedasLastOk) > 48) problem("amedasStale", `アメダスの観測の保存が最後にうまくいったのは ${hours(ago(s.amedasLastOk))}（約10日を過ぎた分は取り直せない）。`);
       else if (ago(s.amedasLastOk) > 12) note("amedasStale", `アメダスの観測の保存が最後にうまくいったのは ${hours(ago(s.amedasLastOk))}。`);
     }
     // 空気質は 2023-01 からいつでも取り直せるので、止まっても注意だけ（2日）。
-    if (s.airLastOk !== undefined && ago(s.airLastOk) > 48) note("airStale", `空気質の保存が最後にうまくいったのは ${hours(ago(s.airLastOk))}（後から取り直せる）。`);
+    if (canRead("state.airLastOk", "airStale") && s.airLastOk !== undefined && ago(s.airLastOk) > 48) note("airStale", `空気質の保存が最後にうまくいったのは ${hours(ago(s.airLastOk))}（後から取り直せる）。`);
     // 空気質の予測（11/25、airForecast.ts）：1時間ごとに取る。画面の今日と先の日はこの値なので、3時間で注意、1日で異常
     // （予報の履歴は持たないので、止まった間の予測は取り直せない。画面は取得の時刻と「2時間以上たっています」を出す）。
-    if (s.airForecastLastOk !== undefined) {
+    if (canRead("state.airForecastLastOk", "airForecastStale") && s.airForecastLastOk !== undefined) {
       if (ago(s.airForecastLastOk) > 24) problem("airForecastStale", `空気質の予測（CAMS）を最後に取れたのは ${hours(ago(s.airForecastLastOk))}（1時間ごとのはず、画面の今日と先の日が古いまま）。`);
       else if (ago(s.airForecastLastOk) > 3) note("airForecastStale", `空気質の予測（CAMS）を最後に取れたのは ${hours(ago(s.airForecastLastOk))}（1時間ごとのはず）。`);
     }
@@ -215,7 +244,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       else note("satelliteHole", said);
     }
     // 大気汚染の実測は1年さかのぼって取れる：2日で注意、2週間で異常（取り直せる残りが減っていく）。
-    if (s.soramameLastOk !== undefined) {
+    if (canRead("state.soramameLastOk", "soramameStale") && s.soramameLastOk !== undefined) {
       if (ago(s.soramameLastOk) > 14 * 24) problem("soramameStale", `大気汚染の実測（そらまめくん）の保存が最後にうまくいったのは ${hours(ago(s.soramameLastOk))}（1年を過ぎた分は取り直せない）。`);
       else if (ago(s.soramameLastOk) > 48) note("soramameStale", `大気汚染の実測（そらまめくん）の保存が最後にうまくいったのは ${hours(ago(s.soramameLastOk))}。`);
     }
@@ -237,12 +266,12 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     // 原本の控え（#370）：5分ごとに1日ずつ置くので、ふだんは0日。3日より多くたまったら注意（原本は R2 に残っている）。
     if (s.offsitePending !== undefined && s.offsitePending > 3) note("offsiteBehind", `GitHub の控えが ${s.offsitePending}日分たまっています（原本は R2 にあり、失われてはいない）。`);
     if (s.offsiteShort?.length) note("offsiteShort", `GitHub の控えに、そろわないファイルのある日が ${s.offsiteShort.length}日（${s.offsiteShort[0].day}：${s.offsiteShort[0].error}）。`);
-    if (s.longRangeLastOk !== undefined && ago(s.longRangeLastOk) > 12) note("longRangeStale", `長い先の予報の電文の保存が最後にうまくいったのは ${hours(ago(s.longRangeLastOk))}。`);
+    if (canRead("state.longRangeLastOk", "longRangeStale") && s.longRangeLastOk !== undefined && ago(s.longRangeLastOk) > 12) note("longRangeStale", `長い先の予報の電文の保存が最後にうまくいったのは ${hours(ago(s.longRangeLastOk))}。`);
     // 警報・注意報 (2026-11-18 渡辺さん OK)：配信の長い一覧は7日分。7日止まると取り戻せない（一覧から外れた電文は名前が
     // 分からず取りに行けない、#267）。1日で注意、3日で異常（まだ4日分は取り戻せるうちに気づく）。まだ一度も読んで
     // いない（記録が無い）ときは判断しない。
     const w = s.warnings;
-    if (w && (w.lastOk || w.fetchFailuresLastDay > 0)) {
+    if (canRead("state.warnings.lastOk", "warningStale") && w && (w.lastOk || (w.fetchFailuresLastDay ?? 0) > 0)) {
       const a = ago(w.lastOk);
       if (a > 72) problem("warningStale", `警報・注意報の電文の保存が最後にうまくいったのは ${hours(a)}（7日を過ぎた分は取り戻せない）。`);
       else if (a > 24) note("warningStale", `警報・注意報の電文の保存が最後にうまくいったのは ${hours(a)}。`);
@@ -251,7 +280,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     // 保存されない。長い一覧は 7 日なので、7 日以内に初めて見たものがあれば異常（まだ取り戻せるうちに直す）。
     // 7 日を過ぎたものだけになれば終わる（表は 400 日残るので count では判定しない）。recent が無い古い形は判定しない。
     const unkept = w?.unkeptKochi;
-    if (unkept && (unkept.recent ?? 0) > 0)
+    if (canRead("state.warnings.unkeptKochi", "warningUnkept") && unkept && (unkept.recent ?? 0) > 0)
       problem("warningUnkept", `高知の洪水予報 ${unkept.recent}通を保存していません（いちばん新しい ${unkept.latest ?? "不明"}）。7日のうちに WARNING_OFFICES を直さないと取り戻せません。`);
     // 欠けの発見（#299）：最新が届いても、間の定時の発表が抜けていれば欠け。取り戻せるのは長い一覧の7日まで。
     // まだ取り戻せる欠けが5日を過ぎたら異常（残り2日）、3時間を過ぎたら注意（次の回で取り戻せていない）。
@@ -290,28 +319,34 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       const lost = c.lostLastDay.reduce((n, l) => n + l.n, 0);
       if (lost) note("dataLost", `取り戻せない欠けが24時間で ${lost} 件（${c.lostLastDay.map((l) => `${l.source} ${l.n}`).join("・")}）。`);
     }
-    for (const a of s.openAlerts) problem(`alert:${a.key}`, `アプリの警告が開いたまま：${a.key}（${a.since} から）。`);
-    const errs = s.accountErrorsLastDay.reduce((n, e) => n + e.n, 0);
+    canRead("state.openAlerts", "alert");
+    for (const a of s.openAlerts ?? []) problem(`alert:${a.key}`, `アプリの警告が開いたまま：${a.key}（${a.since} から）。`);
+    canRead("state.accountErrorsLastDay", "accountErrors");
+    const accountErrors = s.accountErrorsLastDay ?? [];
+    const errs = accountErrors.reduce((n, e) => n + e.n, 0);
     const kinds = s.accountErrorKindsLastDay?.length ? `。種類：${s.accountErrorKindsLastDay.map((k) => `${failureKindName(k.kind)} ${k.n}`).join("・")}` : "";
-    if (errs >= 3) problem("accountErrors", `アカウントの処理の失敗が24時間で ${errs} 回（${s.accountErrorsLastDay.map((e) => `${e.place} ${e.n}`).join("・")}）${kinds}。`);
+    if (errs >= 3) problem("accountErrors", `アカウントの処理の失敗が24時間で ${errs} 回（${accountErrors.map((e) => `${e.place} ${e.n}`).join("・")}）${kinds}。`);
     else if (errs) note("accountErrors", `アカウントの処理の失敗が24時間で ${errs} 回。`);
-    for (const st of room.cron.stages) if (st.failed >= 3) problem(`cronFailed:${st.stage}`, `定時処理「${st.stage}」が24時間で ${st.failed} 回失敗。`);
-    if (room.cron.runsLastDay < 250) note("cronRuns", `定時処理の記録が、決まった24時間（288回）のうち ${room.cron.runsLastDay} 回。${gapText(room.cron.gaps)}`);
+    canRead("room.cron.stages", "cronFailed", "cronSlow");
+    const stages = room.cron.stages ?? [];
+    for (const st of stages) if (st.failed >= 3) problem(`cronFailed:${st.stage}`, `定時処理「${st.stage}」が24時間で ${st.failed} 回失敗。`);
+    if (room.cron.runsLastDay != null && room.cron.runsLastDay < 250) note("cronRuns", `定時処理の記録が、決まった24時間（288回）のうち ${room.cron.runsLastDay} 回。${gapText(room.cron.gaps)}`);
     // 余裕
     if (room.d1Size && room.d1Size.percent >= 50) note("d1Size", `データベースの大きさが上限の ${room.d1Size.percent}%。`);
-    if (room.d1WritesMonth.percent >= 50) note("d1Writes", `データベースの書き込み（月の見込み）が込みの量の ${room.d1WritesMonth.percent}%。`);
-    if (room.r2.percentOfFree >= 70) note("r2", `R2 が無料枠の ${room.r2.percentOfFree}%。`);
+    const writes = room.d1WritesMonth.percent;
+    if (writes != null && writes >= 50) note("d1Writes", `データベースの書き込み（月の見込み）が込みの量の ${writes}%。`);
+    if (room.r2.percentOfFree != null && room.r2.percentOfFree >= 70) note("r2", `R2 が無料枠の ${room.r2.percentOfFree}%。`);
     // 自前の上限（WPE 1-0・A03、shared/budgets.ts）：Cloudflare の上限よりずっと手前の、作りを見直す合図。
     const mb = (b: number) => `${Math.round(b / 1e6)}MB`;
     if (room.d1Size?.bytes != null && room.d1Size.bytes >= BUDGET.d1Bytes) note("budget:d1Size", `データベースの大きさ ${mb(room.d1Size.bytes)} が自前の上限 ${mb(BUDGET.d1Bytes)} を越えた（作りを見直す合図）。`);
-    if (room.d1WritesMonth.percent >= BUDGET.d1WritesPercent) note("budget:d1Writes", `データベースの書き込み（月の見込み）${room.d1WritesMonth.percent}% が自前の上限 ${BUDGET.d1WritesPercent}% を越えた（作りを見直す合図）。`);
+    if (writes != null && writes >= BUDGET.d1WritesPercent) note("budget:d1Writes", `データベースの書き込み（月の見込み）${writes}% が自前の上限 ${BUDGET.d1WritesPercent}% を越えた（作りを見直す合図）。`);
     if (room.r2.bytes != null && room.r2.bytes >= BUDGET.r2Bytes) note("budget:r2", `R2 の保存 ${mb(room.r2.bytes)} が自前の上限 ${mb(BUDGET.r2Bytes)} を越えた（作りを見直す合図）。`);
     const uw = h.usage?.workers;
     if (typeof uw?.requests === "number" && uw.requests >= BUDGET.requestsMonth) note("budget:requests", `今月の呼び出し ${uw.requests} 回が自前の上限 ${BUDGET.requestsMonth} 回を越えた（作りを見直す合図）。`);
     if (typeof uw?.cpuP50Us === "number" && uw.cpuP50Us / 1000 >= BUDGET.cpuP50Ms) note("budget:cpu", `1回の計算時間の代表値（中央値）${Math.round(uw.cpuP50Us / 1000)}ms が自前の上限 ${BUDGET.cpuP50Ms}ms を越えた（作りを見直す合図）。`);
     // まとめの文の言い回し（AI、β）：1日の自前の上限の8割。達したら、その日はルールの文だけ（画面は止まらない）。
     if (room.summaryAi?.near) note("summaryAi", `まとめの文の言い回し（AI）が、今日の上限 ${room.summaryAi.today.cap} ニューロンのうち ${room.summaryAi.today.neurons} を使用。`);
-    for (const st of room.cron.stages) if (st.max_ms >= 60_000) note(`cronSlow:${st.stage}`, `定時処理「${st.stage}」が長い（最長 ${Math.round(st.max_ms / 1000)}秒、待ち時間を含む）。`);
+    for (const st of stages) if (st.max_ms >= 60_000) note(`cronSlow:${st.stage}`, `定時処理「${st.stage}」が長い（最長 ${Math.round(st.max_ms / 1000)}秒、待ち時間を含む）。`);
     const cpu = h.usage?.workers?.cpuP99PercentOfRun;
     if (typeof cpu === "number" && cpu >= 30) note("cpuP99", `計算時間の長い回（99%）が1回の上限の ${cpu}%。`);
     // 実際の使用量（Cloudflare の集計）
@@ -328,15 +363,15 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     ];
     for (const [key, name, p] of high) if (typeof p === "number" && p >= 50) note(`month:${key}`, `今月の${name}が込みの量（無料枠）の ${p}%。`);
     // 無駄
-    if (waste.unparsed > 50) problem("unparsed", `読めていない電文が ${waste.unparsed} 通たまっています。`);
-    if (waste.parseFailed > 0) note("parseFailed", `読めなかった電文が ${waste.parseFailed} 通（解析器の見直しが要るかも）。`);
-    if (waste.fetchFailuresLastDay > 12) note("fetchFailures", `予報の取得の失敗が24時間で ${waste.fetchFailuresLastDay} 回。`);
+    if (canRead("waste.unparsed", "unparsed") && (waste.unparsed ?? 0) > 50) problem("unparsed", `読めていない電文が ${waste.unparsed} 通たまっています。`);
+    if ((waste.parseFailed ?? 0) > 0) note("parseFailed", `読めなかった電文が ${waste.parseFailed} 通（解析器の見直しが要るかも）。`);
+    if ((waste.fetchFailuresLastDay ?? 0) > 12) note("fetchFailures", `予報の取得の失敗が24時間で ${waste.fetchFailuresLastDay} 回。`);
   }
 
   // 過去の記録の取り込み: not a problem; a note only when the record could not be asked.
   if (importReady?.next && importReady.available === null) note("importUnknown", `記録に ${importReady.next} があるか確かめられませんでした（${importReady.reason}）。`);
 
-  return { problems, notes };
+  return { problems, notes, held };
 }
 
 export const RECORD_REPO = "shiromatz/Japan-Meteorological-Agency-Weather-Forecast";

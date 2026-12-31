@@ -142,6 +142,8 @@ export async function watchHealth(
   const over: { key: string; text: string }[] = [];
   for (const [key, r] of open) {
     if (still.has(key)) continue;
+    // 数が読めず判断できなかった知らせは、開いたままにする（読めなかっただけで「直りました」と言わない、12/31）。
+    if (judged.held.includes(key.split(":")[0])) continue;
     const done = await db
       .prepare("UPDATE health_alerts SET closed_at = ?, key = ? WHERE key = ? AND closed_at IS NULL")
       .bind(at, `${key}@${r.opened_at}`, key)

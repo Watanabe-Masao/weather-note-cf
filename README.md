@@ -857,7 +857,7 @@ Service Worker（`public/sw.js`）は、画面のファイルだけを扱いま�
 | `GET /api/typhoon` | 近づいている台風（気象庁の台風情報）。エッジに30分 |
 | `GET /api/typhoon-recent?from=YYYY-MM-DD` ・ `GET /api/typhoon-telegrams?number=yyNN` | 保存した台風の電文から：その日からの台風／1つの台風の当時の発表 |
 | `POST /api/client-error` ・ `POST /api/csp-report` | 端末のエラーと CSP の違反の報告（数えるだけ、`worker/src/clientErrors.ts`） |
-| `GET /api/health` | 監視と管理：使用量と余裕、保存の量、取れた・取れなかった時刻、毎時の見張りの最後の結果（件数と時刻だけ）。エッジに1分 |
+| `GET /api/health` | 監視と管理：使用量と余裕、保存の量、取れた・取れなかった時刻、毎時の見張りの最後の結果（件数と時刻だけ）。読めなかった数は `null` で、場所を `unread` に並べる（0 とは書かない）。エッジに1分 |
 | `GET /api/auth/me` | ログイン中の人（いなければ `null`）と、初期設定ができるか |
 | `POST /api/auth/login` | `{ loginId, password }` でログイン（Cookie が付く） |
 | `POST /api/auth/logout` | ログアウト |

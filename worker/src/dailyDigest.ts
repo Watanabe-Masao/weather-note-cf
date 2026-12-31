@@ -78,7 +78,7 @@ export async function digestLines(db: Db, now: number): Promise<DigestLine[]> {
  * 公開の /api/health や GitHub の issue には出さず、管理者だけに届くこの知らせにだけ書く（原因を見るため）。
  */
 export type CloudflareRuns =
-  | { ok: true; empty: boolean; runs: number; byStatus: Record<string, number>; cpuMaxMs: number; startedNotKept?: number; notStarted?: number }
+  | { ok: true; empty: boolean; runs: number; byStatus: Record<string, number>; cpuMaxMs: number; startedNotKept?: number | null; notStarted?: number }
   | { ok: false; error: string };
 export async function digestExtra(db: Db, now: number, cf?: CloudflareRuns, drive?: ArchiveEnv): Promise<string[]> {
   const from = new Date(now - 24 * 3_600_000).toISOString();
@@ -103,7 +103,7 @@ export async function digestExtra(db: Db, now: number, cf?: CloudflareRuns, driv
         ? `・Cloudflare の記録：読めませんでした（${cf.error.slice(0, 80)}）`
         : cf.empty
           ? "・Cloudflare の記録：空でした（Cloudflare 側でまだ取り込まれていないことがあります。0回という意味ではありません）"
-          : `・Cloudflare の記録：始めた回 ${cf.runs}回（${Object.entries(cf.byStatus).map(([k, n]) => `${k} ${n}`).join("・")}）・計算時間の最長 ${cf.cpuMaxMs}ms。始めたのに D1 に残らなかった回 ${cf.startedNotKept ?? 0}・始まらなかった回 ${cf.notStarted ?? 0}`,
+          : `・Cloudflare の記録：始めた回 ${cf.runs}回（${Object.entries(cf.byStatus).map(([k, n]) => `${k} ${n}`).join("・")}）・計算時間の最長 ${cf.cpuMaxMs}ms。始めたのに D1 に残らなかった回 ${cf.startedNotKept === null ? "（D1 の回数が読めず、分からない）" : (cf.startedNotKept ?? 0)}・始まらなかった回 ${cf.notStarted ?? 0}`,
     );
   // 雨雲レーダー・解析雨量（radarArchive.ts）：30分ごとの時刻が、9枚そろって残っているか。気象庁の一覧から外れた
   // 時刻は取り戻せないので、抜けた時刻を書く（データが欠けたことが分かるように）。今から1時間以内の時刻は、まだ
@@ -209,7 +209,9 @@ export function digestMessage(lines: DigestLine[], problems: Finding[], notes: F
     ? `毎朝の点検：異常が${problems.length}件あります`
     : failing.length || idle.length
       ? "毎朝の点検：うまくいかなかった回があります"
-      : notes.length
+      : notes.some((f) => f.key === "unread")
+        ? "毎朝の点検：読めなかった数があります"
+        : notes.length
         ? `毎朝の点検：問題なし（気づいたこと${notes.length}件）`
         : "毎朝の点検：問題なし";
   const row = (l: DigestLine) =>

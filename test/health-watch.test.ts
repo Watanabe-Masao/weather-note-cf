@@ -190,7 +190,7 @@ describe("毎時の見張り：取り込める月 (#262)", () => {
     });
     expect(r.importTold).toBeNull();
     const h = await health(s.db, T0);
-    const j = judgeHealth(h, T0, { ...h.state.forecastImport, available: null, reason: "fetch failed" });
+    const j = judgeHealth(h, T0, { ...h.state.forecastImport!, available: null, reason: "fetch failed" });
     expect(j.notes.map((n) => n.key)).toContain("importUnknown");
   });
 });

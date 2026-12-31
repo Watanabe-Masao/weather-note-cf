@@ -29,6 +29,7 @@ export const RUNBOOK: RunbookEntry[] = [
   { code: "R-12", title: "週の点検が止まった・抜けが見つかった", severity: "S3", keys: ["weeklyAuditStale"] },
   { code: "R-13", title: "原本の控え（GitHub）がたまる", severity: "S3", keys: ["offsiteBehind", "offsiteShort"] },
   { code: "R-14", title: "日ごとの観測が読めない・取れない・原因が分からない", severity: "S2", keys: ["dailyUnreadable", "dailyMissing", "dailyUnexplained"] },
+  { code: "R-15", title: "監視が数を読めない", severity: "S2", keys: ["unread"] },
 ];
 
 /** 知らせの key から手順を引く（`alert:missing:VPFD51` → `alert:missing`、`cronFailed:notify` → `cronFailed`）。 */
