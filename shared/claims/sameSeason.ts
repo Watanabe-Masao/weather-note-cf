@@ -22,6 +22,19 @@ export const SAME_SEASON_TOP = RANK_TOP;
 /** 1978 年からの表がある地点。 */
 export const SAME_SEASON_STATIONS: readonly string[] = ["47893"];
 
+/** 近い年の平均に使う年の数（この年の前の 10 年）。「1978 年から」の順位だけでは、近い年と比べてどうかが分からないため、記事に添える（12/31 渡辺さん）。 */
+export const RECENT_YEARS = 10;
+export interface RecentMean {
+  from: number;
+  to: number;
+  mean: number;
+}
+/** 年の順に並べた値の、終わりの 10 年の平均。1 年でも欠ければ null（ある年だけの平均にしない）。last はその終わりの年。 */
+export function recentMeanOf(all: readonly (number | undefined)[], last: number): RecentMean | null {
+  const near = all.slice(-RECENT_YEARS).filter((v) => v !== undefined);
+  return near.length < RECENT_YEARS ? null : { from: last - RECENT_YEARS + 1, to: last, mean: r1(near.reduce((a, v) => a + v, 0) / RECENT_YEARS) };
+}
+
 export type SameSeasonItem = "max" | "min" | "rain";
 export interface SameSeasonSide {
   rank: number;
@@ -48,6 +61,8 @@ export type SameSeasonClaim =
       top: RankList["top"];
       /** 図の元：これまでの年ごとの、この時季でいちばん大きい値と小さい値（雨は、雨の日の無い年は null）。 */
       byYear: readonly (readonly [year: number, high: number | null, low: number | null])[];
+      /** 近い 10 年の、前後 7 日の気温の平均（年ごとの平均の平均）。雨は出さない（雨の日だけの量の平均は、その時季の様子にならない）。 */
+      recent: RecentMean | null;
     }
   | { kind: "none"; why: "station" | "noValue" | "history" | "dry" };
 
@@ -61,6 +76,7 @@ export function sameSeasonOf(x: { station: string; date: string; item: SameSeaso
   const thisYear = +x.date.slice(0, 4);
   const others: DayValue[] = [];
   const byYear: [number, number | null, number | null][] = [];
+  const means: (number | undefined)[] = [];
   let missing = 0;
   let years = 0;
   const over = { high: 0, low: 0 };
@@ -80,10 +96,11 @@ export function sameSeasonOf(x: { station: string; date: string; item: SameSeaso
     if (y === thisYear) continue;
     years++;
     const vs = got.map(([, p]) => p);
+    means.push(vs.length ? vs.reduce((a, p) => a + p, 0) / vs.length : undefined);
     byYear.push([y, vs.length ? Math.max(...vs) : null, vs.length ? Math.min(...vs) : null]);
     if (vs.some((p) => p > v)) over.high++;
     if (vs.some((p) => p < v)) over.low++;
   }
   const r = ranksOf(others.map(([, p]) => p), v);
-  return { kind: "ok", station: x.station, date: x.date, item: x.item, v, n: others.length + 1, missing, years, high: { rank: r.high, years: over.high }, low: { rank: r.low, years: over.low }, same: r.same, top: topOf([...others, [x.date, v]]), byYear };
+  return { kind: "ok", station: x.station, date: x.date, item: x.item, v, n: others.length + 1, missing, years, high: { rank: r.high, years: over.high }, low: { rank: r.low, years: over.low }, same: r.same, top: topOf([...others, [x.date, v]]), byYear, recent: x.item === "rain" ? null : recentMeanOf(means, thisYear - 1) };
 }

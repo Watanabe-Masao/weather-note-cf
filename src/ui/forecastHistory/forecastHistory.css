@@ -239,3 +239,5 @@
 .mu-around span { white-space: nowrap; }
 .mu-last { margin: var(--space-2) 0; line-height: 1.6; color: var(--ink-secondary); }
 .mu-src { margin: 0; font-size: var(--size-xs); line-height: 1.5; color: var(--ink-secondary); }
+/* 降水確率の読み方の見出し：札の見出しは折らない決まりだが、これは長いので、幅 320 では折る。 */
+.pm-head { white-space: normal; }

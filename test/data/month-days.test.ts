@@ -41,12 +41,26 @@ describe("月の初めからの日数", () => {
     expect(line("rainDay", "2026-12-10", { rain: rain(...each) })).toMatchObject({ days: [], rank: { low: 1, same: 0 }, say: "low" });
   });
   it("MD4 この月に値の無い日があれば言わない。値の無い年と、その日が無い年（2/29）は比べない。表に行が無ければ全部断る", () => {
-    expect(line("rainDay", "2026-12-13", { rain: { "2026-12-04": null } })).toEqual({ id: "rainDay", days: null, rank: null, say: null });
+    expect(line("rainDay", "2026-12-13", { rain: { "2026-12-04": null } })).toEqual({ id: "rainDay", days: null, rank: null, say: null, recent: null });
     expect(line("rainDay", "2026-12-13", { rain: { "1984-12-04": null } }).rank).toMatchObject({ years: 48, left: 1 });
     // 1978〜2027 年の 50 年のうち、うるう年は 1980〜2024 の 12 年
     expect(line("rainDay", "2028-02-29", {}).rank).toMatchObject({ years: 13, left: 38 });
     expect(all("2026-12-13", { rain: { "1984-12-04": undefined } })).toEqual({ kind: "none", why: "history" });
     expect(all("2026-12-13", {}, "47662")).toEqual({ kind: "none", why: "station" });
+  });
+});
+
+describe("近い10年の平均（「1978年から」の順位に添える）", () => {
+  const now = days(2026, "12", 1, 2, 3);
+  it("この年の前の10年だけを、同じ日数で平均する。順位を言わない日は出さない", () => {
+    // 2016 年は 2 日、2025 年は 1 日（13 日より後の日は入れない）。2015 年とこの年は入れない → 3 日 ÷ 10 年
+    const over = { rain: rain(...now, ...days(2015, "12", 1, 2), ...days(2016, "12", 1, 2), ...days(2025, "12", 5, 20)) };
+    expect(line("rainDay", "2026-12-13", over).recent).toEqual({ from: 2016, to: 2025, mean: 0.3 });
+    expect(line("rainDay", "2026-12-09", over).recent, "9 日目").toBeNull();
+  });
+  it("10年のうち1年でも値の無い日があれば、平均を出さない", () => {
+    expect(line("rainDay", "2026-12-13", { rain: { ...rain(...now), "2020-12-04": null } }).recent).toBeNull();
+    expect(line("rainDay", "2026-12-13", { rain: { ...rain(...now), "2015-12-04": null } }).recent).not.toBeNull();
   });
 });
 

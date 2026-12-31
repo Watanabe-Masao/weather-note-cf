@@ -34,7 +34,7 @@ const DAY_END = 24 * HOUR;
 const shown = (v: number) => formatNumber(v, Number.isInteger(v) ? 0 : 1);
 const kindOf = (f: ValueFact): Kind | null => (f.origin.from === "forecast" ? f.origin.kind : null);
 /** 時間帯の集まりが 1 日全体（0〜24時）か。 */
-const whole = (f: ValueFact) => f.spans.length > 0 && f.spans[0][0] === 0 && f.spans[f.spans.length - 1][1] === DAY_END;
+export const whole = (f: ValueFact) => f.spans.length > 0 && f.spans[0][0] === 0 && f.spans[f.spans.length - 1][1] === DAY_END;
 /** 時間帯の言い方：「12〜24時」。 */
 const spanText = (f: ValueFact) => (f.spans.length ? `${f.spans[0][0] / HOUR}〜${f.spans[f.spans.length - 1][1] / HOUR}時` : "");
 /** 数の下の断り：24 時まで続く残りの時間帯は「12時〜」。 */
