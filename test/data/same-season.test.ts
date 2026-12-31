@@ -59,6 +59,15 @@ describe("1978 年からの前後 7 日の順位", () => {
     });
     expect(rain(0.5, {})).toEqual({ kind: "none", why: "dry" });
   });
+  it("SS10 近い10年の平均：10 年 × 15 日が全部そろうときだけ。1 日でも値が無ければ出さない（順位は出す）。10 年より前の欠けは関わらない", () => {
+    // 2016〜2025 年は 10.0℃、2020 年の 15 日だけ 20.0℃ → 平均 11.0℃
+    const year = (y: number, v: number | null) => Object.fromEntries(Array.from({ length: 15 }, (_, i) => [`${y}-12-${String(7 + i).padStart(2, "0")}`, v]));
+    expect(ok(15, year(2020, 20)).recent).toEqual({ from: 2016, to: 2025, mean: 11 });
+    const hole = ok(15, { ...year(2020, null), "2020-12-14": 30 });
+    expect(hole, "1 日だけ残った年").toMatchObject({ missing: 14, high: { rank: 2 }, recent: null });
+    expect(ok(15, { "2016-12-07": null }).recent, "1 日だけ欠けた年").toBeNull();
+    expect(ok(15, { "2015-12-14": null }).recent).toEqual({ from: 2016, to: 2025, mean: 10 });
+  });
   it("SS9 図の元：これまでの年ごとの、いちばん高い値と低い値（今年は入らない。雨の日の無い年は null）", () => {
     const c = ok(15, { "2000-12-10": 16, "2000-12-11": 4, "2026-12-13": 30 });
     expect(c.byYear).toHaveLength(48);

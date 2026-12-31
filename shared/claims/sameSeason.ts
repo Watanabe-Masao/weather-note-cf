@@ -61,7 +61,7 @@ export type SameSeasonClaim =
       top: RankList["top"];
       /** 図の元：これまでの年ごとの、この時季でいちばん大きい値と小さい値（雨は、雨の日の無い年は null）。 */
       byYear: readonly (readonly [year: number, high: number | null, low: number | null])[];
-      /** 近い 10 年の、前後 7 日の気温の平均（年ごとの平均の平均）。雨は出さない（雨の日だけの量の平均は、その時季の様子にならない）。 */
+      /** 近い 10 年の、前後 7 日の気温の平均（年ごとの平均の平均。値の無い日が 1 日でもあれば null）。雨は出さない（雨の日だけの量の平均は、その時季の様子にならない）。 */
       recent: RecentMean | null;
     }
   | { kind: "none"; why: "station" | "noValue" | "history" | "dry" };
@@ -96,7 +96,7 @@ export function sameSeasonOf(x: { station: string; date: string; item: SameSeaso
     if (y === thisYear) continue;
     years++;
     const vs = got.map(([, p]) => p);
-    means.push(vs.length ? vs.reduce((a, p) => a + p, 0) / vs.length : undefined);
+    means.push(vs.length === 2 * SAME_SEASON_HALF + 1 ? vs.reduce((a, p) => a + p, 0) / vs.length : undefined); // 値の無い日が 1 日でもある年は、残りの日だけの平均になるので使わない（月の初めからの日数と同じ）
     byYear.push([y, vs.length ? Math.max(...vs) : null, vs.length ? Math.min(...vs) : null]);
     if (vs.some((p) => p > v)) over.high++;
     if (vs.some((p) => p < v)) over.low++;

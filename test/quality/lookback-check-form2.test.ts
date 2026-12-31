@@ -58,6 +58,7 @@ describe("新しい構成（form 2）の記事の検査", () => {
     const near = (o: Record<string, unknown>) => warns(check(o)).filter((x: string) => x.startsWith("近い10年"));
     expect(near({ date: "2026-12-30", pos })).toEqual(["近い10年:pos"]);
     expect(near({ date: "2026-12-30", pos: `${pos}近い10年（2016〜2025年）の平均は17日です。` })).toEqual([]);
+    expect(near({ date: "2026-12-30", pos: "最低5℃未満の日は、1978年からの49年の同じ期間で、少ない方から第1位です。" }), "「位」と書いても見る").toEqual(["近い10年:pos"]);
     expect(near({ pos }), "前の記事は見ない").toEqual([]);
   });
   it("字数：線は本文全体に 1 つ。欄ごとの目安は、超えた所をまとめて 1 行の印", () => {

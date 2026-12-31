@@ -199,6 +199,35 @@ export function monthDaysOf(s, data) {
   if (nth !== l.rank[side]) return bad(`${side === "low" ? "少ない" : "多い"}方から ${l.rank[side]}番目`);
   return l.rank.same && !/並|同じ数|タイ/.test(s) ? bad(`同じ数の年がほかに ${l.rank.same}年ある。「並ぶ」と書く`) : { state: "ok", msg: "" };
 }
+/**
+ * 「近い10年（2016〜2025年）の平均は17.9日です」を、材料の事実の recent で確かめる。何の平均かが文に無ければ、前の 2 つの文（before、近い順）で読む。
+ * 平均は材料に何種類も出るので、数が材料にあるだけでは、別の物の平均を写した間違いが通る。
+ */
+export function recentMeanOf(s, before, data) {
+  const v = s.match(/平均は、?(?:およそ|約)?(\d+(?:\.\d+)?)(?:日|℃)/)?.[1];
+  if (!v) return { state: "unread", msg: "平均の値が読めない" };
+  const facts = (type) => (data.facts ?? []).filter((f) => f.type === type && f.ok).map((f) => f.claim);
+  /** その文が言っている物の事実。1 つに決まらなければ null。 */
+  const claimFor = (text) => {
+    if (/前後7日/.test(text)) {
+      const item = itemOf(text);
+      return facts("sameSeasonOf").find((c) => c.item === item) ?? null;
+    }
+    const m = +(text.match(/(\d+)月/)?.[1] ?? data.date.slice(5, 7));
+    const ofMonth = (c) => +c.date.slice(5, 7) === m;
+    if (/続/.test(text) && /雨/.test(text)) return facts("monthDryRunOf").find(ofMonth) ?? null;
+    const ids = [["rainDay", /雨の日/], ...FIRST_NAMES].filter(([, re]) => re.test(text)).map(([id]) => id);
+    return ids.length === 1 ? (facts("monthDaysOf").find(ofMonth)?.lines.find((l) => l.id === ids[0]) ?? null) : null;
+  };
+  const c = [s, ...before].reduce((hit, text) => hit ?? claimFor(text), null);
+  if (!c) return { state: "unread", msg: "何の平均かが読めない" };
+  const bad = (msg) => ({ state: "bad", msg });
+  const r = c.recent;
+  if (!r) return bad("材料に、この順位の近い10年の平均が無い");
+  const span = s.match(/(\d{4})年?[〜~](\d{4})年/);
+  if (span && (+span[1] !== r.from || +span[2] !== r.to)) return bad(`平均したのは ${r.from}〜${r.to}年`);
+  return v === r.mean.toFixed(v.includes(".") ? 1 : 0) ? { state: "ok", msg: "" } : bad(`この順位の近い10年の平均は ${r.mean.toFixed(1)}`);
+}
 /** 「この冬はじめての冬日」「今季はじめて3日続いた」「42日ぶりの夏日」を、材料の事実（seasonFirstOf）で確かめる。読めない文は null（ほかの読み方へ）。 */
 export function seasonFirstOf(s, data) {
   const ids = FIRST_NAMES.filter(([, re]) => re.test(s)).map(([id]) => id);
@@ -325,7 +354,8 @@ export function checkValues(a, data, texts) {
     else if (r.state === "unread") warn.push({ rule, where, msg: `「${s}」：${ask}${r.msg ? `（${r.msg}）` : ""}` });
   };
   for (const t of texts)
-    for (const s of t.text.split("。").map((x) => x.trim()).filter(Boolean)) {
+    for (const [i, s, all] of t.text.split("。").map((x) => x.trim()).filter(Boolean).map((x, i, all) => [i, x, all])) {
+      if (/近い10年/.test(s)) put("近い10年", t.where, s, recentMeanOf(s, all.slice(Math.max(0, i - 2), i).reverse(), data), "材料の、同じ順位の行の平均か");
       if (t.where !== "end" && (LATER.test(s) || SINCE_RECORD.test(s) || HISTORY.test(s) || SAME_SEASON.test(s) || RAIN_RANGE.test(s) || SPREAD.test(s))) put("後の日", t.where, s, laterOf(s, data), "その日までの値だけで成り立つか");
       // 結びは次の日の話、控えは別の日の式が並ぶので、何の数かは見ない。
       if (t.where !== "end" && !t.where.startsWith("memo")) for (const msg of whatOf(s, data).bad) fail.push({ rule: "何の数か", where: t.where, msg });

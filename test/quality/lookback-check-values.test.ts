@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
 import { checkArticle } from "../../scripts/lookback-check-lib.mjs";
 // @ts-expect-error 型の無い .mjs
-import { checkValues, dewOf, laterOf, outsideOf } from "../../scripts/lookback-check-values.mjs";
+import { checkValues, dewOf, laterOf, outsideOf, recentMeanOf } from "../../scripts/lookback-check-values.mjs";
 // @ts-expect-error 型の無い .mjs
 import { whatOf } from "../../scripts/lookback-check-what.mjs";
 
@@ -126,4 +126,42 @@ it("本体は、JSON があれば値で、無ければ言葉で見る（結び e
   const later = (r: { fail: { rule: string; where: string }[]; warn: { rule: string; where: string }[] }) => [r.fail, r.warn].map((x) => x.filter((y) => y.rule === "後の日").map((y) => y.where));
   expect(later(checkArticle(a, null, [], material()))).toEqual([["s[0].p[0]"], []]);
   expect(later(checkArticle(a, null))).toEqual([[], ["lead", "s[0].p[0]"]]);
+});
+
+describe("近い10年の平均（「1978年から」の順位に添える）", () => {
+  const near = (mean: number) => ({ from: 2016, to: 2025, mean });
+  // 12/30 の材料と同じ形と値：5℃未満の日 17.9 日・雨の日 4.8 日・雨の無い日の続き 14.5 日。最高は作った値。
+  const m = material({
+    facts: [
+      { type: "sameSeasonOf", ok: true, claim: { item: "max", recent: near(13.2) } },
+      { type: "sameSeasonOf", ok: true, claim: { item: "min", recent: null } },
+      { type: "monthDaysOf", ok: true, claim: { date: "2026-12-05", lines: [{ id: "rainDay", recent: near(4.8) }, { id: "min5", recent: near(17.9) }] } },
+      { type: "monthDryRunOf", ok: true, claim: { date: "2026-12-05", recent: near(14.5) } },
+    ],
+  });
+  const min5 = "最低5℃未満の日は、12月の30日までで6日";
+  const rank = "1978年からの49年の同じ30日間で、いちばん少ない数です";
+  const said = (s: string, ...before: string[]) => recentMeanOf(s, before, m).state;
+  it("前の文が言っている物の平均と照らす。材料にある別の物の平均・違う年を書いたら落とす", () => {
+    expect(said("近い10年（2016〜2025年）の平均は17.9日です", rank, min5)).toBe("ok");
+    expect(said("近い10年（2016〜2025年）の平均はおよそ18日です", rank, min5), "丸めた数").toBe("ok");
+    expect(recentMeanOf("近い10年（2016〜2025年）の平均は4.8日です", [rank, min5], m), "雨の日の平均").toEqual({ state: "bad", msg: "この順位の近い10年の平均は 17.9" });
+    expect(said("近い10年の平均は17日です", rank, min5), "切り捨て").toBe("bad");
+    expect(recentMeanOf("近い10年（2015〜2024年）の平均は17.9日です", [rank, min5], m)).toEqual({ state: "bad", msg: "平均したのは 2016〜2025年" });
+  });
+  it("雨の無い日の続き・前後7日の気温も、それぞれの平均で見る。材料に平均が無ければ落とす", () => {
+    expect(said("近い10年の平均は14.5日です", "1mm以上の雨の無い日がいちばん長く続いたのは5日")).toBe("ok");
+    expect(said("近い10年の平均は4.8日です", "1mm以上の雨の無い日がいちばん長く続いたのは5日")).toBe("bad");
+    expect(said("近い10年の、前後7日の最高気温の平均は13.2℃です")).toBe("ok");
+    expect(said("近い10年の平均は2.7℃です", "最低は、1978年からの12月5日の前後7日で、低い方から3番目です")).toBe("bad");
+  });
+  it("値や、何の平均かが読めない文は決めずに印。記事の検査を通しても同じ", () => {
+    expect(said("近い10年", rank, min5)).toBe("unread");
+    expect(said("近い10年の平均は17.9日です", rank)).toBe("unread");
+    const run = (text: string) => checkValues({ date: m.date }, m, [{ where: "pos", text }]);
+    const rules = (list: { rule: string }[]) => list.map((x) => x.rule).filter((x) => x === "近い10年");
+    expect(rules(run(`${min5}。近い10年の平均は4.8日です。`).fail)).toEqual(["近い10年"]);
+    expect(rules(run(`${min5}。近い10年。`).warn)).toEqual(["近い10年"]);
+    expect(rules([...run(`${min5}。近い10年の平均は17.9日です。`).fail, ...run(`${min5}。近い10年の平均は17.9日です。`).warn])).toEqual([]);
+  });
 });
