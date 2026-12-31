@@ -9,7 +9,7 @@
 import { addDays } from "../dates";
 import { meets, TH, type Threshold } from "../weatherThresholds";
 import { ranksOf, r1 } from "../wpe/ops/standing";
-import { SAME_SEASON_FROM, SAME_SEASON_STATIONS } from "./sameSeason";
+import { type RecentMean, recentMeanOf, SAME_SEASON_FROM, SAME_SEASON_STATIONS } from "./sameSeason";
 import { FIRST_LINES } from "./seasonFirst";
 
 /** 数える線：雨の日（1mm 以上）と、季節の始まりと同じ気温の線。 */
@@ -27,6 +27,8 @@ export interface MonthDaysLine {
   rank: { high: number; low: number; same: number; years: number; left: number } | null;
   /** 年どうしの順位を言ってよい側。無ければ null。 */
   say: "high" | "low" | null;
+  /** 近い 10 年の、同じ期間の日数の平均。年どうしで言わない日と、欠けた年のあるときは null。 */
+  recent: RecentMean | null;
 }
 export type MonthDaysClaim = { kind: "ok"; station: string; date: string; /** 月の初めからの日数（この日を含む）。 */ of: number; lines: readonly MonthDaysLine[] } | { kind: "none"; why: "station" | "history" };
 
@@ -45,12 +47,12 @@ function monthValues(year: number, month: string, of: number, past: (d: string) 
   return known ? out : null;
 }
 /** これまでの年の数（others、比べられない年は undefined）と比べた順位と、年どうしで言ってよい側。 */
-function rankAmong(all: readonly (number | undefined)[], n: number, of: number) {
+function rankAmong(all: readonly (number | undefined)[], n: number, of: number, last: number) {
   const others = all.filter((v) => v !== undefined);
   const { high, low, same } = ranksOf(others, n);
   const can = of >= MONTH_DAYS_MIN && others.length > 0 && same <= MONTH_DAYS_SAME;
   const say: "high" | "low" | null = can && high <= MONTH_DAYS_TOP ? "high" : can && low <= MONTH_DAYS_TOP ? "low" : null;
-  return { rank: { high, low, same, years: others.length + 1, left: all.length - others.length }, say };
+  return { rank: { high, low, same, years: others.length + 1, left: all.length - others.length }, say, recent: say && recentMeanOf(all, last) };
 }
 
 /** past：その日までの日の値（欠測・資料不足は null、表に行が無い日は undefined）。date より後の日は読まない。 */
@@ -64,15 +66,15 @@ export function monthDaysOf(x: { station: string; date: string; past: (date: str
     /** その年の、月の初めから of 日の中の当てはまった日。 */
     const hits = (year: number) => monthValues(year, month, of, (d) => x.past(d, item), () => (hole = true))?.flatMap(([d, v]) => (meets(th as Threshold, v) ? [d] : [])) ?? null;
     const days = hits(thisYear);
-    if (!days) return { id, days, rank: null, say: null };
+    if (!days) return { id, days, rank: null, say: null, recent: null };
     const all = Array.from({ length: thisYear - SAME_SEASON_FROM }, (_, i) => hits(SAME_SEASON_FROM + i)?.length);
-    return { id, days, ...rankAmong(all, days.length, of) };
+    return { id, days, ...rankAmong(all, days.length, of, thisYear - 1) };
   });
   return hole ? { kind: "none", why: "history" } : { kind: "ok", station: x.station, date: x.date, of, lines };
 }
 
 export type MonthDryRunClaim =
-  | { kind: "ok"; station: string; date: string; of: number; /** 1mm 以上の雨の無い日の、いちばん長い続き（日数。毎日雨なら 0）と、その期間（同じ長さなら全部）。 */ n: number; runs: readonly { from: string; to: string }[]; rank: { high: number; low: number; same: number; years: number; left: number }; /** 年どうしで言ってよい側（high＝長い方）。 */ say: "high" | "low" | null }
+  | { kind: "ok"; station: string; date: string; of: number; /** 1mm 以上の雨の無い日の、いちばん長い続き（日数。毎日雨なら 0）と、その期間（同じ長さなら全部）。 */ n: number; runs: readonly { from: string; to: string }[]; rank: { high: number; low: number; same: number; years: number; left: number }; /** 年どうしで言ってよい側（high＝長い方）。 */ say: "high" | "low" | null; /** 近い 10 年の、いちばん長い続きの平均。 */ recent: RecentMean | null }
   | { kind: "none"; why: "station" | "history" | "noValue" };
 
 /**
@@ -105,5 +107,5 @@ export function monthDryRunOf(x: { station: string; date: string; past: (date: s
   const all = Array.from({ length: thisYear - SAME_SEASON_FROM }, (_, i) => runsOf(SAME_SEASON_FROM + i)?.n);
   if (hole) return { kind: "none", why: "history" };
   if (!mine) return { kind: "none", why: "noValue" };
-  return { kind: "ok", station: x.station, date: x.date, of, ...mine, ...rankAmong(all, mine.n, of) };
+  return { kind: "ok", station: x.station, date: x.date, of, ...mine, ...rankAmong(all, mine.n, of, thisYear - 1) };
 }

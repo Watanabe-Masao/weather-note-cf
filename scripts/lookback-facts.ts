@@ -13,7 +13,7 @@ import { type EveningFall, type HourDiffClaim, type HourDiffItem, hourDiffOf, ty
 import { type DayValue, RANK_TOP, type RankList, topOf } from "../shared/claims/recentRank";
 import { RAIN_RANGE_HALF, type RainRangeClaim, type RainStep, rainRangeOf } from "../shared/claims/rainRange";
 import { rainShapeOf } from "../shared/claims/rainShape";
-import { SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, type SameSeasonItem, sameSeasonOf } from "../shared/claims/sameSeason";
+import { type RecentMean, SAME_SEASON_FROM, SAME_SEASON_HALF, SAME_SEASON_TOP, type SameSeasonClaim, type SameSeasonItem, sameSeasonOf } from "../shared/claims/sameSeason";
 import { AGO_MIN, FIRST_RUN, type FirstLineClaim, type FirstLineId, ORDER_TOP, seasonFirstOf } from "../shared/claims/seasonFirst";
 import { seasonNormalsOf, seasonTempClaimOf } from "../shared/claims/seasonTemp";
 import { type SeasonSpreadClaim, type SpreadStep, seasonSpreadOf } from "../shared/claims/seasonSpread";
@@ -109,16 +109,19 @@ const SAME_SEASON_SAID: Readonly<Record<SameSeasonItem, { sides: readonly (reado
   min: { sides: [["high", "高い"], ["low", "低い"]], among: () => "" },
   rain: { sides: [["high", "多い"]], among: (n) => `1mm以上の雨の日${n}日のうち、` },
 };
+/** 「1978年から」の順位に添える、近い10年の平均（docs/lookback.md「この日の位置」）。 */
+const recentText = (r: RecentMean | null, what: string, unit: string) => (r ? [`近い10年（${r.from}〜${r.to}年）の${what}の平均は${r.mean.toFixed(1)}${unit}${unit === "日" && r.mean >= 10 ? `（およそ${r.mean.toFixed(0)}日）` : ""}`] : []);
 /** 1978 年からの前後 7 日の順位を、書く役が読む形に。言う線（SAME_SEASON_TOP）に入らない側は出さない。 */
 function sameSeasonLines(c: Extract<SameSeasonClaim, { kind: "ok" }>): string[] {
   const gap = c.missing ? `（値の無い日が${c.missing}日あり、順位はその分下がるかもしれない）` : "";
   const { sides, among } = SAME_SEASON_SAID[c.item];
-  return sides.flatMap(([k, word]) => {
+  const said = sides.flatMap(([k, word]) => {
     const { rank, years } = c[k];
     if (rank > SAME_SEASON_TOP) return [];
     const tie = c.same ? `に並ぶ（同じ値の日がほかに${c.same}日）` : "";
     return [`${among(c.n)}${word}方から${rank}番目${tie}。もっと${word}日があった年は、これまでの${c.years}年${years ? `のうち${years}年` : "に無い"}${gap}`];
   });
+  return said.length ? [...said, ...recentText(c.recent, `前後${SAME_SEASON_HALF}日の${c.item === "max" ? "最高" : "最低"}気温`, "℃")] : said;
 }
 /** 季節の始まりの線の呼び名（書く役が読む材料の印。画面の言葉ではない）。 */
 const FIRST_NAME: Record<FirstLineId, string> = { winterDay: "冬日（最低0℃未満）", min5: "最低5℃未満の日", max10: "最高10℃未満の日", summerDay: "夏日（最高25℃以上）", midsummerDay: "真夏日（最高30℃以上）", hotDay: "猛暑日（最高35℃以上）", min25: "最低25℃以上の日" };
@@ -155,7 +158,7 @@ function monthLineOf(date: string, of: number, l: MonthDaysLine): string[] {
   const count = `${MONTH_LINE_NAME[l.id]}は、${m}月1日から${of}日までの${of}日間で${l.days.length}日${l.days.length ? `（${l.days.map((d) => +d.slice(8)).join("・")}日）` : ""}`;
   if (!l.say) return [count];
   const { same, years, left } = l.rank!;
-  return [`${count}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${of}日間の中で、${l.say === "high" ? "多い" : "少ない"}方から${l.rank![l.say]}番目${same ? `に並ぶ（同じ数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`];
+  return [`${count}。${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${of}日間の中で、${l.say === "high" ? "多い" : "少ない"}方から${l.rank![l.say]}番目${same ? `に並ぶ（同じ数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`, ...recentText(l.recent, `、${m}月1日から${of}日までの${of}日間の${MONTH_LINE_NAME[l.id]}`, "日")];
 }
 const NORTH_DRY_WHY = { station: "確かめていない地点", noValue: "使う時刻の値が無いか、昼の風の向きが決まらない", notSunny: "晴れ（日照6時間以上・雨0mm）が2日続いていない" } as const;
 /** 晴れの続きの中で昼の風が北寄りに変わった日を、書く役が読む形に。風と露点は並べるだけで、わけにしない。 */
@@ -255,7 +258,7 @@ function monthDryRunLine(c: Extract<MonthDryRunClaim, { kind: "ok" }>): string {
   const head = `${m}月1日から${c.of}日までの${c.of}日間で、1mm以上の雨の無い日がいちばん長く続いたのは${c.n}日${c.n ? `（${span}）` : ""}`;
   if (!c.say) return head;
   const { same, years, left } = c.rank;
-  return `${head}。この${c.n}日という長さは、${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${c.of}日間のいちばん長い続きどうしを比べて、${c.say === "high" ? "長い" : "短い"}方から${c.rank[c.say]}番目${same ? `に並ぶ（同じ日数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}`;
+  return `${head}。この${c.n}日という長さは、${SAME_SEASON_FROM}年からの${years}年の、${m}月1日からの${c.of}日間のいちばん長い続きどうしを比べて、${c.say === "high" ? "長い" : "短い"}方から${c.rank[c.say]}番目${same ? `に並ぶ（同じ日数の年がほかに${same}年）` : ""}${left ? `（値の無い日があって比べていない年が${left}年）` : ""}${recentText(c.recent, `、${m}月1日から${c.of}日までの${c.of}日間のいちばん長い続き`, "日").map((x) => `。${x}`).join("")}`;
 }
 /** 月の中の順位に、上位の日付と値を添えるのは、この順位まで。 */
 const MONTH_LIST_TOP = 3;

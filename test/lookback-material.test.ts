@@ -240,8 +240,8 @@ describe("型の事実", () => {
   it("1978年からの前後7日の順位：季節の境目では前の季節の表も使い、10番目までの側だけを、年の数と一緒に", async () => {
     // 12/6 の最高 15.6。上は 今年の 11/29（17.9）・11/30（18.0）と 2010/12/13（16）
     const [max, min] = m.facts.filter((f: Fact) => f.type === "sameSeasonOf");
-    expect(max).toMatchObject({ ok: true, claim: { n: 727, missing: 1, years: 48, high: { rank: 4, years: 1 }, 順位: ["高い方から4番目。もっと高い日があった年は、これまでの48年のうち1年（値の無い日が1日あり、順位はその分下がるかもしれない）"] } });
-    expect(min).toMatchObject({ claim: { same: 7, 順位: ["高い方から1番目に並ぶ（同じ値の日がほかに7日）。もっと高い日があった年は、これまでの48年に無い"] } });
+    expect(max).toMatchObject({ ok: true, claim: { n: 727, missing: 1, years: 48, high: { rank: 4, years: 1 }, 順位: ["高い方から4番目。もっと高い日があった年は、これまでの48年のうち1年（値の無い日が1日あり、順位はその分下がるかもしれない）", "近い10年（2016〜2025年）の前後7日の最高気温の平均は10.0℃"] } });
+    expect(min).toMatchObject({ claim: { same: 7, 順位: ["高い方から1番目に並ぶ（同じ値の日がほかに7日）。もっと高い日があった年は、これまでの48年に無い", expect.stringMatching(/^近い10年（2016〜2025年）の前後7日の最低気温の平均は/)] } });
     expect(text).toContain('の中の順位（sameSeasonOf）：{"順位":["高い方から4番目');
     const none = await go(web((u) => (u.pathname === "/api/season-history" ? new Response("", { status: 404 }) : null)));
     expect(none.missing).toContainEqual({ what: "1978年からの日ごとの値", why: expect.stringContaining("HTTP 404") });
@@ -393,11 +393,11 @@ describe("型の事実", () => {
     const history = ([12, 3, 6, 9] as const).map((start) => ({ start, years: Array.from({ length: 50 }, (_, i) => 1977 + i).map((year) => ({ year, days: seasonGrid(start).filter((md) => dateIn(year, start, md)).map((md) => [md, 20, 10, 15, 0, wet.has(dateIn(year, start, md)!) ? 5 : 0]) })) }));
     const at = (date: string) => factsOf({ station: "47893", date, days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).filter((x) => x.type === "monthDaysOf") as unknown as { claim: { 言えること: unknown } }[];
     const facts = at("2026-12-10");
-    expect(facts[0].claim.言えること).toEqual(["1mm以上の雨の日は、12月1日から10日までの10日間で3日（2・5・9日）。1978年からの49年の、12月1日からの10日間の中で、多い方から1番目に並ぶ（同じ数の年がほかに1年）"]);
+    expect(facts[0].claim.言えること).toEqual(["1mm以上の雨の日は、12月1日から10日までの10日間で3日（2・5・9日）。1978年からの49年の、12月1日からの10日間の中で、多い方から1番目に並ぶ（同じ数の年がほかに1年）", "近い10年（2016〜2025年）の、12月1日から10日までの10日間の1mm以上の雨の日の平均は0.0日"]);
     expect(facts[1].claim.言えること, "11 月は 1 日も無い").toBe("当てはまる日は無い");
     expect(at("2026-12-09")[0].claim.言えること, "9 日目は年どうしで言わない").toEqual(["1mm以上の雨の日は、12月1日から9日までの9日間で3日（2・5・9日）"]);
     const run = factsOf({ station: "47893", date: "2026-12-10", days: [], hours: [], fetchedAt: NOW, normals: null, history } as unknown as Parameters<typeof factsOf>[0]).filter((x) => x.type === "monthDryRunOf") as unknown as { claim: { 言えること: string } }[];
-    expect(run[0].claim.言えること).toBe("12月1日から10日までの10日間で、1mm以上の雨の無い日がいちばん長く続いたのは3日（6〜8日）。この3日という長さは、1978年からの49年の、12月1日からの10日間のいちばん長い続きどうしを比べて、短い方から1番目");
+    expect(run[0].claim.言えること).toBe("12月1日から10日までの10日間で、1mm以上の雨の無い日がいちばん長く続いたのは3日（6〜8日）。この3日という長さは、1978年からの49年の、12月1日からの10日間のいちばん長い続きどうしを比べて、短い方から1番目。近い10年（2016〜2025年）の、12月1日から10日までの10日間のいちばん長い続きの平均は10.0日（およそ10日）");
     const state = (s: string, f: unknown = facts) => laterOf(s, { ...m, date: "2026-12-10", facts: f }).state;
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が3日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("ok");
     expect(state("12月は10日までの10日間に、1mm以上の雨の日が4日あり、1978年からの49年の同じ期間で多い方から1番目に並びます")).toBe("bad");
