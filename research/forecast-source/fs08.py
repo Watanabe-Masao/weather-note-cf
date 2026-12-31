@@ -6,6 +6,7 @@
                                           ログには件数・欠けの数だけを出し、URL や値の一覧は出さない。
   python3 -I fs08.py check <フォルダ> <main の shared>  2024-02〜2026-10 で、リポジトリの型の判定（node）と、ここの判定が同じか確かめる
   python3 -I fs08.py run <フォルダ>        手前の期間で1回だけ数える（前の期間の値も並べる）
+  python3 -I fs08.py pop <フォルダ>        降水確率の読み方を、週間予報だけで数える（季節・何日前でも分ける。標準の道具だけで動く）
 """
 import contextlib
 import io
@@ -283,6 +284,64 @@ def run(folder):
         print(" ", pn, "  ".join(f"{n} {v * 100:.0f}%（{c}）" for n, v, c in calib(fc, rain, per)))
 
 
+def pop_table(folder):
+    """週間予報（2〜7日前、1日の降水確率）だけの表と、差の 95% の幅。前日の府県予報は 6 時間ごとの確率なので混ぜない（README「種類で分けた数え直し」）。"""
+    import random
+    from fs04_season import load_wx_pop
+    fc, rain = load_wx_pop(folder), {}
+    for name in ("fs07_rain_47893_early.csv", "fs04_rain_47893.csv"):
+        with open(os.path.join(HERE, name), encoding="utf-8-sig") as f:
+            next(f)
+            for line in f:
+                d, v = line.strip().split(",")[:2]
+                if v:
+                    rain[date.fromisoformat(d)] = float(v)
+    season = lambda t: "冬春夏秋"[t.month % 12 // 3]
+    periods = (("手前（2021-11〜2024-01）", EARLY), ("前の期間（2024-02〜2026-10）", (TRAIN[0], TEST[1])))
+    rows = [(i, t, L, fc[(t, L)]["pop"], rain[t] >= 1) for i, (_, per) in enumerate(periods) for t in days(*per) for L in range(1, 8)
+            if fc.get((t, L), {}).get("pop") is not None and t in rain]
+    bands = [("0%", 0, 0), ("10%", 10, 10), ("20%", 20, 20), ("30%", 30, 30), ("40%", 40, 40), ("50%", 50, 50), ("60〜70%", 60, 70), ("80〜100%", 80, 100)]
+
+    def line(head, keep):
+        out = []
+        for _, lo, hi in bands:
+            r = [x for x in rows if lo <= x[3] <= hi and keep(x)]
+            out.append(f"{100 * sum(x[4] for x in r) / len(r):.0f}%（{len(r):,}件・{len({x[1] for x in r})}日）" if r else "なし")
+        print(f"| {head} | " + " | ".join(out) + " |")
+
+    for title, keep in [("週間予報", lambda x: x[2] > 1), ("前日の府県予報（6時間ごとのいちばん高い値）", lambda x: x[2] == 1)] + \
+            [(f"週間予報・{s}", lambda x, s=s: x[2] > 1 and season(x[1]) == s) for s in "冬春夏秋"] + \
+            [(f"週間予報・{a}〜{a + 1}日前", lambda x, a=a: x[2] in (a, a + 1)) for a in (2, 4, 6)]:
+        print(f"\n{title}")
+        for i, (pn, _) in enumerate(periods):
+            line(pn, lambda x, i=i: x[0] == i and keep(x))
+
+    def diff(p, a, b, B=2000):  # 対象日を7日ずつの塊で選び直す
+        per = {}
+        for x in rows:
+            if x[3] == p:
+                c = per.setdefault((x[1] - EARLY[0]).days // 7, [0, 0, 0, 0])
+                for k, g in ((0, a), (2, b)):
+                    if g(x):
+                        c[k] += x[4]
+                        c[k + 1] += 1
+        v, rnd, got = list(per.values()), random.Random(7), []
+        of = lambda s: [sum(c[k] for c in s) for k in range(4)]
+        for _ in range(B):
+            w = of(rnd.choices(v, k=len(v)))
+            if w[1] and w[3]:
+                got.append(100 * (w[0] / w[1] - w[2] / w[3]))
+        got.sort()
+        w = of(v)
+        return f"{100 * (w[0] / w[1] - w[2] / w[3]):+.1f}（{got[int(.025 * len(got))]:+.1f}〜{got[int(.975 * len(got))]:+.1f}）"
+
+    print("\n差（2 つの期間を合わせて、ポイント。かっこは 95% の幅）")
+    wk = lambda x: x[2] > 1
+    for p in (20, 30, 40, 50):
+        print(f"| {p}% | {diff(p, lambda x: wk(x) and season(x[1]) == '夏', lambda x: wk(x) and season(x[1]) == '冬')} | "
+              f"{diff(p, lambda x: x[2] >= 6, lambda x: x[2] in (2, 3))} | {diff(p, lambda x: x[2] == 1, wk)} |")
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "fetch":
@@ -291,3 +350,5 @@ if __name__ == "__main__":
         sys.exit(0 if check(sys.argv[2], sys.argv[3]) else 1)
     elif cmd == "run":
         run(sys.argv[2])
+    elif cmd == "pop":
+        pop_table(sys.argv[2])

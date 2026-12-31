@@ -185,7 +185,7 @@ export function ForecastHistoryPanel({ store, station, date, chart }: { store: W
       />
       {/* ふだんの動き（12/25 渡辺さん「案A」）：先の日だけ。選んだ発表でなく、いちばん新しい発表の分。 */}
       {when === "ahead" && <Suspense fallback={null}><MoveUsual slot={slots.find((s) => s.key === latest) ?? null} day={date} station={station} /></Suspense>}
-      {/* 降水確率の読み方（12/31 渡辺さん「見本の形で出す」）：先の日だけ。いちばん新しい発表の確率で、これまで実際に降った割合。 */}
+      {/* 降水確率の読み方（12/31 渡辺さん「見本の形で出す」）：先の日だけ。いちばん新しい発表が週間予報のとき、その確率で、これまで実際に降った割合。 */}
       {when === "ahead" && <Suspense fallback={null}><PopMeans slot={slots.find((s) => s.key === latest) ?? null} day={date} station={station} /></Suspense>}
       <ChangeList changes={changes} pairs={pairs} onPick={pickByHand} />
       <PointPicker day={date} point={point} latest={pointLatest} onPoint={onPoint} rainAt={rainAtPoint} />
