@@ -173,6 +173,21 @@ export function windOfDay(all: Record<string, unknown>, day: string): Record<str
   return Object.fromEntries(Object.entries(all).filter(([k]) => at(k) >= from && at(k) < from + DAY));
 }
 
+/** 前の日の終わりから、これだけ後の観測が返事に載っていれば、途中の抜けは「まだ載っていない」ではなく「気象庁が出していない」と読む。 */
+const WIND_SETTLED_MS = 3 * 60 * MIN;
+
+/** その日の10分ごとの時刻のうち、返事に無い物（日本時間の「11:40」）。settled：返事がその日の始まりから終わりの3時間後までをまたいでいて、待っても増えない。
+ *  2026-12-30 の 11:40 は、気象庁のファイルにはじめから無かった。1回の抜けで一日中「取れていない」と知らせ続けた。 */
+export function windGaps(all: Record<string, unknown>, day: string): { missing: string[]; settled: boolean } {
+  const from = Date.parse(`${day}T00:00:00+09:00`);
+  const at = (ms: number) => new Date(ms).toISOString().slice(0, 19).replace(/\D/g, "");
+  const have = new Set(Object.keys(all));
+  const missing = Array.from({ length: WIND_SLOTS }, (_, i) => from + i * 10 * MIN).filter((t) => !have.has(at(t)));
+  const keys = [...have].sort();
+  const settled = missing.length < WIND_SLOTS && keys[0] <= at(from) && keys[keys.length - 1] >= at(from + DAY + WIND_SETTLED_MS);
+  return { missing: missing.map((t) => jstMinute(t).slice(11)), settled };
+}
+
 interface Item {
   key: string;
   kind: MissKind;
@@ -216,18 +231,18 @@ export async function saveMissMaterials(
   const text = async (url: string) => new TextDecoder().decode(await (await ask(url)).arrayBuffer());
   const lastTry = (kind: MissKind) => db.prepare("SELECT at, ok FROM miss_fetch_log WHERE kind = ? ORDER BY at DESC LIMIT 1").bind(kind).first<{ at: string; ok: number }>();
 
-  /** 前に試してから間をあけ、試した結果を記録する。 */
-  const run = async (kind: MissKind, due: () => Promise<boolean>, save: () => Promise<{ saved: number; error?: string }>, everyMs = 0) => {
+  /** 前に試してから間をあけ、試した結果を記録する。note は、うまくいった回に添える事実（記録の error の欄に、ok = 1 のまま残す）。 */
+  const run = async (kind: MissKind, due: () => Promise<boolean>, save: () => Promise<{ saved: number; error?: string; note?: string }>, everyMs = 0) => {
     const last = await lastTry(kind);
     if (last && now - Date.parse(last.at) < (last.ok ? everyMs : RETRY_MS) - SLACK_MS) return;
     if (!(await due())) return;
-    let r: { saved: number; error?: string };
+    let r: { saved: number; error?: string; note?: string };
     try {
       r = await save();
     } catch (e) {
       r = { saved: 0, error: String(e instanceof Error ? e.message : e).slice(0, 300) };
     }
-    await db.prepare("INSERT OR REPLACE INTO miss_fetch_log (at, kind, ok, saved, error) VALUES (?, ?, ?, ?, ?)").bind(at, kind, r.error ? 0 : 1, r.saved, r.error ?? null).run();
+    await db.prepare("INSERT OR REPLACE INTO miss_fetch_log (at, kind, ok, saved, error) VALUES (?, ?, ?, ?, ?)").bind(at, kind, r.error ? 0 : 1, r.saved, r.error ?? r.note ?? null).run();
     out[kind] = { ok: !r.error, saved: r.saved };
   };
 
@@ -269,25 +284,28 @@ export async function saveMissMaterials(
     await computed("ensemble", ensembleUrl(station), (body) => missingMembers(body, today), runsNow);
   }
 
-  // 上空の風：昨日の分がそろうまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。
+  // 上空の風：昨日の分がそろうか、残りは気象庁が出していないと分かるまで（0時台は前の日の終わりがまだ載らないことがあるので1時から）。おとといの分は、残っていれば一緒に埋める。
+  const windFrom = Date.parse(`${today}T01:00:00+09:00`);
   const yesterday = addDays(today, -1);
   const kept = async (day: string) => (await db.prepare("SELECT n FROM miss_saved WHERE kind = 'wind' AND valid_at = ?").bind(day).first<{ n: number }>())?.n ?? 0;
   await run(
     "wind",
-    async () => now >= Date.parse(`${today}T01:00:00+09:00`) && (await kept(yesterday)) < WIND_SLOTS,
+    async () => now >= windFrom && !(await db.prepare("SELECT 1 AS x FROM miss_fetch_log WHERE kind = 'wind' AND ok = 1 AND at >= ? LIMIT 1").bind(new Date(windFrom).toISOString()).first()),
     async () => {
       const all = JSON.parse(await text(WIND_URL)) as Record<string, unknown>;
       let saved = 0;
-      let n = 0;
       for (const day of [addDays(today, -2), yesterday]) {
         const part = windOfDay(all, day);
-        n = Object.keys(part).length;
+        const n = Object.keys(part).length;
         // 前に残した分より多いときだけ（気象庁のページから消えかけた日で、そろった記録を上書きしない）。
         if (n <= (await kept(day))) continue;
         await put({ key: `miss/wind/${day.slice(0, 7)}/${STATION}-${day}.json.gz`, kind: "wind", validAt: day, n, url: WIND_URL, type: "application/gzip", body: await gzip(bytesOf(JSON.stringify(part))) });
         saved++;
       }
-      return { saved, error: n < WIND_SLOTS ? `${yesterday} の分が ${n}/${WIND_SLOTS} 回しかありません。` : undefined };
+      const { missing, settled } = windGaps(all, yesterday);
+      if (!missing.length) return { saved };
+      if (settled) return { saved, note: `${yesterday} の分で気象庁が出していない回 ${missing.length}：${missing.join("・")}`.slice(0, 300) };
+      return { saved, error: `${yesterday} の分が ${WIND_SLOTS - missing.length}/${WIND_SLOTS} 回しかありません。` };
     },
   );
 

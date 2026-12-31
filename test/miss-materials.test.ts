@@ -277,6 +277,30 @@ describe("外れた理由を調べる材料：上空の風", () => {
       { valid_at: "2026-12-25", n: 102 },
     ]);
   });
+
+  // 2026-12-30 の 11:40 が気象庁のファイルにはじめから無く、12/31 の1時から一日中「143/144 回しかありません」と失敗にし、異常まで知らせた。
+  it("気象庁が途中の1回を出していない日は、3時間待っても増えなければ、抜けた時刻を残して取れたとする", async () => {
+    const all = JSON.parse(WIND) as Record<string, unknown>;
+    const gap = "20261224024000"; // 24日 11:40
+    const upTo = (last: string) => JSON.stringify(Object.fromEntries(Object.entries(all).filter(([k]) => k !== gap && k <= last)));
+    const w = world({ wind: { body: upTo("20261224155000") } });
+    expect((await w.run(at("01:00"))).wind).toEqual({ ok: false, saved: 2 }); // まだ後から載るかもしれない
+    w.now.wind = { body: upTo("20261224180000") };
+    expect((await w.run(at("03:05"))).wind).toEqual({ ok: true, saved: 0 });
+    expect(await slots(w, "2026-12-24")).toHaveLength(143);
+    expect(w.db.raw.prepare("SELECT ok, error FROM miss_fetch_log WHERE kind = 'wind' ORDER BY at DESC LIMIT 1").get()).toEqual({ ok: 1, error: "2026-12-24 の分で気象庁が出していない回 1：11:40" });
+    await w.run(at("03:35"));
+    expect(w.asked).not.toContain("wind"); // その日はもう取りに行かない
+  });
+
+  it("前の日が1回も無い返事と、その日の始まりが消えた返事は、待っても取れたとしない", async () => {
+    const all = JSON.parse(WIND) as Record<string, unknown>;
+    const only = (f: (k: string) => boolean) => JSON.stringify(Object.fromEntries(Object.entries(all).filter(([k]) => f(k))));
+    const none = world({ wind: { body: only((k) => k < "20261223150000" || k >= "20261224150000") } });
+    expect((await none.run(at("06:00"))).wind?.ok).toBe(false);
+    const late = world({ wind: { body: only((k) => k >= "20261223160000") } });
+    expect((await late.run(at("06:00"))).wind?.ok).toBe(false);
+  });
 });
 
 describe("外れた理由を調べる材料：見張りと控え", () => {
