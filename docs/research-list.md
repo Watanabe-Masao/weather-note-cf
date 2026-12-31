@@ -57,7 +57,7 @@
 | [forecast-source](../research/forecast-source/README.md) | 予報の出どころを何にするか（FS-01・02） | 気象庁を正、Open-Meteo を補完 | 使った：`docs/forecast-history.md` |
 | [forecast-source](../research/forecast-source/README.md) | 予報の誤差の範囲・当たり具合をどう出すか（FS-03・04） | 求め方と線を決めた | 使った：`docs/forecast-history.md` |
 | [forecast-source](../research/forecast-source/README.md) | 予報が外れやすい型はあるか（FS-05・06・08・09） | 型を選び、影で記録している | 使った：`shared/forecastTypes.ts` |
-| [forecast-source](../research/forecast-source/README.md) | N% の予報で実際に降ったのは何割か（FS-08 の「降水確率の読み方」） | 高知の 30% で 14〜23%。季節と何日前かで変わる | 使った：`shared/claims/popMeans.ts` |
+| [forecast-source](../research/forecast-source/README.md) | N% の予報で実際に降ったのは何割か（FS-08 の「降水確率の読み方」） | 高知の週間予報の 30% で 14〜22%。季節と何日前かで変わる | 使った：`shared/claims/popMeans.ts` |
 | [forecast-source](../research/forecast-source/README.md) | 同じ降水確率でも、そこへ至る経路で降る割合が違うか（FS-07） | 11/25 に閉じた | やめた：渡辺さんの判断で閉じた（わけは FS-07 の結論） |
 | [forecast-source](../research/forecast-source/README.md) | 雨が外れた日の気温の外れ方・雨の日のずれ（FS-10・11） | 空振りの日に気温が外れやすいとは言えない。ずれを前もって見分ける特徴も無かった | やめた：先に決めた線に届かなかった。切り口は広げない（11/25 の判断） |
 | [keep-candidates](../research/keep-candidates/README.md) | 後から取れない気象庁のデータのうち、何を貯めるか | 候補を選び、保存を始めた | 使った：`worker/src/longRangeArchive.ts`・`worker/src/warningArchive.ts`・`docs/data-map.md` |

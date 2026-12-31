@@ -328,7 +328,7 @@
 | 続き-03 | ◆ | `flowStateOf` | `shared/claims/maxRunCard.ts` |
 | 暦-01 | ◆ | `solsticeClaimOf` | `shared/claims/cardStates.ts`<br>`src/ui/todayAnswer/NearWords.tsx` |
 | 暦-02 | ◆ | `koyomiSeasonOf` | `src/koyomi/KoyomiRing.tsx`<br>`src/koyomi/KoyomiSheet.tsx`<br>`src/koyomi/koyomiNow.ts` |
-| 暦-03 | ◆ | `seasonOf` | `shared/claims/moveUsual.ts`<br>`shared/claims/seasonTemp.ts`<br>`shared/koyomiSeason.ts`<br>ほか 5 |
+| 暦-03 | ◆ | `seasonOf` | `shared/claims/moveUsual.ts`<br>`shared/claims/popMeans.ts`<br>`shared/claims/seasonTemp.ts`<br>ほか 6 |
 | 数え-02 | ◆ | `shareOf` | 画面なし |
 | 数え-03 | ◆ | `tallyKinds` | 画面なし |
 | 出来事-02 | ◆ | `rainShapeOf` | `shared/claims/rainShapeCard.ts` |
