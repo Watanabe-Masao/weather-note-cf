@@ -16,7 +16,7 @@ export function PopMeans({ slot, day, station }: { slot: Slot | null; day: strin
   const m = popMeansOf({ station, lead: slot.lead, pop: whole(f) ? f.v : null });
   if (m.kind !== "ok") return null;
   return (
-    <FactCard wide tone={DATA.rain} label={<SaidText said={popMeansHeadSaid(m)} />} answer={<SaidText said={popMeansAnswerSaid(m)} />}>
+    <FactCard wide tone={DATA.rain} label={<span className="pm-head"><SaidText said={popMeansHeadSaid(m)} /></span>} answer={<SaidText said={popMeansAnswerSaid(m)} />}>
       <p className="mu-src">
         <SaidText said={popMeansSourceSaid(m)} />
       </p>
