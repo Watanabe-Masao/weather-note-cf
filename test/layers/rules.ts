@@ -264,7 +264,7 @@ export const ALWAYS_SAID: Readonly<Record<string, string>> = {
   "shared/words/soramameStop.ts": "src/ui/SoramameStopNote.tsx", // 実測が長く止まっているときの注意書き
   "shared/words/dayStateNote.ts": "src/ui/YearReview.tsx", // 年の概要の、記録の届き具合の 1 行
   "shared/words/moveUsual.ts": "src/ui/forecastHistory/MoveUsual.tsx", // 発表と実績の「何日前の予報は、これまでどれくらい動いたか」
-  "shared/words/popMeans.ts": "src/ui/forecastHistory/PopMeans.tsx", // 発表と実績の「降水確率N%の予報で、実際に降った割合」
+  "shared/words/popMeans.ts": "src/ui/forecastHistory/PopMeans.tsx", // 発表と実績の「週間予報の降水確率がN%のとき、実際に降った割合」
   "shared/words/fetched.ts": "src/fetchedSaid.ts", // 記録・予報の届き具合（取れなかった・読み込み中・見つからない）
 };
 /** 知らせを送る・組み立てる所の中か（ここで型を any・never にすると、型の守りが外れる）。 */
