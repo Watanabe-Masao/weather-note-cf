@@ -216,30 +216,55 @@ export async function keepError(db: Db, place: string, message: string, now = Da
   }
 }
 
-async function one<T>(db: Db, q: string, ...v: unknown[]): Promise<T | null> {
-  try {
-    return await db
-      .prepare(q)
-      .bind(...v)
-      .first<T>();
-  } catch (e) {
-    // まだ無い表のほかに、D1 の失敗もここに来る。数を 0 に見せたわけを Workers Logs で追えるよう、問い合わせの頭だけ残す（12/31 朝の確認）。
-    console.error(JSON.stringify({ wn: "health-query", q: q.slice(0, 80), error: (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200) }));
-    return null; // a table not made yet
-  }
-}
-async function all<T>(db: Db, q: string, ...v: unknown[]): Promise<T[]> {
-  try {
-    return (
-      await db
-        .prepare(q)
-        .bind(...v)
-        .all<T>()
-    ).results;
-  } catch (e) {
-    console.error(JSON.stringify({ wn: "health-query", q: q.slice(0, 80), error: (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200) }));
-    return [];
-  }
+/**
+ * D1 の読み取り。まだ無い表は「無い」（null・空。0 と読んでよい）、それ以外の失敗は「読めなかった」と分ける（12/31 渡辺さん）。
+ * わけ：失敗も 0 として返していたので、読めない回に「定時処理 0回」「取り込み済みの月 なし」と出て、取り込みの誤った知らせが開いた。
+ * `at` は答えの中の置き場所（例 `waste.unparsed`）。読めなければ unread に入り、その欄は null になる。
+ */
+function reader(db: Db) {
+  const unread = new Set<string>();
+  const get = async <T>(at: string, q: string, run: () => Promise<T>, none: T): Promise<T> => {
+    try {
+      return await run();
+    } catch (e) {
+      if (/no such table/i.test(String(e))) return none;
+      // わけは Workers Logs にだけ残す（公開の答えに文言は出さない）。
+      console.error(JSON.stringify({ wn: "health-query", at, q: q.slice(0, 80), error: (e instanceof Error ? `${e.name}: ${e.message}` : String(e)).slice(0, 200) }));
+      unread.add(at);
+      return none;
+    }
+  };
+  return {
+    unread,
+    one: <T>(at: string, q: string, ...v: unknown[]) =>
+      get<T | null>(
+        at,
+        q,
+        () =>
+          db
+            .prepare(q)
+            .bind(...v)
+            .first<T>(),
+        null,
+      ),
+    all: <T>(at: string, q: string, ...v: unknown[]) =>
+      get<T[]>(
+        at,
+        q,
+        async () =>
+          (
+            await db
+              .prepare(q)
+              .bind(...v)
+              .all<T>()
+          ).results,
+        [],
+      ),
+    /** 読めなければ null、読めて行が無ければ 0。 */
+    num: (at: string, n: number | null | undefined): number | null => (unread.has(at) ? null : (n ?? 0)),
+    /** 読めなければ null、読めたら作った値。 */
+    or: <T>(at: string, make: () => T): T | null => (unread.has(at) ? null : make()),
+  };
 }
 
 /** The tables counted, and for each the column that says when a row came (for the rows written a day). */
@@ -297,6 +322,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
   await ensureHealthSchema(db);
   const iso = (ms: number) => new Date(ms).toISOString();
   const dayAgo = iso(now - 86_400_000);
+  const { unread, one, all, num, or } = reader(db);
 
   // The database's size, as D1 reports it after a statement (meta.size_after); absent in the tests.
   let d1Bytes: number | null = null;
@@ -304,18 +330,18 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
     const r = (await db.prepare("SELECT 1").run()) as { meta?: { size_after?: number } };
     d1Bytes = r.meta?.size_after ?? null;
   } catch {
-    d1Bytes = null;
+    unread.add("room.d1Size");
   }
-  const tables: Record<string, { rows: number; lastDay: number | null }> = {};
+  const tables: Record<string, { rows: number | null; lastDay: number | null }> = {};
   for (const [t, when] of TABLES) {
-    const n = await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${t}`);
-    if (!n) continue;
-    const d = when ? await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${t} WHERE ${when} >= ?`, dayAgo) : null;
-    tables[t] = { rows: n.n, lastDay: d?.n ?? null };
+    const n = await one<{ n: number }>(`tables.${t}`, `SELECT COUNT(*) AS n FROM ${t}`);
+    if (!n && !unread.has(`tables.${t}`)) continue; // まだ無い表
+    const d = when ? await one<{ n: number }>(`tables.${t}`, `SELECT COUNT(*) AS n FROM ${t} WHERE ${when} >= ?`, dayAgo) : null;
+    tables[t] = { rows: n?.n ?? null, lastDay: d?.n ?? null };
   }
   // Values written in the last day: those of the issues of the telegrams fetched in it.
   const entriesDay = await one<{ n: number }>(
-    db,
+    "tables.forecast_entries",
     "SELECT COUNT(*) AS n FROM forecast_entries e JOIN forecast_telegrams t ON t.id = e.issue_id WHERE t.fetched_at >= ?",
     dayAgo,
   );
@@ -323,90 +349,102 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
   // Rows written a day, roughly: the rows that came (each with its indexes, about 3 writes a row).
   const rowsDay = Object.values(tables).reduce((s, t) => s + (t.lastDay ?? 0), 0);
   const writesMonth = rowsDay * 3 * 30;
+  // 1つでも読めなければ、足した数は少なすぎるので出さない。
+  if ([...unread].some((k) => k.startsWith("tables."))) unread.add("room.d1WritesMonth");
 
   // The XML kept in the database, and the part of it already in R2 (kept twice until it is taken out).
   const xml = {
     forecast: await one<{ bytes: number | null; copied: number | null }>(
-      db,
+      "waste.xmlInDatabase",
       "SELECT SUM(LENGTH(xml)) AS bytes, SUM(CASE WHEN EXISTS (SELECT 1 FROM archive_copies c WHERE c.source = 'forecast' AND c.id = t.id) THEN LENGTH(xml) ELSE 0 END) AS copied FROM forecast_telegrams t",
     ),
     typhoon: await one<{ bytes: number | null; copied: number | null }>(
-      db,
+      "waste.xmlInDatabase",
       "SELECT SUM(LENGTH(xml)) AS bytes, SUM(CASE WHEN EXISTS (SELECT 1 FROM archive_copies c WHERE c.source = 'typhoon' AND c.id = t.id) THEN LENGTH(xml) ELSE 0 END) AS copied FROM typhoon_telegrams t",
     ),
   };
   const warningXml = await one<{ bytes: number | null; copied: number | null }>(
-    db,
+    "waste.xmlInDatabase",
     "SELECT SUM(LENGTH(xml)) AS bytes, SUM(CASE WHEN EXISTS (SELECT 1 FROM archive_copies c WHERE c.source = 'warning' AND c.id = t.id) THEN LENGTH(xml) ELSE 0 END) AS copied FROM warning_telegrams t",
   );
   const xmlBytes = (xml.forecast?.bytes ?? 0) + (xml.typhoon?.bytes ?? 0) + (warningXml?.bytes ?? 0);
   const xmlTwice = (xml.forecast?.copied ?? 0) + (xml.typhoon?.copied ?? 0) + (warningXml?.copied ?? 0);
 
   const r2 = {
-    chartsDay: await one<{ n: number; bytes: number | null }>(db, "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM wxchart_saved WHERE fetched_at >= ?", dayAgo),
+    chartsDay: await one<{ n: number; bytes: number | null }>("room.r2.charts", "SELECT COUNT(*) AS n, SUM(bytes) AS bytes FROM wxchart_saved WHERE fetched_at >= ?", dayAgo),
   };
   // R2 に置いた物の記録の表をぜんぶ（r2Tables.ts）。まだ無い表は、何も置いていないと読む。
   let r2Bytes = 0;
-  for (const t of R2_TABLES) r2Bytes += (await one<{ bytes: number | null }>(db, `SELECT SUM(${t.bytes}) AS bytes FROM ${t.table}`))?.bytes ?? 0;
+  for (const t of R2_TABLES) r2Bytes += (await one<{ bytes: number | null }>("room.r2.bytes", `SELECT SUM(${t.bytes}) AS bytes FROM ${t.table}`))?.bytes ?? 0;
 
-  const lastOk = async (t: string) => (await one<{ at: string }>(db, `SELECT MAX(at) AS at FROM ${t} WHERE ok = 1`))?.at ?? null;
+  /** 最後にうまくいった時刻（`field` は答えの中の置き場所）。null は「記録なし」か「読めなかった」（unread で分かる）。 */
+  const lastOk = async (field: string, t: string) => (await one<{ at: string }>(field, `SELECT MAX(at) AS at FROM ${t} WHERE ok = 1`))?.at ?? null;
+  /** まだ一度も動いていない保存は、欄ごと出さない（判断しない）。 */
+  const lastOkIfRun = async <K extends string>(name: K, t: string): Promise<{ [P in K]?: string | null }> => {
+    const field = `state.${name}`;
+    const n = await one<{ n: number }>(field, `SELECT COUNT(*) AS n FROM ${t}`);
+    if (!n?.n && !unread.has(field)) return {};
+    return { [name]: unread.has(field) ? null : await lastOk(field, t) } as { [P in K]?: string | null };
+  };
   const latest = await all<{ kind: string; issued_at: string }>(
-    db,
+    "state.kochiLatest",
     "SELECT kind, MAX(issued_at) AS issued_at FROM forecast_telegrams WHERE office = '390000' GROUP BY kind",
   );
   const stages = await all<{ stage: string; runs: number; failed: number; avg_ms: number; max_ms: number; avg_d1_ms: number | null; last: string }>(
-    db,
+    "room.cron.stages",
     "SELECT stage, COUNT(*) AS runs, SUM(1 - ok) AS failed, CAST(AVG(ms) AS INTEGER) AS avg_ms, MAX(ms) AS max_ms, CAST(AVG(d1_ms) AS INTEGER) AS avg_d1_ms, MAX(at) AS last FROM cron_runs WHERE at >= ? GROUP BY stage ORDER BY stage",
     dayAgo,
   );
   // A day and a half back: the fixed window (cronGaps) starts 24 hours and 10 minutes before now.
-  const runTimes = (await all<{ at: string }>(db, "SELECT DISTINCT at FROM cron_runs WHERE at >= ?", iso(now - 36 * 3_600_000))).map((r) => r.at);
+  const runTimes = (await all<{ at: string }>("room.cron.runs", "SELECT DISTINCT at FROM cron_runs WHERE at >= ?", iso(now - 36 * 3_600_000))).map((r) => r.at);
   const gaps = cronGaps(runTimes, now);
   const errors = await all<{ place: string; n: number; last: string }>(
-    db,
+    "state.accountErrorsLastDay",
     "SELECT place, COUNT(*) AS n, MAX(at) AS last FROM app_errors WHERE at >= ? GROUP BY place ORDER BY n DESC",
     dayAgo,
   );
   // 失敗の種類ごとの数（文言そのものは出さない。shared/healthJudge.ts failureKind）。
   const kindCount = new Map<string, number>();
-  for (const r of await all<{ message: string }>(db, "SELECT message FROM app_errors WHERE at >= ?", dayAgo)) {
+  for (const r of await all<{ message: string }>("state.accountErrorKindsLastDay", "SELECT message FROM app_errors WHERE at >= ?", dayAgo)) {
     const k = failureKind(r.message);
     kindCount.set(k, (kindCount.get(k) ?? 0) + 1);
   }
   const errorKinds = [...kindCount].map(([kind, n]) => ({ kind, n })).sort((a, b) => b.n - a.n);
-  const unparsed = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM forecast_telegrams WHERE parser = 0");
-  const parseFailed = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM forecast_telegrams WHERE parsed LIKE '{\"error\"%'");
+  const unparsed = await one<{ n: number }>("waste.unparsed", "SELECT COUNT(*) AS n FROM forecast_telegrams WHERE parser = 0");
+  const parseFailed = await one<{ n: number }>("waste.parseFailed", "SELECT COUNT(*) AS n FROM forecast_telegrams WHERE parsed LIKE '{\"error\"%'");
   // Each source on its own (a table not made yet counts as none, and does not hide the others).
-  const notCopiedOf = async (source: string, table: string) =>
-    (await one<{ n: number }>(db, `SELECT COUNT(*) AS n FROM ${table} t WHERE NOT EXISTS (SELECT 1 FROM archive_copies c WHERE c.source = ? AND c.id = t.id)`, source))?.n ?? 0;
-  const warningNotCopied = await notCopiedOf("warning", "warning_telegrams");
-  const notCopied = (await notCopiedOf("forecast", "forecast_telegrams")) + (await notCopiedOf("typhoon", "typhoon_telegrams")) + warningNotCopied;
+  const notCopiedOf = async (at: string, source: string, table: string) =>
+    (await one<{ n: number }>(at, `SELECT COUNT(*) AS n FROM ${table} t WHERE NOT EXISTS (SELECT 1 FROM archive_copies c WHERE c.source = ? AND c.id = t.id)`, source))?.n ?? 0;
+  const warningNotCopied = await notCopiedOf("state.warnings.notCopiedToR2", "warning", "warning_telegrams");
+  if (unread.has("state.warnings.notCopiedToR2")) unread.add("waste.notCopiedToR2");
+  const notCopied =
+    (await notCopiedOf("waste.notCopiedToR2", "forecast", "forecast_telegrams")) + (await notCopiedOf("waste.notCopiedToR2", "typhoon", "typhoon_telegrams")) + warningNotCopied;
   const notPreferred = await one<{ issues: number; entries: number }>(
-    db,
+    "waste.recordCopiesNotShown",
     "SELECT COUNT(*) AS issues, SUM(entries) AS entries FROM forecast_issues WHERE preferred = 0",
   );
-  const failingFetch = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM forecast_fetch_log WHERE ok = 0 AND at >= ?", dayAgo);
+  const failingFetch = await one<{ n: number }>("waste.fetchFailuresLastDay", "SELECT COUNT(*) AS n FROM forecast_fetch_log WHERE ok = 0 AND at >= ?", dayAgo);
   // 警報・注意報の電文 (warningArchive.ts): counts and times only. No "should have come" watch (they are
   // not issued on a schedule): the failures to fetch are what is told.
-  const warningCount = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_telegrams");
-  const warningLatest = await all<{ kind: string; issued_at: string }>(db, "SELECT kind, MAX(issued_at) AS issued_at FROM warning_telegrams GROUP BY kind ORDER BY kind");
-  const warningFailing = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_fetch_log WHERE ok = 0 AND at >= ?", dayAgo);
+  const warningCount = await one<{ n: number }>("state.warnings.telegrams", "SELECT COUNT(*) AS n FROM warning_telegrams");
+  const warningLatest = await all<{ kind: string; issued_at: string }>("state.warnings.latest", "SELECT kind, MAX(issued_at) AS issued_at FROM warning_telegrams GROUP BY kind ORDER BY kind");
+  const warningFailing = await one<{ n: number }>("state.warnings.fetchFailuresLastDay", "SELECT COUNT(*) AS n FROM warning_fetch_log WHERE ok = 0 AND at >= ?", dayAgo);
   // 見張り（dt-8）：高知地方気象台の洪水予報なのに末尾の番号が違って保存しなかった電文。0 でなければ WARNING_OFFICES を見直す。
-  const warningUnkept = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_unkept");
-  const warningUnkeptLatest = await one<{ id: string }>(db, "SELECT id FROM warning_unkept ORDER BY id DESC LIMIT 1");
+  const warningUnkept = await one<{ n: number }>("state.warnings.unkeptKochi", "SELECT COUNT(*) AS n FROM warning_unkept");
+  const warningUnkeptLatest = await one<{ id: string }>("state.warnings.unkeptKochi", "SELECT id FROM warning_unkept ORDER BY id DESC LIMIT 1");
   // 7 日以内に初めて見た数（dt-9）：長い一覧は 7 日なので、まだ取り戻せる分。毎時の見張りはこれで異常にする。
-  const warningUnkeptRecent = await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM warning_unkept WHERE seen_at >= ?", iso(now - 7 * 86_400_000));
+  const warningUnkeptRecent = await one<{ n: number }>("state.warnings.unkeptKochi", "SELECT COUNT(*) AS n FROM warning_unkept WHERE seen_at >= ?", iso(now - 7 * 86_400_000));
   // 過去の記録の取り込み (#250): the months only — the last taken and the one to take next — for the
   // hourly check to ask the record whether that month is there yet (health-check.mjs, import-ready).
-  const imported = await all<{ month: string }>(db, "SELECT DISTINCT month FROM forecast_imports WHERE source = ?", SHIROMATZ_SOURCE);
+  const imported = await all<{ month: string }>("state.forecastImport", "SELECT DISTINCT month FROM forecast_imports WHERE source = ?", SHIROMATZ_SOURCE);
   // 毎時の見張り (healthWatch.ts): the last look — its time and counts only (finished: false when it did not end).
   const look = await one<{ at: string; done_at: string | null; problems: number | null; notes: number | null; opened: number | null; closed: number | null; sent: number | null }>(
-    db,
+    "state.watch",
     "SELECT at, done_at, problems, notes, opened, closed, sent FROM health_checks ORDER BY at DESC LIMIT 1",
   );
   const openAlerts = [
-    ...(await all<{ key: string; opened_at: string }>(db, "SELECT key, opened_at FROM forecast_alerts WHERE closed_at IS NULL")),
-    ...(await all<{ key: string; opened_at: string }>(db, "SELECT key, opened_at FROM typhoon_alerts WHERE closed_at IS NULL")),
+    ...(await all<{ key: string; opened_at: string }>("state.openAlerts", "SELECT key, opened_at FROM forecast_alerts WHERE closed_at IS NULL")),
+    ...(await all<{ key: string; opened_at: string }>("state.openAlerts", "SELECT key, opened_at FROM typhoon_alerts WHERE closed_at IS NULL")),
   ];
 
   // The month's real use, as Cloudflare counts it (usage.ts); each part says itself when it could not be read.
@@ -428,7 +466,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
               const keptSet = new Set(runTimes.map((a) => Math.floor(Date.parse(a) / SLOT_MS)));
               let startedNotKept = 0;
               for (const k of started) if (!keptSet.has(k)) startedNotKept++;
-              return { startedNotKept, notStarted: CRON_WINDOW.runs - started.size };
+              // D1 の回が読めなければ、残らなかった回は数えられない（全部が残らなかったことにしない）。
+              return { startedNotKept: num("room.cron.runs", startedNotKept), notStarted: CRON_WINDOW.runs - started.size };
             })()),
       }
     : { ok: false as const, error: cf.error };
@@ -464,8 +503,17 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
     // 余裕: each use against its limit (percent), with what it rests on.
     room: {
       d1Size: d1Bytes == null ? null : { bytes: d1Bytes, percent: pct(d1Bytes, PLAN.d1Bytes) },
-      d1WritesMonth: { estimate: writesMonth, percent: pct(writesMonth, PLAN.d1WritesMonth), rowsLastDay: rowsDay },
-      r2: { bytes: r2Bytes, percentOfFree: pct(r2Bytes, PLAN.r2FreeBytes), chartsLastDay: r2.chartsDay?.n ?? 0, chartBytesLastDay: r2.chartsDay?.bytes ?? 0 },
+      d1WritesMonth: {
+        estimate: num("room.d1WritesMonth", writesMonth),
+        percent: num("room.d1WritesMonth", pct(writesMonth, PLAN.d1WritesMonth)),
+        rowsLastDay: num("room.d1WritesMonth", rowsDay),
+      },
+      r2: {
+        bytes: num("room.r2.bytes", r2Bytes),
+        percentOfFree: num("room.r2.bytes", pct(r2Bytes, PLAN.r2FreeBytes)),
+        chartsLastDay: num("room.r2.charts", r2.chartsDay?.n),
+        chartBytesLastDay: num("room.r2.charts", r2.chartsDay?.bytes),
+      },
       // Wall time (waiting on JMA, D1 and R2 included), not CPU: the stages run in two lines at once,
       // so their sum is no run's length. CPU against its limit is in `usage` (Cloudflare's count).
       // 抜け: the 5-minute times with no stage kept (cronGaps); the stage `start` (index.ts) is kept first
@@ -474,41 +522,48 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       // longestStageMs: the stages' own length only. `start` keeps how late a run began (not a length), so it
       // is kept apart as startLateMaxMs (a run Cloudflare began 15 minutes late is not a 15-minute stage).
       cron: {
-        runsLastDay: gaps.kept,
-        longestStageMs: Math.max(0, ...stages.filter((s) => s.stage !== "start").map((s) => s.max_ms)),
-        startLateMaxMs: Math.max(0, ...stages.filter((s) => s.stage === "start").map((s) => s.max_ms)),
-        stages,
-        ...gaps,
+        longestStageMs: num("room.cron.stages", Math.max(0, ...stages.filter((s) => s.stage !== "start").map((s) => s.max_ms))),
+        startLateMaxMs: num("room.cron.stages", Math.max(0, ...stages.filter((s) => s.stage === "start").map((s) => s.max_ms))),
+        stages: or("room.cron.stages", () => stages),
+        window: gaps.window,
+        runsLastDay: num("room.cron.runs", gaps.kept),
+        kept: num("room.cron.runs", gaps.kept),
+        missing: num("room.cron.runs", gaps.missing),
+        gaps: or("room.cron.runs", () => gaps.gaps),
         cloudflare: cfRuns,
       },
       // まとめの文の言い回し（AI、β）：今日（UTC）の回数・ニューロン・検査で落ちた割合（summaryText.ts）。
-      summaryAi: await summaryAiHealth(db, now).catch(() => null),
+      summaryAi: await summaryAiHealth(db, now).catch((e) => {
+        console.error(JSON.stringify({ wn: "health-query", at: "room.summaryAi", error: String(e).slice(0, 200) }));
+        unread.add("room.summaryAi");
+        return null;
+      }),
     },
     // 無駄: what is kept or done for nothing, or not done.
     waste: {
-      xmlInDatabase: { bytes: xmlBytes, alsoInR2: xmlTwice },
-      notCopiedToR2: notCopied,
-      unparsed: unparsed?.n ?? 0,
-      parseFailed: parseFailed?.n ?? 0,
-      recordCopiesNotShown: { issues: notPreferred?.issues ?? 0, entries: notPreferred?.entries ?? 0 },
-      fetchFailuresLastDay: failingFetch?.n ?? 0,
+      xmlInDatabase: { bytes: num("waste.xmlInDatabase", xmlBytes), alsoInR2: num("waste.xmlInDatabase", xmlTwice) },
+      notCopiedToR2: num("waste.notCopiedToR2", notCopied),
+      unparsed: num("waste.unparsed", unparsed?.n),
+      parseFailed: num("waste.parseFailed", parseFailed?.n),
+      recordCopiesNotShown: { issues: num("waste.recordCopiesNotShown", notPreferred?.issues), entries: num("waste.recordCopiesNotShown", notPreferred?.entries) },
+      fetchFailuresLastDay: num("waste.fetchFailuresLastDay", failingFetch?.n),
     },
     // 状態: whether it works.
     state: {
-      forecastLastOk: await lastOk("forecast_fetch_log"),
-      typhoonLastOk: await lastOk("typhoon_fetch_log"),
-      chartsLastOk: await lastOk("wxchart_fetch_log"),
+      forecastLastOk: await lastOk("state.forecastLastOk", "forecast_fetch_log"),
+      typhoonLastOk: await lastOk("state.typhoonLastOk", "typhoon_fetch_log"),
+      chartsLastOk: await lastOk("state.chartsLastOk", "wxchart_fetch_log"),
       // Not there until the saving has run once (a database without R2, or before the first run): not judged then.
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM radar_fetch_log"))?.n ? { radarLastOk: await lastOk("radar_fetch_log") } : {}),
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM longrange_fetch_log"))?.n ? { longRangeLastOk: await lastOk("longrange_fetch_log") } : {}),
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM amedas_fetch_log"))?.n ? { amedasLastOk: await lastOk("amedas_fetch_log") } : {}),
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_quality_fetch_log"))?.n ? { airLastOk: await lastOk("air_quality_fetch_log") } : {}),
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM air_forecast_fetch_log"))?.n ? { airForecastLastOk: await lastOk("air_forecast_fetch_log") } : {}),
+      ...(await lastOkIfRun("radarLastOk", "radar_fetch_log")),
+      ...(await lastOkIfRun("longRangeLastOk", "longrange_fetch_log")),
+      ...(await lastOkIfRun("amedasLastOk", "amedas_fetch_log")),
+      ...(await lastOkIfRun("airLastOk", "air_quality_fetch_log")),
+      ...(await lastOkIfRun("airForecastLastOk", "air_forecast_fetch_log")),
       ...(await modelForecastsAt(db)),
       ...(await missMaterialsAt(db)),
       ...(await satelliteLateAt(db, now)),
       ...(await satelliteHoles(db, now)),
-      ...((await one<{ n: number }>(db, "SELECT COUNT(*) AS n FROM soramame_fetch_log"))?.n ? { soramameLastOk: await lastOk("soramame_fetch_log") } : {}),
+      ...(await lastOkIfRun("soramameLastOk", "soramame_fetch_log")),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
       ...(await weeklyAt(db)),
       // 日ごとの観測の欠け（dailyGaps.ts、12/22 段3）：読めない月・取れていない月・原因が不明の数。取り込みがまだなら null。
@@ -518,31 +573,37 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       // 欠けの発見（completeness.ts、#299）：定時の発表・30分ごとの時刻が1つずつそろっているか。数と時刻だけ。
       completeness: await readCompleteness(db, now),
       warnings: {
-        telegrams: warningCount?.n ?? 0,
-        latest: Object.fromEntries(warningLatest.map((l) => [l.kind, l.issued_at])),
-        notCopiedToR2: warningNotCopied,
-        lastOk: await lastOk("warning_fetch_log"),
-        fetchFailuresLastDay: warningFailing?.n ?? 0,
-        unkeptKochi: { count: warningUnkept?.n ?? 0, latest: warningUnkeptLatest?.id ?? null, recent: warningUnkeptRecent?.n ?? 0 },
+        telegrams: num("state.warnings.telegrams", warningCount?.n),
+        latest: or("state.warnings.latest", () => Object.fromEntries(warningLatest.map((l) => [l.kind, l.issued_at]))),
+        notCopiedToR2: num("state.warnings.notCopiedToR2", warningNotCopied),
+        lastOk: await lastOk("state.warnings.lastOk", "warning_fetch_log"),
+        fetchFailuresLastDay: num("state.warnings.fetchFailuresLastDay", warningFailing?.n),
+        unkeptKochi: {
+          count: num("state.warnings.unkeptKochi", warningUnkept?.n),
+          latest: warningUnkeptLatest?.id ?? null,
+          recent: num("state.warnings.unkeptKochi", warningUnkeptRecent?.n),
+        },
         // 警報の見通し（時系列・早期注意情報、warningOutlook.ts、12/2）：種類ごとの通数と大きさ（直近30日）。荒天の大きさ・臨時の数を見る
         outlook: await warningOutlookHealth(db, now),
       },
-      kochiLatest: Object.fromEntries(latest.map((l) => [l.kind, l.issued_at])),
-      openAlerts: openAlerts.map((a) => ({ key: a.key, since: a.opened_at })),
-      accountErrorsLastDay: errors.map((e) => ({ place: e.place, n: e.n, last: e.last })),
-      accountErrorKindsLastDay: errorKinds,
+      kochiLatest: or("state.kochiLatest", () => Object.fromEntries(latest.map((l) => [l.kind, l.issued_at]))),
+      openAlerts: or("state.openAlerts", () => openAlerts.map((a) => ({ key: a.key, since: a.opened_at }))),
+      accountErrorsLastDay: or("state.accountErrorsLastDay", () => errors.map((e) => ({ place: e.place, n: e.n, last: e.last }))),
+      accountErrorKindsLastDay: or("state.accountErrorKindsLastDay", () => errorKinds),
       // 端末のエラーと CSP の違反（clientErrors.ts、11/29）：種類ごとの数だけ。判定はまだしない（ふだんの数を見てから）。
       clientErrorsLastDay: await clientErrorCounts(db, now),
       // どの画面・版で、どの名前のエラーか（12/25）。文言は出さない。
       clientErrorPlacesLastDay: await clientErrorPlaces(db, now),
       // CSP の違反の 7 日分（日・指示・止めた先ごと）：強制モードへ移る判断の材料（wpe-12、12/2）。
       cspLast7Days: await cspLast7Days(db, now),
-      forecastImport: importPosition(imported.map((r) => r.month)),
+      forecastImport: or("state.forecastImport", () => importPosition(imported.map((r) => r.month))),
       watch: look
         ? { at: look.at, finished: look.done_at != null, problems: look.problems, notes: look.notes, opened: look.opened, closed: look.closed, sent: look.sent }
         : null,
     },
     tables,
+    // 読めなかった欄の置き場所。ここにある欄の null は「0・なし」ではなく「分からない」。最後に置く（上の読み取りが全部済んでから）。
+    unread: [...unread].sort(),
   };
 }
 

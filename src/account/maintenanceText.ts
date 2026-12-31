@@ -19,7 +19,7 @@ export type Summary = {
   refetch: { perHour: number; stages: Stage[] };
   completeness?: { forecast: Record<string, Series>; radar: Record<string, Series>; air?: AirC | null; lostAll: { source: string; n: number }[]; absentAll?: { source: string; n: number }[] };
   errors: { at: string; where: string; message: string }[];
-  room: null | { d1Size: { bytes: number; percent: number } | null; d1WritesMonth: { estimate: number; percent: number; rowsLastDay: number }; r2: { bytes: number; percentOfFree: number }; cronRunsLastDay: number; cronMissing: number };
+  room: null | { d1Size: { bytes: number; percent: number } | null; d1WritesMonth: { estimate: number | null; percent: number | null; rowsLastDay: number | null }; r2: { bytes: number | null; percentOfFree: number | null }; cronRunsLastDay: number | null; cronMissing: number | null };
   lastDupCheck: { at: string; result: Dup[] } | null;
   lastAudit?: { at: string; result: { tables: { name: string; rows: number }[]; links: { name: string; n: number }[] } } | null;
   weeklyAudit?: { at: string; result: Weekly } | null;
@@ -48,6 +48,19 @@ export const ymd = (iso: string | null) => {
 export const age = (h: number | null) => (h == null ? "—" : h < 48 ? `${Math.round(h)}時間前` : `${Math.round(h / 24)}日前`);
 export const mb = (b: number) => `${(b / 1_048_576).toFixed(1)}MB`;
 
+/** 大きさの欄の言葉。null は 0 ではなく「読めなかった」（worker/src/health.ts の unread、12/31）。 */
+export const roomWords = (r: NonNullable<Summary["room"]>) => {
+  const { estimate, percent, rowsLastDay } = r.d1WritesMonth;
+  return {
+    writes: estimate == null ? "読めなかった" : `${Math.round(estimate / 1_000) / 10}万行（${percent}%）・1日 ${rowsLastDay?.toLocaleString()}行`,
+    writesPercent: percent == null ? "読めなかった" : `${percent}%`,
+    r2: r.r2.bytes == null ? "読めなかった" : `${mb(r.r2.bytes)}（${r.r2.percentOfFree}%）`,
+    r2Bytes: r.r2.bytes == null ? "読めなかった" : mb(r.r2.bytes),
+    cron: r.cronRunsLastDay == null ? "読めなかった" : `${r.cronRunsLastDay}/288`,
+    cronMissing: r.cronMissing ? `（記録の無い回 ${r.cronMissing}）` : "",
+  };
+};
+
 /** メインのスレッドに貼るまとめ（文字だけ）。 */
 export function digest(s: Summary): string {
   const out = [`【データの保守】${clock(s.at)}`];
@@ -57,7 +70,7 @@ export function digest(s: Summary): string {
   out.push("取得：", ...s.refetch.stages.map((x) => `・${x.name}：最後に取れた ${x.lastOk ? clock(x.lastOk) : "—"}${x.waiting ? `・取り残し ${x.waiting}` : ""}${x.needed ? `（${x.why.join("・")}）` : ""}`));
   if (s.errors.length) out.push(`エラー（新しい順、${Math.min(10, s.errors.length)}件）：`, ...s.errors.slice(0, 10).map((e) => `・${clock(e.at)} ${e.where}：${e.message}`));
   if (s.failed?.length) out.push("読めなかった部分：", ...s.failed.map((f) => `・${f.part}：${f.message}`));
-  if (s.room) out.push(`大きさ：DB ${s.room.d1Size ? `${mb(s.room.d1Size.bytes)}（${s.room.d1Size.percent}%）` : "—"}・月の書き込み見込み ${s.room.d1WritesMonth.percent}%・R2 ${mb(s.room.r2.bytes)}・定時処理 ${s.room.cronRunsLastDay}/288`);
+  if (s.room) out.push(`大きさ：DB ${s.room.d1Size ? `${mb(s.room.d1Size.bytes)}（${s.room.d1Size.percent}%）` : "—"}・月の書き込み見込み ${roomWords(s.room).writesPercent}・R2 ${roomWords(s.room).r2Bytes}・定時処理 ${roomWords(s.room).cron}`);
   return out.join("\n");
 }
 
@@ -116,7 +129,7 @@ export function fullText(s: Summary): string {
   if (s.room)
     out.push(
       "",
-      `大きさ：データベース ${s.room.d1Size ? `${mb(s.room.d1Size.bytes)}（${s.room.d1Size.percent}%）` : "—"}・月の書き込みの見込み ${Math.round(s.room.d1WritesMonth.estimate / 1_000) / 10}万行（${s.room.d1WritesMonth.percent}%）・1日 ${s.room.d1WritesMonth.rowsLastDay.toLocaleString()}行・R2 ${mb(s.room.r2.bytes)}（${s.room.r2.percentOfFree}%）・定時処理 ${s.room.cronRunsLastDay}/288${s.room.cronMissing ? `（記録の無い回 ${s.room.cronMissing}）` : ""}`,
+      `大きさ：データベース ${s.room.d1Size ? `${mb(s.room.d1Size.bytes)}（${s.room.d1Size.percent}%）` : "—"}・月の書き込みの見込み ${roomWords(s.room).writes}・R2 ${roomWords(s.room).r2}・定時処理 ${roomWords(s.room).cron}${roomWords(s.room).cronMissing}`,
     );
   return out.join("\n");
 }

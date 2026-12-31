@@ -74,7 +74,7 @@ export async function maintenanceSummary(db: Db, now: number, env: UsageEnv & Ar
     }
   };
   const h = await part("今の状態", () => health(db, now, env), null);
-  const judged = h ? await part("判定", async () => judgeHealth(h as never, now), { problems: [], notes: [] } as ReturnType<typeof judgeHealth>) : { problems: [], notes: [] };
+  const judged = h ? await part("判定", async () => judgeHealth(h as never, now), { problems: [], notes: [], held: [] } as ReturnType<typeof judgeHealth>) : { problems: [], notes: [], held: [] };
   const lastDup = await part("重なり", () => rows<{ at: string; detail: string }>(db, "SELECT at, detail FROM refetch_log WHERE stage = 'dupcheck' ORDER BY id DESC LIMIT 1"), []);
   const lastAudit = await part("表の点検", () => rows<{ at: string; detail: string }>(db, "SELECT at, detail FROM refetch_log WHERE stage = 'audit' ORDER BY id DESC LIMIT 1"), []);
   const refetch = await part("取得の様子", () => refetchSummary(db, now, env.hasBucket, pendingOf(h?.state.completeness)), { perHour: 0, stages: [] } as Awaited<ReturnType<typeof refetchSummary>>);

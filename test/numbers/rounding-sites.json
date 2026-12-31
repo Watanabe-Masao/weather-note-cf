@@ -469,11 +469,6 @@
   "n": 1,
   "why": "センサーの方位の角度（度）"
  },
- "src/account/MaintenanceSheet.tsx#MaintenanceBody:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "月の書き込みの見込み（万行）"
- },
  "src/account/SkyCamera.tsx#round2:Math.round": {
   "kind": "other",
   "n": 1,
@@ -519,7 +514,7 @@
   "n": 1,
   "why": "データの大きさ（MB）"
  },
- "src/account/maintenanceText.ts#fullText:Math.round": {
+ "src/account/maintenanceText.ts#roomWords:Math.round": {
   "kind": "other",
   "n": 1,
   "why": "月の書き込みの見込み（万行）"

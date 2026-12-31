@@ -41,6 +41,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           problems=$(node -e 'console.log(require("./health-result.json").problems.length)')
+          # 数が読めず判断できなかった知らせがあれば、「復旧しました」と閉じない（読めた回に閉じる）。
+          held=$(node -e 'console.log((require("./health-result.json").held ?? []).length)')
           open=$(gh issue list --label health --state open --json number --jq '.[0].number // empty')
           if [ "$problems" -gt 0 ]; then
             if [ -z "$open" ]; then
@@ -54,7 +56,7 @@ jobs:
                 gh issue comment "$open" --body-file health-report.md
               fi
             fi
-          elif [ -n "$open" ]; then
+          elif [ -n "$open" ] && [ "$held" -eq 0 ]; then
             gh issue close "$open" --comment "復旧しました（$(date -u +%Y-%m-%dT%H:%MZ)）。"
           fi
       - name: open or close the import-ready issue

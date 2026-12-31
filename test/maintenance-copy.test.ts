@@ -42,4 +42,11 @@ describe("データの保守の全部コピー", () => {
     expect(t).toContain("原本の控え（GitHub）：11日分");
     expect(t).toContain("定時処理 288/288");
   });
+  it("読めなかった数（null）は 0 ではなく「読めなかった」（12/31。null のまま桁区切りをすると画面ごと落ちる）", () => {
+    const room = { d1Size: null, d1WritesMonth: { estimate: null, percent: null, rowsLastDay: null }, r2: { bytes: null, percentOfFree: null }, cronRunsLastDay: null, cronMissing: null };
+    const t = fullText({ ...s, room } as unknown as Parameters<typeof fullText>[0]);
+    expect(t).toContain("月の書き込み見込み 読めなかった・R2 読めなかった・定時処理 読めなかった");
+    expect(t).toContain("月の書き込みの見込み 読めなかった・R2 読めなかった・定時処理 読めなかった");
+    expect(t).not.toMatch(/null|undefined|NaN/);
+  });
 });

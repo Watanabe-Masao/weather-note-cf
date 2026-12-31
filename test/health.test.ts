@@ -40,7 +40,7 @@ describe("監視と管理", () => {
     expect((await health(db, NOW + 60_000)).room.cron.runsLastDay).toBe(0);
     const h = await health(db, NOW + 11 * 60_000);
     expect(h.room.cron.runsLastDay).toBe(1);
-    expect(h.room.cron.stages.map((s) => [s.stage, s.runs, s.failed])).toEqual([
+    expect(h.room.cron.stages?.map((s) => [s.stage, s.runs, s.failed])).toEqual([
       ["a", 1, 0],
       ["b", 1, 1],
     ]);
@@ -54,7 +54,7 @@ describe("監視と管理", () => {
     await keepError(db, "/api/admin/users", "Error: D1_ERROR", NOW);
     expect(db.raw.prepare("SELECT COUNT(*) AS n FROM app_errors").get()).toEqual({ n: 3 }); // the 40-day-old one is gone
     const h = await health(db, NOW);
-    expect(h.state.accountErrorsLastDay.map((e) => [e.place, e.n])).toEqual([
+    expect(h.state.accountErrorsLastDay?.map((e) => [e.place, e.n])).toEqual([
       ["/api/admin/users", 2],
       ["/api/reports/sync", 1],
     ]);

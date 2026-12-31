@@ -11,7 +11,7 @@ import { ModalSheet } from "../ui/ModalSheet";
 import { Button, Fold } from "../ui/kit";
 import { api } from "./account";
 import { dailyGapLines, type DailyGaps, dailyGapSpan } from "./dailyGapText";
-import { age, clock, digest, fullText, mb, NAME, type Summary, ymd } from "./maintenanceText";
+import { age, clock, digest, fullText, mb, NAME, roomWords, type Summary, ymd } from "./maintenanceText";
 import { startupText } from "./startupText";
 
 async function copy(text: string): Promise<boolean> {
@@ -398,11 +398,11 @@ export function MaintenanceBody() {
         <ul className="mt-list">
           <li>データベース：{s.room.d1Size ? `${mb(s.room.d1Size.bytes)}（${s.room.d1Size.percent}%）` : "—"}</li>
           <li>
-            月の書き込みの見込み：{Math.round(s.room.d1WritesMonth.estimate / 1_000) / 10}万行（{s.room.d1WritesMonth.percent}%）・1日 {s.room.d1WritesMonth.rowsLastDay.toLocaleString()}行
+            月の書き込みの見込み：{roomWords(s.room).writes}
           </li>
-          <li>R2：{mb(s.room.r2.bytes)}（{s.room.r2.percentOfFree}%）</li>
+          <li>R2：{roomWords(s.room).r2}</li>
           <li>
-            定時処理：24時間で {s.room.cronRunsLastDay}/288 回{s.room.cronMissing ? `（記録の無い回 ${s.room.cronMissing}）` : ""}
+            定時処理：24時間で {roomWords(s.room).cron} {s.room.cronRunsLastDay == null ? "" : "回"}{roomWords(s.room).cronMissing}
           </li>
         </ul>
       </section>
