@@ -5,7 +5,7 @@ import { heatFill } from "../../design/heat";
 import { STROKE } from "../../design/tokens";
 import { ForecastHatch } from "../kit";
 import { Cell } from "./cell";
-import { Frame } from "./figures";
+import { Frame, tickWidth } from "./figures";
 
 // ---- ヒートマップ：2 つの軸の上の模様 ----------------------------------------------------------------
 
@@ -101,7 +101,7 @@ export function HeatGrid({
             {mark != null && <rect data-mark x={g.x0 + mark * step - STROKE.hair} y={0} width={step - FIGURE.cell.gap + STROKE.focus} height={rows.length * rh} rx={FIGURE.cell.radius} className="fig-mark" />}
             {picked && <rect data-picked x={g.x0 + picked.col * step - STROKE.hair} y={picked.row * rh - STROKE.hair} width={step - FIGURE.cell.gap + STROKE.focus} height={rh - FIGURE.cell.gap + STROKE.focus} rx={FIGURE.cell.radius} className="fig-picked" />}
             {cols.map((c) => (
-              <text key={c.at} x={g.x0 + c.at * step} y={rows.length * rh + rulerH - 2} className="chart-tick">
+              <text key={c.at} x={Math.min(g.x0 + c.at * step, g.w - tickWidth(c.text))} y={rows.length * rh + rulerH - 2} className="chart-tick">
                 {c.text}
               </text>
             ))}
@@ -113,11 +113,12 @@ export function HeatGrid({
 }
 
 /** ヒートマップの段の見本（図の真下に置く）。 */
-export function HeatLegend({ color, lowColor, steps = 5, low, high, none }: { color: string; lowColor?: string; steps?: 3 | 5; low: string; high: string; none?: string }) {
+export function HeatLegend({ color, lowColor, steps = 5, low, high, none, zero }: { color: string; lowColor?: string; steps?: 3 | 5; low: string; high: string; none?: string; /** 0（ますの地の色）の言葉。low の左に見本を足す。 */ zero?: string }) {
   const levels = Array.from({ length: steps }, (_, i) => i + 1);
   return (
     <p className="fig-legend">
-      <span>{low}</span>
+      {zero && <><span>{zero}</span><i className="fig-legend-off" /></>}
+      {low && <span>{low}</span>}
       {lowColor && [...levels].reverse().map((l) => <i key={`l${l}`} style={{ background: heatFill(lowColor, l, steps) }} />)}
       {lowColor && <i className="fig-legend-off" />}
       {levels.map((l) => (

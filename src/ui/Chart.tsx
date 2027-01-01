@@ -304,8 +304,16 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
       <Segmented label="図の見せ方" value={paneOf(line).mark} options={[{ id: "hours", label: "時刻ごと" }, { id: "day", label: "一日の値" }]} onChange={(mark) => line.onPane({ ...paneOf(line), mark })} />
     </div>
   );
-  if (heat) return <div ref={ref} className="chart">{placeCard}{markPick}<LineHeat store={store} station={station} target={target} lineup={line!.lineup} metric={metric} /></div>;
+  // 濃淡の図は、棒の図の横の動き（useDrumPan・触れて読む）の外に置く：横になぞると図だけが送られ、表の日は動かない。
+  if (heat)
+    return (
+      <>
+        <div ref={ref} className="chart">{placeCard}{markPick}</div>
+        <LineHeat store={store} station={station} target={target} line={line!} metric={metric} />
+      </>
+    );
   return (
+    <>
     <div ref={ref} className="chart">
       {nothing && <p className="chart-note">{metric.emptyNote}</p>}
       {!series.length && (
@@ -633,5 +641,6 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
         <ChartChips lines={lines.filter((s) => !ranged(s.key))} spread={metric.spread} spreadOn={spreadOn} shown={shown} toggle={toggle} onToggleSun={onToggleSun} />
       )}
     </div>
+    </>
   );
 }

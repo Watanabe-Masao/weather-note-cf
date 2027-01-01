@@ -403,6 +403,11 @@
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
   },
+  "src/ui/chart/LineHeat.tsx#LineHeat:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "列の幅と、列の字のいちばん広い幅（図の座標）。気象の値ではない"
+  },
   "src/ui/chart/LinePlaces.tsx#Dots:Math.max": {
     "n": 1,
     "cls": "draw",

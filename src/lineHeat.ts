@@ -23,6 +23,14 @@ export function heatLevel(v: number, s: HeatScale | null): number {
   return Math.min(STEPS, 1 + Math.floor(((v - s.lo) / (s.hi - s.lo)) * STEPS));
 }
 
+/**
+ * 列の字：毎年の並び（同じ日付・同じ曜日）と、月日が全部同じ並びは年。ほかは月日（年をまたぐ毎日・毎週の並びで、どの列も同じ年になるのを防ぐ）。
+ */
+export function heatColumns(slots: readonly { date: string | null; year: number }[], yearly: boolean): string[] {
+  const byYear = yearly || (slots.length > 1 && new Set(slots.map((s) => s.date?.slice(5))).size === 1);
+  return slots.map((s) => (byYear ? `’${String(s.year).slice(2)}` : s.date ? `${+s.date.slice(5, 7)}/${+s.date.slice(8)}` : "なし"));
+}
+
 /** 出す時刻（1〜24）。日の光の項目は、どれかの日に光のあった時刻の間だけ（夜の行は空になるので出さない）。 */
 export function heatHours(days: readonly (readonly (number | null)[] | null)[], daylight: boolean): number[] {
   const all = Array.from({ length: 24 }, (_, i) => i + 1);

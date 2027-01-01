@@ -1,76 +1,117 @@
 // 並べるの「時刻ごと」（1/1 20:02 渡辺さん「縦軸を時間にして、ヒートマップ形式」）：横に並べた日、縦に 1 日の時刻、色の濃さで値。
 // 形はヒートマップの基本部品（HeatGrid）。1 時間の値は時間帯のグラフと同じ hourSeries、数はますを押したときの吹き出しで言う。
 import { useContext, useLayoutEffect, useRef, useState } from "react";
+import { noValueName } from "../../../shared/availability";
 import { jstToday } from "../../../shared/dates";
+import { DEFAULT_LAT_LON, nightHour, radiationNightHour, stationLatLon } from "../../../shared/sunTimes";
 import type { ChartMetric } from "../../chartMetrics";
 import { dayStateOf, hoursStateOf } from "../../data/dayStates";
 import type { WeatherStore } from "../../data/store";
 import { type DetailMetricId, detailMetric, formatDetail, type HourPoint, hourSeries } from "../../dayDetail";
 import { FIGURE } from "../../design/figure";
 import { dateLabel } from "../../design/format";
-import type { Lineup } from "../../lineup";
-import { heatHours, heatLevel, heatScale } from "../../lineHeat";
+import { hourValueWhy } from "../../hourCompareRead";
+import { heatColumns, heatHours, heatLevel, heatScale } from "../../lineHeat";
+import { changeIn } from "../../lineupRead";
 import { FeelContext } from "../FeelBar";
 import { FloatNote } from "../figures/FloatNote";
 import { HeatGrid, HeatLegend } from "../figures/heat";
 import { HOUR_TONE } from "../hours/hourLook";
+import { tickWidth } from "../figures/figures";
 import { COLORS } from "./ChartMarks";
+import type { LineProp } from "./LineSize";
 
 /** 項目の、1 時間ごとの値。 */
 const HOUR_OF: Record<ChartMetric["id"], DetailMetricId> = { temp: "temp", rain: "rain", radiation: "radiation", light: "sun", humidity: "humidity", visibility: "visibility", wind: "wind", pressure: "pressure" };
-/** 1 列のいちばん狭い幅と、列の字を置く間（px）。これより多い日は横へ送る。 */
+/** 1 列のいちばん狭い幅と、行の字の幅（px）。これより多い日は横へ送る。 */
 const COL_MIN = 10;
-const COL_TEXT = 34;
+const ROW_TEXT = FIGURE.cell.label;
 
-export function LineHeat({ store, station, target, lineup, metric }: { store: WeatherStore | null; station: string; target: string; lineup: Lineup; metric: ChartMetric }) {
+export function LineHeat({ store, station, target, line, metric }: { store: WeatherStore | null; station: string; target: string; line: LineProp; metric: ChartMetric }) {
   const feel = useContext(FeelContext);
   const box = useRef<HTMLDivElement>(null);
   const [wide, setWide] = useState(0);
   const [pick, setPick] = useState<{ row: number; col: number; at: Element } | null>(null);
-  const { slots } = lineup, n = slots.length;
-  // 日が多いときは、新しい日（右の端）から見せる。
+  const { slots } = line.lineup, n = slots.length;
+  const today = jstToday(), mine = slots.findIndex((s) => s.date === target);
   useLayoutEffect(() => {
     const el = box.current!;
     const ro = new ResizeObserver(() => setWide(el.clientWidth));
     ro.observe(el);
-    el.scrollLeft = el.scrollWidth;
     return () => ro.disconnect();
-  }, [n]);
+  }, []);
+  // 横へ送るほど日が多いときは、対象日の列が見える所から（並びに無ければ、いちばん新しい日から）。
+  useLayoutEffect(() => {
+    const el = box.current!;
+    el.scrollLeft = mine < 0 ? el.scrollWidth : ROW_TEXT + ((el.scrollWidth - ROW_TEXT) * (mine + 0.5)) / n - el.clientWidth / 2;
+  }, [n, mine, wide]);
   const m = detailMetric(HOUR_OF[metric.id]), color = COLORS[HOUR_TONE[m.id]];
-  const waiting = (d: string) => dayStateOf(store, station, d) === "loading" || hoursStateOf(store, station, d) === "loading";
-  const days: (HourPoint[] | null)[] = slots.map((s) => (s.date ? hourSeries(store?.getHours(station, s.date).rows ?? [], m.id, feel, station) : null));
+  const daylight = m.id === "radiation" || m.id === "sun";
+  const at = stationLatLon(station) ?? DEFAULT_LAT_LON;
+  const night = (d: string, h: number) => daylight && (m.id === "sun" ? nightHour : radiationNightHour)(d, h, at);
+  const stateOf = (d: string) => { const day = dayStateOf(store, station, d); return day === "ready" ? hoursStateOf(store, station, d) : day; };
+  const read = (d: string) => hourSeries(store?.getHours(station, d).rows ?? [], m.id, feel, station);
+  const days: (HourPoint[] | null)[] = slots.map((s) => (s.date ? read(s.date) : null));
   const all = days.map((d) => d?.map((p) => p.v) ?? null);
   const scale = heatScale(all.flatMap((d) => d ?? []), m.floor != null, m.ceiling);
-  const hours = heatHours(all, m.id === "radiation" || m.id === "sun");
-  const say = (v: number | null | undefined) => formatDetail(v ?? null, m) + (v == null || m.unit === "h" ? "" : m.unit);
-  const years = new Set(slots.map((s) => s.year)).size > 1;
-  const colWidth = Math.max(COL_MIN, (wide - COL_TEXT) / n), every = Math.ceil(COL_TEXT / (years ? 1.3 : 1) / colWidth);
-  const loading = slots.filter((s) => s.date && waiting(s.date)).length;
-  const on = pick && slots[pick.col], point = pick && days[pick.col]?.[hours[pick.row]! - 1];
-  const mine = slots.findIndex((s) => s.date === target), same = pick && mine >= 0 ? days[mine]?.[hours[pick.row]! - 1] : null;
+  const hours = heatHours(all, daylight);
+  const rowH = hours.length <= 14 ? FIGURE.cell.tall : FIGURE.cell.row.l;
+  const say = (v: number) => formatDetail(v, m) + (m.unit === "h" ? "" : m.unit);
+  /** ますの値の言い方：値が無いときは、そのわけ。 */
+  const tell = (d: string, h: number, p: HourPoint | undefined): string => {
+    if (p?.v != null) return say(p.v) + (p.forecast ? "（予報）" : p.lent ? "（予報の値で補完）" : "");
+    if (stateOf(d) === "loading") return "読み込み中";
+    if (night(d, h)) return "日の出ていない時刻";
+    const hv = store?.getHours(station, d);
+    const why = hourValueWhy({ rows: hv?.state === "ready" ? hv.rows : [], hour: h, id: m.id, date: d, today, station, dayState: store?.getDay(station, d).state ?? "empty", hoursState: hv?.state });
+    return why ? `値なし（${noValueName(why)}）` : "値なし";
+  };
+  const text = heatColumns(slots, line.state.mode === "sameDate" || line.state.mode === "sameWeekday");
+  const colWidth = Math.max(COL_MIN, (wide - ROW_TEXT) / n), every = Math.ceil((Math.max(...text.map((t) => tickWidth(t))) + FIGURE.tickText.gap) / colWidth);
+  const dated = slots.flatMap((s) => s.date ?? []);
+  const loading = dated.filter((d) => stateOf(d) === "loading").length, failed = dated.filter((d) => stateOf(d) === "failed").length;
+  const changed = changeIn(m.id, target, dated);
+  const name = target === today ? "今日" : dateLabel(target);
+  const on = pick && slots[pick.col], hour = pick && hours[pick.row];
+  const marks = days.flatMap((d) => d ?? []);
   return (
     <div className="line-heat">
+      <div className="lh-frame">
+      {/* 横へ送る図でも、時刻の字は左に止める（送った先で、どの行が何時かが分からなくならない）。 */}
+      {wide > 0 && ROW_TEXT + n * COL_MIN > wide && <div className="lh-hours" aria-hidden="true" style={{ width: ROW_TEXT }}>{hours.map((h) => <span key={h} style={{ height: rowH }}>{h}時</span>)}</div>}
       <div ref={box} className="lh-scroll">
-        <div style={{ minWidth: COL_TEXT + n * COL_MIN }}>
+        <div style={{ minWidth: ROW_TEXT + n * COL_MIN }}>
           <HeatGrid
             size="l"
-            rowHeight={hours.length <= 14 ? FIGURE.cell.tall : undefined}
+            rowHeight={rowH}
             color={color}
-            rows={hours.map((h) => ({ label: `${h}時`, cells: slots.map((s, i) => { const p = days[i]?.[h - 1]; return p?.v != null ? heatLevel(p.v, scale) : s.date && waiting(s.date) ? "pending" : null; }) }))}
-            cols={slots.flatMap((s, i) => ((n - 1 - i) % every === 0 ? [{ at: i, text: years ? `’${String(s.year).slice(2)}` : s.date ? `${+s.date.slice(5, 7)}/${+s.date.slice(8)}` : "なし" }] : []))}
-            soft={(r, c) => !!days[c]?.[hours[r]! - 1]?.forecast}
+            rows={hours.map((h) => ({
+              label: `${h}時`,
+              cells: slots.map((s, i) => {
+                const v = days[i]?.[h - 1]?.v;
+                if (v != null) return heatLevel(v, scale);
+                return !s.date ? null : stateOf(s.date) === "loading" ? "pending" : stateOf(s.date) === "ready" && night(s.date, h) ? 0 : null;
+              }),
+            }))}
+            cols={text.flatMap((t, i) => ((n - 1 - i) % every === 0 ? [{ at: i, text: t }] : []))}
+            soft={(r, c) => { const p = days[c]?.[hours[r]! - 1]; return p?.v != null && (p.forecast || !!p.lent); }}
             mark={mine >= 0 ? mine : null}
             picked={pick}
-            onCell={(row, col, at) => setPick(pick?.row === row && pick.col === col ? null : { row, col, at })}
+            onCell={(row, col, el) => setPick(el.getAttribute("data-cell") === "pending" || (pick?.row === row && pick.col === col) ? null : { row, col, at: el })}
             label={`${m.label}の、並べた日と時刻の濃淡の図`}
           />
         </div>
       </div>
-      {scale && <HeatLegend color={color} low={say(scale.lo)} high={say(scale.hi)} none="値なし" />}
-      <p className="chart-note">{loading > 0 ? `あと${loading}日を読み込み中。` : ""}枠は{target === jstToday() ? "今日" : dateLabel(target)}、斜線は予報。ますを押すと、その時刻の値が出ます。</p>
-      <FloatNote anchor={pick?.at ?? null} open={!!on} onClose={() => setPick(null)} title={on ? `${on.date ? dateLabel(on.date, { year: true }) : "日なし"} ${hours[pick!.row]}時` : null}>
-        {say(point?.v)}{point?.forecast ? "（予報）" : ""}
-        {pick && pick.col !== mine && same?.v != null && <><br />{target === jstToday() ? "今日" : dateLabel(target)}の同じ時刻は {say(same.v)}{same.forecast ? "（予報）" : ""}</>}
+      </div>
+      {scale && (scale.hi > scale.lo
+        ? <HeatLegend color={color} zero={scale.zero ? say(0) : undefined} low={scale.zero ? "" : say(scale.lo)} high={say(scale.hi)} none="値なし" />
+        : <p className="chart-note">どの時刻も{say(scale.hi)}です。</p>)}
+      {(loading > 0 || failed > 0) && <p className="chart-note">{loading > 0 && `あと${loading}日を読み込み中。`}{failed > 0 && `${failed}日は読み込めませんでした。`}</p>}
+      {changed && <p className="chart-note">{m.label}は{+changed.slice(0, 4)}年{+changed.slice(5, 7)}月に測り方が変わりました。それより前の列とは、濃さを比べられません。</p>}
+      <p className="chart-note">{mine >= 0 && `枠は${name}。`}{marks.some((p) => p.v != null && p.forecast) ? `斜線は予報${marks.some((p) => p.lent) ? "と、予報の値で補った時刻" : ""}。` : marks.some((p) => p.lent) && "斜線は、予報の値で補った時刻。"}ますを押すと、その時刻の値が出ます。</p>
+      <FloatNote anchor={pick?.at ?? null} open={!!on} onClose={() => setPick(null)} title={on ? `${on.date ? dateLabel(on.date, { year: true }) : "同じ日付がない年"} ${hour}時` : null}>
+        {on && (on.date ? tell(on.date, hour!, days[pick.col]?.[hour! - 1]) : "値なし")}
+        {on && on.date !== target && <><br />{name}の同じ時刻は {tell(target, hour!, read(target)[hour! - 1])}</>}
       </FloatNote>
     </div>
   );
