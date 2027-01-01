@@ -7,6 +7,7 @@ import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { addDays } from "../../src/reading/playFigs";
 import { RISSHUN, RISSHUN_DAYS as D } from "../../src/reading/risshun";
 import { noonSeries, warmSeries } from "../../src/reading/risshunFigs";
+import { RISSHUN_READING } from "../../src/reading/RisshunSheet";
 import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 
@@ -18,27 +19,48 @@ const len = (d: string, at: { lat: number; lon: number }) => {
 };
 const noonAlt = (d: string, at: { lat: number; lon: number }) => solarAltitude(d, solarNoon(d, at.lon), at.lat, at.lon);
 
+type Case = { at: { lat: number; lon: number }; a: string; dec: string; b: string };
+// 間の日（立冬と冬至、冬至と立春のまん中あたり）
+const between = (x: string, y: string) => addDays(x, Math.round((Date.parse(y) - Date.parse(x)) / 86400000 / 2));
+/** 計算の文（src/reading/risshun.ts）の判定。名前は文の支えの id と同じ */
+const PREDICATES: Record<string, (c: Case) => boolean> = {
+  daylight_same: ({ at, a, b }) => Math.abs(len(a, at) - len(b, at)) <= 1,
+  noon_altitude_same: ({ at, a, dec, b }) => Math.abs(noonAlt(a, at) - noonAlt(b, at)) <= 0.1 && noonAlt(dec, at) < noonAlt(b, at) - 5,
+  // 真昼の高さも昼の長さも、冬至へ向かって小さくなり、冬至を過ぎると大きくなる
+  turns_at_solstice: ({ at, a, dec, b }) =>
+    [noonAlt, len].every((f) => {
+      const v = [a, between(a, dec), dec, between(dec, b), b].map((d) => f(d, at));
+      return v[0]! > v[1]! && v[1]! > v[2]! && v[2]! < v[3]! && v[3]! < v[4]!;
+    }),
+  next_day: ({ at, a, b }) => [len(a, at) - len(addDays(a, 1), at), len(addDays(b, 1), at) - len(b, at)].every((m) => m >= 1 && m <= 3),
+};
+
 describe("立春の読みもの：空の計算", () => {
   it("くらべる日は暦要項の表と同じ", () => {
     expect([termDate(2026, "立冬"), termDate(2026, "冬至"), termDate(2027, "立春")]).toEqual([D.ritto, D.toji, D.risshun]);
   });
-  it("全部の地点・2025〜2027 年：昼の差は 1 分以内、真昼の高さはほぼ同じで冬至はそれより低い、翌日は 1〜3 分ほど短く／長くなる、日の出と日の入りは 30 分ほどあと", () => {
+  it("全部の地点・2025〜2027 年：計算の文の判定（昼の差は 1 分以内、真昼の高さは同じくらいで冬至はそれより低い、冬至で折り返す、翌日は 1〜3 分ほど）と、日の出・日の入りが 30 分ほどあと", () => {
     const bad: string[] = [];
     expect(all.filter((s) => !s.at)).toEqual([]);
+    expect(RISSHUN.notes.find((n) => n.id === "no-01")!.text).toMatch(new RegExp(`${all.length}\\s地点`));
     for (const { name, at } of all)
       for (const y of [2025, 2026, 2027]) {
-        const a = termDate(y - 1, "立冬");
-        const b = termDate(y, "立春");
-        const dec = termDate(y - 1, "冬至");
-        const ok =
-          Math.abs(len(a, at!) - len(b, at!)) <= 1 &&
-          Math.abs(noonAlt(a, at!) - noonAlt(b, at!)) <= 0.1 &&
-          noonAlt(dec, at!) < noonAlt(b, at!) - 5 &&
-          [len(a, at!) - len(addDays(a, 1), at!), len(addDays(b, 1), at!) - len(b, at!)].every((m) => m >= 1 && m <= 3) &&
-          [solarTimes(b, at!.lat, at!.lon).rise - solarTimes(a, at!.lat, at!.lon).rise, solarTimes(b, at!.lat, at!.lon).set - solarTimes(a, at!.lat, at!.lon).set].every((m) => m >= 29 && m <= 32);
-        if (!ok) bad.push(`${name} ${y}`);
+        const c: Case = { at: at!, a: termDate(y - 1, "立冬"), dec: termDate(y - 1, "冬至"), b: termDate(y, "立春") };
+        for (const [id, ok] of Object.entries(PREDICATES)) if (!ok(c)) bad.push(`${id} ${name} ${y}`);
+        const t = (d: string) => solarTimes(d, c.at.lat, c.at.lon);
+        if (![t(c.b).rise - t(c.a).rise, t(c.b).set - t(c.a).set].every((m) => m >= 29 && m <= 32)) bad.push(`30 分 ${name} ${y}`);
       }
     expect(bad).toEqual([]);
+  });
+  it("計算の文の判定は、どれも試験にある。試験の判定は、どれも本文で使う", () => {
+    const used = new Set(
+      sentencesOf(RISSHUN)
+        .filter((x) => x.kind === "計算")
+        .flatMap((x) => (x.support ?? []).map((u) => u.id)),
+    );
+    expect(used.size).toBeGreaterThan(0);
+    expect([...used].filter((id) => !(id in PREDICATES))).toEqual([]);
+    expect(Object.keys(PREDICATES).filter((id) => !used.has(id))).toEqual([]);
   });
 });
 
@@ -88,6 +110,11 @@ describe("立春の読みもの：図と台帳", () => {
     const src = new Set(RISSHUN.sources.map((s) => s.id));
     expect(sentencesOf(RISSHUN).flatMap((s) => refsOf(s)).filter((r) => !src.has(r))).toEqual([]);
     expect(RISSHUN.questions.flatMap((q) => q.answers ?? []).filter((x) => !ids.includes(x))).toEqual([]);
+  });
+  it("記事が指す図と絵は、どれもシートにある", () => {
+    const blocks = RISSHUN.sections.flatMap((x) => x.blocks);
+    expect(blocks.flatMap((x) => (x.k === "fig" ? [x.fig] : [])).filter((f) => !(f in RISSHUN_READING.figs))).toEqual([]);
+    expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !RISSHUN_READING.art[f])).toEqual([]);
   });
   it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 500 字まで", () => {
     const text = [...sentencesOf(RISSHUN).map((s) => s.text), ...RISSHUN.questions.flatMap((q) => [q.q, q.a])];

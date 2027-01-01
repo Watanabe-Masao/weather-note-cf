@@ -6,7 +6,7 @@ import { RISSHUN } from "./risshun";
 import { SunReturnFig, WarmReturnFig } from "./risshunFigs";
 import "./risshun.css";
 
-const RISSHUN_READING: Reading = {
+export const RISSHUN_READING: Reading = {
   a: RISSHUN,
   art: { "risshun-mame": mame },
   figs: {
