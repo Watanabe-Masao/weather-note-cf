@@ -1,8 +1,10 @@
-/* ---- cards (docs/design-system.md 4.13, #151) --------------------------------------------------
-   Two kinds only. 浮いた面 (raised): a summary, a heading, a group of settings — what to take away.
-   沈んだ面 (inset): where numbers are read (a graph's readout, the β prediction). The surface,
-   corner, edge and padding are set here and nowhere else (test/ui/tokens.test.ts). */
-.compare-summary,
+/* ---- faces (docs/design-system.md 4.13, 2027-01-01) ----------------------------------------------
+   箱は 1 段だけ。地（ページ・シート）の上に札を置き、札の中に札を置かない。札は塗りだけで、縁の線・光沢・影を付けない。
+   --face はいま乗っている面の色。図の縁取りや白抜きはこれを読むので、面を替えても字の後ろに違う色が残らない。
+   --card は札の色で、地がシート（msheet）のときは沈んだ色に替わる（シートの地と札の色が同じになるため）。 */
+:root { --face: var(--surface-page); --card: var(--surface-raised); }
+.sheet { --face: var(--surface-base); }
+.msheet { --face: var(--surface-overlay); --card: var(--surface-inset); }
 .band-summary,
 .lt-head,
 .cal-pair,
@@ -10,11 +12,21 @@
 .cond-list,
 .cond-table,
 .koyomi-now,
-.ds-lead {
+.ds-lead,
+.predict-card,
+.sun-card,
+.ds-wind,
+.ds-hours,
+.dg-graph,
+.dg-tile {
+  --face: var(--card);
   border-radius: var(--radius-lg);
-  background: linear-gradient(180deg, var(--effect-gloss), transparent 40px), var(--surface-raised);
-  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
+  background: var(--face);
 }
+/* 札の中の札は、塗らない。1日の概要（.dg）は入れ物の方が面を持たないので、中の札が面を持つ。 */
+.ds-lead:not(.dg) .dg-tile,
+.ds-lead:not(.dg) .dg-graph,
+.band-summary .predict-card { background: none; }
 .band-summary,
 .lt-head,
 .set-group,
@@ -30,17 +42,13 @@
   /* A dense table of nine rows: its own tighter padding. */
   padding: var(--space-4) var(--space-5) var(--space-3);
 }
-.readout-card,
 .predict-card,
 .sun-card,
 .ds-wind,
 .ds-hours,
 .dg-graph,
 .dg-tile {
-  border-radius: var(--radius-md);
-  background: var(--surface-inset);
-  box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset;
-  padding: var(--space-4) var(--space-7);
+  padding: var(--space-6) var(--space-7);
 }
 
 /* ---- buttons (docs/design-system.md 4.12, #151) ------------------------------------------------

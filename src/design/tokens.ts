@@ -30,7 +30,7 @@ interface Palette {
     "strong" | "soft" | "focus" | "swatch" | "highlight" | "shade",
     string
   >;
-  accent: Record<"base" | "strong" | "wash" | "glow", string>;
+  accent: Record<"base" | "strong" | "wash" | "glow" | "pick", string>;
   data: Record<(typeof DATA_KEYS)[number], string>;
   day: Record<"saturday" | "holiday", string>;
   /**
@@ -95,11 +95,10 @@ const DATA_KEYS = [
 
 /**
  * Shadows made of the theme's own lines and glow (the same in every theme, the colours come from the theme):
- * the accent's glow round what is chosen or touched, a button's bevel and its press, a swatch's lit top,
+ * a button's bevel and its press, a swatch's lit top,
  * and the rule beside a pinned column.
  */
 const SHARED_SHADOW = {
-  glow: "0 0 14px var(--accent-glow)",
   bevel: "inset 0 1px 0 var(--line-highlight), inset 0 -1px 0 var(--line-shade)",
   pressed: "inset 0 1px 2px var(--line-shade)",
   swatchTop: "0 1px 0 var(--line-swatch) inset",
@@ -187,6 +186,7 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#7da587",
       wash: "rgba(145, 180, 155, 0.12)",
       glow: "rgba(145, 180, 155, 0.24)",
+      pick: "rgba(145, 180, 155, 0.20)",
     },
     data: {
       hot: "#ea7742",
@@ -276,6 +276,7 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#28543f",
       wash: "rgba(53, 108, 83, 0.12)",
       glow: "rgba(53, 108, 83, 0.22)",
+      pick: "rgba(53, 108, 83, 0.16)",
     },
     data: {
       hot: "#9c3622",
@@ -355,6 +356,7 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#28543f",
       wash: "rgba(53, 108, 83, 0.10)",
       glow: "rgba(53, 108, 83, 0.20)",
+      pick: "rgba(53, 108, 83, 0.16)",
     },
     data: {
       hot: "#ab442f",
@@ -680,7 +682,7 @@ export const TYPE_SIZE = size;
  * weight, face and ink wherever it appears, so a value reads as a value on every card.
  * - 見出し   the card's or row's heading (12時, 11/14（土）)       base · bold · numeric · primary
  * - 指標名   what a row is (最高, 手前1週の平均, 寒暖差)           sm · regular · text · secondary
- * - 主要数値 the values themselves, in the item's colour           md · regular · numeric · data
+ * - 主要数値 the values themselves, in the item's colour           md · bold · numeric · data
  *            (the comparison day's the same, at the 比較 tone)
  * - 比較数値 a difference (差, +0.8)                                base · regular · numeric · primary
  * - 補足     units, column heads, 実績／予報 (℃, 対象, 予報)       xs · regular · tertiary
@@ -689,7 +691,7 @@ export const TYPE_SIZE = size;
 export const TEXT_ROLES = {
   見出し: { size: "base", weight: "bold", ink: "primary" },
   指標名: { size: "sm", weight: "regular", ink: "secondary" },
-  主要数値: { size: "md", weight: "regular", ink: "data" },
+  主要数値: { size: "md", weight: "bold", ink: "data" },
   比較数値: { size: "base", weight: "regular", ink: "primary" },
   補足: { size: "xs", weight: "regular", ink: "tertiary" },
 } as const;

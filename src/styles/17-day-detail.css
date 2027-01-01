@@ -5,10 +5,8 @@
 @media (max-width: 374px) { .app-head-actions { gap: var(--space-3); } }
 .day-detail {
   margin-top: var(--space-4);
-  background: linear-gradient(180deg, var(--surface-raised), var(--surface-base));
-  border: var(--stroke-hair) solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  padding: var(--space-6) var(--space-6) var(--space-7);
+  /* 外枠は持たない：札だけが面を持つ（箱は 1 段）。 */
+  padding: var(--space-4) 0 var(--space-7);
   display: grid;
   /* 列は枠の幅まで（11/19 実機：横向きで描いた絵の幅に列が合わせて広がり、縦に戻しても広いままだった）。 */
   grid-template-columns: minmax(0, 1fr);
@@ -21,7 +19,7 @@
 .dd-say { margin: 0; color: var(--ink-primary); font-size: var(--size-base); line-height: 1.6; }
 .dd-note { margin: var(--space-2) 0 0; font-size: var(--size-xs); color: var(--ink-secondary); line-height: 1.5; }
 /* 1日のまとめ（2026-11-24）：仲間ごとに1行。押すとその仲間の画面。今日の雨の行には雨雲レーダー。 */
-.dd-sum { display: grid; margin-top: var(--space-2); border-radius: var(--radius-lg); background: var(--surface-inset); padding: 0 var(--space-2); }
+.dd-sum { display: grid; margin-top: var(--space-2); border-radius: var(--radius-lg); background: var(--card); padding: 0 var(--space-2); }
 .dd-sum-row { display: flex; align-items: center; gap: var(--space-2); border-top: var(--stroke-hair) solid var(--line-soft); }
 .dd-sum-row:first-child { border-top: none; }
 .dd-sum-line.btn { flex: 1 1 auto; min-width: 0; min-height: var(--tap-min); display: grid; grid-template-columns: 4em minmax(0, 1fr) auto; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-2); text-align: left; border: none; background: transparent; color: var(--ink-primary); font-weight: var(--weight-regular); justify-content: stretch; }
@@ -35,7 +33,7 @@
 .dd-change > small { grid-row: 2; font-size: var(--size-xs); color: var(--ink-secondary); white-space: normal; }
 .dd-change > .glyph, .dd-change > svg { grid-row: 1 / span 2; grid-column: 2; }
 /* いまの値（今日、その仲間の項目だけ） */
-.dd-now { padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.dd-now { padding: var(--space-2) var(--space-4) var(--space-4); }
 .dd-now-head { margin: 0 0 var(--space-1); font-size: var(--size-sm); color: var(--ink-secondary); font-weight: var(--weight-bold); }
 .dd-now-head small { margin-left: var(--space-2); font-weight: var(--weight-regular); color: var(--ink-tertiary); font-size: var(--size-xs); }
 .dd-now-vals { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-6); }
@@ -65,7 +63,7 @@
 .dd-part small { color: var(--ink-secondary); font-size: var(--size-xs); text-align: center; line-height: 1.25; }
 .dd-part b { font-size: var(--size-base); }
 .dd-part[aria-expanded="true"] { border-color: var(--accent-base); background: color-mix(in srgb, var(--accent-base) 14%, var(--surface-inset)); }
-.dd-hours { margin-top: var(--space-3); background: var(--surface-inset); border-radius: var(--radius-md); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); }
+.dd-hours { margin-top: var(--space-3); background: var(--card); border-radius: var(--radius-md); padding: var(--space-4) var(--space-5); display: grid; gap: var(--space-3); }
 .dd-hours-head { display: flex; justify-content: space-between; align-items: center; font-size: var(--size-base); }
 .dd-hours table { width: 100%; border-collapse: collapse; font-size: var(--size-base); font-variant-numeric: tabular-nums; }
 .dd-hours th { font-size: var(--size-xs); color: var(--ink-tertiary); font-weight: var(--weight-regular); text-align: right; padding: var(--space-1) var(--space-2); }
@@ -143,7 +141,7 @@
 .wr-day figcaption strong { color: var(--ink-primary); }
 
 /* 今日：ここまでの観測と、このあとの予報（2026-11-22、案A）。2つの区切りと1行（線は24時間のグラフ1本、2026-11-24）。 */
-.ts { margin: var(--space-4) 0 var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-lg); background: linear-gradient(180deg, var(--effect-gloss), transparent), var(--surface-inset); border: var(--stroke-hair) solid var(--line-soft); }
+.ts { margin: var(--space-4) 0 var(--space-3); padding: var(--space-4) var(--space-4) var(--space-3); border-radius: var(--radius-lg); --face: var(--card); background: var(--face); }
 .ts-cells { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-4); }
 .ts-cell.fc { padding-left: var(--space-4); border-left: var(--stroke-hair) dashed var(--line-strong); }
 .ts-cap { margin: 0 0 var(--space-2); display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-2); white-space: nowrap; font-size: var(--size-sm); color: var(--ink-primary); font-weight: var(--weight-bold); }

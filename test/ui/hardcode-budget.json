@@ -141,10 +141,8 @@
     "accent-base 12%": 1,
     "accent-base 14%": 2,
     "accent-base 22%": 3,
-    "accent-base 3%": 1,
     "accent-base 50%": 1,
     "accent-base 60%": 3,
-    "accent-base 8%": 1,
     "accent-base 86%": 1,
     "accent-base 9%": 1,
     "bk-night-1 25%": 1,
@@ -217,6 +215,7 @@
     "surface-page 70%": 1,
     "surface-page 75%": 1,
     "surface-page 85%": 1,
-    "surface-raised 70%": 1
+    "surface-raised 70%": 1,
+    "tile-tone 20%": 2
   }
 }

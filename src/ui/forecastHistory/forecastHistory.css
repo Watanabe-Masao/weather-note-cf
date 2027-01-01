@@ -29,7 +29,7 @@
 .fh-dayline { stroke: var(--line-soft); stroke-width: var(--stroke-hair); }
 .fh-tick { font-size: var(--size-xs); fill: var(--ink-tertiary); font-family: var(--font-numeric); }
 .fh-tick.quiet { fill: var(--ink-disabled); }
-.fh-vlabel { font-size: var(--size-xs); font-family: var(--font-numeric); paint-order: stroke; stroke: var(--surface-raised); stroke-width: 3px; stroke-linejoin: round; }
+.fh-vlabel { font-size: var(--size-xs); font-family: var(--font-numeric); paint-order: stroke; stroke: var(--face); stroke-width: 3px; stroke-linejoin: round; }
 .fh-vlabel.tone-hot { fill: var(--data-hot); }
 .fh-vlabel.tone-cold { fill: var(--data-cold); }
 .fh-vlabel.tone-rain { fill: var(--data-rain); }
@@ -75,10 +75,10 @@
 .fh-lead { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fh-step-today rect { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .fh-kchip.actual { border-color: var(--ink-secondary); color: var(--ink-primary); background: var(--surface-inset); }
-.fh-clock circle { fill: var(--surface-raised); stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
+.fh-clock circle { fill: var(--face); stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
 .fh-clock.pm circle { fill: var(--ink-secondary); }
 .fh-clock line { stroke: var(--ink-primary); stroke-width: var(--stroke-select); stroke-linecap: round; }
-.fh-clock.pm line { stroke: var(--surface-raised); }
+.fh-clock.pm line { stroke: var(--face); }
 .fh-today-label { fill: var(--ink-primary); font-weight: var(--weight-bold); }
 /* 上の枠：左右に分ける案 */
 .fh-split { display: grid; gap: var(--space-3); margin-bottom: var(--space-3); }
@@ -131,7 +131,7 @@
 .fh-ctab .dayw .pops > .ch { color: var(--ink-primary); font-weight: var(--weight-bold); }
 .fh-ctab .dayw .pops > .past { align-self: stretch; background: repeating-linear-gradient(135deg, transparent 0 4px, color-mix(in srgb, var(--ink-tertiary) 14%, transparent) 4px 5px); }
 /* 降水確率の欄の切り替えの目印（AB の B）：左の余白に上下の矢印 */
-.fh-pop-hint rect { fill: var(--surface-inset); stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
+.fh-pop-hint rect { fill: var(--face); stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
 .fh-pop-hint path { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); stroke-linecap: round; stroke-linejoin: round; }
 /* 府県の予報の行：絵・値・変化の3段を固定して、列ごとに位置がずれないように（変化が無い列も段を空けておく） */
 .fh-ctab { grid-template-rows: auto 4.6em 3.6em; }
@@ -210,7 +210,7 @@
 .rw-src { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 
 /* この日の予報の変化（2026-11-24、ChangeList）：予報の移り変わりのいちばん上 */
-.fc-changes { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); }
+.fc-changes { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); }
 .fc-changes-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); font-size: var(--size-sm); }
 .fc-changes-head small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fc-changes-none { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
@@ -220,7 +220,7 @@
 .fc-change-detail { font-size: var(--size-xs); color: var(--ink-secondary); white-space: normal; }
 
 /* 時点に印（2026-11-24、PointPicker）：選んだ時刻までのいちばん新しい発表に印、後の発表は薄く */
-.fh-point { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); }
+.fh-point { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); }
 .fh-point-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); font-size: var(--size-sm); }
 .fh-point-head small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fh-point-chips { flex-wrap: wrap; }
