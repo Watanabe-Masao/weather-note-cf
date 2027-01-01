@@ -28,6 +28,20 @@ export function markersOf(article, near, catalog) {
   return { 題: title, 本文: body, 入口の字: entry, 塊の名前: "ReadingSheet" };
 }
 
+/** 立春の回（第 2 話）の印と目印。入口は節気の扉（SekkiLightPart）。 */
+export function risshunOf(catalog, article, entry) {
+  const m = catalog.match(/export const RISSHUN_PUBLISHED = (true|false);/);
+  return {
+    published: m ? m[1] === "true" : null,
+    markers: {
+      題: catalog.match(/export const RISSHUN_TITLE = "([^"]+)";/)?.[1] ?? null,
+      本文: article.match(/"(昼は、同じくらいの長さを、反対の向きに通っていきます。)"/)?.[1] ?? null,
+      入口の字: entry.match(/<small>(空の読みもの　立春)<\/small>/)?.[1] ?? null,
+      塊の名前: "RisshunSheet",
+    },
+  };
+}
+
 /** 字のままと、\u の書き方の両方で探す（build が字を書き換えても見落とさない）。 */
 const forms = (s) => [s, [...s].map((c) => (c.charCodeAt(0) > 0x7e ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : c)).join("")];
 
@@ -44,7 +58,7 @@ function filesOf(dir) {
 /** 見張りの答え：落とすわけの並び（空ならよい）。 */
 export function checkDist(dist, published, markers) {
   const out = [];
-  if (published == null) return ["src/reading/catalog.ts の TOJI_PUBLISHED が読めない（見張りの読み方を直す）"];
+  if (published == null) return ["src/reading/catalog.ts の公開の印（…_PUBLISHED）が読めない（見張りの読み方を直す）"];
   for (const [k, v] of Object.entries(markers)) if (!v) out.push(`目印「${k}」が記事か札のファイルから読めない（見張りの読み方を直す）`);
   if (out.length) return out;
   const files = filesOf(dist).map((p) => ({ p, s: readFileSync(p, "utf8") }));
@@ -59,12 +73,18 @@ export function checkDist(dist, published, markers) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const dist = process.argv[2] ?? "dist";
-  const published = publishedOf(src("src/reading/catalog.ts"));
-  const markers = markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), src("src/reading/catalog.ts"));
-  const out = checkDist(dist, published, markers);
-  console.log(`空の読みもの 冬至：${published ? "公開" : "下書き"}（目印 ${Object.values(markers).filter(Boolean).length} 個を ${dist} で見た）`);
-  if (out.length) {
-    for (const o of out) console.error(`NG ${o}`);
-    process.exit(1);
+  const catalog = src("src/reading/catalog.ts");
+  const stories = [
+    ["冬至", { published: publishedOf(catalog), markers: markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), catalog) }],
+    ["立春", risshunOf(catalog, src("src/reading/risshun.ts"), src("src/koyomi/SekkiLightPart.tsx"))],
+  ];
+  let bad = false;
+  for (const [name, { published, markers }] of stories) {
+    console.log(`空の読みもの ${name}：${published ? "公開" : "下書き"}（目印 ${Object.values(markers).filter(Boolean).length} 個を ${dist} で見た）`);
+    for (const o of checkDist(dist, published, markers)) {
+      console.error(`NG ${name}：${o}`);
+      bad = true;
+    }
   }
+  if (bad) process.exit(1);
 }

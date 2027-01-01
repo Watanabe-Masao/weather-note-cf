@@ -23,3 +23,9 @@ export const TOJI_MINUTES = 7;
  * （D6 の勧め）。冬至から日がたった日（afterLonger など）は出さない。記事は地点によらない仕組みの話なので、入口はどの地点の札にも出る。
  */
 export const TOJI_ENTRY_STAGES: readonly SolsticeStage[] = ["before", "day", "afterEarly"];
+
+/** 立春の回（第 2 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RISSHUN_PUBLISHED = false;
+/** 記事の題と読む目安の分（入口と記事の両方がここを読む）。 */
+export const RISSHUN_TITLE = "同じ長さの、ちがう昼";
+export const RISSHUN_MINUTES = 4;

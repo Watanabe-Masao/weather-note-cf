@@ -15,18 +15,49 @@ import tojiCulture from "./art/toji-culture.webp";
 import "./reading.css";
 
 /** 挿絵の鍵と絵（1080×720、3:2）。 */
-const ART: Record<Extract<Block, { k: "art" }>["art"], string> = { "toji-culture": tojiCulture };
+const ART: Record<string, string> = { "toji-culture": tojiCulture };
+
+/** 扉の模式の太陽の道：主役の道・くらべる道と、その名前。太陽の点は at（道のどこまで）で止まり、動かさないときは end に置く。 */
+export interface DoorArcs {
+  label: string;
+  main: { d: string; name: string; y: number };
+  other: { d: string; name: string; y: number };
+  at: number;
+  end: { x: number; y: number };
+}
+/** 1 話ぶんの材料：記事と、その話だけの図・絵・扉。heads は節の頭の図（無い話もある）。 */
+export interface Reading {
+  a: Article;
+  art: Readonly<Record<string, string>>;
+  figs: Readonly<Record<string, { fig: ReactNode; caption: string }>>;
+  heads?: Readonly<Record<Section["theme"], { fig: ReactNode; caption: string }>>;
+  arcs: DoorArcs;
+}
+// 道は 0–320 × 0–132 の模式の中。地平線 y=112。冬至の道は低く短く、夏至の道は高く長い。
+const TOJI_READING: Reading = {
+  a: TOJI,
+  art: ART,
+  figs: ARTICLE_FIG,
+  heads: THEME_DOOR,
+  arcs: {
+    label: "模式図：冬至の太陽は、夏至より低く短い道を通る",
+    main: { d: "M70 112 Q160 46 250 112", name: "冬至の日の道", y: 68 },
+    other: { d: "M22 112 Q160 -40 298 112", name: "夏至の日の道", y: 22 },
+    at: 0.9,
+    end: { x: 232, y: 100 },
+  },
+};
 
 const SEASON_JA: Record<Article["season"], string> = { spring: "春", summer: "夏", autumn: "秋", winter: "冬" };
 
 /** 節の漢数字（目次と上の帯）。 */
 const NUM = ["一", "二", "三", "四", "五", "六", "七", "八"] as const;
 
-export function ReadingSheet({ onClose }: { onClose: () => void }) {
+export function ReadingSheet({ onClose, reading = TOJI_READING }: { onClose: () => void; reading?: Reading }) {
   const [at, setAt] = useState<Section | null>(null);
   return (
-    <ModalSheet title={<ReadingHead a={TOJI} at={at} />} label="空の読みもの" onClose={onClose} className="rd-sheet">
-      <ReadingBody a={TOJI} onSection={setAt} />
+    <ModalSheet title={<ReadingHead a={reading.a} at={at} />} label="空の読みもの" onClose={onClose} className="rd-sheet">
+      <ReadingBody reading={reading} onSection={setAt} />
     </ModalSheet>
   );
 }
@@ -115,7 +146,8 @@ function useReadingPosition(body: RefObject<HTMLElement | null>, sections: reado
   }, [body, sections, onSection]);
 }
 
-function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | null) => void }) {
+function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: Section | null) => void }) {
+  const { a, heads } = reading;
   const body = useRef<HTMLElement>(null);
   useReadingPosition(body, a.sections, onSection);
   const close = useSheetClose();
@@ -127,7 +159,7 @@ function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | nu
   const sources = new Map(a.sources.map((s) => [s.id, s]));
   return (
     <article className="rd" ref={body} aria-labelledby="rd-title" data-season={a.season}>
-      <Door a={a} />
+      <Door a={a} arcs={reading.arcs} />
       {a.intro.map((p, i) => (
         <P key={p[0]!.id} s={p} sources={sources} className={i === a.intro.length - 1 ? "rd-ask" : undefined} />
       ))}
@@ -171,14 +203,16 @@ function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | nu
             <span className="sr-only">{s.theme}　</span>
             <SectionTitle title={s.title} />
           </h3>
-          <figure className="rd-door-mini">
-            {THEME_DOOR[s.theme].fig}
-            <figcaption>
-              <Phrases text={THEME_DOOR[s.theme].caption} />
-            </figcaption>
-          </figure>
+          {heads && (
+            <figure className="rd-door-mini">
+              {heads[s.theme].fig}
+              <figcaption>
+                <Phrases text={heads[s.theme].caption} />
+              </figcaption>
+            </figure>
+          )}
           {s.blocks.map((b, i) => (
-            <BlockOf key={i} b={b} sources={sources} className={i === 0 && b.k === "p" ? "rd-ask" : undefined} />
+            <BlockOf key={i} b={b} reading={reading} sources={sources} className={i === 0 && b.k === "p" ? "rd-ask" : undefined} />
           ))}
         </section>
       ))}
@@ -238,16 +272,12 @@ function ReadingBody({ a, onSection }: { a: Article; onSection: (s: Section | nu
  * 模式：地平線の上に、冬至の低い日の道（差し色の金）と、くらべの夏至の高い道（細い点線）。開いたとき、小さな日が低い道を
  * 朝の端から夕方の端の手前までゆっくり動いて止まる（記事の主題＝夕方の端）。動きを減らす設定では、止まった姿だけ。
  */
-function Door({ a }: { a: Article }) {
+function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
   const i = SOLAR_TERMS.findIndex((t) => t.id === a.termId);
   const prev = SOLAR_TERMS[(i + SOLAR_TERMS.length - 1) % SOLAR_TERMS.length]!.ja;
   const next = SOLAR_TERMS[(i + 1) % SOLAR_TERMS.length]!.ja;
   const [still, setStill] = useState(true);
   useEffect(() => setStill(matchMedia("(prefers-reduced-motion: reduce)").matches), []);
-  // 道は 0–320 × 0–132 の模式の中。地平線 y=112。冬至の道は低く短く、夏至の道は高く長い。
-  const low = "M70 112 Q160 46 250 112";
-  const high = "M22 112 Q160 -40 298 112";
-  const lowEnd = { x: 232, y: 100 };
   return (
     <header className="rd-door">
       <p className="rd-series">{a.series}</p>
@@ -268,7 +298,7 @@ function Door({ a }: { a: Article }) {
         </p>
       </div>
       <figure className="rd-door-fig">
-        <svg viewBox="0 0 320 132" role="img" aria-label="模式図：冬至の太陽は、夏至より低く短い道を通る">
+        <svg viewBox="0 0 320 132" role="img" aria-label={arcs.label}>
           <defs>
             <linearGradient id="rd-door-glow" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0" stopColor="currentColor" stopOpacity="0" />
@@ -276,17 +306,17 @@ function Door({ a }: { a: Article }) {
             </linearGradient>
           </defs>
           <rect className="rd-door-glow" x="0" y="72" width="320" height="40" fill="url(#rd-door-glow)" />
-          <path className="rd-door-high" d={high} fill="none" />
-          <path className="rd-door-low" d={low} fill="none" />
+          <path className="rd-door-high" d={arcs.other.d} fill="none" />
+          <path className="rd-door-low" d={arcs.main.d} fill="none" />
           <line className="rd-door-horizon" x1="0" x2="320" y1="112" y2="112" />
-          <circle className="rd-door-sun" r="6" cx={still ? lowEnd.x : undefined} cy={still ? lowEnd.y : undefined}>
-            {!still && <animateMotion dur="2.6s" fill="freeze" keyPoints="0;0.9" keyTimes="0;1" calcMode="spline" keySplines="0.25 0.1 0.25 1" path={low} />}
+          <circle className="rd-door-sun" r="6" cx={still ? arcs.end.x : undefined} cy={still ? arcs.end.y : undefined}>
+            {!still && <animateMotion dur="2.6s" fill="freeze" keyPoints={`0;${arcs.at}`} keyTimes="0;1" calcMode="spline" keySplines="0.25 0.1 0.25 1" path={arcs.main.d} />}
           </circle>
-          <text className="rd-door-label" x="160" y="22" textAnchor="middle">
-            夏至の日の道
+          <text className="rd-door-label" x="160" y={arcs.other.y} textAnchor="middle">
+            {arcs.other.name}
           </text>
-          <text className="rd-door-label rd-door-label-low" x="160" y="68" textAnchor="middle">
-            冬至の日の道
+          <text className="rd-door-label rd-door-label-low" x="160" y={arcs.main.y} textAnchor="middle">
+            {arcs.main.name}
           </text>
         </svg>
         <figcaption>模式図</figcaption>
@@ -341,16 +371,16 @@ function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boole
 
 type Sources = ReadonlyMap<string, Article["sources"][number]>;
 
-function BlockOf({ b, sources, className }: { b: Block; sources: Sources; className?: string }): ReactNode {
+function BlockOf({ b, reading, sources, className }: { b: Block; reading: Reading; sources: Sources; className?: string }): ReactNode {
   switch (b.k) {
     case "p":
       return <P s={b.s} sources={sources} className={className} />;
     case "fig":
       return (
         <figure className="rd-door-mini rd-fig">
-          {ARTICLE_FIG[b.fig].fig}
+          {reading.figs[b.fig]!.fig}
           <figcaption>
-            <Phrases text={ARTICLE_FIG[b.fig].caption} />
+            <Phrases text={reading.figs[b.fig]!.caption} />
           </figcaption>
         </figure>
       );
@@ -372,7 +402,7 @@ function BlockOf({ b, sources, className }: { b: Block; sources: Sources; classN
     case "art":
       return (
         <figure className="rd-art">
-          <img src={ART[b.art]} alt={b.alt} width={1080} height={720} loading="lazy" decoding="async" />
+          <img src={reading.art[b.art]} alt={b.alt} width={1080} height={720} loading="lazy" decoding="async" />
           <figcaption>挿絵：{b.credit}</figcaption>
         </figure>
       );

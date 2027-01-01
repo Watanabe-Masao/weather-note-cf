@@ -9,16 +9,16 @@ import { TOJI_FACTS as F } from "./toji";
 const DAY_MS = 86_400_000;
 
 /** 年月日（"YYYY-MM-DD"）から n 日あとの年月日。 */
-function addDays(date: string, n: number): string {
+export function addDays(date: string, n: number): string {
   return new Date(Date.parse(`${date}T00:00:00Z`) + n * DAY_MS).toISOString().slice(0, 10);
 }
-const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
+export const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
 
 /** 再生の 1 日ぶんの間（ミリ秒）。3 か月をおよそ 6 秒で。 */
 const PLAY_STEP_MS = 64;
 
 /** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。 */
-function Scrub({ count, value, set, label, ticks, name }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string }) {
+export function Scrub({ count, value, set, label, ticks, name }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!playing) return;
@@ -66,7 +66,7 @@ function Scrub({ count, value, set, label, ticks, name }: { count: number; value
 }
 
 /** 動きの向きの升（帯の図の結果と同じ形）。読み上げは文で。 */
-function Says({ date, cells }: { date: string; cells: readonly (readonly [string, string])[] }) {
+export function Says({ date, cells }: { date: string; cells: readonly (readonly [string, string])[] }) {
   return (
     <>
       <p className="rd-band-ends rd-scrub-says" aria-hidden>
@@ -213,7 +213,7 @@ export function fromNov1(mmdd: string): number {
   return (doy - 304 + 365) % 365;
 }
 
-const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: number; k?: string; a?: "start" | "middle" | "end"; children: ReactNode }) => (
+export const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: number; k?: string; a?: "start" | "middle" | "end"; children: ReactNode }) => (
   <text x={x} y={y} textAnchor={a} className={`rd-dt ${k}`}>
     {children}
   </text>
