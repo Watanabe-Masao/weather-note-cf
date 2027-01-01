@@ -236,6 +236,12 @@ function reader(db: Db) {
   };
   return {
     unread,
+    /**
+     * ほかのファイルの読み取りを、1つずつ包む（1/1 の独立レビュー、issue 1595）。失敗したら unread に入れ、`none` を返す。
+     * わけ：包んでいなかったので、どれか1つが失敗すると /api/health の全部が HTTP 502 になり、読めた数まで見えなくなった。
+     * 包んだ欄で異常を決めるなら、shared/healthJudge.ts の canRead にも入れる（忘れると test/health-unread.test.ts が落ちる）。
+     */
+    part: <T, N>(at: string, run: () => Promise<T>, none: N): Promise<T | N> => get<T | N>(at, "", run, none),
     one: <T>(at: string, q: string, ...v: unknown[]) =>
       get<T | null>(
         at,
@@ -319,10 +325,11 @@ const TABLES: [string, string | null][] = [
 const pct = (part: number, whole: number) => Math.round((part / whole) * 1000) / 10;
 
 export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEnv = {}, usageFetch?: Parameters<typeof monthUsage>[2]) {
-  await ensureHealthSchema(db);
+  // 表を作れなくても止めない：読める所は読み、読めない所は下で unread に入る（1/1 の独立レビュー）。
+  await ensureHealthSchema(db).catch((e) => console.error("weather-note: health schema", e));
   const iso = (ms: number) => new Date(ms).toISOString();
   const dayAgo = iso(now - 86_400_000);
-  const { unread, one, all, num, or } = reader(db);
+  const { unread, one, all, num, or, part } = reader(db);
 
   // The database's size, as D1 reports it after a statement (meta.size_after); absent in the tests.
   let d1Bytes: number | null = null;
@@ -442,6 +449,8 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
     "state.watch",
     "SELECT at, done_at, problems, notes, opened, closed, sent FROM health_checks ORDER BY at DESC LIMIT 1",
   );
+  // 最後に終わった見張り：始めた回（look）は途中で切れることがあるので、終わった時刻で「止まったか」を見る（1/1）。
+  const watchDone = await one<{ at: string | null }>("state.watch", "SELECT MAX(done_at) AS at FROM health_checks");
   const openAlerts = [
     ...(await all<{ key: string; opened_at: string }>("state.openAlerts", "SELECT key, opened_at FROM forecast_alerts WHERE closed_at IS NULL")),
     ...(await all<{ key: string; opened_at: string }>("state.openAlerts", "SELECT key, opened_at FROM typhoon_alerts WHERE closed_at IS NULL")),
@@ -533,11 +542,7 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
         cloudflare: cfRuns,
       },
       // まとめの文の言い回し（AI、β）：今日（UTC）の回数・ニューロン・検査で落ちた割合（summaryText.ts）。
-      summaryAi: await summaryAiHealth(db, now).catch((e) => {
-        console.error(JSON.stringify({ wn: "health-query", at: "room.summaryAi", error: String(e).slice(0, 200) }));
-        unread.add("room.summaryAi");
-        return null;
-      }),
+      summaryAi: await part("room.summaryAi", () => summaryAiHealth(db, now), null),
     },
     // 無駄: what is kept or done for nothing, or not done.
     waste: {
@@ -559,19 +564,21 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
       ...(await lastOkIfRun("amedasLastOk", "amedas_fetch_log")),
       ...(await lastOkIfRun("airLastOk", "air_quality_fetch_log")),
       ...(await lastOkIfRun("airForecastLastOk", "air_forecast_fetch_log")),
-      ...(await modelForecastsAt(db)),
-      ...(await missMaterialsAt(db)),
-      ...(await satelliteLateAt(db, now)),
-      ...(await satelliteHoles(db, now)),
+      ...(await part("state.modelForecastsLastOk", () => modelForecastsAt(db), {})),
+      ...(await part("state.missLastOk", () => missMaterialsAt(db), {})),
+      ...(await part("state.satelliteLateAt", () => satelliteLateAt(db, now), {})),
+      ...(await part("state.satelliteHoles", () => satelliteHoles(db, now), {})),
       ...(await lastOkIfRun("soramameLastOk", "soramame_fetch_log")),
       // 週の点検（weeklyAudit.ts、#370）：最後に終わった時刻。表がまだ無ければ判断しない。
-      ...(await weeklyAt(db)),
+      ...(await part("state.weeklyAuditAt", () => weeklyAt(db), {})),
       // 日ごとの観測の欠け（dailyGaps.ts、12/22 段3）：読めない月・取れていない月・原因が不明の数。取り込みがまだなら null。
-      dailyGaps: await dailyGapWatch(db, (await lastWeeklyAudit(db))?.result.dailyGaps),
+      dailyGaps: await part("state.dailyGaps", async () => dailyGapWatch(db, (await lastWeeklyAudit(db))?.result.dailyGaps), null),
       // 原本の控え（offsite.ts）：鍵が入っているときだけ、まだ置いていない日の数。
-      ...(offsiteConfigured(env) ? { offsitePending: (await pendingDays(db, now)).length, offsiteShort: await offsiteShort(db, now) } : {}),
+      ...(offsiteConfigured(env)
+        ? await part("state.offsite", async () => ({ offsitePending: (await pendingDays(db, now)).length, offsiteShort: await offsiteShort(db, now) }), {})
+        : {}),
       // 欠けの発見（completeness.ts、#299）：定時の発表・30分ごとの時刻が1つずつそろっているか。数と時刻だけ。
-      completeness: await readCompleteness(db, now),
+      completeness: await part("state.completeness", () => readCompleteness(db, now), null),
       warnings: {
         telegrams: num("state.warnings.telegrams", warningCount?.n),
         latest: or("state.warnings.latest", () => Object.fromEntries(warningLatest.map((l) => [l.kind, l.issued_at]))),
@@ -584,22 +591,23 @@ export async function health(db: Db, now = Date.now(), env: UsageEnv & ArchiveEn
           recent: num("state.warnings.unkeptKochi", warningUnkeptRecent?.n),
         },
         // 警報の見通し（時系列・早期注意情報、warningOutlook.ts、12/2）：種類ごとの通数と大きさ（直近30日）。荒天の大きさ・臨時の数を見る
-        outlook: await warningOutlookHealth(db, now),
+        outlook: await part("state.warnings.outlook", () => warningOutlookHealth(db, now), null),
       },
       kochiLatest: or("state.kochiLatest", () => Object.fromEntries(latest.map((l) => [l.kind, l.issued_at]))),
       openAlerts: or("state.openAlerts", () => openAlerts.map((a) => ({ key: a.key, since: a.opened_at }))),
       accountErrorsLastDay: or("state.accountErrorsLastDay", () => errors.map((e) => ({ place: e.place, n: e.n, last: e.last }))),
       accountErrorKindsLastDay: or("state.accountErrorKindsLastDay", () => errorKinds),
       // 端末のエラーと CSP の違反（clientErrors.ts、11/29）：種類ごとの数だけ。判定はまだしない（ふだんの数を見てから）。
-      clientErrorsLastDay: await clientErrorCounts(db, now),
+      clientErrorsLastDay: await part("state.clientErrorsLastDay", () => clientErrorCounts(db, now), null),
       // どの画面・版で、どの名前のエラーか（12/25）。文言は出さない。
-      clientErrorPlacesLastDay: await clientErrorPlaces(db, now),
+      clientErrorPlacesLastDay: await part("state.clientErrorPlacesLastDay", () => clientErrorPlaces(db, now), null),
       // CSP の違反の 7 日分（日・指示・止めた先ごと）：強制モードへ移る判断の材料（wpe-12、12/2）。
-      cspLast7Days: await cspLast7Days(db, now),
+      cspLast7Days: await part("state.cspLast7Days", () => cspLast7Days(db, now), null),
       forecastImport: or("state.forecastImport", () => importPosition(imported.map((r) => r.month))),
       watch: look
         ? { at: look.at, finished: look.done_at != null, problems: look.problems, notes: look.notes, opened: look.opened, closed: look.closed, sent: look.sent }
         : null,
+      watchDoneAt: watchDone?.at ?? null,
     },
     tables,
     // 読めなかった欄の置き場所。ここにある欄の null は「0・なし」ではなく「分からない」。最後に置く（上の読み取りが全部済んでから）。

@@ -133,7 +133,7 @@ export async function auditAir(db: Db, now: number): Promise<AirAudits> {
     try {
       return await f();
     } catch (e) {
-      if (/no such table|no such column/i.test(String(e))) return empty;
+      if (/no such table/i.test(String(e))) return empty;
       throw e;
     }
   };
