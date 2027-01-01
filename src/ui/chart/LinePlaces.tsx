@@ -1,4 +1,4 @@
-// 並べるの読み取りの欄：対象日が、並べた日の全体の中でどこにあるか（src/lineupRead.ts）。1 日との差は、列を押したときの詳しい面（GraphReadout）が言う。
+// 並べるの読み取りの欄：対象日が、並べた日の全体の中でどこにあるか（src/lineupRead.ts）。1 日との差は、選んだ日の欄（LineFlow.tsx）が言う。
 import type { KeyboardEvent, ReactNode } from "react";
 import { formatNumber, NO_VALUE } from "../../../shared/numbers";
 import { HAZY, type Place, VISIBILITY_CAP } from "../../lineupRead";

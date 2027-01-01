@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { metricById } from "../../src/metrics";
 import { LineHeat } from "../../src/ui/chart/LineHeat";
+import { HeatBars } from "../../src/ui/figures/heat";
 import { heatColumns, heatHours, heatLevel, heatScale } from "../../src/lineHeat";
 
 describe("色の段", () => {
@@ -43,7 +44,8 @@ describe("列の字", () => {
 
 describe("図の下の断り（src/ui/chart/LineHeat.tsx）", () => {
   const draw = (id: "wind" | "temp", dates: string[], target: string) =>
-    renderToStaticMarkup(createElement(LineHeat, { store: null, station: "47893", target, metric: metricById(id), line: { lineup: { slots: dates.map((date) => ({ id: date, date, year: +date.slice(0, 4) })) }, state: { mode: "sameDate" } } as never }));
+    renderToStaticMarkup(createElement(LineHeat, { store: null, station: "47893", target, metric: metricById(id), line: { lineup: { slots: dates.map((date) => ({ id: date, date, year: +date.slice(0, 4) })) }, state: { mode: "sameDate" } } as never,
+      chosen: target, hour: null, main: [], onChoose: () => {}, readout: () => null }));
   it("測り方の変わり目（2023-03、風）をまたぐと、濃さを比べられないと言う。気温では言わない", () => {
     const years = ["2022-12-31", "2026-12-31"];
     expect(draw("wind", years, "2026-12-31")).toContain("濃さを比べられません");
@@ -52,5 +54,14 @@ describe("図の下の断り（src/ui/chart/LineHeat.tsx）", () => {
   it("対象日が並びに無いときは、枠の説明をしない", () => {
     expect(draw("temp", ["2025-12-31", "2026-12-31"], "2026-12-31")).toContain("枠は");
     expect(draw("temp", ["2025-12-31", "2026-12-31"], "2026-12-29")).not.toContain("枠は");
+  });
+});
+
+describe("上の棒（src/ui/figures/heat.tsx の HeatBars）", () => {
+  const ys = (his: number[]) => [...renderToStaticMarkup(createElement(HeatBars, { bars: his.map((hi) => ({ hi, lo: null, soft: false })), height: 56, color: "red", onCol: () => {}, label: "降水量" })).matchAll(/data-bar="[^"]*" x="[^"]*" y="([\d.]+)"/g)].map((m) => +m[1]!);
+  it("全部が 0 の並びでも、0 は段の下の端（いちばん多い日のように上に付けない）", () => {
+    expect(ys([0, 0])).toHaveLength(2);
+    expect(Math.min(...ys([0, 0]))).toBeGreaterThan(50);
+    expect(ys([0, 5])[0]).toBe(ys([0, 0])[0]);
   });
 });

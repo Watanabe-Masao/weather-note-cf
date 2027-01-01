@@ -8,6 +8,6 @@ export { DayDetail } from "./DayDetail";
 export { GlanceTiles } from "./DayGlance";
 export { FeelPairCard } from "./FeelPairCard";
 export { HourFace } from "./HourFace";
-export { LinePane } from "./chart/LinePane";
+export { LineBoard } from "./chart/LineBoard";
 export { LightTrend } from "./LightTrend";
 export { metricById } from "../metrics";

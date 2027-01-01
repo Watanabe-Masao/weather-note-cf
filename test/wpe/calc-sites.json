@@ -172,14 +172,15 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/Chart.tsx#ChartBody:Math.max": {
-    "n": 3,
+  "src/ui/Chart.tsx#Chart:Math.max": {
+    "n": 2,
     "cls": "draw",
-    "why": "読み取りの欄で、並べた日のうち値がある日の数のいちばん多い行を探す（無い日の数の知らせ）。ほかは図の高さと目盛り。気象の値ではない"
+    "why": "図の高さと目盛り。気象の値ではない"
   },
-  "src/ui/Chart.tsx#ChartBody:Math.min": {
+  "src/ui/Chart.tsx#Chart:Math.min": {
     "n": 1,
-    "cls": "draw"
+    "cls": "draw",
+    "why": "図の高さと目盛り。気象の値ではない"
   },
   "src/ui/DayBars.tsx#DayBars:Math.max": {
     "n": 2,
@@ -403,6 +404,11 @@
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
   },
+  "src/ui/chart/LineFlow.tsx#LineFlow:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "並べた日のうち値がある日の数のいちばん多い行を探す（無い日の数の知らせ）。気象の値ではない"
+  },
   "src/ui/chart/LineHeat.tsx#LineHeat:Math.max": {
     "n": 1,
     "cls": "draw",
@@ -421,6 +427,16 @@
   "src/ui/chart/useChartRoom.ts#useChartRoom.measure:Math.max": {
     "n": 1,
     "cls": "draw"
+  },
+  "src/ui/figures/heat.tsx#HeatBars:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の目盛りの上の端（図の座標）"
+  },
+  "src/ui/figures/heat.tsx#HeatBars:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の目盛りの下の端（図の座標）"
   },
   "src/ui/figures/scale.ts#numbersAt:reduce": {
     "n": 1,

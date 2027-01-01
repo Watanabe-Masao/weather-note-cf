@@ -1,4 +1,4 @@
-// 並べるの読み取りの行を、項目の線から作る（値の読み方はグラフと同じ ChartSeries.value）。項目の欄（Chart.tsx）とまとめ（LineSummary.tsx）が使う。
+// 並べるの読み取りの行を、項目の線から作る（値の読み方はグラフと同じ ChartSeries.value）。項目の面（LineFlow.tsx）とまとめ（LineSummary.tsx）が使う。
 import { jstToday } from "../../../shared/dates";
 import { roundJma } from "../../../shared/numbers";
 import type { ChartMetric, ChartSeries } from "../../chartMetrics";

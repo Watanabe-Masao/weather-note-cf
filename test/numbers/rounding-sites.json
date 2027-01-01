@@ -1735,6 +1735,11 @@
   "n": 6,
   "why": "残り・経過の日・時間・分・秒"
  },
+ "src/ui/figures/heat.tsx#HeatBars:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "押した横の位置から、列の番号を求める"
+ },
  "src/ui/forecastHistory/ForecastHistory.tsx#fromHourOf:Math.ceil": {
   "kind": "time",
   "n": 1,

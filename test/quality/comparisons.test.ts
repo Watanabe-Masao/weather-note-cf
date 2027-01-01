@@ -12,6 +12,7 @@ import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { addDays } from "../../shared/dates";
+import { LINE_OFF } from "../../src/lineup";
 import { dayInsights } from "../../shared/insightText";
 import { pairInsights } from "../../shared/insights";
 import type { Insight } from "../../shared/insights/types";
@@ -35,6 +36,7 @@ const DayGlance = await part("DayGlance");
 const DaySummaryCard = await part("DaySummaryCard");
 const CompareSummary = await part("CompareSummary");
 const CompareBoard = await part("CompareBoard");
+const LineFlow = (await import(/* @vite-ignore */ `../../src/ui/chart/${"LineFlow"}.tsx`)).LineFlow as unknown;
 const Chart = await part("Chart");
 const TodayAnswer = (await import(/* @vite-ignore */ `../../src/ui/today/${"TodayBoard"}.tsx`)).TodayBoard as unknown;
 
@@ -191,6 +193,17 @@ function insTodayStore(mark: boolean) {
   const d = day(SAME_DATE, "actual", 17.5, 6, 7.5, { temp: 9.5 });
   return storeWith(FIXED, { [T]: day(T, "forecast", 13, 6, 3, { temp: 9.5 }), [SAME_DATE]: mark ? ins(ins(d, "max"), "rain") : d });
 }
+/** 並べるの選んだ日の欄：項目の行と、図の下の添え書き。 */
+const flowLines = (store: unknown, target: string, chosen: string, id: string, label: string) => {
+  const slots = [chosen, target].sort().map((date) => ({ id: date, date, year: +date.slice(0, 4) }));
+  const line = { lineup: { slots, look: chosen, k: 1, base: target }, state: { ...LINE_OFF, on: true, mode: "sameWeekday" }, onLine: () => {}, onPane: () => {}, last: addDays(T, 7) };
+  return renderPart(LineFlow as never, { store, station: STATION, target, line, metric: metric(id) } as never, null, (b) => {
+    const row = [...b.querySelectorAll(".lf-day dl > div")].find((x) => x.querySelector("dt")?.textContent === label);
+    const note = [...b.querySelectorAll(".chart-note")].map((x) => x.textContent ?? "").find((x) => x.includes("今日ここまでの値"));
+    // 添え書きは、比べる表と同じく行と一緒に読む形で前に置く（選んだ日が今日のとき、今日ここまでと言うのは添え書き）。
+    return row ? `${note ? `${note}。` : ""}${[...row.children].map((x) => x.textContent?.trim()).join(" ")}` : "";
+  }).split("\n").filter(Boolean);
+};
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
 const boardLine = (store: unknown, target: string, other: string, id: string, label: string) =>
   renderPart(
@@ -371,6 +384,20 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     }),
   },
   {
+    name: "並べるの、選んだ日の欄（src/ui/chart/LineFlow.tsx）",
+    reads: "選んだ日と対象日の最高・雨（差は、選んだ日 − 対象日）",
+    files: ["src/ui/chart/LineFlow.tsx"],
+    scenes: () => ({
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [...flowLines(soFarStore(c.pm), T, P, "temp", "最高"), ...flowLines(soFarStore(c.pm), P, T, "temp", "最高")] })), ...restScenes((st) => flowLines(st, T, P, "temp", "最高"))],
+      insufficient: {
+        texts: [...flowLines(insStore(true), D, Q, "temp", "最高"), ...flowLines(insStore(true), D, Q, "rain", "降水量"), ...flowLines(insStore(true), Q, D, "rain", "降水量")],
+        value: "7.5",
+        diff: "4.5",
+        control: [...flowLines(insStore(false), D, Q, "temp", "最高"), ...flowLines(insStore(false), D, Q, "rain", "降水量"), ...flowLines(insStore(false), Q, D, "rain", "降水量")],
+      },
+    }),
+  },
+  {
     name: "今日の答え（src/todayAnswer.ts・src/ui/today/TodayBoard.tsx、段3 の 1 つ目）",
     reads: "今日と前年の同じ日付の最高・最低・雨（項目ごとの 1 文）",
     files: ["src/todayAnswer.ts", "shared/claims/todayPair.ts", "shared/words/todayPair.ts", "src/ui/today/TodayBoard.tsx"],
@@ -449,6 +476,17 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
     const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null, noonOf(T)))), true)[0].texts;
     const open = texts.map((t) => /（(?:このあと(?:上がる|下がる|変わる)ことがある|まだ(?:上がり|下がり)そう)）/.exec(t)?.[0]).filter(Boolean);
     expect([...new Set(open)].join("／") || "（なし）").toBe("（なし）");
+  });
+});
+
+describe("並べるの、選んだ日の欄（src/ui/chart/LineFlow.tsx）", () => {
+  it("対象日を読み込んでいる間は「値はない」と言わない。読み込んで無ければ言う", () => {
+    at14();
+    const rows = { [Q]: day(Q, "actual", 13, 6, 3, { temp: 9.5 }) };
+    const with_ = (state?: "empty" | "error") => flowLines(storeWith(FIXED, rows, {}, state && { days: { [D]: state } }), D, Q, "temp", "最高").join();
+    expect(with_("empty")).toContain("対象日を読み込み中");
+    expect(with_("error")).toContain("対象日は読み込めなかった");
+    expect(with_()).toContain("対象日の値はない");
   });
 });
 

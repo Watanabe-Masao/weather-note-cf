@@ -422,11 +422,8 @@
 /* Forecast: the hatch the graphs draw behind forecast days and hours. */
 /* 並べるの図（chart/LineMarks.tsx）：対象日の値を横に通す線と、その凡例。 */
 .chart-target-lines line { stroke-width: var(--stroke-select); }
-.chart-target-lines rect, .ls-target-line.band { fill: var(--accent-wash); background: var(--accent-wash); }
-.chart-day-tiles rect { fill: var(--effect-gloss); }
 .chart-line-day.on .chart-x { font-weight: var(--weight-bold); }
 .ls-target-line { width: 14px; height: 0; border-top: var(--stroke-select) solid var(--ink-secondary); }
-.ls-target-line.band { height: 10px; border-bottom: var(--stroke-select) solid var(--ink-secondary); }
 .ls-forecast {
   width: 14px;
   height: 10px;
@@ -475,8 +472,7 @@
 }
 
 /* 並べるの読み取りの欄（src/ui/chart/LinePlaces.tsx）：1 項目 2 行。上に値と、並べた日を点で置いた目盛り。下に位置の言葉と、平均・範囲。 */
-.lp-head, .lp-back { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.lp-back { margin: 0 var(--space-1) var(--space-3); }
+.lp-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lp-head .ro-title { white-space: normal; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
 .lp-row { display: grid; grid-template-columns: 52px 72px minmax(0, 1fr); align-items: center; column-gap: var(--space-4); padding: var(--space-3) 0; }
 .lp-head + .lp-row { margin-top: var(--space-3); }
@@ -501,6 +497,29 @@
 .lh-hours { position: absolute; z-index: 1; inset: 0 auto auto 0; display: grid; background: var(--face); pointer-events: none; }
 .lh-hours span { display: flex; align-items: center; font-size: var(--size-xs); color: var(--ink-tertiary); }
 .lh-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+
+/* 並べるの、選んだ日の欄（src/ui/chart/LineFlow.tsx）。図のすぐ上。 */
+.lf-day { margin: var(--space-4) 0; padding: var(--space-3) var(--space-4) var(--space-4); border-radius: var(--radius-md); background: var(--card); }
+.lf-head { display: flex; align-items: center; gap: var(--space-2); }
+.lf-head b { min-width: 9.5em; text-align: center; font-size: var(--size-md); font-variant-numeric: tabular-nums; }
+.lf-head b small { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.lf-head .chip, .lf-head .btn:last-child { margin-left: auto; }
+.lf-day dl { display: grid; gap: var(--space-2); margin: var(--space-2) 0 0; }
+.lf-day dl > div { display: grid; grid-template-columns: 48px 92px minmax(0, 1fr); align-items: baseline; column-gap: var(--space-4); }
+.lf-day dt { font-size: var(--size-sm); color: var(--ink-secondary); }
+.lf-day dd { margin: 0; font-size: var(--size-md); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
+.lf-day dd small { margin-left: var(--space-1); font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+/* 時刻の値は、わけ（予報の値・値なし）が付いて長くなるので、2 つを続けて置く。 */
+.lf-day dl > .lf-hour { display: flex; }
+.lf-hour dt { flex: 0 0 48px; }
+.lf-hour dd:not(.lf-diff) { flex: 0 0 auto; min-width: 92px; }
+.lf-day .lf-diff { white-space: nowrap; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+/* 狭い幅では、差をいつも次の行に置く（選んだ日で行の数が変わると、押した図がずれる）。 */
+@media (max-width: 359px) {
+  .lf-day dl > div { grid-template-columns: 48px minmax(0, 1fr); }
+  .lf-day dl > .lf-hour { display: grid; }
+  .lf-day dl .lf-diff { grid-column: 2; min-height: 1.5em; }
+}
 
 /* 並べるの期間の図（src/ui/PeriodStack.tsx）：札は 1 つの横スクロールの中に縦に重なる。名前の列と題は左に止まる。 */
 .period-stack { --ps-name: 50px; --ps-col: 46px; margin: var(--space-4) var(--space-1); }

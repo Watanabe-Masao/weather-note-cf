@@ -30,6 +30,7 @@ export function HeatGrid({
   rowHeight,
   soft,
   mark = null,
+  chosen = null,
   label,
 }: {
   size?: FigureSize;
@@ -51,6 +52,8 @@ export function HeatGrid({
   soft?: (row: number, col: number) => boolean;
   /** 見ている日の列（枠で囲む）。 */
   mark?: number | null;
+  /** 選んだ列（枠で囲む）。 */
+  chosen?: number | null;
   label: string;
 }) {
   const hatch = useId();
@@ -99,6 +102,7 @@ export function HeatGrid({
             {soft && <defs><ForecastHatch id={hatch} /></defs>}
             {soft && rows.map((row, ri) => row.cells.map((c, ci) => typeof c === "number" && soft(ri, ci) && <rect key={`${ri}-${ci}`} data-soft x={g.x0 + ci * step} y={ri * rh} width={step - FIGURE.cell.gap} height={rh - FIGURE.cell.gap} fill={`url(#${hatch})`} className="fig-soft" />))}
             {mark != null && <rect data-mark x={g.x0 + mark * step - STROKE.hair} y={0} width={step - FIGURE.cell.gap + STROKE.focus} height={rows.length * rh} rx={FIGURE.cell.radius} className="fig-mark" />}
+            {chosen != null && <rect data-chosen x={g.x0 + chosen * step - STROKE.hair} y={0} width={step - FIGURE.cell.gap + STROKE.focus} height={rows.length * rh} rx={FIGURE.cell.radius} className="fig-picked" />}
             {picked && <rect data-picked x={g.x0 + picked.col * step - STROKE.hair} y={picked.row * rh - STROKE.hair} width={step - FIGURE.cell.gap + STROKE.focus} height={rh - FIGURE.cell.gap + STROKE.focus} rx={FIGURE.cell.radius} className="fig-picked" />}
             {cols.map((c) => (
               <text key={c.at} x={Math.min(g.x0 + c.at * step, g.w - tickWidth(c.text))} y={rows.length * rh + rulerH - 2} className="chart-tick">
@@ -106,6 +110,42 @@ export function HeatGrid({
               </text>
             ))}
           </>
+        );
+      }}
+    </Frame>
+  );
+}
+
+/** ヒートマップの上に、同じ列の幅で置く棒の段（列ごとの一日の値）。lo が無ければ 0 から。line は対象の値を横に通す線。 */
+export function HeatBars({ bars, height, color, lowColor, line = null, mark = null, chosen = null, onCol, label }: { bars: ({ lo: number | null; hi: number; soft: boolean } | null)[]; height: number; color: string; lowColor?: string; line?: number | null; mark?: number | null; chosen?: number | null; onCol: (col: number) => void; label: string }) {
+  const id = useId(), hatch = useId();
+  const all = bars.flatMap((b) => (b ? [b.hi, b.lo ?? 0] : []));
+  // 全部が 0（雨の無い並び）のときも、0 は段の下の端に置く。
+  const lo = Math.min(...all), most = Math.max(...all, line ?? 0), hi = most > lo ? most : lo + 1, span = hi - lo;
+  const top = STROKE.focus, room = height - top * 2;
+  const y = (v: number) => top + ((hi - v) / span) * room;
+  return (
+    <Frame size="l" label={label} kind="heat-bars" height={height} left={FIGURE.cell.label}>
+      {(g) => {
+        const step = (g.x1 - g.x0) / bars.length, w = step - FIGURE.cell.gap;
+        const frame = (i: number, cls: string) => <rect x={g.x0 + i * step - STROKE.hair} y={STROKE.hair} width={w + STROKE.focus} height={height - STROKE.focus} rx={FIGURE.cell.radius} className={cls} />;
+        return (
+          <g onClick={(e) => { const r = e.currentTarget.ownerSVGElement!.getBoundingClientRect(); onCol(Math.max(0, Math.min(bars.length - 1, Math.floor((e.clientX - r.left - g.x0) / step)))); }}>
+            <defs>
+              {lowColor && <linearGradient id={id} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor={color} /><stop offset="1" stopColor={lowColor} /></linearGradient>}
+              <ForecastHatch id={hatch} />
+            </defs>
+            <rect x={g.x0} y={0} width={g.x1 - g.x0} height={height} className="fig-hit" />
+            {bars.map((b, i) => b && (
+              <g key={i}>
+                <rect data-bar x={g.x0 + i * step} y={y(b.hi)} width={w} height={Math.max(1, y(b.lo ?? 0) - y(b.hi))} rx={FIGURE.cell.radius} fill={lowColor ? `url(#${id})` : color} />
+                {b.soft && <rect x={g.x0 + i * step} y={y(b.hi)} width={w} height={Math.max(1, y(b.lo ?? 0) - y(b.hi))} fill={`url(#${hatch})`} className="fig-soft" />}
+              </g>
+            ))}
+            {line != null && <line x1={g.x0} x2={g.x1} y1={y(line)} y2={y(line)} className="fig-track" strokeDasharray={FIGURE.dash.tick} />}
+            {mark != null && frame(mark, "fig-mark")}
+            {chosen != null && frame(chosen, "fig-picked")}
+          </g>
         );
       }}
     </Frame>
