@@ -69,7 +69,7 @@ const ARTICLE: Article = {
           doc("ki-05", "そこまで戻るのは、早い町でも四月の半ば、遅い町では五月に入ってからです。", "R4"),
           doc("ki-06", "東京や大阪、高知では、桜が満開になるころも、まだ届いていません。", "R4", "R5"),
         ),
-        p(doc("ki-07", "陸や海は、太陽の熱をゆっくりとたくわえ、ゆっくりと手放します。気温が日差しに遅れてついてくるのは、おもにそのためです。", "R6")),
+        p(doc("ki-07", "陸や海は、太陽の熱をゆっくりとたくわえ、ゆっくりと手放します。昼が長くなりはじめても、手放す熱が受け取る熱より多いあいだは、冷えつづけます。気温が日差しに遅れてついてくるのは、おもにそのためです。", "R6", "R10")),
         { k: "lead", s: { id: "ki-08", text: "日は、帰り道を歩いています。暖かさは、これから歩き出すところです。", kind: "受け取り" } },
       ],
     },
@@ -142,6 +142,7 @@ const ARTICLE: Article = {
     { id: "R7", name: "国立天文台 暦計算室 暦Wiki「二十四節気とは？」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/B5A8C0E12FC6F3BDBDBBCDC0E1B5A4A4C8A4CFA1A9.html" },
     { id: "R8", name: "国立国会図書館「日本の暦」二十四節気", url: "https://www.ndl.go.jp/koyomi/chapter3/s7.html" },
     { id: "R9", name: "国立天文台 暦計算室 暦Wiki「雑節とは？」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/B5A8C0E12FBBA8C0E1A4C8A4CFA1A9.html" },
+    { id: "R10", name: "College of DuPage 気象の学習ページ「Variability of incoming solar radiation: What causes the seasons?」", url: "https://weather.cod.edu/sirvatka/seasons.html" },
     { id: "N5", name: "Weather Note の計算（このアプリの地点、2025〜2027 年）", url: null },
   ],
 };
