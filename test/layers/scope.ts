@@ -63,6 +63,7 @@ export const UNDECIDED_MAX = 0;
 export const FRAME: Readonly<Record<string, string>> = {
   "src/App.tsx": "画面を並べる枠",
   "src/app/AppHead.tsx": "いちばん上の見出し",
+  "src/app/HeadMenu.tsx": "見出しの右端の「…」（記録と設定）",
   "src/app/DaySheets.tsx": "日を選ぶ・日や月を見るシートを開く枠",
   "src/app/ModeSelect.tsx": "比べ方を選ぶ欄",
   "src/app/SheetHead.tsx": "引き出しの見出し",

@@ -4,7 +4,7 @@
 
 ```sh
 npm run shot                                              # 今日のページを、幅390・暗いと明るいの2枚
-npm run shot -- day issue --width 390,320                 # 日ごとの2つの面を、2つの幅で（8枚）
+npm run shot -- day issue --width 390,320                 # 単日の2つの面を、2つの幅で（8枚）
 npm run shot -- lookback --date 2026-12-08 --articles <記事の置き場の根>          # 記事の面
 npm run shot -- lookback --date 2026-12-08 --wire <JSON> --at "これからへ"       # 記事の、その見出しの所だけ
 ```
@@ -17,10 +17,10 @@ npm run shot -- lookback --date 2026-12-08 --wire <JSON> --at "これからへ" 
 |---|---|
 | `today` | 今日のページ |
 | `month`・`year` | 今月の概要・今年の概要 |
-| `compare` | 比べる（最初に見える分だけ。下のシートの高さが画面の高さで決まるため） |
-| `day`・`issue`・`stats` | 日ごと：概要・発表と実績・統計 |
+| `compare`・`lineup` | 比べる・並べる（最初に見える分だけ。下のシートの高さが画面の高さで決まるため） |
+| `day`・`issue`・`stats` | 単日：概要・発表と実績・統計 |
 | `lookback` | きのうの振り返りの記事の面 |
-| `calendar` | 日を選ぶカレンダー（日ごとの画面から開いた形） |
+| `calendar` | 日を選ぶカレンダー（単日の画面から開いた形） |
 | `settings` | 設定 |
 
 足すときは `scripts/shot-lib.mjs` の `SCREENS` に 1 行足し、この表にも書きます（書き忘れは `test/shot-tool.test.ts` が落とします）。
@@ -29,7 +29,7 @@ npm run shot -- lookback --date 2026-12-08 --wire <JSON> --at "これからへ" 
 
 | 指定 | 働き |
 |---|---|
-| `--date` | 見る日（日ごと・比べる・記事）。書かなければ今日 |
+| `--date` | 見る日（単日・比べる・並べる・記事）。書かなければ今日 |
 | `--width` | 幅。`,` で並べられる。書かなければ 390 |
 | `--theme` | 表示。`dark`（Deep Navy）・`light`（Warm White）・`mist`（Mist Green）。書かなければ `dark,light` の両方 |
 | `--articles` | 記事の置き場の根。その日の記事・材料・役の返しから、アプリへ送る道具と同じ変え方で作る |

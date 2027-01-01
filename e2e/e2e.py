@@ -8,7 +8,7 @@ import time
 import json, re, sys, datetime, threading, http.server, functools, os, traceback
 from playwright.sync_api import sync_playwright
 from typhoon_fixture import TYPHOON_TRACKS
-from tile_steps import TAG_HITS, feel_rows, tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions; from breaks import Breaks, plain_text  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
+from tile_steps import TAG_HITS, feel_rows, open_settings, tiles_out; from koyomi_steps import koyomi_book; from report_steps import optional_questions; from lineup_steps import lineup_steps; from breaks import Breaks, plain_text  # 暦の本の手順 KY（12/22、行数の上限で分けた）  # 台風の作りものの値（12/17、行数の上限で分けた）
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 # The same wide face everywhere (DejaVu Sans is on CI and here, and is wider than the phones' faces),
@@ -554,11 +554,11 @@ with sync_playwright() as p:
         head2 = p2.locator(".today-page .today-board .fact .fact-head").first.inner_text().strip()
         p2.screenshot(path=os.path.join(OUT, f"today-pick-after-{W}.png"))
         check("TA5 今日のページの比較日を押すとカレンダーが開き（今日の側は押せない）、「1日前」を選ぶと今日の答えの相手が昨日になる", btns == ["比較日を選ぶ（区間をカスタムに）"] and "比較日を選ぶ" in cal_title and head2.startswith("昨日（"), (btns, cal_title, head2))
-        p2.locator(".app-head .seg button", has_text="日ごと").click(); p2.wait_for_timeout(1500)
+        p2.locator(".app-head .seg button", has_text="単日").click(); p2.wait_for_timeout(1500)
         sel, saved, no_ta = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip(), p2.evaluate("localStorage.getItem('weather-note:view')"), p2.locator(".today-board").count()
         p2.reload(); p2.wait_for_selector(".app-head .seg button[aria-selected='true']", timeout=15000); kept = p2.locator(".app-head .seg button[aria-selected='true']").inner_text().strip()
         c2.close(); LATEST["on"] = False
-        check("FO 表の画面は、初めて開くと 1日モード（見かたを覚えていない端末）。同じタブで読み込み直しても 1日のまま", sel == "日ごと" and kept == "日ごと", (sel, saved, kept))
+        check("FO 表の画面は、初めて開くと 1日モード（見かたを覚えていない端末）。同じタブで読み込み直しても 1日のまま", sel == "単日" and kept == "単日", (sel, saved, kept))
         check("TA1 1日の画面には今日の答えを載せない（「今日」のページに置く、12/18 渡辺さん）", no_ta == 0, no_ta)
     step("FO", fo)
     # CS. 比較の「まとめ」を、まっさらな端末で直接開く（外部の確かめ 12/10：先に「空気」を開かないと PM2.5・黄砂が「—」、
@@ -1484,7 +1484,7 @@ with sync_playwright() as p:
         pg.click(".today-chip") if had else None; calm()
         check("I 今日ボタンで今日に戻る", had and "今日" in txt(".side .date-button") and "11/10" in txt(".side .date-button"), f"chip {had} → {txt('.side .date-button')}")
         # 12/4 渡辺さん：「1日」のカレンダーは1回のタップでその日に移る（組み合わせを確かめる比較だけ、仮選択と決定を残す）。
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         pg.locator(".side-target .date-button").first.click(); calm()
         one_hint = txt(".cal-hint")
         check("I2a 1日：［決定］は出さない（押す必要が無い）", pg.locator(".calendar-foot").count() == 0)
@@ -1492,10 +1492,10 @@ with sync_playwright() as p:
         check("I2 1日：1回のタップで決まって閉じる（ヒントも1回で移ると言う）", pg.locator(".msheet").count() == 0 and "今日" not in txt(".side-target .date-button") and "もう一度" not in one_hint, (txt(".side-target .date-button"), one_hint))
         pg.click(".today-chip") if pg.locator(".today-chip").count() else None; calm()
         pg.locator(".app-head .seg button", has_text="比べる").click(); calm()
-    step("I", i_)
+    step("I", i_); step("LU", lambda: lineup_steps(pg, calm, check, txt))  # 並べる（1/1、lineup_steps.py）
     # J. settings
     def j():
-        pg.click(".app-head .icon-btn"); calm()
+        open_settings(pg); calm()
         # 設定は開くときに読む（R9、11/30）：読み終わるのを待つ。
         settle(lambda: pg.locator(".msheet.settings").count() == 1, 10); calm()
         check("J1 設定が開く", pg.locator(".msheet.settings").count() == 1)
@@ -1573,7 +1573,7 @@ with sync_playwright() as p:
     def th():
         shots = os.environ.get("WN_SHOT")
         for name, label in (("mist", "Mist"), ("warm", "White"), ("navy", "Navy")):
-            pg.click(".app-head .icon-btn"); calm()
+            open_settings(pg); calm()
             pg.locator(".msheet.settings .seg button", has_text=label).click(); calm()
             check(f"TH1 {label}：テーマが変わり、設定は開いたまま", pg.evaluate("document.documentElement.dataset.theme") == name and pg.locator(".msheet.settings").count() == 1)
             esc()
@@ -1595,7 +1595,7 @@ with sync_playwright() as p:
     # selected day under the week; its 時間帯 open their hours; back to 比較 brings the table back.
     def sd():
         shots = os.environ.get("WN_SHOT")
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         check("SD1 1日：比較の表と下のシートが消え、1日の画面が出る", pg.locator(".side-compare").count() == 0 and pg.locator(".day-detail").count() == 1 and pg.locator("aside.sheet").count() == 0)
         # 1日を開いたときはいつも「まとめ」から（2026-11-24 渡辺さん）：見出し（天気・一言・出どころ）と、仲間ごとに1行。
         # 数字は上の表だけ（見出しに最高・最低なし、項目の札なし）。行を押すとその仲間の画面。
@@ -2023,7 +2023,7 @@ with sync_playwright() as p:
     # 根拠の開け閉め（位置）・日付を変えたときに前の結果が残らないこと・横にはみ出さないこと（M3a 第1回実装審査 7 章）。
     def rc():
         shots = os.environ.get("WN_SHOT")
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         tab = pg.locator(".day-detail[data-group='summary'] > .seg [role=tab]", has_text="統計")
         if tab.count(): tab.click(); calm()
         check("RC0 今日は出さない", pg.locator(".rain-cool").count() == 0)
@@ -2080,7 +2080,7 @@ with sync_playwright() as p:
     # 見本の日（RC_DAY）：18〜20時 −6.5℃・19〜21時 −4.5℃（帯は 1 本）。判定できない日（RC_UNKNOWN_DAY）：20時の気温が欠測。今日は出さない。
     def tf():
         shots = os.environ.get("WN_SHOT")
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         pg.locator(".item-bar button", has_text="気温").first.click(); calm()
         settle(lambda: pg.get_attribute(".day-detail", "data-group") == "temp", 10)
         check("TF0 今日は出さない（帯も一文も）", pg.locator(".temp-fall").count() == 0 and pg.locator("[data-fall]").count() == 0)
@@ -2133,7 +2133,7 @@ with sync_playwright() as p:
     def rn():
         shots = os.environ.get("WN_SHOT")
         # 雨の見込みは今日の 1日モードにある（2026-11-18）：札の言葉と「直近の雨雲レーダー」。過去の日には出ない。
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         # 雨の見込みは雨・風の仲間に（2026-11-24）。気温の仲間には出ない。
         no_rain_in_temp = pg.locator(".rn-card").count() == 0  # 1日はまとめから（まとめは雨雲レーダーのボタンだけ）
         # 11/30：雨の欄の中に、情報源ごとの1行（雨雲レーダー／時間ごとの予報）。チップは開くだけ。読み込み中は雨なしと言わない。
@@ -2197,7 +2197,7 @@ with sync_playwright() as p:
     step("RN", rn)
     # AC. 長期の気温履歴を比べる（テスト）: L1 and L2 through the new core, side by side (#189)
     def ac():
-        pg.click(".app-head .icon-btn"); calm()
+        open_settings(pg); calm()
         open_board("長期の気温履歴を比べる")
         check("AC1 長期の気温履歴の比べ板が開く", pg.locator(".msheet.history-cmp").count() == 1)
         settle(lambda: "比べた日" in txt(".history-cmp-facts") and pg.locator(".history-cmp tbody tr").count() == 24, 8)
@@ -2223,7 +2223,7 @@ with sync_playwright() as p:
     step("AC", ac)
     # AS. 短期の履歴と答え（テスト）: one day's 肌感, S and rate from the new core (#189 S0)
     def as_():
-        pg.click(".app-head .icon-btn"); calm()
+        open_settings(pg); calm()
         open_board("短期の履歴と答え")
         check("AS1 短期の履歴と答えが開く", pg.locator(".msheet.short-hist").count() == 1)
         settle(lambda: pg.locator(".short-hist svg[aria-label*='短期の履歴 S']").count() == 1, 8)
@@ -2244,7 +2244,7 @@ with sync_playwright() as p:
 
     # AL. 学習あり版を比べる（テスト）: one step ahead on the person's answers (#189, #117)
     def al():
-        pg.click(".app-head .icon-btn"); calm()
+        open_settings(pg); calm()
         open_board("学習あり版を比べる")
         check("AL1 学習あり版を比べるが開く", pg.locator(".msheet.learned-cmp").count() == 1)
         t = txt(".learned-cmp .history-cmp-facts")
@@ -2259,7 +2259,7 @@ with sync_playwright() as p:
 
     # R. 記録: the save button stays in view and names what is missing (#151 操作の体系)
     def rr():
-        pg.click(".head-report"); calm()
+        pg.click(".head-menu .icon-btn"); pg.click(".head-report"); calm()
         check("R1 記録が開く", pg.locator(".msheet.report-sheet").count() == 1)
         vis = lambda: pg.evaluate("(() => { const r = document.querySelector('.report-save').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight + 1; })()")
         check("R2 開いた時から［記録する］が見える（下に固定）", vis())
@@ -2508,7 +2508,7 @@ with sync_playwright() as p:
         pg.locator(".app-head .seg button", has_text="比べる").click(); calm()
         # 比較日のまとめ（比較日の天気の 1 文・比べる条件・週で見ると）は 12/18 に外した（渡辺さん「これも不要です」）。
         check("IN1 比較日の表の下に、比較日のまとめは出ない（12/18 に外した）", pg.locator(".compare-insight").count() == 0, pg.locator(".compare-insight").count())
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         text_open()
         lead = pg.locator(".dd-say .insight-lead")
         check("IN5 1日のまとめ：いちばん上は先頭の1文だけ。残りは項目の欄の中に、短い形（何と比べて／どうか）で並ぶ",
@@ -2551,7 +2551,7 @@ with sync_playwright() as p:
         # 正しく出力できる」）。サーバーの仕組み（検査・保存・上限）は、月・年のふりかえりに使うために残してある。
         check("AI0 比較の画面：言い回しの印も、サーバーへの依頼も無い（比較日のまとめは 12/18 に外した）", pg.locator(".insight-ai").count() == 0 and SUMMARY_AI["posts"] == 0, SUMMARY_AI["posts"])
         day0 = txt(".side-target .date-button")
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         check("AI1 1日の概要：言い回しの印も「言い回しを比べる」も無い", pg.locator(".day-detail .insight-ai").count() == 0 and pg.locator(".day-detail .dd-links .chip", has_text="言い回し").count() == 0)
         pg.locator(".app-head .seg button", has_text="比べる").click(); calm()
         check("AI2 1日のまとめ（天気・最高・最低・降水の表）から比較に戻しても、選んだ日は変わらない（12/1 の CI）", txt(".side-target .date-button") == day0, (day0, txt(".side-target .date-button")))
@@ -2918,7 +2918,7 @@ with sync_playwright() as p:
         pg.locator("select.chip.mode").first.select_option("nextWeek"); calm()
         after_mode = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         gap = txt(".compare-gap") if pg.locator(".compare-gap").count() else ""
-        pg.locator(".app-head .seg button", has_text="日ごと").click(); calm()
+        pg.locator(".app-head .seg button", has_text="単日").click(); calm()
         pg.locator(".app-head .seg button", has_text="比べる").click(); calm()
         after_single = pg.locator(".side-target .date-button").first.get_attribute("aria-label")
         check("TD1 予報の最後の日で「翌週」にしても対象日はそのまま、比較側に「翌週の予報がまだありません」（1日から戻っても同じ）",

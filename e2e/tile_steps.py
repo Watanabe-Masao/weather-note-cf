@@ -20,7 +20,7 @@ TAG_HITS = """() => { const tag = document.querySelector('.calendar-grid .cal-ot
 def tiles_out(page, url):
     """呼ぶ側が前の日（気圧の幅が出る日）を選んだあとで（選んだ日はタブが覚えている）、比べるのまとめと日ごとの概要の、札からはみ出した数を返す（どちらも空ならよい）。"""
     out = {}
-    for view in ("比べる", "日ごと"):
+    for view in ("比べる", "単日"):
         page.goto(url)
         page.locator(".app-head .seg button", has_text=view).click()
         if view == "比べる":
@@ -52,3 +52,10 @@ def feel_rows(page):
                 if page.evaluate(ON) != band: wrong.append(f"{band}@{fx}/{fy} → {page.evaluate(ON)}")
                 tops.add(round(page.evaluate(ROW, "predawn")[4]))
     return wrong, sorted(tops)
+
+
+def open_settings(pg):
+    """設定を開く。サインインしていれば、見出しの「…」（記録と設定、1/1）の中から。"""
+    menu = pg.locator(".head-menu .icon-btn")
+    if menu.count(): menu.click()
+    pg.click(".app-head button[aria-label='設定']")

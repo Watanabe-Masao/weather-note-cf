@@ -10,7 +10,7 @@ export const DAYS_KEY = "weather-note:view-days";
 
 const top = (cls) => `.msheet.${cls}`;
 /**
- * 写せる画面。page＝開くページ、steps＝開いてから押す物（順に）、ready＝出たら写してよい物、
+ * 写せる画面。page＝開くページ、steps＝開いてから押す物（順に。maybe は、あるときだけ押す：ログインしているときの「…」）、ready＝出たら写してよい物、
  * sheet＝上に開くシート（全体を写すとき、シートの中が全部見えるまで画面を縦に伸ばす。無ければページ全体）、
  * fixed＝縦に伸ばさない（下のシートの高さが画面の高さで決まる画面）、article＝記事が要る。
  */
@@ -19,11 +19,12 @@ export const SCREENS = {
   month: { name: "今月の概要", page: "today", steps: [[".today-lookback button", "月の概要"]], ready: ".month-review", sheet: true },
   year: { name: "今年の概要", page: "today", steps: [[".today-lookback button", "年の概要"]], ready: ".year-review", sheet: true },
   calendar: { name: "日を選ぶカレンダー", page: "single", steps: [[".date-button"]], ready: `${top("calendar")} .cal-max`, sheet: true },
-  settings: { name: "設定", page: "today", steps: [[".app-head button[aria-label='設定']"]], ready: top("settings"), sheet: true },
+  settings: { name: "設定", page: "today", steps: [[".head-menu .icon-btn", "", "maybe"], [".app-head button[aria-label='設定']"]], ready: top("settings"), sheet: true },
   compare: { name: "比べる", page: "compare", ready: ".sheet .sheet-body", fixed: true },
-  day: { name: "日ごと（概要）", page: "single", ready: ".day-detail .fact" },
-  issue: { name: "日ごと（発表と実績）", page: "single", steps: [[".day-detail .seg button", "発表と実績"]], ready: ".dd-issue" },
-  stats: { name: "日ごと（統計）", page: "single", steps: [[".day-detail .seg button", "統計"]], ready: ".day-detail .seg button[aria-selected='true']:has-text('統計')" },
+  lineup: { name: "並べる", page: "lineup", ready: ".lineup .strip-col.is-center .cell-date", fixed: true },
+  day: { name: "単日（概要）", page: "single", ready: ".day-detail .fact" },
+  issue: { name: "単日（発表と実績）", page: "single", steps: [[".day-detail .seg button", "発表と実績"]], ready: ".dd-issue" },
+  stats: { name: "単日（統計）", page: "single", steps: [[".day-detail .seg button", "統計"]], ready: ".day-detail .seg button[aria-selected='true']:has-text('統計')" },
   lookback: { name: "きのうの振り返りの記事の面", page: "single", steps: [[".day-detail .dg-lead-btn"], [".day-text-sheet .dd-sum-line", "振り返り"]], ready: `${top("lb-sheet")} .lb-head`, sheet: true, article: true },
 };
 

@@ -24,6 +24,8 @@ import { BOARD_SOURCE, dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, sourceKi
 import { NO_VALUE } from "../../shared/numbers";
 import { signedDiffText } from "./DiffText";
 import { formatValue, type Metric, metricById } from "../metrics";
+import { type Lineup, rolledDate, type Slot, stepLine } from "../lineup";
+import { RollCell, useRoll } from "./Roll";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
 import { DateNav } from "./DateNav";
@@ -70,6 +72,10 @@ interface Props {
   compareExtra?: ReactNode;
   /** 比べ方の選び方（11/29、見本 案 2）：下の表の上の 1 行「比べ方 [前年の同じ日付 ▾]」。 */
   compareHow?: ReactNode;
+  /** 並べる（src/lineup.ts）：下の表を、選んだ比べ方の並びで出す。null は今までの毎日の並び。 */
+  lineup?: Lineup | null;
+  /** 並べるの、真ん中の日を選ぶ。 */
+  onLook?: (date: string) => void;
 }
 
 const EDGE_DAYS = 3;
@@ -170,7 +176,10 @@ export function Column({
   today,
   rows,
   feelRow,
+  year,
 }: {
+  /** 並べる：年をまたぐ並びで、曜日の前に添える年。 */
+  year?: number;
   /** 値の行（項目の表の行か、1日のまとめの行）。 */
   rows: BoardRow[];
   /** 肌感の行を出すか（気温の表だけ。1日のまとめの表には出さない）。 */
@@ -195,8 +204,8 @@ export function Column({
   if (!date)
     return (
       <div className="cell-stack empty-partner">
-        <span className="cell-date">—</span>
-        <span className="cell-note">該当日なし</span>
+        <span className="cell-date">—{year && <small>’{shortYear(year)}</small>}</span>
+        <span className="cell-note">{year ? "日なし" : "該当日なし"}</span>
       </div>
     );
   const day = store?.getDay(station, date);
@@ -210,7 +219,7 @@ export function Column({
       <span className={`cell-date tone-${tone}${date === today ? " is-today" : ""}`}>
         {+date.slice(5, 7)}/{+date.slice(8)}
         {/* Today: the weekday filled, as a calendar marks today (the column keeps its width). */}
-        <small>{weekdayOf(date)}</small>
+        <small>{year && <>’{shortYear(year)} </>}{weekdayOf(date)}</small>
         {date === today && <span className="sr-only">今日</span>}
       </span>
       <span className="cell-icon" {...(state === "ready" ? { ...press, ...summaryAttr(date, summaryOther) } : {})}>
@@ -281,6 +290,8 @@ export function Column({
     </div>
   );
 }
+
+const shortYear = (y: number) => String(y).slice(2);
 
 /** The rows a 差 line is shown for: the item's main values. */
 const diffSeries = (metric: Metric) => tableSeries(metric, true).filter((s) => !s.minor);
@@ -398,8 +409,13 @@ export function CompareBoard({
   targetExtra,
   compareExtra,
   compareHow,
+  lineup = null,
+  onLook,
 }: Props) {
-  const sync = useMemo(() => (view.linked ? new StripSync() : null), [view.linked]);
+  // 並べるの間は、上と下で列の意味が違う（毎日と、毎年など）ので、一緒には滑らせない。
+  const together = view.linked && !lineup;
+  const sync = useMemo(() => (together ? new StripSync() : null), [together]);
+  const bound = lineup ? view.line.linked : view.linked;
   // 札（確定・暫定・速報・府県・週間・補完）の説明：ふだんは隠し、ⓘ で表の下に開く（2026-11-23）。
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const targetDays = useWindow(view.target, bounds.min, bounds.max);
@@ -454,6 +470,8 @@ export function CompareBoard({
   const boardRef = useRef<HTMLElement>(null);
   const topWrap = useRef<HTMLDivElement>(null);
   const lowWrap = useRef<HTMLDivElement>(null);
+  // 並べるの連動：上を滑らせている間、下の列も中身が一緒に滑る。「日付を選ぶ」は決まった日なので滑らない。
+  const roll = useRoll(topWrap, lowWrap, targetDays, view.target, columns, !!lineup && view.line.linked && view.line.mode !== "custom");
   const columnsRef = useRef(columns);
   columnsRef.current = columns;
   const [band, setBand] = useState<{ left: number; width: number; top: number; height: number; split: number; lowTop: number } | null>(null);
@@ -483,7 +501,20 @@ export function CompareBoard({
     return () => ro.disconnect();
   }, [columns, single]);
   const chip = view.target === today ? null : view.target > today ? "back" : "forward";
-  const compareNav = (
+  const lineSlots = useMemo(() => new Map(lineup?.slots.map((x) => [x.id, x]) ?? []), [lineup]);
+  const lineIds = useMemo(() => [...lineSlots.keys()], [lineSlots]);
+  const compareNav = lineup ? (
+        <DateNav
+          label={sideDayLabel("other", compareDate?.slice(0, 4) ?? "")}
+          date={compareDate}
+          yearOf={today}
+          canBack={!!stepLine(lineup, -1)}
+          canForward={!!stepLine(lineup, 1)}
+          onStep={(n) => { const d = stepLine(lineup, n); if (d) onLook?.(d); }}
+          onOpenCalendar={() => onOpenCalendar("compare")}
+          extra={compareExtra}
+        />
+  ) : (
         <DateNav
           label={sideDayLabel("other", compareDate?.slice(0, 4) ?? "")}
           date={compareDate}
@@ -496,6 +527,41 @@ export function CompareBoard({
         />
   );
 
+  const years = !!lineup && new Set(lineup.slots.map((x) => x.year)).size > 1;
+  const lineAt = lineup ? lineup.slots.findIndex((x) => x.date === (lineup.look ?? lineup.base)) : 0;
+  const lineColumn = (slot: Slot) => {
+    const i = lineup!.slots.indexOf(slot);
+    // 前後の日を描くのは、見えている列だけ。
+    return (
+      <RollCell
+        roll={Math.abs(i - lineAt) <= (columns + 1) / 2 ? roll : null}
+        render={(n) => {
+          const date = rolledDate(lineup!, view.line, i, n);
+          const target = addDays(view.target, n);
+          // 見ている日そのものの列は、自分との差（0）でなく「—」。
+          const other = date === target ? null : target;
+          return (
+            <Column
+              store={store}
+              station={station}
+              today={today}
+              date={date}
+              year={years ? (date ? +date.slice(0, 4) : slot.year) : undefined}
+              metric={metric}
+              rows={compareRows}
+              feelRow={metric.id === "temp"}
+              faded={!!date && date > last}
+              onOpenFeel={onOpenFeel}
+              against={other}
+              onOpen={date ? () => onOpenDay(date, view.target, "compare") : undefined}
+              summaryOther={other}
+            />
+          );
+        }}
+      />
+    );
+  };
+
   return (
     // Each table's centre column is framed (the frames do not cross the comparison header).
     <section ref={boardRef} className="board linked-band">
@@ -504,10 +570,10 @@ export function CompareBoard({
           frames, so nothing runs through the comparison header's controls (#151). */}
       {band && (
         <>
-          <div className={view.linked ? "center-band" : "center-band apart"} style={{ left: band.left, width: band.width, top: band.top, height: band.split }} aria-hidden />
+          <div className={bound ? "center-band" : "center-band apart"} style={{ left: band.left, width: band.width, top: band.top, height: band.split }} aria-hidden />
           {!single && (
             <div
-              className={view.linked ? "center-band" : "center-band apart"}
+              className={bound ? "center-band" : "center-band apart"}
               style={{ left: band.left, width: band.width, top: band.top + band.lowTop, height: band.height - band.lowTop }}
               aria-hidden
             />
@@ -580,11 +646,25 @@ export function CompareBoard({
             {compareGap}
           </p>
         )}
-        <div className="side-body">
+        <div className={lineup ? "side-body lineup" : "side-body"}>
           <Labels metric={metric} rows={compareRows} feelRow={metric.id === "temp"} sun={view.sun} onToggleSun={onToggleSun} diffs />
           <div className="strip-wrap" ref={lowWrap}>
-            {/* 連動 and 個別 lay this strip out differently (the target's days vs its own): switching
-                builds it anew, standing on the comparison day at once — no glide through other days. */}
+            {lineup ? (
+              <Strip
+                // 比べ方が替わったら作り直して、真ん中の日に置く。
+                key={`line-${view.line.mode}`}
+                id="lineup"
+                columns={columns}
+                dates={lineIds}
+                center={compareDate ?? lineup.base}
+                selectable={(id) => !!lineSlots.get(id)?.date}
+                onSettle={(d) => onLook?.(d)}
+                onGesture={hold}
+                renderColumn={(id) => lineColumn(lineSlots.get(id)!)}
+              />
+            ) : (
+            /* 連動 and 個別 lay this strip out differently (the target's days vs its own): switching
+                builds it anew, standing on the comparison day at once — no glide through other days. */
             <Strip
               key={view.linked ? "linked" : "own"}
               id="compare"
@@ -615,6 +695,7 @@ export function CompareBoard({
                 />
               )}
             />
+            )}
           </div>
         </div>
         {soFarNote && <p className="compare-gap board-sofar"><SaidText said={soFarNote} /></p>}

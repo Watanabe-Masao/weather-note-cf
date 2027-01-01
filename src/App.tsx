@@ -1,6 +1,6 @@
 // Weather Note: compare a target day with a comparison day, around a 7-day centre-fixed strip.
 
-import { AppHead } from "./app/AppHead";
+import { AppHead, type AppPage } from "./app/AppHead";
 import { DaySheets } from "./app/DaySheets";
 import { ModeSelect } from "./app/ModeSelect";
 import { dropReportQuery, useReport, useTyphoonAsked } from "./app/notices";
@@ -18,6 +18,7 @@ import { type CalendarSide } from "./ui/CalendarModal";
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { addDays } from "../shared/dates";
 import { dayRole, diffDays, matchDate } from "./compare";
+import { canDrop, lineDate } from "./lineup";
 import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
 import { metricHead } from "./metricNames";
@@ -29,7 +30,7 @@ import { useViewState } from "./state";
 import { FeelContext } from "./ui/FeelBar";
 import { ExpandIcon, LinkIcon, ShrinkIcon } from "./ui/icons";
 import { StatusBar } from "./ui/StatusBar";
-import { IconButton, Segmented } from "./ui/kit";
+import { Button, Glyph, IconButton, Segmented } from "./ui/kit";
 import stationList from "../shared/stations.json";
 import { type Detent, GraphSheet } from "./ui/GraphSheet";
 import { CompareSummary } from "./ui/CompareSummary";
@@ -79,6 +80,10 @@ export function App(_: { theme?: string } = {}) {
     pickTodayCompare,
     setSingle,
     set,
+    lineup,
+    setLineup,
+    setLineLinked,
+    dropLine,
   } = useViewState();
   // 「今日」のページ（12/18 渡辺さん）：開くといつもここから（入り口）。同じタブで読み込み直したときは、選んでいた方のまま。
   const [onToday, setOnToday] = useState(() => { try { return sessionStorage.getItem(PAGE_KEY) !== "board"; } catch { return true; } });
@@ -88,6 +93,7 @@ export function App(_: { theme?: string } = {}) {
   // 起動の時間：開いたときの画面（最初の1回だけ効く。src/startupTiming.ts）。
   startupView(onToday ? "today" : view.single ? "day" : "compare");
   const today = store?.today ?? startToday;
+  const page: AppPage = onToday ? "today" : view.single ? "single" : lineup ? "lineup" : "compare";
   const [detent, setDetent] = useState<Detent>("mid");
   const [full, setFull] = useState(false);
   // 1日の「まとめ」（帯の先頭、2026-11-24 渡辺さん）：1日を開いたときはいつもまとめから。覚えない。
@@ -136,8 +142,9 @@ export function App(_: { theme?: string } = {}) {
   // 台風の日 for the table's 台 mark: past days from the best track, today and ahead from JMA's word now.
   const typhoonOn = useTyphoonDays(view.station, today, typhoons);
 
+  const mode = lineup ? view.line.mode : view.mode;
   // How the comparison day is chosen: in the comparison header, and in the sheet head (which covers it when raised).
-  const modeSelect = <ModeSelect mode={view.mode} disabled={moving} onMode={setMode} onConditions={() => setConditions(true)} />;
+  const modeSelect = <ModeSelect mode={mode} disabled={moving} onMode={setMode} onConditions={() => setConditions(true)} />;
 
   /** A column tap: that day becomes the selected day and the sheet shows the two days side by side, hour by hour. */
   const openDay = (
@@ -147,6 +154,8 @@ export function App(_: { theme?: string } = {}) {
   ) => {
     if (view.single) return moveTarget(date); // 1日: the day is told below the week, no sheet
     if (side === "target") moveTarget(date);
+    // 並べるの下の列：その日を真ん中に（対象日は動かさない）。
+    else if (lineup) pickCompare(date);
     else if (view.linked && other) moveTarget(other);
     else moveCompare(date);
     setFace("hours");
@@ -163,9 +172,23 @@ export function App(_: { theme?: string } = {}) {
     [view.linked, view.mode, view.offset, view.compare, view.target],
   );
 
+  // 並べるの間の、比べるの画面の組（グラフ・肌感の地図）：真ん中の日と同じ離れ方。今日のページの組（partner）は変えない。
+  const boardPartner = useMemo(
+    () =>
+      !lineup
+        ? partner
+        : (d: string) => {
+            if (!lineup.look) return null;
+            if (d === view.target) return lineup.look;
+            return view.line.linked && view.line.mode !== "custom" ? lineDate(d, view.line.mode, lineup.k) : addDays(lineup.look, diffDays(view.target, d));
+          },
+    [lineup, partner, view.target, view.line.mode, view.line.linked],
+  );
+  const bound = lineup ? view.line.linked : view.linked;
+
   const sheetDetent = full ? "min" : detent;
 
-  useStoreNeeds({ store, view, compareDate, direction, metric, partner, face, sheetDetent, compareSummary });
+  useStoreNeeds({ store, view, compareDate, direction, metric, partner: boardPartner, face, sheetDetent, compareSummary, lineup, wide: full });
 
   const { metricsRef, boardRef, barH, heights } = useSheetLayout(full, onToday, parts);
 
@@ -175,18 +198,19 @@ export function App(_: { theme?: string } = {}) {
     <TyphoonDaysContext.Provider value={typhoonOn}>
     <div
       className={full ? "app full wide" : "app"}
-      data-page={onToday ? "today" : view.single ? "single" : "compare"}
+      data-page={page}
       style={{ paddingBottom: onToday ? 24 : (view.single ? 24 : heights[sheetDetent] + 12) + barH }}
     >
       {!full && (
         <AppHead
           store={store}
-          page={onToday ? "today" : view.single ? "single" : "compare"}
+          page={page}
           onPage={(v) => {
             goPage(v === "today");
             if (v === "today") return;
             if (v === "single") setDaySummary(true);
             setSingle(v === "single");
+            if (v !== "single") setLineup(v === "lineup");
           }}
           report={account.me ? { saved: reportSaved, onOpen: () => setReportFrom({}) } : null}
           onSettings={() => setSettings(true)}
@@ -253,25 +277,37 @@ export function App(_: { theme?: string } = {}) {
                   {/* The state is shown, with an icon: linked (chain) or separate (broken chain). */}
                   <button
                     className={
-                      view.linked
+                      bound
                         ? "chip sm link-toggle on"
                         : "chip sm link-toggle"
                     }
-                    onClick={() => setLinked(!view.linked)}
+                    onClick={() => (lineup ? setLineLinked : setLinked)(!bound)}
                     disabled={moving}
-                    aria-pressed={view.linked}
+                    aria-pressed={bound}
                     title={
-                      view.linked
-                        ? "連動中：比較日は対象日に付いて動きます（タップで個別）"
-                        : "個別：比較日は別に動きます（タップで連動）"
+                      bound
+                        ? lineup ? "連動中：対象日を動かすと並べ直します（タップで個別）" : "連動中：比較日は対象日に付いて動きます（タップで個別）"
+                        : lineup ? "個別：並びはそのままで、対象日だけが動きます（タップで連動）" : "個別：比較日は別に動きます（タップで連動）"
                     }
                   >
-                    <LinkIcon linked={view.linked} />
-                    {view.linked ? "連動" : "個別"}
+                    <LinkIcon linked={bound} />
+                    {bound ? "連動" : "個別"}
                   </button>
                 </>
               }
-              compareHow={modeSelect}
+              compareHow={
+                <>
+                  {modeSelect}
+                  {lineup && view.line.mode === "custom" && (
+                    <span className="lineup-days">
+                      <Button size="sm" disabled={moving} onClick={() => setCalendar("compare")}><Glyph name="plus" /> 日を足す</Button>
+                      {canDrop(view.line.mode, lineup) && <Button size="sm" disabled={moving} onClick={dropLine}>外す</Button>}
+                    </span>
+                  )}
+                </>
+              }
+              lineup={lineup}
+              onLook={pickCompare}
             />
           </FeelContext.Provider>
         </BetaContext.Provider>
@@ -333,25 +369,25 @@ export function App(_: { theme?: string } = {}) {
                 compareDate={compareDate}
                 today={today}
                 height={hourHeight(heights[sheetDetent])}
-                onPickDay={(d) => openDay(d, partner(d), "target")}
+                onPickDay={(d) => openDay(d, boardPartner(d), "target")}
                 onShiftDays={(n) => moveTarget(addDays(view.target, n))}
               />
             ) : shownFace === "chart" && view.metric === "visibility" ? (
               // 空気（11/25）：PM2.5・黄砂・視程の日別を3段で（AirCompare.tsx）。
-              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={partner} today={today} onPickDay={(d) => openDay(d, partner(d), "target")} />
+              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={(d) => openDay(d, boardPartner(d), "target")} />
             ) : shownFace === "chart" ? (
               <parts.Chart
                 store={store}
                 station={view.station}
                 target={view.target}
-                partner={partner}
+                partner={boardPartner}
                 metric={parts.metricById(view.metric)}
                 height={chartHeight(heights[sheetDetent], parts.metricById(view.metric))}
-                onPickDay={(d) => openDay(d, partner(d), "target")}
+                onPickDay={(d) => openDay(d, boardPartner(d), "target")}
                 onShiftDays={(n) => moveTarget(addDays(view.target, n))}
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
-                nounOf={(d) => (view.linked ? partnerNoun(view.mode, d, today) : null)}
+                nounOf={(d) => (bound && (!lineup || lineup.k === 1) ? partnerNoun(mode, d, today) : null)}
                 todayAnswered={null}
               />
             ) : (
@@ -383,7 +419,7 @@ export function App(_: { theme?: string } = {}) {
         last={last}
         bounds={bounds}
         compareDate={compareDate}
-        partner={partner}
+        partner={boardPartner}
         beta={beta}
         feelSettings={feelSettings}
         moveTarget={moveTarget}

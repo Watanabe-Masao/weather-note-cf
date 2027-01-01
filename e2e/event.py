@@ -6,6 +6,7 @@ import time
 import functools, http.server, json, threading, os, sys
 from playwright.sync_api import sync_playwright
 from breaks import plain_text
+from tile_steps import open_settings
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 DIST = os.environ.get("WN_DIST") or os.path.join(HERE, "..", "dist", "client")
@@ -98,12 +99,12 @@ with sync_playwright() as p:
         if SHOTS: pg.locator(".app-head").screenshot(path=f"{SHOTS}-event-{theme}-{W}.png")
         check(f"[{theme}] 満月の日：絵の帯が1枚（アイコンなし）、横4：縦1、見出しの高さはふだんと同じ、右の操作と重ならない",
               ev["img"] > 0 and ev["icon"] == 0 and ev["hand"] == 0 and abs(ev["art"]["w"] / ev["art"]["h"] - 4) < 0.15 and ev["head"] == base["head"] and (ev["left"] is None or ev["art"]["right"] <= ev["left"]), (ev, base["head"]))
-        # サインインすると右に「記録」が増える（12/22 実機：帯の文字の終わりがタブの下に隠れていた。サインインしていない形だけを見ていた）。
+        # サインインすると右の歯車が「…」（記録と設定）になる（1/1。前は「記録」が増えた。12/22 実機：帯の文字の終わりがタブの下に隠れていた。サインインしていない形だけを見ていた）。
         ADMIN["on"] = True
         c3, p3, _ = page(b, "2026-11-24T03:00:00Z", theme)
-        p3.wait_for_selector(".head-report"); p3.wait_for_function("(document.querySelector('.brand-art img') || {}).naturalWidth > 0", timeout=5000)
+        p3.wait_for_selector(".head-menu"); p3.wait_for_function("(document.querySelector('.brand-art img') || {}).naturalWidth > 0", timeout=5000)
         si = p3.evaluate(HEAD); c3.close(); ADMIN["on"] = False
-        check(f"[{theme}] 満月の日にサインインしていても（右に「記録」が増える）、帯は縮んで右の操作と重ならない",
+        check(f"[{theme}] 満月の日にサインインしていても（右が「…」になる）、帯は縮んで右の操作と重ならない",
               abs(si["art"]["w"] / si["art"]["h"] - 4) < 0.25 and si["art"]["w"] > 60 and si["art"]["right"] <= si["left"] and si["head"] == base["head"], (si, base["head"]))
         pg.locator(".brand-tap").click(); pg.wait_for_selector(".event-sheet")
         sheet = pg.locator(".event-sheet").inner_text() if pg.locator(".event-sheet").count() else ""
@@ -363,7 +364,7 @@ with sync_playwright() as p:
     # 「この日として見出しを表示」で、ふだんの日（11/10）の見出しが 2026/11/24 のビーバームーンの帯になり、元に戻すと戻る。
     ADMIN["on"] = True
     ctx, pg, asked = page(b, "2026-11-10T03:00:00Z", "navy")
-    pg.locator("button[aria-label='設定']").click(); pg.wait_for_selector(".msheet.settings")
+    open_settings(pg); pg.wait_for_selector(".msheet.settings")
     pg.locator(".msheet.settings .btn", has_text="管理者ページ").click(); pg.wait_for_selector(".admin-page-sheet")
     pg.locator(".admin-page-sheet .seg button", has_text="確認用").click()
     pg.locator(".admin-page-sheet .btn", has_text="帯の一覧と、この日として表示").click(); pg.wait_for_selector(".ev-preview")
@@ -382,7 +383,7 @@ with sync_playwright() as p:
     pg.locator(".admin-page-sheet .icon-btn.close").click(); pg.wait_for_selector(".admin-page-sheet", state="detached")
     pg.locator(".msheet.settings .icon-btn.close").click(); pg.wait_for_selector(".msheet.settings", state="detached")
     on = pg.evaluate(HEAD)
-    pg.locator("button[aria-label='設定']").click(); pg.wait_for_selector(".msheet.settings")
+    open_settings(pg); pg.wait_for_selector(".msheet.settings")
     pg.locator(".msheet.settings .btn", has_text="管理者ページ").click(); pg.wait_for_selector(".admin-page-sheet")
     pg.locator(".admin-page-sheet .seg button", has_text="確認用").click()
     pg.locator(".admin-page-sheet .btn", has_text="帯の一覧と、この日として表示").click(); pg.wait_for_selector(".ev-preview")

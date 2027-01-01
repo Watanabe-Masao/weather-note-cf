@@ -56,7 +56,7 @@ export function DaySheets({ open, set, store, view, today, last, bounds, compare
           target={view.target}
           compare={compareDate}
           single={view.single}
-          mode={view.mode}
+          mode={view.line.on ? view.line.mode : view.mode}
           min={calendar === "target" ? bounds.min : FIRST_DAY}
           max={calendar === "target" ? bounds.max : last}
           store={store}

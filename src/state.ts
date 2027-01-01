@@ -5,11 +5,12 @@
 // turning the gap into a custom offset (spec decision).
 
 import stationList from "../shared/stations.json";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { addDays, FIRST_DAY, isDay, jstToday } from "../shared/dates";
 import { sameWeekdayBack } from "../shared/prevYear";
-import { clampDay, compareGap, type CompareMode, matchDate, offsetOf, presetOf, switchMode } from "./compare";
+import { clampDay, COMPARE_MODES, compareGap, type CompareMode, matchDate, offsetOf, presetOf, switchMode } from "./compare";
 import { lastDay } from "./data/plan";
+import { dropLook, LINE_OFF, type LineState, lineupOf, lookAt, withLineMode } from "./lineup";
 import { knownMetric, type MetricId } from "./metricNames";
 
 /**
@@ -70,6 +71,20 @@ export interface ViewState {
    * is told in detail under it. Only this switches; the comparison rule is kept for going back.
    */
   single: boolean;
+  /** 並べるのページ（1/1 渡辺さん、src/lineup.ts）：下の表を、選んだ比べ方の並び（毎年・毎週など）で出す。 */
+  line: LineState;
+}
+
+/** 並べるのページへ移る・離れる。並べるの選びは残る。 */
+export function withLineup(v: ViewState, on: boolean): ViewState {
+  return { ...v, line: { ...v.line, on } };
+}
+
+/** 画面に出す比較日。並べるの間は、下の表の真ん中の日。 */
+export function shownCompare(v: ViewState, last: string): string | null {
+  if (v.single) return null;
+  if (v.line.on) return lineupOf(v, last).look;
+  return v.linked ? matchDate(v.target, v.mode, v.offset) : v.compare;
 }
 
 const SAVED = "weather-note:view";
@@ -96,6 +111,7 @@ const DEFAULTS: Omit<ViewState, "target" | "compare"> = {
   // 初めて開いたときは 1日モード（11/29 渡辺さん：初めての人には、文章でまとめる 1日のほうが入りやすい）。
   // 一度でも比較・1日を選んだ人は、その選んだほうで開く（覚えている値を使う）。
   single: true,
+  line: LINE_OFF,
 };
 
 /**
@@ -124,7 +140,8 @@ interface DayPick {
   compare: string;
 }
 
-type Saved = Partial<Omit<ViewState, "target" | "compare">> & { pick?: DayPick; stationsRev?: unknown };
+/** 並べるは、開いていたかと決まった比べ方だけを覚える（lineup）。真ん中の日や選んだ日は、開き直すと 1 個目から。 */
+type Saved = Partial<Omit<ViewState, "target" | "compare" | "line">> & { pick?: DayPick; stationsRev?: unknown; lineup?: { on: boolean; mode: CompareMode } };
 
 /**
  * 覚えていた値から、開いた日の比べ方を決める。その日に選んだ組み合わせ（pick）が今日のものならそれを、
@@ -140,9 +157,19 @@ export function savedRule(saved: Saved, today: string): Pick<ViewState, "linked"
 /** 保存する値：決まった比べ方はそのまま、日付を選んだ・個別のときは前の決まった比べ方を残して、今日の組み合わせを pick に。 */
 export function toSaved(view: ViewState, today: string, before: Saved): Saved {
   const { station, linked, mode, offset, metric, sun, single } = view;
-  if (isRule(view)) return { station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single };
+  const line = { on: view.line.on, mode: view.line.mode === "custom" ? (before.lineup?.mode ?? LINE_OFF.mode) : view.line.mode };
+  // 一度も開いていなければ書かない。
+  const lineup = line.on || before.lineup ? { lineup: line } : {};
+  if (isRule(view)) return { ...lineup, station, stationsRev: STATIONS_REV, linked, mode, offset, metric, sun, single };
   const kept = savedRule({ ...before, pick: undefined }, today);
-  return { station, stationsRev: STATIONS_REV, linked: kept.linked, mode: kept.mode, offset: kept.offset, metric, sun, single, pick: { day: today, linked, mode, offset, compare: view.compare } };
+  return { ...lineup, station, stationsRev: STATIONS_REV, linked: kept.linked, mode: kept.mode, offset: kept.offset, metric, sun, single, pick: { day: today, linked, mode, offset, compare: view.compare } };
+}
+
+/** 覚えていた並べるの選び。知らない値は既定に。 */
+function savedLine(x: unknown): Pick<LineState, "on" | "mode"> {
+  const v = (x ?? {}) as { on?: unknown; mode?: unknown };
+  const mode = COMPARE_MODES.find((m) => m.mode === v.mode && m.mode !== "custom")?.mode ?? LINE_OFF.mode;
+  return { on: v.on === true, mode };
 }
 
 function load(today: string): ViewState {
@@ -153,8 +180,8 @@ function load(today: string): ViewState {
     // Storage blocked or corrupt: start from defaults.
   }
   const { compare: picked, ...rule } = savedRule(saved, today);
-  const { pick: _pick, ...rest } = saved;
-  const base = { ...DEFAULTS, ...rest, ...rule };
+  const { pick: _pick, lineup, ...rest } = saved;
+  const base = { ...DEFAULTS, ...rest, ...rule, line: { ...LINE_OFF, ...savedLine(lineup) } };
   // 番号を直した地点（2026-11-23 FS-02 の室戸岬、2026-12-21 の全地点）。前の版の番号を覚えていたら
   // 同じ名前の地点の今の番号に。一覧に無い地点は既定（高知）に戻す。
   base.station = knownStation(base.station, saved.stationsRev ?? 1);
@@ -211,8 +238,10 @@ export function useViewState() {
   // 対象日は比較のしかたから独立（2026-11-24 渡辺さん「対象日が意図せず動く」）：どの比較でも、1日モードでも、
   // 記録の始まりから予報の最後の日まで選べる。比較日が無い・まだ無いときは、比較側に理由（compareGap）。
   const bounds = { min: FIRST_DAY, max: last };
-  const compareDate = view.single ? null : view.linked ? matchDate(view.target, view.mode, view.offset) : view.compare;
-  const gap = view.single ? null : compareGap(compareDate, view.mode, last);
+  const compareDate = shownCompare(view, last);
+  const lineup = useMemo(() => (view.line.on && !view.single ? lineupOf(view, last) : null), [view, last]);
+  // 並べるで相手が 1 日も無いときのわけは、毎日の並びの比較日（1 個目）のわけと同じ。
+  const gap = view.single ? null : lineup && !lineup.look ? compareGap(matchDate(lineup.base, view.line.mode), view.line.mode, last) : compareGap(compareDate, view.mode, last);
 
   const moveTarget = useCallback(
     (next: string) => {
@@ -248,7 +277,7 @@ export function useViewState() {
   /** Make `date` the comparison day (from the similar-day list). Linked: a custom offset keeps the pair. */
   const pickCompare = useCallback((date: string) => {
     setView((v) =>
-      v.linked ? { ...v, mode: presetOf(v.target, date) ?? "custom", offset: offsetOf(v.target, date) } : named({ ...v, compare: date }),
+      v.line.on ? lookAt(v, date, lastDay(jstToday())) : v.linked ? { ...v, mode: presetOf(v.target, date) ?? "custom", offset: offsetOf(v.target, date) } : named({ ...v, compare: date }),
     );
   }, []);
 
@@ -263,17 +292,22 @@ export function useViewState() {
 
   const setMode = useCallback((mode: CompareMode) => {
     // 対象日は動かさない（compare.ts の switchMode、決まり 17）。
-    setView((v) => switchMode(v, mode));
+    setView((v) => (v.line.on ? withLineMode(v, mode, lastDay(jstToday())) : switchMode(v, mode)));
   }, []);
 
   const set = useCallback(<K extends keyof ViewState>(key: K, value: ViewState[K]) => {
     setView((v) => ({ ...v, [key]: value }));
   }, []);
 
+  const setLineup = useCallback((on: boolean) => setView((v) => withLineup(v, on)), []);
+  /** 並べるの連動・個別：個別にすると、いまの並びのまま、対象日だけが動く。 */
+  const setLineLinked = useCallback((linked: boolean) => setView((v) => ({ ...v, line: { ...v.line, linked, base: v.target } })), []);
+  const dropLine = useCallback(() => setView((v) => dropLook(v, lastDay(jstToday()))), []);
+
   /** 比較｜1日 (#247). The selected day stays either way (2026-11-24). */
   const setSingle = useCallback((single: boolean) => {
     setView((v) => ({ ...v, single }));
   }, []);
 
-  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, pickTodayCompare, set, setSingle };
+  return { view, today, last, bounds, compareDate, gap, direction, moveTarget, moveCompare, setLinked, setMode, pickCompare, pickTodayCompare, set, setSingle, lineup, setLineup, setLineLinked, dropLine };
 }

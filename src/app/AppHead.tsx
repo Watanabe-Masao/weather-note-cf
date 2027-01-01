@@ -1,10 +1,12 @@
-// いちばん上の見出し：題字・ページの切り替え（今日・比べる・日ごと）・記録・設定。
+// いちばん上の見出し：題字・ページの切り替え（今日・単日・比べる・並べる、1/1 渡辺さんの順）・「…」（記録と設定、1/1 渡辺さん B 案）。
 import type { WeatherStore } from "../data/store";
 import { Brand } from "../ui/Brand";
 import { GearIcon } from "../ui/icons";
-import { Button, CheckGlyph, IconButton, Segmented } from "../ui/kit";
+import { IconButton, Segmented } from "../ui/kit";
 
-export type AppPage = "today" | "compare" | "single";
+import { HeadMenu } from "./HeadMenu";
+
+export type AppPage = "today" | "single" | "compare" | "lineup";
 
 export function AppHead({ store, page, onPage, report, onSettings }: {
   store: WeatherStore | null;
@@ -24,22 +26,21 @@ export function AppHead({ store, page, onPage, report, onSettings }: {
           value={page}
           options={[
             { id: "today", label: "今日" },
-            // 名前は中身のとおり（12/18 初見の予行：「1日」で何日分もの表が出て迷った。渡辺さん「今日・比べる・日ごと」）。
+            // 名前は中身のとおり。「単日」は「日ごと」（12/18 渡辺さん）から 1/1 に替えた。
+            { id: "single", label: "単日" },
             { id: "compare", label: "比べる" },
-            { id: "single", label: "日ごと" },
+            { id: "lineup", label: "並べる" },
           ]}
           onChange={onPage}
         />
-        {report && (
-          <Button size="sm" className="head-report" onClick={report.onOpen} aria-label={report.saved ? "記録しました。もう一度記録する" : "今の観察を記録する"}>
-            {/* 記録したあとも字は「記録」のまま、✓ だけ足す（12/25 渡辺さん：「記録しました」に広がると題字が縮んだ） */}
-            {report.saved && <CheckGlyph />}
-            記録
-          </Button>
+        {report ? (
+          <HeadMenu report={report} onSettings={onSettings} />
+        ) : (
+          // ログインしていなければ、まとめる物が設定 1 つなので、今までどおり歯車で直に開く。
+          <IconButton label="設定" onClick={onSettings}>
+            <GearIcon />
+          </IconButton>
         )}
-        <IconButton label="設定" onClick={onSettings}>
-          <GearIcon />
-        </IconButton>
       </div>
     </header>
   );

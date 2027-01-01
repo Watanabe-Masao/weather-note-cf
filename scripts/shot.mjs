@@ -22,7 +22,7 @@ const AT_ONCE = 3; // 並べて写す数
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webmanifest": "application/json", ".png": "image/png", ".webp": "image/webp", ".svg": "image/svg+xml", ".woff2": "font/woff2" };
 const HELP = `使い方：npm run shot -- [画面 ...] [指定]
 画面：${Object.entries(SCREENS).map(([k, s]) => `${k}（${s.name}）`).join("、")}。書かなければ today
-  --date 2026-12-08    見る日（日ごと・比べる・記事）
+  --date 2026-12-08    見る日（単日・比べる・並べる・記事）
   --width 390,320      幅（書かなければ 390）
   --theme dark,light   表示（書かなければ両方。navy・warm・mist とも書ける）
   --articles <根>      記事の置き場の根。その日の記事と材料から作って写す
@@ -134,7 +134,7 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
     await ctx.addInitScript(
       ({ keys, theme, page, today, date, before }) => {
         localStorage.setItem(keys.THEME_KEY, theme);
-        localStorage.setItem(keys.VIEW_KEY, JSON.stringify({ single: page === "single" }));
+        localStorage.setItem(keys.VIEW_KEY, JSON.stringify({ single: page === "single", ...(page === "lineup" && { lineup: { on: true, mode: "sameDate" } }) }));
         sessionStorage.setItem(keys.PAGE_KEY, page === "today" ? "today" : "board");
         sessionStorage.setItem(keys.DAYS_KEY, JSON.stringify({ today, target: date, compare: before }));
       },
@@ -159,8 +159,9 @@ async function shoot(browser, app, { screen, theme, width, today, out }) {
     await page.goto(app.base);
     await page.waitForSelector(".app-head");
     await calm();
-    for (const [sel, text] of s.steps ?? []) {
+    for (const [sel, text, maybe] of s.steps ?? []) {
       const at = page.locator(sel, text ? { hasText: text } : {}).first();
+      if (maybe && !(await at.count())) continue;
       await at.click({ timeout: 15_000 }).catch(() => {
         throw new Error(`押す物が見つかりません：${text ?? sel}${s.article ? "（その日の記事が無いか、画面が受け取らない形です）" : ""}`);
       });

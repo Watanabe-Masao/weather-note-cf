@@ -35,6 +35,17 @@
   color: var(--ink-secondary);
 }
 .side-compare .compare-how select.chip.sm.mode { max-width: none; }
+/* 並べる（1/1、src/lineup.ts）：「日付を選ぶ」の足す・外すは、比べ方の行に入らなければ次の行。 */
+.compare-how { flex-wrap: wrap; }
+.lineup-days { display: flex; gap: var(--space-3); }
+.lineup .cell-date small { white-space: nowrap; }
+.lineup .cell-date.is-today small { padding: 0 var(--space-2); }
+.lineup .empty-partner .cell-note { writing-mode: horizontal-tb; white-space: nowrap; }
+/* 上のドラムと一緒に滑る列（Roll.tsx）：--o はその日が何日あとか、--roll は上の表のずれ。 */
+.roll { display: grid; }
+.roll.rolling { overflow-x: clip; }
+.roll-day { grid-area: 1 / 1; min-width: 0; }
+.rolling > .roll-day { transform: translateX(calc((var(--o) - var(--roll, 0)) * 100%)); }
 /* 見出しの日付の前の呼び方（今日・明日・昨日・対象日、DateNav、11/29） */
 .date-role {
   margin-right: var(--space-2);
