@@ -155,15 +155,17 @@
 /* The values at the touched (or selected) position: one card above every graph.
    Columns: what · 対象 · 比較 · 差. Fixed row heights so the graph below never jumps. */
 .readout-card {
+  /* 読み取りは地にじかに置く（箱に入れない）。角は、触っている間の輪のため。 */
   margin: 0 var(--space-1) var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-md);
   transition: box-shadow var(--motion-quick) var(--ease-standard);
 }
 
 /* While the finger is on the graph, the card lights up: it is reading what you touch. */
 .readout-card.live {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent-base) 55%, transparent) inset,
-    var(--shadow-glow);
+    0 0 0 1px color-mix(in srgb, var(--accent-base) 55%, transparent);
 }
 
 /* The readout's grid (#151 一文字ずつ): a name column, then 対象・比較・差 of one width each, every

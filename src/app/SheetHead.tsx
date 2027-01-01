@@ -49,7 +49,7 @@ export function SheetHead({ summary, face, metric, modeSelect, onFace, lined = f
           ) : (
             !lined && <span className="sheet-head-hint">日をタップで時間帯</span>
           )}
-          <span className="sheet-head-end">{modeSelect}</span>
+          {!lined && <span className="sheet-head-end">{modeSelect}</span>}
         </>
       )}
     </div>
