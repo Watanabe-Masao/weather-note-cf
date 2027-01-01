@@ -74,7 +74,8 @@ export function RangeBars({
   step: number;
   yOf: (v: number) => number;
   target: { max: Point[]; min: Point[]; mean: Point[] | null };
-  compare: { max: Point[]; min: Point[] };
+  /** 並べるでは無い（対象日は横に通す線。棒は列の真ん中に）。 */
+  compare: { max: Point[]; min: Point[] } | null;
 }) {
   const bw = rangeWidth(step);
   const R = SHAPE.range;
@@ -94,10 +95,10 @@ export function RangeBars({
       {target.max.map((p, i) => {
         const tMax = p.v;
         const tMin = target.min[i].v;
-        const cMax = compare.max[i].v;
-        const cMin = compare.min[i].v;
+        const cMax = compare?.max[i].v;
+        const cMin = compare?.min[i].v;
         // The target left of the day's centre, the comparison right (as the amount bars).
-        const xT = p.x - bw * SHAPE.range.offset;
+        const xT = compare ? p.x - bw * SHAPE.range.offset : p.x;
         const xC = p.x + bw * SHAPE.range.offset;
         const mean = target.mean?.[i].v ?? null;
         const c = barLook("compare", colors[0]);

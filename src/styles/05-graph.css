@@ -422,6 +422,10 @@
 }
 
 /* Forecast: the hatch the graphs draw behind forecast days and hours. */
+/* 並べるの図（chart/LineMarks.tsx）：対象日の値を横に通す線と、その凡例。 */
+.chart-target-lines line { stroke-width: var(--stroke-select); }
+.chart-line-day.on .chart-x { font-weight: var(--weight-bold); }
+.ls-target-line { width: 14px; height: 0; border-top: var(--stroke-select) solid var(--ink-secondary); }
 .ls-forecast {
   width: 14px;
   height: 10px;

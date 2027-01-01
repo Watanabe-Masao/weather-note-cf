@@ -24,7 +24,7 @@ import { BOARD_SOURCE, dayText, isJmaConfidence, OM_BIAS_NOTE, omValue, sourceKi
 import { NO_VALUE } from "../../shared/numbers";
 import { signedDiffText } from "./DiffText";
 import { formatValue, type Metric, metricById } from "../metrics";
-import { type Lineup, rolledDate, type Slot, stepLine } from "../lineup";
+import { type Lineup, lineAtOf, rolledDate, type Slot, stepLine } from "../lineup";
 import { RollCell, useRoll } from "./Roll";
 import type { ViewState } from "../state";
 import type { CalendarSide } from "./CalendarModal";
@@ -528,7 +528,7 @@ export function CompareBoard({
   );
 
   const years = !!lineup && new Set(lineup.slots.map((x) => x.year)).size > 1;
-  const lineAt = lineup ? lineup.slots.findIndex((x) => x.date === (lineup.look ?? lineup.base)) : 0;
+  const lineAt = lineup ? lineAtOf(lineup) : 0;
   const lineColumn = (slot: Slot) => {
     const i = lineup!.slots.indexOf(slot);
     // 前後の日を描くのは、見えている列だけ。

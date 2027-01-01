@@ -18,7 +18,7 @@ import { type CalendarSide } from "./ui/CalendarModal";
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { addDays } from "../shared/dates";
 import { dayRole, diffDays, matchDate } from "./compare";
-import { canDrop, lineDate } from "./lineup";
+import { canDrop, lineAtOf, lineDate, stepLine } from "./lineup";
 import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
 import { metricHead } from "./metricNames";
@@ -163,6 +163,10 @@ export function App(_: { theme?: string } = {}) {
     // A tap asks to see the day: open high enough for the summary and the graph together.
     setDetent("max");
   };
+  /** 並べるの図の横の並び。 */
+  const line = lineup && { slots: lineup.slots, at: lineAtOf(lineup) };
+  /** 日別の図の列を押した：その日の時間帯へ。並べるでは下の表の列と同じで、対象日は動かさない。 */
+  const pickBar = (d: string) => (lineup ? openDay(d, view.target, "compare") : openDay(d, boardPartner(d), "target"));
 
   const partner = useMemo(
     () => (d: string) =>
@@ -348,7 +352,7 @@ export function App(_: { theme?: string } = {}) {
             heights={heights}
             onDetent={setDetent}
             tabs={
-              <SheetHead summary={compareSummary} face={shownFace} metric={metric} modeSelect={modeSelect} onFace={setFace} />
+              <SheetHead summary={compareSummary} face={shownFace} metric={metric} modeSelect={modeSelect} onFace={setFace} lined={!!lineup} />
             }
           >
             {compareSummary ? (
@@ -374,7 +378,7 @@ export function App(_: { theme?: string } = {}) {
               />
             ) : shownFace === "chart" && view.metric === "visibility" ? (
               // 空気（11/25）：PM2.5・黄砂・視程の日別を3段で（AirCompare.tsx）。
-              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={(d) => openDay(d, boardPartner(d), "target")} />
+              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={pickBar} line={line} />
             ) : shownFace === "chart" ? (
               <parts.Chart
                 store={store}
@@ -383,8 +387,9 @@ export function App(_: { theme?: string } = {}) {
                 partner={boardPartner}
                 metric={parts.metricById(view.metric)}
                 height={chartHeight(heights[sheetDetent], parts.metricById(view.metric))}
-                onPickDay={(d) => openDay(d, boardPartner(d), "target")}
-                onShiftDays={(n) => moveTarget(addDays(view.target, n))}
+                onPickDay={pickBar}
+                onShiftDays={(n) => { const d = lineup && stepLine(lineup, n); if (!lineup) moveTarget(addDays(view.target, n)); else if (d) pickCompare(d); }}
+                line={line}
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (bound && (!lineup || lineup.k === 1) ? partnerNoun(mode, d, today) : null)}

@@ -128,9 +128,12 @@ export function stepLine(l: Lineup, n: number): string | null {
   return d === l.look ? null : d;
 }
 
+/** 真ん中の列が、並びの何番目か。 */
+export const lineAtOf = (l: Lineup): number => l.slots.findIndex((s) => s.date === (l.look ?? l.base));
+
 /** 真ん中から前後 radius 列の、日のある日（取得を頼む範囲）。 */
 export function nearSlots(l: Lineup, radius: number): string[] {
-  const i = l.slots.findIndex((s) => s.date === (l.look ?? l.base));
+  const i = lineAtOf(l);
   return l.slots.slice(Math.max(0, i - radius), i + radius + 1).flatMap((s) => (s.date ? [s.date] : []));
 }
 

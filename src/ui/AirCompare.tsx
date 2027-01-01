@@ -19,6 +19,8 @@ import type { WeatherStore } from "../data/store";
 import type { NowPoint } from "../nowPoint";
 import { DATA, lineLook, RADIUS } from "../design/tokens";
 import { ForecastHatch, InfoNote } from "./kit";
+import { LineDates, TargetLines } from "./chart/LineMarks";
+import type { Slot } from "../lineup";
 
 const W = 340;
 const LEFT = 30;
@@ -56,6 +58,7 @@ function Panels({
   xLabels,
   onPick,
   numbers,
+  through = false,
   extra,
   aria,
 }: {
@@ -68,6 +71,8 @@ function Panels({
   onPick?: (i: number) => void;
   /** 対象の日の数を添える（値が skip を満たすときは添えない：視程の 20km＝上限、毎日並ぶと読みにくい）。 */
   numbers?: boolean;
+  /** 比べる側（どの列も同じ日）を、点と線でなく、横に通す 1 本の線にする（並べる）。 */
+  through?: boolean;
   extra?: (panel: PanelSpec, y: (v: number) => number) => ReactNode;
   aria: string;
 }) {
@@ -125,9 +130,10 @@ function Panels({
             <text x={LEFT} y={tops[k] - 6} className="aq-pl">
               {p.label}
             </text>
-            <path d={line(p.b)} fill="none" stroke={lb.stroke} strokeWidth={lb.strokeWidth} strokeDasharray={lb.strokeDasharray} opacity={lb.opacity} />
+            {through && <TargetLines items={[{ key: p.key, v: p.b[0], color: p.color }]} yOf={y} left={LEFT} right={W - RIGHT} />}
+            {!through && <path d={line(p.b)} fill="none" stroke={lb.stroke} strokeWidth={lb.strokeWidth} strokeDasharray={lb.strokeDasharray} opacity={lb.opacity} />}
             <path d={line(p.a)} fill="none" stroke={la.stroke} strokeWidth={la.strokeWidth} />
-            {p.b.map((v, i) => v != null && <circle key={`b${i}`} cx={fx(i)} cy={y(v)} r={2.6} className="ac-dot-b" stroke={p.color} opacity={lb.opacity} />)}
+            {!through && p.b.map((v, i) => v != null && <circle key={`b${i}`} cx={fx(i)} cy={y(v)} r={2.6} className="ac-dot-b" stroke={p.color} opacity={lb.opacity} />)}
             {p.a.map((v, i) => v != null && <circle key={`a${i}`} cx={fx(i)} cy={y(v)} r={2.8} fill={p.color} />)}
             {numbers &&
               p.a.map(
@@ -160,6 +166,7 @@ export function AirCompareDays({
   partner,
   today,
   onPickDay,
+  line = null,
 }: {
   store: WeatherStore | null;
   station: string;
@@ -167,13 +174,16 @@ export function AirCompareDays({
   partner: (d: string) => string | null;
   today: string;
   onPickDay?: (d: string) => void;
+  /** 並べる：横の並びを、毎日でなく下の表の並びにする（Chart.tsx と同じ）。 */
+  line?: { slots: Slot[]; at: number } | null;
 }) {
-  const days = Array.from({ length: 7 }, (_, i) => addDays(target, i - 3));
-  const partners = days.map(partner);
+  const slots = line && Array.from({ length: 7 }, (_, i) => line.slots[line.at + i - 3] ?? null);
+  const days: (string | null)[] = slots ? slots.map((s) => s?.date ?? null) : Array.from({ length: 7 }, (_, i) => addDays(target, i - 3));
+  const partners = days.map((d) => (slots ? target : d && partner(d)));
   const air = useAirDays(station, [...days, ...partners]);
-  const pmA = days.map((d) => air.get(d)?.pmMean ?? null);
+  const pmA = days.map((d) => (d ? air.get(d)?.pmMean : null) ?? null);
   const pmB = partners.map((d) => (d ? (air.get(d)?.pmMean ?? null) : null));
-  const duA = days.map((d) => air.get(d)?.dustMax ?? null);
+  const duA = days.map((d) => (d ? air.get(d)?.dustMax : null) ?? null);
   const duB = partners.map((d) => (d ? (air.get(d)?.dustMax ?? null) : null));
   const vis = (d: string | null) => (d ? hourlyExtreme(store?.getHours(station, d).rows ?? null, "visibility", "min") : null);
   const viA = days.map(vis);
@@ -186,7 +196,7 @@ export function AirCompareDays({
   ];
   const colW = (W - LEFT - RIGHT) / 7;
   const fx = (i: number) => LEFT + colW * (i + 0.5);
-  const none = days.every((d) => air.get(d)?.kind === "none") && partners.every((d) => !d || air.get(d)?.kind === "none");
+  const none = days.every((d) => !d || air.get(d)?.kind === "none") && partners.every((d) => !d || air.get(d)?.kind === "none");
   return (
     <div className="ac">
       <Panels
@@ -194,11 +204,17 @@ export function AirCompareDays({
         n={7}
         fx={fx}
         heights={[64, 44, 52]}
-        hatch={days.map((d) => d > today)}
+        hatch={days.map((d) => !!d && d > today)}
         numbers
-        onPick={onPickDay ? (i) => onPickDay(days[i]) : undefined}
+        through={!!slots}
+        onPick={onPickDay ? (i) => days[i] && onPickDay(days[i]) : undefined}
         aria="PM2.5・黄砂・視程の日別（対象の日と比べる日）"
-        xLabels={days.map((d, i) => (
+        xLabels={slots ? (
+          <>
+            <rect x={fx(3) - colW / 2 + 1} width={colW - 2} y={0} height={26} rx={RADIUS.xs} className="ac-target" />
+            <LineDates slots={slots} target={target} xOf={fx} y={32} />
+          </>
+        ) : days.map((d, i) => d && (
           <g key={d}>
             {d === target && <rect x={fx(i) - colW / 2 + 1} width={colW - 2} y={0} height={26} rx={RADIUS.xs} className="ac-target" />}
             <text x={fx(i)} y={11} className={`ac-xl${d === target ? " on" : ""}${dayTone(d) ? ` ${dayTone(d)}` : ""}`}>
@@ -212,9 +228,9 @@ export function AirCompareDays({
       />
       <p className="aq-legend">
         <span className="ac-key a" />
-        対象の日
-        <span className="ac-key b" />
-        比べる日
+        {slots ? "並べた日" : "対象の日"}
+        {slots ? <i className="ls-target-line" /> : <span className="ac-key b" />}
+        {slots ? (target === today ? "今日" : "対象の日") : "比べる日"}
         <span className="ac-key hatch" />
         予測
         <span className="ac-hint">日を押すと時間帯</span>
