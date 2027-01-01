@@ -67,6 +67,11 @@ describe("立春の読みもの：空の計算", () => {
 describe("立春の読みもの：平年の気温（7 つの町）", () => {
   const towns = RISSHUN_NORMALS.map((n) => ({ n, s: warmSeries(n) }));
   const at = (s: ReturnType<typeof warmSeries>, d: string) => s.list.find((x) => x.date === d)!.t;
+  it("補足が言う立冬の日は、図 2 が立冬の値に使う日と同じ", () => {
+    const [m, d] = [Number(D.ritto.slice(5, 7)), Number(D.ritto.slice(8, 10))];
+    expect(RISSHUN.notes.find((n) => n.id === "no-03")!.text).toMatch(new RegExp(`立冬の値は\\s?${m}\\s月\\s${d}\\s日の平年値`));
+    for (const { s } of towns) expect(s.list[s.ritto]!.date).toBe(D.ritto);
+  });
   it("7 つの町、11 月 1 日〜5 月 31 日の 212 日がそろう", () => {
     expect(towns).toHaveLength(7);
     for (const { n, s } of towns) {
