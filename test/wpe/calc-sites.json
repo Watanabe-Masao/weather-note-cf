@@ -144,6 +144,16 @@
     "cls": "draw",
     "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
   },
+  "src/reading/risshunFigs.tsx#WarmReturnFig.scale:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立春の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
+  },
+  "src/reading/risshunFigs.tsx#WarmReturnFig.scale:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立春の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"

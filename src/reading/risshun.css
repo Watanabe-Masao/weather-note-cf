@@ -1,0 +1,7 @@
+/* 立春の図（risshunFigs）：窓からの光の膜（扉の図の光と同じ濃さ .rd-door-glow）、畳に落ちた日、線のまだ進んでいない所、町を選ぶ札。 */
+.rd-door-mini .rd-rs-beam { fill: currentColor; stroke: none; }
+.rd-door-mini .rd-rs-out { fill: url(#rd-rs-fade); stroke: none; }
+.rd-rs-grad { color: var(--rd-light); }
+.rd-door-mini .rd-rs-patch { stroke-width: var(--space-3); stroke-linejoin: round; stroke-linecap: butt; }
+.rd-door-mini .rd-rs-line { stroke-width: var(--stroke-select); }
+.rd-rs-towns { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }

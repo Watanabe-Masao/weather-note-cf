@@ -1,10 +1,10 @@
 // 節気の扉の「昼の光の一瞬」：挿絵 → 見出し → 情景 → 発見 → 次へ渡す一行（文は sekkiLight.ts、決まりは docs/koyomi.md 3e）。
 // 段の名前（情景・発見）は画面に出さない。冬至だけは、仕組みを受け持つ公開中の読みものへの入口を置く。
 import { useState } from "react";
-import { TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
+import { RISSHUN_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { ReadingSheet } from "../ui/lazyScreens";
+import { ReadingSheet, RisshunSheet } from "../ui/lazyScreens";
 import type { SekkiLight } from "./sekkiLight";
 import { BookText } from "./BookText";
 import { Colophon } from "./Colophon";
@@ -50,7 +50,18 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
           </Button>
         </section>
       )}
-      {reading && <ReadingSheet onClose={() => setReading(false)} />}
+      {/* 立春の回は下書き：開発の画面だけに入口を出す（src/reading/catalog.ts の RISSHUN_PUBLISHED） */}
+      {import.meta.env.DEV && term === "立春" && (
+        <section className="koyomi-sekki-link" aria-label="読みものへ">
+          <Button kind="quiet" aria-haspopup="dialog" onClick={() => setReading(true)}>
+            <small>空の読みもの　立春</small>
+            <b>{RISSHUN_TITLE}</b>
+            <ChevronIcon dir="right" />
+          </Button>
+        </section>
+      )}
+      {reading && term === "冬至" && <ReadingSheet onClose={() => setReading(false)} />}
+      {reading && term === "立春" && RisshunSheet && <RisshunSheet onClose={() => setReading(false)} />}
     </>
   );
 }

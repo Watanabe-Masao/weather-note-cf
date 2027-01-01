@@ -1027,6 +1027,31 @@
   "n": 2,
   "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
  },
+ "src/reading/risshunFigs.tsx#SunReturnFig:toFixed": {
+  "kind": "geom",
+  "n": 3,
+  "why": "読みものの立春の図 1 の、窓からの光と太陽の印（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/risshunFigs.tsx#px:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立春の図 1 の、畳に届いた日の端（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/risshunFigs.tsx#hm:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立春の図 2 の昼の長さ（分）。丸める前の長さを分に丸める（test/data/risshun-facts.test.ts）。気象の値ではない"
+ },
+ "src/reading/risshunFigs.tsx#hm:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立春の図 2 の昼の長さを、時間と分に分ける。気象の値ではない"
+ },
+ "src/reading/risshunFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立春の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",
   "n": 1,
