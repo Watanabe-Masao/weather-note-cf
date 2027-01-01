@@ -2,12 +2,14 @@
 // （2026-11-20 渡辺さん「無いのは作って置いてください」、docs/event-banner.md の案 A）。640×160・文字なし（アプリが右に
 // 「Weather Note」を重ねる、台帳の text: "overlay"）。左の 4割に主役、右の 6割は文字が読める落ち着いた地。
 // 日食の月は黒く塗らず、空になじませる（11/20 渡辺さん「背景色に若干溶け込むように」）。
-// 渡辺さんの絵が届いたら、その種類は design-src/event/<種類>-<テーマ>.png を置き換え、ここからは外す（E-01）。
+// 渡辺さんの絵が届いたら、その種類は weather-note-art-src の event/<種類>-<テーマ>.png を置き換え、ここからは外す（E-01）。
 //
-//   node scripts/event-art-drawn.ts        → design-src/event/<種類>-<テーマ>.png（PNG は Playwright の Chromium で描く）
+//   node scripts/event-art-drawn.ts        → weather-note-art-src の event/<種類>-<テーマ>.png（PNG は Playwright の Chromium で描く）
 //   node scripts/event-images.ts <種類>    → public/event/<種類>-<テーマ>.webp
+//   描いた元の画像を weather-note-art-src に入れてマージしたあと、node scripts/art-src-list.ts で一覧を書き直す
 
 import { createRequire } from "node:module";
+import { artSrc } from "./art-src.ts";
 type T = "navy" | "warm" | "mist";
 const W = 640, H = 160;
 const PAL: Record<T, { sky: [string, string, string]; far: [string, string]; mid: [string, string]; near: [string, string]; sil: string; star: string; ink: string; haze: string; night: boolean }> = {
@@ -140,7 +142,7 @@ const page = await browser.newPage({ viewport: { width: W, height: H } });
 for (const k of DRAWN)
   for (const t of ["navy", "warm", "mist"] as T[]) {
     await page.setContent(`<html><body style="margin:0">${art(k, t)}</body></html>`);
-    await page.screenshot({ path: `design-src/event/${k}-${t}.png`, clip: { x: 0, y: 0, width: W, height: H } });
+    await page.screenshot({ path: artSrc(`event/${k}-${t}.png`), clip: { x: 0, y: 0, width: W, height: H } });
   }
 await browser.close();
-console.log(`design-src/event に ${DRAWN.length * 3} 枚を描いた`);
+console.log(`weather-note-art-src の event に ${DRAWN.length * 3} 枚を描いた`);

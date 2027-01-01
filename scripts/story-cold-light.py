@@ -1,14 +1,14 @@
 # コールドムーンの光と影を、毎コマの型抜き（mask）・ぼかし（filter）・色の重ね方（mix-blend-mode）なしで描けるように、先に絵へ焼き込む
-# （2026-12-25、iPhone の描く負荷）。手で走らせ、出来た物はリポジトリに置く：
+# （2026-12-25、iPhone の描く負荷）。手で走らせ、出来た物は、元（pack/light/）を weather-note-art-src に入れてマージし、一覧（node scripts/art-src-list.ts）と webp をこのリポジトリに置く：
 #   python3 scripts/story-cold-light.py && node scripts/story-assets.ts cold   （そのあと STORY_ASSET_VERSION を上げる）
-# 元：design-src/story/cold/pack/ の素材と、light/source.json（焼き込む前の場面の SVG の層。2026-12-25 の ColdWorld.tsx から取り出した）。
+# 元：weather-note-art-src（隣に置くか、ART_SRC で場所を教える）の story/cold/pack/ の素材と、light/source.json（焼き込む前の場面の SVG の層。2026-12-25 の ColdWorld.tsx から取り出した）。
 # 出す物：pack/light/*.png と、幹の輪郭の線（src/design/story/coldTrunk.ts）。Playwright・Pillow・numpy・OpenCV を使う。
 #   足し算（screen）の層 → 白に近い色の透けた絵、かけ算（multiply）の層 → 黒に近い色の透けた絵。普通に重ねて、ほぼ同じ見え方になる。
 import io, json, os, re, tempfile
 import cv2, numpy as np
 from PIL import Image
 from playwright.sync_api import sync_playwright
-ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); P=os.path.abspath(ROOT+'/design-src/story/cold/pack')+'/'; OUT=P+'light/'; os.makedirs(OUT,exist_ok=True)
+ROOT=os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'); P=os.path.abspath((os.environ.get('ART_SRC') or ROOT+'/../weather-note-art-src')+'/story/cold/pack')+'/'; OUT=P+'light/'; assert os.path.isdir(OUT),f'元の画像がありません：{OUT}'
 F={'limb':'c05e-limb','trunk-fork':'c05d-trunk-fork','trunk-plain':'c05b-trunk-plain','trunk-hole':'c05-trunk-hole','trunk-dawn':'c05c-trunk-dawn','bough':'c09c-bough','hole-sleep':'a11-hole-sleep-feather','perch':'c01-perch','cling':'c03c-cling','middle-c2':'c08-middle-c2'}
 fix=lambda s:re.sub(r'/event/story/cold/([\w-]+)\.webp\?v=\d+',lambda m:'file://'+P+F[m[1]]+'.png',s)
 q=json.load(open(OUT+'source.json',encoding='utf-8')); defs=fix(q['defs'])
