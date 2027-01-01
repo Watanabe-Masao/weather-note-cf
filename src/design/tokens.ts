@@ -30,7 +30,7 @@ interface Palette {
     "strong" | "soft" | "focus" | "swatch" | "highlight" | "shade",
     string
   >;
-  accent: Record<"base" | "strong" | "wash" | "glow" | "pick", string>;
+  accent: Record<"base" | "strong" | "wash" | "glow", string>;
   data: Record<(typeof DATA_KEYS)[number], string>;
   day: Record<"saturday" | "holiday", string>;
   /**
@@ -186,7 +186,6 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#7da587",
       wash: "rgba(145, 180, 155, 0.12)",
       glow: "rgba(145, 180, 155, 0.24)",
-      pick: "rgba(145, 180, 155, 0.20)",
     },
     data: {
       hot: "#ea7742",
@@ -276,7 +275,6 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#28543f",
       wash: "rgba(53, 108, 83, 0.12)",
       glow: "rgba(53, 108, 83, 0.22)",
-      pick: "rgba(53, 108, 83, 0.16)",
     },
     data: {
       hot: "#9c3622",
@@ -356,7 +354,6 @@ const THEMES: Record<ThemeName, Palette> = {
       strong: "#28543f",
       wash: "rgba(53, 108, 83, 0.10)",
       glow: "rgba(53, 108, 83, 0.20)",
-      pick: "rgba(53, 108, 83, 0.16)",
     },
     data: {
       hot: "#ab442f",

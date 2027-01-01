@@ -51,7 +51,7 @@
   border-radius: var(--radius-lg);
   border: var(--stroke-select) solid transparent;
   margin-top: var(--space-1);
-  background: var(--accent-pick);
+  background: color-mix(in srgb, var(--accent-base) 18%, transparent);
 }
 .ib-open.multi { padding-top: var(--space-3); }
 .ib-legend {
@@ -515,7 +515,7 @@ button.label-feel:active { transform: scale(0.97); }
   border: var(--stroke-select) solid transparent;
   border-radius: var(--radius-md);
   /* 選んでいる日は塗りで示す（縁の光は使わない）。 */
-  background: var(--accent-pick);
+  background: color-mix(in srgb, var(--accent-base) 18%, transparent);
   transition:
     top var(--motion-base) var(--ease-standard),
     height var(--motion-base) var(--ease-standard);
