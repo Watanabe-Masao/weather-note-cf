@@ -62,6 +62,8 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
   const { failed } = lineWait(store, station, days, hours);
   const item = periodItem({ store, station, feel, metric, air });
   const rows = item.rows.filter((r) => !r.onlyWhenAny || days.some((d) => (r.at(d).v ?? 0) > 0));
+  // 主な値（最高・最低・棒の値）は太く、添える値（平均・寒暖差など）は細く（docs/design-system.md 4.13）。
+  const main = (r: PeriodRow) => r.bar || r.key === "max" || r.key === "min" || r === item.range?.top || r === item.range?.bottom;
   const cell = (date: string, r: PeriodRow) => {
     const { v, loading, insufficient } = r.at(date);
     if (date <= last && loading) return <span className="skeleton" />;
@@ -106,7 +108,7 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
           if (!c.date) return <div key={c.id} className="ps-card"><p className="ps-title"><b>{c.year}年</b>同じ日付がありません</p></div>;
           const from = addDays(c.date, -span), to = addDays(c.date, span);
           return (
-            <div key={c.id} className={c.date === target ? "ps-card on" : "ps-card"}>
+            <div key={c.id} className="ps-card">
               <p className="ps-title">
                 <b>{from.slice(0, 4)}年 {md(from)}〜{from.slice(0, 4) === to.slice(0, 4) ? "" : `${to.slice(0, 4)}年 `}{md(to)}</b>
                 {c.date === today && <small>今日を含む</small>}
@@ -127,7 +129,7 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
                 {rows.map((r) => [
                   ...(r.bar ? bars(c.date!, r, null) : []),
                   <span key={r.key} className="ps-name">{r.label}<small>{r.unit}</small></span>,
-                  ...offsets.map((n) => <span key={`${r.key}${n}`} className={`ps-num${n ? "" : " ps-at"}${edge(addDays(c.date!, n))}`} style={{ color: r.color }}>{cell(addDays(c.date!, n), r)}</span>),
+                  ...offsets.map((n) => <span key={`${r.key}${n}`} className={`ps-num${main(r) ? " main" : ""}${n ? "" : " ps-at"}${edge(addDays(c.date!, n))}`} style={{ color: r.color }}>{cell(addDays(c.date!, n), r)}</span>),
                 ])}
               </div>
             </div>
