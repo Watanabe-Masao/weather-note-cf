@@ -1,5 +1,5 @@
 // イベントの日の見出しの絵の台帳（src/design/eventAssets.ts、docs/event-banner.md 6章）：呼び名と一対一、台帳にある絵は
-// テーマごとに揃っていて、形（640×160）と重さ（40KB まで）が決まりどおり。元の画像もある。
+// テーマごとに揃っていて、形（640×160）と重さ（40KB まで）が決まりどおり。元の画像があることは test/data/art-src.test.ts。
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { EVENT_ART, EVENT_ART_MAX_BYTES, EVENT_ART_SIZE, EVENT_ART_THEMES, eventArt, eventArtKey, eventIcon, EVENT_ICON_MAX_BYTES, EVENT_ICON_SIZE, FULL_MOON_ART, type EventArtKey } from "../../src/design/eventAssets";
@@ -25,7 +25,7 @@ describe("event art", () => {
     expect(new Set(Object.values(FULL_MOON_ART)).size).toBe(FULL_MOON_NAMES.length);
   });
 
-  it("台帳にある絵は3テーマとも揃っていて、640×160・40KB まで。元の画像もある", () => {
+  it("台帳にある絵は3テーマとも揃っていて、640×160・40KB まで", () => {
     const present = (Object.keys(EVENT_ART) as EventArtKey[]).filter((k) => EVENT_ART[k]);
     expect(present.length).toBeGreaterThan(0);
     for (const key of present)
@@ -34,11 +34,10 @@ describe("event art", () => {
         expect(existsSync(file), file).toBe(true);
         expect(statSync(file).size, file).toBeLessThanOrEqual(EVENT_ART_MAX_BYTES);
         expect(webpSize(readFileSync(file)), file).toEqual(EVENT_ART_SIZE);
-        expect(existsSync(`design-src/event/${key}-${theme}.png`), key).toBe(true);
       }
   });
 
-  it("説明の上の四角い絵（台帳の icon）は 256×256・40KB まで、元の画像もある。無い種類は null（帯の絵の左を切り出す）", () => {
+  it("説明の上の四角い絵（台帳の icon）は 256×256・40KB まで。無い種類は null（帯の絵の左を切り出す）", () => {
     const withIcon = (Object.keys(EVENT_ART) as EventArtKey[]).filter((k) => EVENT_ART[k]?.icon);
     expect(withIcon.length).toBe(13); // 満月12種類とブルームーン（11/20 渡辺さんの絵）
     for (const key of withIcon) {
@@ -46,7 +45,6 @@ describe("event art", () => {
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size, file).toBeLessThanOrEqual(EVENT_ICON_MAX_BYTES);
       expect(webpSize(readFileSync(file)), file).toEqual({ width: EVENT_ICON_SIZE, height: EVENT_ICON_SIZE });
-      expect(existsSync(`design-src/event/${key}-icon.png`), key).toBe(true);
     }
     expect(eventIcon({ kind: "full", name: "ビーバームーン", blue: false })).toBe(`/event/beaver-icon.webp?v=${EVENT_ART.beaver!.icon}`);
     expect(eventIcon({ kind: "full", name: null, blue: true })).toMatch(/^\/event\/blue-icon\.webp/);

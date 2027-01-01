@@ -2,11 +2,12 @@
 // リポジトリに置く。
 //   node scripts/story-assets.ts            （全部）
 //   node scripts/story-assets.ts beaver     （その満月だけ）
-// 元：design-src/story/<満月>/sheet.png。枠で切り、key の素材は背景の紺（枠の四隅の色）に近いほど透かす。
+// 元：weather-note-art-src の story/<満月>/sheet.png。枠で切り、key の素材は背景の紺（枠の四隅の色）に近いほど透かす。
 // webp は Playwright の Chromium のキャンバスで書く（新しいライブラリは使わない。scripts/event-images.ts と同じ）。
 import { createRequire } from "node:module";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { STORY_ASSETS } from "../src/design/story/storyAssets.ts";
+import { artSrc } from "./art-src.ts";
 
 const only = process.argv[2];
 const { chromium } = createRequire(import.meta.url)("playwright");
@@ -15,10 +16,10 @@ const page = await browser.newPage();
 await page.setContent("<html><body></body></html>");
 for (const [moon, assets] of Object.entries(STORY_ASSETS)) {
   if (only && moon !== only) continue;
-  const sheet = `design-src/story/${moon}/sheet.png`;
+  const sheet = `story/${moon}/sheet.png`;
   mkdirSync(`public/event/story/${moon}`, { recursive: true });
   for (const [name, a] of Object.entries(assets)) {
-    const png = readFileSync(a.file ?? sheet).toString("base64");
+    const png = readFileSync(artSrc(a.file ?? sheet)).toString("base64");
     const url: string = await page.evaluate(
       async ({ png, a }: { png: string; a: { rect?: number[]; key?: boolean; width?: number; quality?: number; tone?: { mul: number[]; sat: number; add?: number[] } } }) => {
         const img = new Image();

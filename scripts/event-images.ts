@@ -1,4 +1,4 @@
-// イベントの日の見出しの絵を、元の画像（design-src/event/<種類>-<テーマ>.png）から配る形（public/event/<種類>-<テーマ>.webp、
+// イベントの日の見出しの絵を、元の画像（weather-note-art-src の event/<種類>-<テーマ>.png）から配る形（public/event/<種類>-<テーマ>.webp、
 // 640×160・40KB まで）に整える（docs/event-banner.md の E-01）。手で走らせ、出来た物はリポジトリに置く。
 //
 //   node scripts/event-images.ts            （全部）
@@ -11,6 +11,7 @@
 import { createRequire } from "node:module";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { EVENT_ART, EVENT_ART_MAX_BYTES, EVENT_ART_SIZE, EVENT_ART_THEMES, EVENT_ICON_MAX_BYTES, EVENT_ICON_SIZE, type EventArtKey } from "../src/design/eventAssets.ts";
+import { artSrc } from "./art-src.ts";
 
 const only = process.argv[2];
 const keys = (Object.keys(EVENT_ART) as EventArtKey[]).filter((k) => EVENT_ART[k] && (!only || k === only));
@@ -24,7 +25,7 @@ const { width: W, height: H } = EVENT_ART_SIZE;
 let wrote = 0;
 for (const key of keys) {
   for (const theme of EVENT_ART_THEMES) {
-    const src = `design-src/event/${key}-${theme}.png`;
+    const src = artSrc(`event/${key}-${theme}.png`);
     if (!existsSync(src)) throw new Error(`${src} がありません`);
     const png = readFileSync(src).toString("base64");
     let bytes: Buffer | null = null;
@@ -55,10 +56,10 @@ for (const key of keys) {
     console.log(`${key}-${theme}.webp ${Math.round(bytes.length / 100) / 10}KB`);
   }
 }
-// 説明の上の四角い絵（台帳の icon、テーマによらず1枚）：design-src/event/<種類>-icon.png → 256×256（角の透明はそのまま）。
+// 説明の上の四角い絵（台帳の icon、テーマによらず1枚）：weather-note-art-src の event/<種類>-icon.png → 256×256（角の透明はそのまま）。
 for (const key of keys) {
   if (!EVENT_ART[key]?.icon) continue;
-  const src = `design-src/event/${key}-icon.png`;
+  const src = artSrc(`event/${key}-icon.png`);
   if (!existsSync(src)) throw new Error(`${src} がありません`);
   const png = readFileSync(src).toString("base64");
   let bytes: Buffer | null = null;
