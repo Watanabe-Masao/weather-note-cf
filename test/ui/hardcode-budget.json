@@ -140,12 +140,11 @@
   "透かし・混ぜる割合": {
     "accent-base 12%": 1,
     "accent-base 14%": 2,
-    "accent-base 18%": 2,
+    "accent-base 18%": 3,
     "accent-base 22%": 3,
     "accent-base 50%": 1,
     "accent-base 60%": 3,
     "accent-base 86%": 1,
-    "accent-base 9%": 1,
     "bk-night-1 25%": 1,
     "bk-night-1 55%": 1,
     "chip-tone 13%": 1,

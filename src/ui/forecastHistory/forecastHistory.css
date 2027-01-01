@@ -98,12 +98,12 @@
 .fh-wet { margin: 0; font-size: var(--size-base); }
 .fh-wet b { color: var(--data-rain); }
 .fh-focus-nopic.small { width: 40px; height: 40px; }
-.fh-ctab { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); overflow: hidden; font-variant-numeric: tabular-nums; }
+.fh-ctab { display: grid; grid-template-columns: auto repeat(4, minmax(0, 1fr)); border-radius: var(--radius-lg); background: var(--card); overflow: hidden; font-variant-numeric: tabular-nums; }
 .fh-ctab > * { border-top: var(--stroke-hair) solid var(--line-soft); border-left: var(--stroke-hair) solid var(--line-soft); }
 .fh-ctab > :nth-child(-n + 5) { border-top: 0; }
-.fh-ctab .rh { border-left: 0; padding: 0 var(--space-2); display: grid; place-items: center; font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); background: var(--surface-inset); }
+.fh-ctab .rh { border-left: 0; padding: 0 var(--space-2); display: grid; place-items: center; font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
 .fh-ctab .rh.ac { color: var(--ink-primary); }
-.fh-ctab .h { text-align: center; font-size: var(--size-xs); color: var(--ink-tertiary); padding: var(--space-1) 0; background: var(--surface-inset); }
+.fh-ctab .h { text-align: center; font-size: var(--size-xs); color: var(--ink-tertiary); padding: var(--space-1) 0; }
 .fh-ctab .c { display: grid; justify-items: center; align-content: center; gap: var(--space-1); padding: var(--space-2) 0; font-size: var(--size-sm); color: var(--ink-secondary); min-height: 3.2em; }
 .fh-ctab .c.ch { color: var(--ink-primary); font-weight: var(--weight-bold); }
 .fh-ctab .c.span4 { grid-column: span 4; display: flex; justify-content: center; align-items: baseline; gap: var(--space-2); }
@@ -143,14 +143,14 @@
 .fh-ctab .c.span4 ~ .c, .fh-ctab .rh.ac ~ .c { height: 3.6em; }
 /* 一覧の A 日付ごと：見出しに日付と「対象日の○日前」、行は時刻から。右に前の発表からの変化 */
 .fh-days { display: grid; gap: var(--space-4); }
-.fh-day-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); padding: var(--space-2) var(--space-3); background: var(--surface-inset); }
+.fh-day-h { display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-2); padding: var(--space-2) var(--space-3); }
 .fh-day-h b { font-size: var(--size-base); font-variant-numeric: tabular-nums; }
 .fh-day-h b small { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
 .fh-day-h span { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fh-day-h span.today { color: var(--ink-primary); font-weight: var(--weight-bold); }
 .fh-drow { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "t main ch" "t sub sub"; column-gap: var(--space-3); row-gap: var(--space-1); align-items: center; width: 100%; min-height: 44px; padding: var(--space-2) var(--space-3); text-align: left; background: none; border: 0; border-top: var(--stroke-hair) solid color-mix(in srgb, var(--line-soft) 60%, transparent); color: var(--ink-primary); font-size: var(--size-base); font-variant-numeric: tabular-nums; }
 .fh-day-h + .fh-drow { border-top: 0; }
-.fh-drow.on { background: color-mix(in srgb, var(--accent-base) 9%, transparent); box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; }
+.fh-drow.on { background: color-mix(in srgb, var(--accent-base) 18%, transparent); }
 .fh-drow.gap { color: var(--ink-tertiary); grid-template-areas: "t main main"; }
 .fh-drow.quiet .fh-drow-main .fh-val { color: var(--ink-secondary); }
 .fh-drow-t { grid-area: t; display: grid; justify-items: start; gap: var(--space-1); align-self: start; }
@@ -165,7 +165,7 @@
 .fh-drow-same { color: var(--ink-tertiary); font-weight: var(--weight-regular); }
 .fh-drow-sub { grid-area: sub; display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
 .fh-drow-ch { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--space-1) var(--space-2); max-width: 11em; }
-.fh-dgroup { display: grid; border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-sm); overflow: hidden; }
+.fh-dgroup { display: grid; border-radius: var(--radius-lg); background: var(--card); overflow: hidden; }
 .dd-sub { margin: var(--space-2) 0 0; font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-secondary); }
 /* 詰める（2026-11-18 渡辺さん「空白でスクロールが長くなりすぎない」）：上の段の絵・余白、表の行の高さ、一覧の間。 */
 .fh-split { margin-bottom: 0; gap: var(--space-2); }
@@ -199,7 +199,7 @@
 .rw-lead { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); line-height: 1.6; }
 .rw-mark { color: var(--ink-primary); }
 .rw-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
-.rw-row { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--surface-inset); display: grid; gap: var(--space-1); }
+.rw-row { padding: var(--space-2) var(--space-3); border-radius: var(--radius-md); background: var(--line-soft); display: grid; gap: var(--space-1); }
 .rw-head { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--size-sm); }
 .rw-head small { color: var(--ink-tertiary); font-size: var(--size-xs); }
 .rw-pop, .rw-wind { margin: 0; display: grid; grid-template-columns: 6.5em minmax(0, 1fr); gap: var(--space-2); align-items: baseline; font-size: var(--size-sm); color: var(--ink-secondary); }
@@ -210,7 +210,7 @@
 .rw-src { margin: 0; font-size: var(--size-xs); color: var(--ink-tertiary); }
 
 /* この日の予報の変化（2026-11-24、ChangeList）：予報の移り変わりのいちばん上 */
-.fc-changes { display: grid; gap: var(--space-1); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); }
+.fc-changes { display: grid; gap: var(--space-1); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
 .fc-changes-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); font-size: var(--size-sm); }
 .fc-changes-head small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fc-changes-none { margin: 0; font-size: var(--size-sm); color: var(--ink-secondary); }
@@ -220,7 +220,7 @@
 .fc-change-detail { font-size: var(--size-xs); color: var(--ink-secondary); white-space: normal; }
 
 /* 時点に印（2026-11-24、PointPicker）：選んだ時刻までのいちばん新しい発表に印、後の発表は薄く */
-.fh-point { display: grid; gap: var(--space-2); padding: var(--space-3); border-radius: var(--radius-md); background: var(--card); }
+.fh-point { display: grid; gap: var(--space-2); padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--card); }
 .fh-point-head { margin: 0; display: flex; justify-content: space-between; align-items: baseline; gap: var(--space-3); font-size: var(--size-sm); }
 .fh-point-head small { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .fh-point-chips { flex-wrap: wrap; }
