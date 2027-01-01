@@ -8,6 +8,7 @@ import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
 import { useContext, useRef, useState } from "react";
 import { lineTitle, othersOf } from "../lineupRead";
+import { LineFace } from "./chart/LinePane";
 import { LinePlaces } from "./chart/LinePlaces";
 import { placeRows } from "./chart/placeRows";
 import { lineWait, useLineDays } from "./chart/useLineDays";
@@ -100,7 +101,18 @@ const MAX_SVG = 640;
 /** 表の 1 行の値と差を、読み取りの枠に渡す形に。 */
 const withDiffText = ({ a, b, diff }: ReturnType<typeof tableCells>) => ({ a, b, diff: signedDiffText(diff) });
 
-export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null, line = null, onOpenHours }: Props) {
+/** 並べるでは、期間を重ねる面との切り替えを上に置く。 */
+export function Chart(p: Props) {
+  if (!p.line) return <ChartBody {...p} />;
+  return (
+    <LineFace store={p.store} station={p.station} today={jstToday()} target={p.target} line={p.line} metric={p.metric}>
+      <ChartBody {...p} />
+      <p className="chart-note">列を押すと、その日との差が出ます。</p>
+    </LineFace>
+  );
+}
+
+function ChartBody({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null, line = null, onOpenHours }: Props) {
   const feel = useContext(FeelContext);
   const beta = useContext(BetaContext);
   const { shown, toggle, reset } = useHidden(metric);

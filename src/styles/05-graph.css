@@ -509,8 +509,18 @@
 .ps-grid small { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .ps-grid small.on { padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--ink-primary); color: var(--surface-base); }
 .ps-grid > .ps-name { position: sticky; left: 0; z-index: 1; grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--space-1); padding-left: var(--space-4); background: var(--surface-inset); font-family: var(--font-family); font-size: var(--size-sm); color: var(--ink-secondary); }
+/* 項目ごと：単位の長い項目があるので、単位は名前の下の行。気圧は数が長いので列を広く。 */
+.period-stack.item .ps-name:not(.ps-axis) { grid-auto-flow: row; justify-items: start; gap: 0; line-height: 1.2; }
+.period-stack.item .ps-name { white-space: nowrap; }
+.period-stack.wide { --ps-col: 58px; }
 .ps-date { font-size: var(--size-base); line-height: 1.2; }
 .ps-icon svg { width: 22px; height: 22px; }
 .ps-grid > .ps-at { background: var(--accent-wash); }
 .ps-grid > .ps-ny { border-left: var(--stroke-hair) solid var(--ink-tertiary); }
+/* 棒の段：高さは札の全部で同じ目盛り。左の列に上と下の端の数。 */
+.ps-grid > .ps-bar { position: relative; height: 56px; padding: 0; }
+.ps-bar i { position: absolute; left: 30%; right: 30%; min-height: var(--stroke-select); border-radius: var(--radius-xs) var(--radius-xs) 0 0; }
+.ps-bar i.range { border-radius: var(--radius-sm); }
+/* 予報の日の斜線は、カレンダーと同じ（10-calendar.css）。 */
+.ps-grid > .ps-axis { grid-auto-flow: row; align-content: space-between; justify-content: stretch; justify-items: end; padding: 0 var(--space-3) 0 0; }
 .ps-more { display: flex; gap: var(--space-4); margin-top: var(--space-4); }

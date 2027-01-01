@@ -6,7 +6,7 @@ import { LINE_OFF, lineupOf } from "../../src/lineup";
 import { changeIn, lineTitle, othersOf, placeOf } from "../../src/lineupRead";
 import { type PlaceRow, placeText } from "../../src/ui/chart/LinePlaces";
 
-const say = (p: ReturnType<typeof placeOf>, more: Partial<PlaceRow> = {}) => placeText({ ...p, label: "", unit: "", digits: 1, color: "", forecast: false, soFar: false, ...more });
+const say = (p: ReturnType<typeof placeOf>, more: Partial<PlaceRow> = {}) => placeText({ ...p, label: "", unit: "", digits: 1, color: "", forecast: false, soFar: false, early: false, ...more });
 
 describe("位置の言葉", () => {
   it("近い側から数える・端は「いちばん」・同じ値は同じ順位", () => {
@@ -26,6 +26,16 @@ describe("位置の言葉", () => {
   it("予報は見込み、今日ここまでの値は順位を言わない", () => {
     expect(say(placeOf("max", 12, [10, 13, 14], 1, false), { forecast: true })).toBe("4日中 低い方から2番目の見込み");
     expect(say(placeOf("max", 12, [10, 13, 14], 1, true), { soFar: true })).toBe("今日ここまでの値。順位はまだ決まらない");
+  });
+});
+
+describe("空気", () => {
+  it("視程が上限の20kmの日は、順位でなく20kmに届かない日の数。届かない日は悪い側から数える", () => {
+    expect(say(placeOf("visibilityMin", 20, [20, 20, 14.4, 9], 1, false))).toBe("20kmに届かない日は4日のうち2日");
+    expect(say(placeOf("visibilityMin", 12, [20, 20, 14.4, 9], 1, false))).toBe("5日中 悪い方から2番目");
+  });
+  it("PM2.5 は多い・少ないで言い、値の無い年は数えない", () => {
+    expect(say(placeOf("pmMean", 4, [null, null, 11, 6, 9], 0, false), { forecast: true })).toBe("4日中 いちばん少ない見込み");
   });
 });
 

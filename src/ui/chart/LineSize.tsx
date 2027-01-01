@@ -2,12 +2,32 @@
 import type { Lineup, LineState } from "../../lineup";
 import { LINE_SIZES, sizeText } from "../../lineupRead";
 
+/** 面の選び。App が持つので、項目を行き来しても残る（端末には覚えない）。 */
+export interface LinePaneState {
+  /** まとめの面。 */
+  way: "period" | "place";
+  /** 項目の面（全項目で共通）。 */
+  item: "period" | "place";
+  /** 並べた日の前後の日数。 */
+  span: number;
+  /** 重ねる札の数。 */
+  count: number;
+  /** 「日付を足す」で足した日。 */
+  added: string[];
+}
+const FIRST: LinePaneState = { way: "period", item: "place", span: 7, count: 3, added: [] };
+
 /** 並べるの並びと選びを、グラフとまとめに渡す形。 */
 export interface LineProp {
   lineup: Lineup;
   state: LineState;
   onLine: (key: "line", v: LineState) => void;
+  /** 予報のある最後の日。 */
+  last: string;
+  pane?: LinePaneState;
+  onPane: (s: LinePaneState) => void;
 }
+export const paneOf = (line: LineProp): LinePaneState => line.pane ?? FIRST;
 
 export function LineSize({ line: { state: line, onLine } }: { line: LineProp }) {
   if (line.mode === "custom") return null;

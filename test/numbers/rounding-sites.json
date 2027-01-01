@@ -1453,6 +1453,16 @@
   "kind": "unclassified",
   "n": 1
  },
+ "src/ui/PeriodStack.tsx#axis:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "棒の段の目盛りの下の端を整数にする。値としては言わない"
+ },
+ "src/ui/PeriodStack.tsx#axis:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "棒の段の目盛りの上の端を整数にする。値としては言わない"
+ },
  "src/ui/RainAsOfCard.tsx#pct:Math.round": {
   "kind": "geom",
   "n": 1,
