@@ -326,7 +326,17 @@ with sync_playwright() as p:
           const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1], b = document.querySelector('.brand-art').getBoundingClientRect(), s = getComputedStyle(document.querySelector('.brand-art'), '::before');
           return { n: xs.length, moon: [mid(xs) / W * 100, mid(ys) / H * 100], glow: [parseFloat(s.left) / b.width * 100, parseFloat(s.top) / b.height * 100], shift: s.translate };
         }""")
-        check(f"見出しの光は絵の月に重なる（{name}）", m["n"] > 300 and m["shift"].startswith("-50%") and abs(m["moon"][0] - m["glow"][0]) < 3 and abs(m["moon"][1] - m["glow"][1]) < (20 if name == "ビーバームーン" else 8), m)
+        check(f"見出しの光は絵の月に重なる（{name}）", m["n"] > 300 and m["shift"].startswith("-50%") and abs(m["moon"][0] - m["glow"][0]) < (3 if name == "ビーバームーン" else 1.2) and abs(m["moon"][1] - m["glow"][1]) < (20 if name == "ビーバームーン" else 4), m)
+        # 押して開く説明の四角い絵も同じ（1/2 の読み手：絵を替えたのに、光だけ前の絵の月の所に残っていた）。光の箱は絵の 1.5 倍。
+        pg.locator(".brand-tap").click(); pg.wait_for_function("(document.querySelector('.event-stage-pic img') || {}).naturalWidth > 0", timeout=5000)
+        m = pg.evaluate("""() => {
+          const i = document.querySelector('.event-stage-pic img'), c = document.createElement('canvas'), W = c.width = i.naturalWidth, H = c.height = i.naturalHeight;
+          const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, W, H).data, xs = [], ys = [];
+          for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const p = (y * W + x) * 4; if (d[p] > 215 && d[p + 1] > 180 && d[p + 2] > 90 && d[p + 2] < 225) { xs.push(x); ys.push(y); } }
+          const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1], at = getComputedStyle(document.querySelector('.event-glow')).backgroundImage.match(/at ([\d.]+)% ([\d.]+)%/);
+          return { n: xs.length, moon: [mid(xs) / W * 100, mid(ys) / H * 100], glow: at && [at[1] * 1.5 - 25, at[2] * 1.5 - 25] };
+        }""")
+        check(f"説明の四角い絵でも、光は絵の月に重なる（{name}）", m["n"] > 300 and m["glow"] and abs(m["moon"][0] - m["glow"][0]) < 4 and abs(m["moon"][1] - m["glow"][1]) < 4, m)
         ctx.close()
     # 5:00 の切り替え（12/22 の独立検証。イベントの一日は日本時間の 5:00 で替わる＝20:00Z）。開いたままの画面も、ほかの用事で描き
     # 直されるのを待たずに替わる：5:00 の数秒前に開いて、帯がしまわれるのを待つ（前は 6〜25 分かかった）。
