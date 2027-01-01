@@ -27,8 +27,8 @@ export const FIGURE = {
   soFar: { bar: 12, gap: 2, rest: 38 },
   /** 輪：直径と線の太さ。 */
   ring: { s: { d: 28, w: 4 }, m: { d: 38, w: 5 }, l: { d: 56, w: 7 } },
-  /** ます・ヒートマップ：ますの間と角、行の高さ。 */
-  cell: { gap: 1.2, radius: 2, row: { s: 8, m: 12, l: 16 }, label: 34 },
+  /** ます・ヒートマップ：ますの間と角、行の高さ（tall は、行が少ない図で広げるとき）。 */
+  cell: { gap: 1.2, radius: 2, row: { s: 8, m: 12, l: 16 }, tall: 26, label: 34 },
   /** 幅の棒：太さ（列の幅に対する割合と上限）。 */
   range: { share: 0.34, max: 8 },
   /** 順に並べた棒・時間の棒：棒の太さ（列の幅に対する割合）。 */
@@ -81,14 +81,6 @@ export const FIGURE = {
    * 列（下の表と同じ：時間帯・体感の差の幅と、列の間。まん中の 4 列は残りを等分）、棒の数を小さくする列の幅、棒の幅の割合と上限、角、向きの印を付ける高さ、昨日・今日の点。 */
   feelSteps: { plot: 36, room: { end: 41, start: 25 }, least: 4, cols: { name: 56, total: 44, gap: 3 }, tight: 44, bar: 0.72, barMax: 40, radius: 5, arrowFrom: 20, arrow: 6, before: 6, after: 7, num: { above: 7, below: 16, lead: 18 }, day: { near: 13, far: 22, value: 16 } },
 } as const;
-
-/** ヒートマップの 1 ますの色：level 1..steps（0 は「無い」で、ますの地の色）。 */
-export function heatFill(color: string, level: number, steps: 3 | 5 = 5): string {
-  const ramp = FIGURE.heat[steps];
-  // level は整数（段に分けるのは呼ぶ側）。段の外は端に寄せる。
-  const pct = level <= 1 ? ramp[0] : (ramp[level - 1] ?? ramp[ramp.length - 1]);
-  return `color-mix(in srgb, ${color} ${pct}%, var(--surface-inset))`;
-}
 
 /** 吹き出し（FloatNote）：押した所との間、画面の端との間、矢の大きさと角からの距離（px）。 */
 export const FLOAT = { gap: 8, edge: 8, arrow: 8, arrowInset: 10 } as const;

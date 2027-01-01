@@ -495,6 +495,10 @@
 .lp-head select.chip.sm { padding-right: var(--space-9); }
 .lp-row[data-go] { cursor: pointer; }
 
+/* 並べるの時刻ごとの図（src/ui/chart/LineHeat.tsx）。 */
+.line-heat { margin-top: var(--space-4); }
+.lh-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+
 /* 並べるの期間の図（src/ui/PeriodStack.tsx）：札は 1 つの横スクロールの中に縦に重なる。名前の列と題は左に止まる。 */
 .period-stack { --ps-name: 50px; --ps-col: 46px; margin: var(--space-4) var(--space-1); }
 .ps-scroll { position: relative; display: grid; gap: var(--space-4); justify-content: start; margin-top: var(--space-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }

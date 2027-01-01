@@ -63,6 +63,8 @@
 .float-note[data-side="right"] .float-note-tip { left: calc(-1 * var(--space-2)); }
 .fig-hit { fill: transparent; pointer-events: all; cursor: pointer; }
 .fig-hit:focus:not(:focus-visible) { outline: none; }
+.fig-soft { pointer-events: none; }
+.fig-mark { fill: none; stroke: var(--accent-base); stroke-width: var(--stroke-select); pointer-events: none; }
 .fig-picked { fill: none; stroke: var(--ink-primary); stroke-width: var(--stroke-select); pointer-events: none; }
 /* 1 日の流れ（線と色の面）：目が止まる数（最高・最低＝大、雨・いま＝小）、いまの縦線と白抜きの点。 */
 .day-curve-num { font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); }
