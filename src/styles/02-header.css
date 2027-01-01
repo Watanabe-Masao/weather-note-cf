@@ -38,9 +38,10 @@
 .brand-art-word { position: absolute; right: 6%; top: 50%; height: 56%; width: auto; aspect-ratio: 692 / 184; transform: translateY(-50%); color: var(--ink-primary); }
 .brand-art::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: var(--tap-min); transform: translateY(-50%); }
 /* 押せると気づかせる（11/21 渡辺さん「ロゴがクリックできるようにさりげない工夫」）：絵の月のあたりが数秒に一度ふわっと
-   明るむ（呼吸）。まだ開いていないイベントは右上に小さな金の星。押すと少し沈んで、月がきらっと光る。 */
+   明るむ（呼吸）。光の場所は、ふつうは月が左から 18% の並び。月が左の端に寄った絵は、下の行で場所を教える（e2e/event.py が絵の月と比べる）。まだ開いていないイベントは右上に小さな金の星。押すと少し沈んで、月がきらっと光る。 */
 .brand-tap { transition: transform 0.18s var(--ease-standard); -webkit-tap-highlight-color: transparent; }
-.brand-tap::before { content: ""; position: absolute; left: 2%; top: -10%; width: 32%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--brand-glow) 0, transparent 62%); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
+.brand-tap::before { content: ""; position: absolute; left: var(--moon-x, 18%); top: var(--moon-y, 54%); width: var(--moon-w, 32%); translate: -50% -50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--brand-glow) 0, transparent 62%); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
+.brand-art:has(> img[src^="/event/wolf-"]) { --moon-x: 9%; --moon-y: 33%; --moon-w: 24%; }
 .brand-tap.fresh > .brand-star { opacity: 1; }
 .brand-tap:active { transform: scale(0.96); }
 .brand-tap:active::before { opacity: 0.9; transition: opacity 0.1s; }
