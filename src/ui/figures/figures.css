@@ -8,7 +8,7 @@
 .fig-tick { stroke: var(--line-strong); stroke-width: var(--stroke-hair); }
 .fig-none { stroke: var(--ink-disabled); stroke-width: var(--stroke-hair); fill: none; }
 .fig-band { fill: var(--chart-hatch); }
-.fig-hollow { fill: var(--surface-inset); }
+.fig-hollow { fill: var(--face); }
 .fig-rest { fill: var(--chart-hatch); }
 .fig-ring-bg { stroke: var(--chart-hatch); }
 .fig-ring-mark { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
@@ -102,13 +102,13 @@ button.issue-v[data-on] { box-shadow: 0 0 0 var(--stroke-select) var(--ink-prima
 
 /* 統計のものさしの図：行の名前・日数・右の言葉、端までの線、平年の点線の枠、この日の点（面の色で縁取る）。 */
 /* 帯の名前：線の上に描くので、字のふちを面の色で抜く（.chart-value と同じ）。 */
-.chart-tick.stand-band-name { stroke: var(--surface-inset); }
+.chart-tick.stand-band-name { stroke: var(--face); }
 .stand-name { font-size: var(--size-sm); font-weight: var(--weight-bold); fill: var(--ink-primary); }
 .stand-n { font-size: var(--size-xs); font-weight: var(--weight-regular); fill: var(--ink-tertiary); }
 .stand-say { font-size: var(--size-sm); font-weight: var(--weight-bold); }
 .stand-whisker { stroke: var(--line-strong); stroke-width: var(--stroke-select); }
 .stand-box-normal { fill: none; stroke: var(--ink-secondary); stroke-width: var(--stroke-hair); }
-.stand-self { stroke: var(--surface-inset); stroke-width: var(--stroke-focus); }
+.stand-self { stroke: var(--face); stroke-width: var(--stroke-focus); }
 /* 前の日との差の棒：吹き出しの中（天気の絵の右に、値と前の日からの差の 2 行）。 */
 .change-note { display: flex; align-items: center; gap: var(--space-4); }
 .change-note-v { display: grid; gap: var(--space-1); }

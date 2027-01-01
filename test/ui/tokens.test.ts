@@ -102,9 +102,9 @@ describe("faces: colour, corners, depth", () => {
   });
 });
 
-describe("cards: 浮いた面 and 沈んだ面 only (#151)", () => {
+describe("faces: 地・札・重ねる面 (design-system 4.13, 2027-01-01)", () => {
   const css = ALL_CSS.replace(/\/\*[\s\S]*?\*\//g, "");
-  const CARDS = ["compare-summary", "band-summary", "lt-head", "cal-pair", "set-group", "cond-list", "cond-table", "ds-lead", "readout-card", "predict-card", "sun-card", "ds-wind"];
+  const CARDS = ["compare-summary", "band-summary", "lt-head", "cal-pair", "set-group", "cond-list", "cond-table", "ds-lead", "predict-card", "sun-card", "ds-wind"];
   const rules = [...css.matchAll(/([^{}]+)\{([^}]*)\}/g)].map((m) => ({ sel: m[1].trim(), body: m[2] }));
 
   it("each card's surface, corner and edge are set in the one card rule, not again on its own", () => {
@@ -116,6 +116,26 @@ describe("cards: 浮いた面 and 沈んだ面 only (#151)", () => {
       return /(^|;)\s*(background|border-radius|box-shadow)\s*:/.test(body) ? [`.${own[0]}`] : [];
     });
     expect(again).toEqual([]);
+  });
+
+  // 見つけたい故障：札に縁・影・光沢が戻る／選んだ印に光が戻る／表や読み取りがまた箱に入る。
+  it("a card is a flat face: no edge line, no shadow, no gloss in the one card rule", () => {
+    const face = rules.filter(({ sel }) => CARDS.every((c) => sel.includes(`.${c}`) || c === "compare-summary"));
+    expect(face.length).toBe(1);
+    expect(face[0].body).toMatch(/background:\s*var\(--face\)/);
+    expect(face[0].body).not.toMatch(/box-shadow|border:|gradient/);
+  });
+
+  it("nothing glows: what is chosen is a filled wash (the focus ring of a slider is the one use)", () => {
+    expect(css).not.toMatch(/--shadow-glow/);
+    expect((css.match(/var\(--accent-glow\)/g) ?? []).length).toBeLessThanOrEqual(1);
+  });
+
+  it("the table, the day page and the readout sit on the ground (no face of their own)", () => {
+    for (const s of [".side", ".side-compare", ".day-detail", ".readout-card", ".compare-summary"]) {
+      const own = rules.filter(({ sel }) => sel.split(",").some((p) => p.trim() === s));
+      expect(own.filter(({ body }) => /(^|;)\s*(background|border)\s*:/.test(body)).map(() => s)).toEqual([]);
+    }
   });
 });
 

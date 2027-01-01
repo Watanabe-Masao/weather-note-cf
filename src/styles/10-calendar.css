@@ -13,8 +13,7 @@
 
 .cal-pair.changed {
   box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent-base) 55%, transparent) inset,
-    var(--shadow-glow);
+    0 0 0 1px color-mix(in srgb, var(--accent-base) 55%, transparent) inset;
 }
 
 .cal-pair-side {
@@ -244,8 +243,7 @@
 .cal-day.candidate {
   background: color-mix(in srgb, var(--accent-base) 22%, var(--surface-raised));
   box-shadow:
-    0 0 0 2px var(--accent-base) inset,
-    var(--shadow-glow);
+    0 0 0 2px var(--accent-base) inset;
 }
 
 /* The other side's day: labelled. マスの中の下の帯に書く（12/28。上の端に掛けた札は日付の数字の上半分を隠し、下の端に掛けると次の週の日の札に見えた）。 */

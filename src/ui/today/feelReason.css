@@ -24,16 +24,16 @@
 .fwhy-bar { fill: var(--ink-tertiary); }
 [data-way="warmer"] > .fwhy-bar { fill: var(--data-hot); }
 [data-way="colder"] > .fwhy-bar { fill: var(--data-cold); }
-.fwhy-arrow { fill: none; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linecap: round; stroke-linejoin: round; }
+.fwhy-arrow { fill: none; stroke: var(--face); stroke-width: var(--stroke-focus); stroke-linecap: round; stroke-linejoin: round; }
 /* 数字が 0 の点線に重なっても読めるよう、地の色で縁どる。 */
-.fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--space-1); stroke-linejoin: round; }
+.fwhy-num { fill: var(--ink-primary); font-family: var(--font-numeric); font-weight: var(--weight-bold); font-size: var(--size-base); paint-order: stroke; stroke: var(--face); stroke-width: var(--space-1); stroke-linejoin: round; }
 .fwhy-num.lead { font-size: var(--size-lg); }
 .fwhy-num.tight { font-size: var(--size-sm); }
 .fwhy-day { fill: var(--ink-secondary); font-size: var(--size-sm); }
 /* 一日の流れの図の下の字。 */
 .fflow-name { fill: var(--ink-primary); font-size: var(--size-xs); font-weight: var(--weight-bold); }
 .fflow-hour { fill: var(--ink-secondary); font-size: var(--size-xs); font-family: var(--font-numeric); }
-.fwhy-before { fill: var(--surface-inset); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.fwhy-before { fill: var(--face); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .fwhy-after { fill: var(--ink-primary); }
 .fwhy-after-line { stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 

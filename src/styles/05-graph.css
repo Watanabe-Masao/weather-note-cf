@@ -7,7 +7,6 @@
   max-width: 600px;
   margin: 0 auto;
   background:
-    linear-gradient(180deg, var(--effect-gloss), transparent 90px),
     var(--surface-base);
   border: var(--stroke-hair) solid var(--line-soft);
   border-bottom: none;
@@ -113,8 +112,7 @@
   align-items: center;
   gap: var(--space-4);
   min-height: 36px;
-  padding: 0 var(--space-6) var(--space-4);
-  border-bottom: var(--stroke-hair) solid var(--line-soft);
+  padding: 0 var(--space-6) var(--space-2);
 }
 
 .sheet-head-title {
@@ -479,19 +477,19 @@
 /* 並べるの読み取りの欄（src/ui/chart/LinePlaces.tsx）：1 項目 2 行。上に値と、並べた日を点で置いた目盛り。下に位置の言葉と、平均・範囲。 */
 .lp-head, .lp-back { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .lp-back { margin: 0 var(--space-1) var(--space-3); }
-.lp-head .ro-title { white-space: normal; }
-.lp-row { display: grid; grid-template-columns: 52px 62px minmax(0, 1fr); align-items: center; column-gap: var(--space-4); padding: var(--space-3) 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.lp-head .ro-title { white-space: normal; font-size: var(--size-sm); font-weight: var(--weight-regular); color: var(--ink-secondary); }
+.lp-row { display: grid; grid-template-columns: 52px 62px minmax(0, 1fr); align-items: center; column-gap: var(--space-4); padding: var(--space-3) 0; }
 .lp-head + .lp-row { margin-top: var(--space-3); }
 .lp-name { font-size: var(--size-sm); color: var(--ink-secondary); white-space: nowrap; }
 .lp-name small { margin-left: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
-.lp-value { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-lg); text-align: right; line-height: 1.3; }
+.lp-value { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-xl); font-weight: var(--weight-bold); text-align: right; line-height: 1.3; }
 .lp-dots { position: relative; height: 18px; margin: 0 var(--space-4); border-radius: var(--radius-sm); background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% var(--stroke-hair) no-repeat; }
 .lp-dots i { position: absolute; top: 50%; translate: -50% -50%; }
-.lp-dot { width: 7px; height: 7px; border-radius: 50%; border: var(--stroke-hair) solid var(--surface-inset); background: var(--ink-tertiary); }
+.lp-dot { width: 7px; height: 7px; border-radius: 50%; border: var(--stroke-hair) solid var(--face); background: var(--ink-tertiary); }
 .lp-mean { width: var(--stroke-select); height: 16px; background: var(--ink-secondary); }
 .lp-now { box-sizing: border-box; width: 13px; height: 13px; border: var(--stroke-select) solid; border-radius: 50%; }
-.lp-now.soft { background: var(--surface-inset); }
-.lp-said { grid-column: 1 / -1; font-size: var(--size-base); font-weight: var(--weight-bold); }
+.lp-now.soft { background: var(--face); }
+.lp-said { grid-column: 1 / -1; font-size: var(--size-md); font-weight: var(--weight-bold); }
 .lp-stats { grid-column: 1 / -1; font-size: var(--size-sm); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
 .lp-stats b { font-weight: var(--weight-regular); color: var(--ink-primary); }
 .lp-head select.chip.sm { padding-right: var(--space-9); }
@@ -500,7 +498,7 @@
 /* 並べるの期間の図（src/ui/PeriodStack.tsx）：札は 1 つの横スクロールの中に縦に重なる。名前の列と題は左に止まる。 */
 .period-stack { --ps-name: 50px; --ps-col: 46px; margin: var(--space-4) var(--space-1); }
 .ps-scroll { position: relative; display: grid; gap: var(--space-4); justify-content: start; margin-top: var(--space-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
-.ps-card { border-radius: var(--radius-md); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
+.ps-card { border-radius: var(--radius-md); background: var(--card); }
 .ps-card.on { box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; }
 .ps-title { position: sticky; left: 0; display: flex; align-items: center; gap: var(--space-4); width: max-content; margin: 0; padding: var(--space-3) var(--space-5) var(--space-2); font-size: var(--size-base); }
 .ps-title small { font-size: var(--size-xs); color: var(--ink-tertiary); }

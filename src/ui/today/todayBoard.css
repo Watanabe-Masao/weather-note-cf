@@ -14,8 +14,8 @@
 .today-board > .dd-now .dd-now-val b { font-size: var(--size-lg); }
 /* 6 つの値の札：チップは 3 列 2 段。名前と差を上に、値を下に（幅 320 でも 1 行ずつに収まる）。 */
 .deck { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); }
-.deck .btn.deck-chip { display: grid; justify-content: stretch; gap: var(--space-1); width: 100%; height: auto; min-width: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: nowrap; }
-.deck .btn.deck-chip[aria-pressed="true"] { border-color: var(--tile-tone); box-shadow: 0 0 0 var(--stroke-hair) var(--tile-tone) inset; }
+.deck .btn.deck-chip { display: grid; justify-content: stretch; gap: var(--space-1); width: 100%; height: auto; min-width: 0; padding: var(--space-3) var(--space-4); border-radius: var(--radius-md); background: var(--line-soft); color: var(--ink-primary); text-align: left; white-space: nowrap; }
+.deck .btn.deck-chip[aria-pressed="true"] { border-color: transparent; background: color-mix(in srgb, var(--tile-tone) 20%, var(--face)); }
 .deck-top { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--size-xs); }
 .deck-top b { color: var(--tile-tone); }
 .deck-delta { font-family: var(--font-numeric); font-weight: var(--weight-bold); }
