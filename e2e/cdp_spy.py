@@ -110,10 +110,15 @@ class Spy:
         """Pause the page's script, write where it is (a few frames, with the code around each), then let it go on."""
         if not self.ws:
             self.say(f"[cdp] つながっていない（{self.err or '不明'}）"); return
+        # 止める前に、短い問い合わせが返るかを見る（2027-01-01）：手すきのページも、走るスクリプトが無いので下の Debugger.pause では
+        # 止まらず、糸の記録（thread_state.py）も「待ち」になる。この 2 行が無いと、固まったページと見分けられない。
+        alive = self._call("Runtime.evaluate", {"expression": "1"}, timeout=5) is not None
+        self.say(f"[cdp] ページへの短い問い合わせ：{'返った（ページの本線は動いている）' if alive else '5秒で返らない（ページの本線がふさがっている）'}")
+        self.say(f"[cdp] ブラウザ本体への問い合わせ：{'返った' if self._call('Browser.getVersion', timeout=5) is not None else '5秒で返らない'}")
         self.paused_ev.clear()
         self.ws.send(json.dumps({"id": 0, "method": "Debugger.pause", "params": {}}))
         if not self.paused_ev.wait(15):
-            self.say("[cdp] 15秒たっても止まらない：スクリプトの外（描画・レイアウトなど）で止まっている"); return
+            self.say("[cdp] 15秒たっても止まらない：" + ("走っているスクリプトが無い（ページは手すき）" if alive else "スクリプトの外（描画・レイアウトなど）で止まっている")); return
         frames = self.paused["callFrames"]
         self.say(f"[cdp] 止めた（{self.paused.get('reason')}）。呼び出しの積み重ね {len(frames)} 段：")
         sources = {}
