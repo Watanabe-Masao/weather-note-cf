@@ -49,6 +49,43 @@ export function importIssueActions(imp, open) {
   return actions;
 }
 
+/** 1回目が読めなかったとき、もう1回読むまでの待ち。/api/health の答えは端で60秒使い回すので、それより長く。 */
+const RETRY_MS = Number(process.env.HEALTH_RETRY_MS ?? 65_000);
+/** 答えの「作った時刻」が、これより古い・先なら今の様子ではない（作るのに1分ほど、端の使い回しに1分）。 */
+const OLD_MS = 10 * 60_000;
+const AHEAD_MS = 5 * 60_000;
+
+/**
+ * 今の様子として読める答えか。読めなければ、わけを返す（1/1 の独立レビュー、issue 1595）。
+ * わけ：HTTP 200 でも中身が空（null）や古い答えだと、異常が0件と数えられ、開いている issue を「復旧しました」と閉じてしまう。
+ */
+export function answerProblem(h, now) {
+  const isObject = (v) => v != null && typeof v === "object" && !Array.isArray(v);
+  if (!isObject(h) || h.v !== 1 || !isObject(h.state) || !isObject(h.waste) || !isObject(h.room) || !isObject(h.room.cron)) return "決まった形の答えではない";
+  const t = Date.parse(h.at);
+  if (Number.isNaN(t)) return "作った時刻が分からない";
+  if (now - t > OLD_MS || t - now > AHEAD_MS) return `作った時刻が今と離れている（${h.at}）`;
+  return null;
+}
+
+/** /api/health を1回読む。`failed` は読めなかったわけ（読めれば null）。 */
+async function ask(url) {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "weather-note health (GitHub Actions)" } });
+    if (!r.ok) {
+      // アプリが作った返事か（Workers Logs に失敗のわけがある）、アプリの手前から返ったか。本文そのものは公開の場所に書かない。
+      const own = typeof (await r.json().catch(() => null))?.error === "string";
+      const ray = /^[\w-]{1,40}$/.exec(r.headers.get("cf-ray") ?? "")?.[0];
+      return { h: null, failed: `アプリの /api/health が HTTP ${r.status} を返しました（${own ? "アプリの中で失敗" : "アプリの返事ではない"}${ray ? `、Ray ID ${ray}` : ""}）。` };
+    }
+    const h = await r.json();
+    const bad = answerProblem(h, Date.now());
+    return bad ? { h: null, failed: `アプリの /api/health の答えを読めません（${bad}）。` } : { h, failed: null };
+  } catch (e) {
+    return { h: null, failed: `アプリに届きません（${e.message}）。` };
+  }
+}
+
 const isMain = process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 if (isMain && process.argv[2] === "--import-issue") {
   const { importReady } = JSON.parse(readFileSync("health-result.json", "utf8"));
@@ -61,21 +98,24 @@ if (isMain && process.argv[2] === "--import-issue") {
 
 async function main() {
   const url = process.env.HEALTH_URL;
-  const now = Date.now();
   const problems = [];
   const notes = [];
   let h = null;
 
   if (!url) problems.push("HEALTH_URL が設定されていません（リポジトリの Secrets）。");
   else {
-    try {
-      const r = await fetch(url, { signal: AbortSignal.timeout(30_000), headers: { "User-Agent": "weather-note health (GitHub Actions)" } });
-      if (!r.ok) problems.push(`アプリの /api/health が HTTP ${r.status} を返しました。`);
-      else h = await r.json();
-    } catch (e) {
-      problems.push(`アプリに届きません（${e.message}）。`);
+    let got = await ask(url);
+    // 一時的な混みは1分ほどで戻る（1/1 7:42 は21か所読めず、7:43 は全部読めた）。次の回まで何時間も空くので、ここで1回だけ読み直す。
+    if (got.failed || got.h.unread?.length) {
+      const first = got.failed ?? `読めなかった数が ${got.h.unread.length}か所ありました。`;
+      await new Promise((r) => setTimeout(r, RETRY_MS));
+      got = await ask(url);
+      notes.push(`1回目：${first}${Math.round(RETRY_MS / 1000)}秒あとに読み直した結果を、ここに書いています。${runbookTag("healthDown")}`);
     }
+    if (got.failed) problems.push(got.failed + runbookTag("healthDown"));
+    h = got.h;
   }
+  const now = Date.now();
 
   // 読めなかった数（null）は 0 と書かない（12/31）。
   const UNREAD = "読めなかった";

@@ -71,6 +71,8 @@ export interface HealthView {
     /** 週の点検が最後に終わった時刻（worker/src/weeklyAudit.ts）。表が無いときは無い。 */
     weeklyAuditAt?: string | null;
     /** 日ごとの観測の欠け（worker/src/dailyGaps.ts の dailyGapWatch）。どれも新しい月が先。古い health には無い。 */
+    /** 毎時の見張り（worker/src/healthWatch.ts）が最後に終わった時刻。まだ一度も終わっていなければ null。古い health には無い。 */
+    watchDoneAt?: string | null;
     dailyGaps?: {
       unreadable: { month: string; days: Record<string, number> | null }[];
       missing: { month: string; since: string }[];
@@ -96,7 +98,7 @@ export interface HealthView {
         soramame: { pending: string[]; pendingCount: number; newest: string | null; /** PM2.5 の値のある最後の時。古い health には無い。 */ newestPm?: string | null };
         forecast: { expected: number; kept: number };
       } | null;
-    };
+    } | null;
     openAlerts: { key: string; since: string }[] | null;
     accountErrorsLastDay: { place: string; n: number }[] | null;
     /** 失敗の種類ごとの数（文言は出さない。#292、2026-11-19）。無い health もある。 */
@@ -126,6 +128,11 @@ export interface HealthView {
 
 const H = 3_600_000;
 
+/** 毎時の見張りが終わらないまま、知らせるまでの長さ（時間）。続けて2回終わらなかったとき。 */
+const WATCH_STOPPED_H = 3;
+/** 止まると取り戻せなくなる物（手引きの S1）の「最後に取れた時刻」。全部読めなければ、見張りは何も見えていない。 */
+const S1_FIELDS = ["state.forecastLastOk", "state.typhoonLastOk", "state.radarLastOk", "state.warnings.lastOk"];
+
 /** 日ごとの観測の月が取れないとき、知らせるまでの長さ（時間）。6時間ごとに試すので、8回ほど続けて失敗したとき。12/22 の本番で取れていない月は 0。 */
 const DAILY_MISSING_H = 48;
 const DAILY_FIELD: Record<string, string> = { temp: "平均気温", max: "最高気温", min: "最低気温", rain: "降水量", sun: "日照時間" };
@@ -151,6 +158,12 @@ const UNREAD_NAMES: [RegExp, string][] = [
   [/^state\.warnings\./, "警報・注意報の電文"],
   [/^state\.\w+LastOk$/, "最後に取れた時刻"],
   [/^state\.accountError/, "アカウントの処理の失敗"],
+  [/^state\.satellite/, "ひまわりの雲の画像"],
+  [/^state\.weeklyAuditAt$/, "週の点検"],
+  [/^state\.dailyGaps$/, "日ごとの観測の欠け"],
+  [/^state\.offsite$/, "GitHub の控え"],
+  [/^state\.completeness$/, "欠けの発見"],
+  [/^state\.(client|csp)/, "端末のエラー"],
   [/^state\.(openAlerts|watch)$/, "開いている警告・前の見張り"],
   [/^state\.kochiLatest$/, "予報の最新の発表"],
   [/^waste\./, "電文の数と大きさ"],
@@ -173,7 +186,11 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
   };
   const problem = (key: string, text: string) => problems.push({ key, text });
   const note = (key: string, text: string) => notes.push({ key, text });
-  const ago = (iso: string | null | undefined) => (iso ? (now - Date.parse(iso)) / H : Infinity);
+  // 時刻として読めない値は「記録なし」と同じに扱う（NaN はどの線とも比べられず、正常に見えてしまう）。
+  const ago = (iso: string | null | undefined) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return Number.isNaN(t) ? Infinity : (now - t) / H;
+  };
   const hours = (x: number) => (x === Infinity ? "記録なし" : `${x.toFixed(1)}時間前`);
 
   if (h) {
@@ -182,6 +199,10 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       waste = h.waste;
     // 読めなかった数（12/31 渡辺さん）：0 と見なさず、判断もしない。
     if (unread.size) note("unread", `読めなかった数が ${unread.size}か所あります（${unreadNames([...unread]).join("・")}）。0 や「なし」ではなく「分からない」なので、そこは判断していません。`);
+    if (S1_FIELDS.every((f) => unread.has(f))) problem("watchBlind", "予報・台風・雨雲レーダー・警報を最後に取れた時刻が、1つも読めません。取得が動いているかは分かりません。");
+    // 見張りの見張り（1/1 の独立レビュー）：毎時の見張りが終わっていなければ、その間の異常は管理者に知らせていない。
+    if (canRead("state.watch", "watchStale") && s.watchDoneAt && ago(s.watchDoneAt) > WATCH_STOPPED_H)
+      problem("watchStale", `毎時の見張りが最後に終わったのは ${hours(ago(s.watchDoneAt))}（1時間ごとのはず。その間の異常は通知していない）。`);
     // 状態
     if (canRead("state.forecastLastOk", "forecastStale") && ago(s.forecastLastOk) > 0.5) problem("forecastStale", `予報の電文を最後に取れたのは ${hours(ago(s.forecastLastOk))}（5分ごとのはず）。`);
     if (canRead("state.typhoonLastOk", "typhoonStale") && ago(s.typhoonLastOk) > 0.5) problem("typhoonStale", `台風の電文を最後に取れたのは ${hours(ago(s.typhoonLastOk))}。`);
@@ -206,12 +227,13 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       else if (ago(s.airForecastLastOk) > 3) note("airForecastStale", `空気質の予測（CAMS）を最後に取れたのは ${hours(ago(s.airForecastLastOk))}（1時間ごとのはず）。`);
     }
     // モデルごとの気温の予報：1日1回（18時から）。取れなかった日の分はその日の判定に使えず、後からも取り直さない。30時間で注意、2日で異常。
-    if (s.modelForecastsLastOk !== undefined) {
+    if (canRead("state.modelForecastsLastOk", "modelForecastsStale") && s.modelForecastsLastOk !== undefined) {
       const said = `モデルごとの気温の予報（4つ全部）を最後に取れたのは ${hours(ago(s.modelForecastsLastOk))}（1日1回のはず、取れなかった日の分は取り直せない）。`;
       if (ago(s.modelForecastsLastOk) > 54) problem("modelForecastsStale", said);
       else if (ago(s.modelForecastsLastOk) > 30) note("modelForecastsStale", said);
     }
     // 予報が外れた理由を調べる材料：取りに行く間隔と、消えるまでの長さが種類ごとに違う（上空の風は約48時間、短期の資料は約12時間、週間は1日で次に替わる）。
+    canRead("state.missLastOk", "missStale");
     for (const [kind, name, warn, bad] of [
       ["model", "モデルの中身", 30, 54],
       ["ensemble", "アンサンブル", 30, 54],
@@ -226,6 +248,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       else note(`missStale:${kind}`, said);
     }
     // ひまわりの雲の画像：ふだんは撮影から10〜20分で残る。画像は気象庁に4日ほど残るので、3時間で注意、1日で異常（取り直せる残りが減っていく）。
+    canRead("state.satelliteLateAt", "satelliteStale");
     for (const [product, name] of [
       ["ir", "赤外"],
       ["color", "色つき"],
@@ -237,6 +260,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
       else note(`satelliteStale:${product}`, said);
     }
     // 途中の時刻の欠け：1日で注意、3日で異常（あと1日ほどで取り直せなくなる）。気象庁に画像が無い（404）だけなら、直す物が無いので注意まで。
+    canRead("state.satelliteHoles", "satelliteHole");
     const hole = s.satelliteHoles;
     if (hole) {
       const said = `ひまわりの雲の画像に、1日たっても埋まらない時刻が ${hole.n}（${hours(ago(hole.from))}の撮影の分から）${hole.none ? `、うち気象庁に画像が無いのは ${hole.none}` : ""}（4日ほどを過ぎた分は取り直せない）。`;
@@ -252,6 +276,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     if (s.weeklyAuditAt !== undefined && ago(s.weeklyAuditAt) > 8 * 24) note("weeklyAuditStale", `週の点検が最後に終わったのは ${s.weeklyAuditAt ? `${(ago(s.weeklyAuditAt) / 24).toFixed(1)}日前` : "記録なし"}（7日ごとのはず）。`);
     // 日ごとの観測の欠け（12/22、提案書「日ごとの観測の欠けを確かめる見張り」段3）。読めない＝気象庁の表の見出しか書き方が
     // 変わった合図で、直すまで新しい月も読めないので異常。取れていない・原因が不明は、ほかの日の値に響かないので注意。
+    canRead("state.dailyGaps", "dailyUnreadable");
     const dg = s.dailyGaps;
     if (dg) {
       const u = dg.unreadable[0];
@@ -285,6 +310,7 @@ export function judgeHealth(h: HealthView | null, now: number, importReady: Impo
     // 欠けの発見（#299）：最新が届いても、間の定時の発表が抜けていれば欠け。取り戻せるのは長い一覧の7日まで。
     // まだ取り戻せる欠けが5日を過ぎたら異常（残り2日）、3時間を過ぎたら注意（次の回で取り戻せていない）。
     // 取り戻せない欠けが24時間で新しく出たら注意（記録して説明する、R-11）。
+    canRead("state.completeness", "forecastGap", "soramameLate", "soramamePmLate");
     const c = s.completeness;
     if (c) {
       const pend = Object.entries(c.forecast).flatMap(([k, a]) => a.pending.map((t) => ({ k, t })));
