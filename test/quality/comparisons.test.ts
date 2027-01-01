@@ -200,7 +200,8 @@ const flowLines = (store: unknown, target: string, chosen: string, id: string, l
   return renderPart(LineFlow as never, { store, station: STATION, target, line, metric: metric(id) } as never, null, (b) => {
     const row = [...b.querySelectorAll(".lf-day dl > div")].find((x) => x.querySelector("dt")?.textContent === label);
     const note = [...b.querySelectorAll(".chart-note")].map((x) => x.textContent ?? "").find((x) => x.includes("今日ここまでの値"));
-    return [row ? [...row.children].map((x) => x.textContent?.trim()).join(" ") : "", note ?? ""].join("\n");
+    // 添え書きは、比べる表と同じく行と一緒に読む形で前に置く（選んだ日が今日のとき、今日ここまでと言うのは添え書き）。
+    return row ? `${note ? `${note}。` : ""}${[...row.children].map((x) => x.textContent?.trim()).join(" ")}` : "";
   }).split("\n").filter(Boolean);
 };
 /** 比べる表：対象の日の列の値と、比べる日の列の差（「最高差」など）を 1 つの行に。 */
@@ -387,7 +388,7 @@ const REGISTRY: { name: string; reads: string; files: string[]; scenes: () => Co
     reads: "選んだ日と対象日の最高・雨（差は、選んだ日 − 対象日）",
     files: ["src/ui/chart/LineFlow.tsx"],
     scenes: () => ({
-      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: flowLines(soFarStore(c.pm), T, P, "temp", "最高") })), ...restScenes((st) => flowLines(st, T, P, "temp", "最高"))],
+      soFar: [...CASES.map((c) => ({ name: c.name, diff: c.diff, undecided: c.undecided, texts: [...flowLines(soFarStore(c.pm), T, P, "temp", "最高"), ...flowLines(soFarStore(c.pm), P, T, "temp", "最高")] })), ...restScenes((st) => flowLines(st, T, P, "temp", "最高"))],
       insufficient: {
         texts: [...flowLines(insStore(true), D, Q, "temp", "最高"), ...flowLines(insStore(true), D, Q, "rain", "降水量"), ...flowLines(insStore(true), Q, D, "rain", "降水量")],
         value: "7.5",
@@ -475,6 +476,20 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
     const texts = restScenes((st) => insightTexts(dayInsights(dayInputOf(st as never, STATION, T, T, null, noonOf(T)))), true)[0].texts;
     const open = texts.map((t) => /（(?:このあと(?:上がる|下がる|変わる)ことがある|まだ(?:上がり|下がり)そう)）/.exec(t)?.[0]).filter(Boolean);
     expect([...new Set(open)].join("／") || "（なし）").toBe("（なし）");
+  });
+});
+
+describe("並べるの、選んだ日の欄（src/ui/chart/LineFlow.tsx）", () => {
+  it("対象日を読み込んでいる間は「値はない」と言わない。読み込んで無ければ言う", () => {
+    at14();
+    const with_ = (state: string) => {
+      const st = insStore(false) as { getDay: (s: string, d: string) => unknown };
+      const getDay = (s: string, d: string) => (d === D ? { state, row: null } : st.getDay(s, d));
+      return flowLines(new Proxy(st, { get: (t, k, r) => (k === "getDay" ? getDay : Reflect.get(t, k, r)) }), D, Q, "temp", "最高").join();
+    };
+    expect(with_("empty")).toContain("対象日を読み込み中");
+    expect(with_("error")).toContain("対象日は読み込めなかった");
+    expect(with_("ready")).toContain("対象日の値はない");
   });
 });
 

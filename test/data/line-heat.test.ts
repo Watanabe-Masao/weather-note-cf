@@ -5,6 +5,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { metricById } from "../../src/metrics";
 import { LineHeat } from "../../src/ui/chart/LineHeat";
+import { HeatBars } from "../../src/ui/figures/heat";
 import { heatColumns, heatHours, heatLevel, heatScale } from "../../src/lineHeat";
 
 describe("色の段", () => {
@@ -53,5 +54,14 @@ describe("図の下の断り（src/ui/chart/LineHeat.tsx）", () => {
   it("対象日が並びに無いときは、枠の説明をしない", () => {
     expect(draw("temp", ["2025-12-31", "2026-12-31"], "2026-12-31")).toContain("枠は");
     expect(draw("temp", ["2025-12-31", "2026-12-31"], "2026-12-29")).not.toContain("枠は");
+  });
+});
+
+describe("上の棒（src/ui/figures/heat.tsx の HeatBars）", () => {
+  const ys = (his: number[]) => [...renderToStaticMarkup(createElement(HeatBars, { bars: his.map((hi) => ({ hi, lo: null, soft: false })), height: 56, color: "red", onCol: () => {}, label: "降水量" })).matchAll(/data-bar="[^"]*" x="[^"]*" y="([\d.]+)"/g)].map((m) => +m[1]!);
+  it("全部が 0 の並びでも、0 は段の下の端（いちばん多い日のように上に付けない）", () => {
+    expect(ys([0, 0])).toHaveLength(2);
+    expect(Math.min(...ys([0, 0]))).toBeGreaterThan(50);
+    expect(ys([0, 5])[0]).toBe(ys([0, 0])[0]);
   });
 });

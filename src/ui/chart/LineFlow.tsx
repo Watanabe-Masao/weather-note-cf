@@ -1,5 +1,5 @@
 // 並べるの項目の面（1/1 20:48 渡辺さん「動線設計をみなおせますか？」）：切り替えなしの 1 枚。
-// 上で並べた日を全部見渡し（一日の値の棒と、時刻ごとの濃淡）、列を選ぶと、その下に選んだ日の値と、選んだ日・対象日の前後の日が並ぶ。
+// 上で並べた日を全部見渡し（一日の値の棒と、時刻ごとの濃淡）、列を選ぶと、図の上の欄に選んだ日の値、図の下に選んだ日・対象日の前後の日が並ぶ。
 // 選んだ日は、上の表の真ん中の日（lineup.look）と同じ 1 つ。
 import { useContext, useState } from "react";
 import { jstToday } from "../../../shared/dates";
@@ -33,13 +33,21 @@ export function LineFlow({ store, station, target, line, metric, onOpenHours }: 
   const choose = (date: string) => line.onLine("line", lookAt({ target, line: line.state }, date, line.last).line);
   const item = periodItem({ store, station, feel, metric });
   const main = item.range ? [item.range.top, item.range.bottom] : item.rows.filter((r) => r.bar);
-  const name = target === today ? "今日" : `${+target.slice(5, 7)}/${+target.slice(8)}`;
-  // 対象日の値が今日ここまでの観測か、予報か（言い方はほかの比べと同じ。src/dayDiff.ts の dayScope）。
+  // 日付で呼ぶと、毎年の同じ日付の並びでは、選んだ日と同じ月日になって取り違える。日付は読み取りの欄の題にある。
+  const name = target === today ? "今日" : "対象日";
+  // 今日の値は、今日が対象日でも選んだ日でも、今日ここまでの観測か予報かを言う（言い方はほかの比べと同じ。src/dayDiff.ts の dayScope）。
   const rowOf = (d: string) => store?.getDay(station, d).row;
-  const rest = restTempFor(store, station, target, today);
-  const scopeOf = (r: PeriodRow) => dayScope(rowOf(target), station, r.key, { a: r.at(target).v, b: r.at(chosen).v, digits: r.digits, day: target, today, rest });
-  const against = (r: PeriodRow) => name + (scopeOf(r).target === "soFar" ? "ここまで" : rowOf(target)?.type === "forecast" ? "の見込み" : "");
-  const note = chosen !== target && boardNote(main.flatMap((r) => (isSoFarItem(r.key) ? [{ item: r.key, scope: scopeOf(r) }] : [])));
+  const rest = restTempFor(store, station, today, today);
+  const scopeOf = (r: PeriodRow, d: string, other: string) => dayScope(rowOf(d), station, r.key, { a: r.at(d).v, b: r.at(other).v, digits: r.digits, day: d, today, rest: d === today ? rest : null });
+  const soFar = (r: PeriodRow, d: string, other: string) => scopeOf(r, d, other).target === "soFar";
+  const against = (r: PeriodRow) => name + (soFar(r, target, chosen) ? "ここまで" : rowOf(target)?.type === "forecast" ? "の見込み" : "");
+  const [now, than] = chosen === today ? [chosen, target] : [target, chosen];
+  const note = chosen !== target && now === today && boardNote(main.flatMap((r) => (isSoFarItem(r.key) ? [{ item: r.key, scope: scopeOf(r, now, than) }] : [])));
+  const kind = main.length > 0 && main.every((r) => soFar(r, chosen, target)) ? "ここまで" : rowOf(chosen)?.type === "forecast" ? "予報" : "";
+  // 日照の行は日ごとの表の値なので、時間ごとの値は待たない。
+  const hourly = !!metric.needsHours && metric.id !== "light";
+  /** 対象日の値が無いわけ。 */
+  const gone = (loading: boolean) => (loading ? `${name}を読み込み中` : lineWait(store, station, [target], hourly).failed ? `${name}は読み込めなかった` : `${name}の値は${target === today ? "まだ出ていない" : "ない"}`);
   const prev = stepLine(lineup, -1), next = stepLine(lineup, 1);
   // 読み取り：並べた日の全体の中での、対象日の位置。
   const days = othersOf(lineup, target);
@@ -51,25 +59,25 @@ export function LineFlow({ store, station, target, line, metric, onOpenHours }: 
   });
   return (
     <>
-      <LinePlaces title={lineTitle(target, lineup, line.state.mode, dateLabel)} size={<LineSize line={line} />} rows={places} {...lineWait(store, station, days, !!metric.needsHours)} missing={days.length - Math.max(0, ...places.map((r) => r.others.length))} />
+      <LinePlaces title={lineTitle(target, lineup, line.state.mode, dateLabel)} size={<LineSize line={line} />} rows={places} {...lineWait(store, station, days, hourly)} missing={days.length - Math.max(0, ...places.map((r) => r.others.length))} />
       <LineHeat store={store} station={station} target={target} line={line} metric={metric} chosen={chosen} hour={hour} main={main}
         onChoose={(d, h) => { if (h) setHour(h); if (d && d !== chosen) choose(d); }}
         readout={(hourText) => (
           <section className="lf-day" aria-live="polite">
             <div className="lf-head">
               <IconButton size="sm" label="1つ前の列" disabled={!prev} onClick={() => prev && choose(prev)}><ChevronIcon /></IconButton>
-              <b>{dateLabel(chosen, { year: true })}{rowOf(chosen)?.type === "forecast" && <small>予報</small>}</b>
+              <b>{dateLabel(chosen, { year: true })}{kind && <small>{kind}</small>}</b>
               <IconButton size="sm" label="1つ次の列" disabled={!next} onClick={() => next && choose(next)}><ChevronIcon dir="right" /></IconButton>
               {onOpenHours && <Button size="sm" onClick={() => onOpenHours(chosen)}>時間帯 ›</Button>}
             </div>
             <dl>
               {main.map((r) => {
-                const { v: a, insufficient } = r.at(chosen), { v: b, insufficient: unsure } = r.at(target), apart = changeIn(r.field, target, [chosen]);
+                const { v: a, insufficient, loading } = r.at(chosen), { v: b, insufficient: unsure, loading: wait } = r.at(target), apart = changeIn(r.field, target, [chosen]);
                 return (
                   <div key={r.key}>
                     <dt>{r.label}</dt>
-                    <dd style={{ color: r.color }}>{a == null ? NO_VALUE : withInsufficientMark(formatNumber(a, r.digits), insufficient)}<small>{r.unit}</small></dd>
-                    <dd className="lf-diff">{chosen === target || a == null ? "" : b == null ? `${name}の値は${target === today ? "まだ出ていない" : "ない"}` : insufficient || unsure ? "資料不足で、差は出せない" : apart ? "測り方が違い、比べられない" : <>{against(r)}との差 <b>{signedDiffText(signedDiff(a, b, r.digits))}</b></>}</dd>
+                    <dd style={{ color: r.color }}>{a == null ? loading ? <span className="skeleton" /> : NO_VALUE : withInsufficientMark(formatNumber(a, r.digits), insufficient)}<small>{r.unit}</small></dd>
+                    <dd className="lf-diff">{chosen === target || a == null ? "" : b == null ? gone(wait) : insufficient || unsure ? "資料不足で、差は出せない" : apart ? "測り方が違い、比べられない" : <>{against(r)}との差 <b>{signedDiffText(signedDiff(a, b, r.digits))}</b></>}</dd>
                   </div>
                 );
               })}

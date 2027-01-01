@@ -1,5 +1,5 @@
 // 並べるの「時刻ごと」（1/1 20:02 渡辺さん「縦軸を時間にして、ヒートマップ形式」）：横に並べた日、縦に 1 日の時刻、色の濃さで値。
-// 形はヒートマップの基本部品（HeatGrid）。1 時間の値は時間帯のグラフと同じ hourSeries、数はますを押したときの吹き出しで言う。
+// 形はヒートマップの基本部品（HeatGrid）。1 時間の値は時間帯のグラフと同じ hourSeries、数は図の上の欄（LineFlow.tsx の readout）で言う。
 import { type ReactNode, useContext, useLayoutEffect, useRef, useState } from "react";
 import { noValueName } from "../../../shared/availability";
 import { jstToday } from "../../../shared/dates";
@@ -9,7 +9,6 @@ import { dayStateOf, hoursStateOf } from "../../data/dayStates";
 import type { WeatherStore } from "../../data/store";
 import { type DetailMetricId, detailMetric, formatDetail, type HourPoint, hourSeries } from "../../dayDetail";
 import { FIGURE } from "../../design/figure";
-import { dateLabel } from "../../design/format";
 import { hourValueWhy } from "../../hourCompareRead";
 import { heatColumns, heatHours, heatLevel, heatScale } from "../../lineHeat";
 import { changeIn } from "../../lineupRead";
@@ -72,7 +71,7 @@ export function LineHeat({ store, station, target, line, metric, chosen, hour, m
   const dated = slots.flatMap((s) => s.date ?? []);
   const loading = dated.filter((d) => stateOf(d) === "loading").length, failed = dated.filter((d) => stateOf(d) === "failed").length;
   const changed = changeIn(m.id, target, dated);
-  const name = target === today ? "今日" : dateLabel(target);
+  const name = target === today ? "今日" : "対象日";
   const at2 = slots.findIndex((s) => s.date === chosen), sel = at2 < 0 || at2 === mine ? null : at2, row = hour == null ? -1 : hours.indexOf(hour);
   const [hiRow, loRow] = main;
   const bars = slots.map((s) => { const hi = s.date ? hiRow?.at(s.date).v : null, lo = s.date && loRow ? loRow.at(s.date).v : null; return hi == null || (loRow && lo == null) ? null : { hi, lo, soft: store?.getDay(station, s.date!).row?.type === "forecast" }; });
@@ -114,7 +113,7 @@ export function LineHeat({ store, station, target, line, metric, chosen, hour, m
         : <p className="chart-note">どの時刻も{say(scale.hi)}です。</p>)}
       {(loading > 0 || failed > 0) && <p className="chart-note">{loading > 0 && `あと${loading}日を読み込み中。`}{failed > 0 && `${failed}日は読み込めませんでした。`}</p>}
       {changed && <p className="chart-note">{m.label}は{+changed.slice(0, 4)}年{+changed.slice(5, 7)}月に測り方が変わりました。それより前の列とは、濃さを比べられません。</p>}
-      <p className="chart-note">{mine >= 0 && `枠は${name}。`}{marks.some((p) => p.v != null && p.forecast) ? `斜線は予報${marks.some((p) => p.lent) ? "と、予報の値で補った時刻" : ""}。` : marks.some((p) => p.lent) && "斜線は、予報の値で補った時刻。"}列を押すと、上の値と下の前後の日が、その日に替わります。</p>
+      <p className="chart-note">{mine >= 0 ? sel == null ? `枠は${name}。` : `色つきの枠が${name}、もう1つの枠が選んだ日。` : sel != null && "枠は選んだ日。"}{marks.some((p) => p.v != null && p.forecast) ? `斜線は予報${marks.some((p) => p.lent) ? "と、予報の値で補った時刻" : ""}。` : marks.some((p) => p.lent) && "斜線は、予報の値で補った時刻。"}列を押すと、上の値と下の前後の日が、その日に替わります。</p>
     </div>
   );
 }

@@ -120,7 +120,8 @@ export function HeatGrid({
 export function HeatBars({ bars, height, color, lowColor, line = null, mark = null, chosen = null, onCol, label }: { bars: ({ lo: number | null; hi: number; soft: boolean } | null)[]; height: number; color: string; lowColor?: string; line?: number | null; mark?: number | null; chosen?: number | null; onCol: (col: number) => void; label: string }) {
   const id = useId(), hatch = useId();
   const all = bars.flatMap((b) => (b ? [b.hi, b.lo ?? 0] : []));
-  const hi = Math.max(...all, line ?? 0), lo = Math.min(...all), span = hi - lo || 1;
+  // 全部が 0（雨の無い並び）のときも、0 は段の下の端に置く。
+  const lo = Math.min(...all), most = Math.max(...all, line ?? 0), hi = most > lo ? most : lo + 1, span = hi - lo;
   const top = STROKE.focus, room = height - top * 2;
   const y = (v: number) => top + ((hi - v) / span) * room;
   return (
