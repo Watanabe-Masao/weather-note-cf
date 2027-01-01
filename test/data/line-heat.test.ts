@@ -43,7 +43,8 @@ describe("列の字", () => {
 
 describe("図の下の断り（src/ui/chart/LineHeat.tsx）", () => {
   const draw = (id: "wind" | "temp", dates: string[], target: string) =>
-    renderToStaticMarkup(createElement(LineHeat, { store: null, station: "47893", target, metric: metricById(id), line: { lineup: { slots: dates.map((date) => ({ id: date, date, year: +date.slice(0, 4) })) }, state: { mode: "sameDate" } } as never }));
+    renderToStaticMarkup(createElement(LineHeat, { store: null, station: "47893", target, metric: metricById(id), line: { lineup: { slots: dates.map((date) => ({ id: date, date, year: +date.slice(0, 4) })) }, state: { mode: "sameDate" } } as never,
+      chosen: target, hour: null, main: [], onChoose: () => {}, readout: () => null }));
   it("測り方の変わり目（2023-03、風）をまたぐと、濃さを比べられないと言う。気温では言わない", () => {
     const years = ["2022-12-31", "2026-12-31"];
     expect(draw("wind", years, "2026-12-31")).toContain("濃さを比べられません");

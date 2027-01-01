@@ -26,7 +26,7 @@ const MORE = 3;
 const edge = (d: string) => (d.endsWith("-01-01") ? " ps-ny" : "");
 const md = (d: string) => `${+d.slice(5, 7)}/${+d.slice(8)}`;
 
-export function PeriodStack({ store, station, today, last, lineup, target, state: { span, count, added }, onState, control, metric }: {
+export function PeriodStack({ store, station, today, last, lineup, target, state: { span, count, added }, onState, control, metric, first }: {
   store: WeatherStore | null;
   station: string;
   today: string;
@@ -39,14 +39,17 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
   control: ReactNode;
   /** 項目（無ければまとめ）。 */
   metric?: ChartMetric;
+  /** いちばん上の札にする日（項目の面で選んだ日。src/ui/chart/LineFlow.tsx）。 */
+  first?: string;
 }) {
   const box = useRef<HTMLDivElement>(null);
   const [adding, setAdding] = useState(false);
   // 上が対象日、下へ行くほど離れた日。足した日はその下。
   const away = (s: Slot) => Math.abs(diffDays(target, s.date ?? `${s.year}-02-28`));
   const line = [...lineup.slots].sort((a, b) => away(a) - away(b));
-  const others = line.filter((s) => s.date !== target);
-  const cards: { id: string; date: string | null; year: number; own?: boolean }[] = [{ id: target, date: target, year: +target.slice(0, 4) }, ...others.slice(0, count - 1), ...added.map((d) => ({ id: `+${d}`, date: d, year: +d.slice(0, 4), own: true }))];
+  const own = [...new Set(first ? [first, target] : [target])];
+  const others = line.filter((s) => !s.date || !own.includes(s.date));
+  const cards: { id: string; date: string | null; year: number; own?: boolean }[] = [...own.map((d) => ({ id: d, date: d, year: +d.slice(0, 4) })), ...others.slice(0, Math.max(0, count - own.length)), ...added.map((d) => ({ id: `+${d}`, date: d, year: +d.slice(0, 4), own: true }))];
   const offsets = Array.from({ length: 2 * span + 1 }, (_, i) => i - span);
   // 開いたとき・日数を替えたときは、並べた日を真ん中に置く。
   useLayoutEffect(() => {
@@ -57,7 +60,7 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
   }, [span, target]);
   const days = cards.flatMap((c) => (c.date ? offsets.map((n) => addDays(c.date!, n)).filter((d) => d <= last) : []));
   const hours = periodHours(metric), isAir = metric?.id === "visibility";
-  useLineDays(store, station, days, hours);
+  useLineDays(store, station, days, hours, "line-period");
   const feel = useContext(FeelContext), air = useAirDays(station, isAir ? days : []);
   const { failed } = lineWait(store, station, days, hours);
   const item = periodItem({ store, station, feel, metric, air });
@@ -100,7 +103,7 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
   return (
     <section className={`period-stack${metric ? " item" : ""}${rows.some((r) => r.unit === "hPa") ? " wide" : ""}`}>
       <div className="lp-head">
-        <b className="ro-title">並べた日の前後{span}日</b>
+        <b className="ro-title">{first && first !== target ? `選んだ日と${target === today ? "今日" : "対象日"}の、前後${span}日` : `並べた日の前後${span}日`}</b>
         {control}
       </div>
       <div className="ps-scroll" ref={box}>
@@ -137,7 +140,7 @@ export function PeriodStack({ store, station, today, last, lineup, target, state
         })}
       </div>
       <div className="ps-more">
-        {others.length > count - 1 && <Button size="sm" onClick={() => onState({ count: count + MORE })}>さらに{Math.min(MORE, others.length - count + 1)}つ重ねる</Button>}
+        {others.length > count - own.length && <Button size="sm" onClick={() => onState({ count: count + MORE })}>さらに{Math.min(MORE, others.length - count + own.length)}つ重ねる</Button>}
         <Button size="sm" onClick={() => setAdding(true)}><Glyph name="plus" /> 日付を足す</Button>
       </div>
       <p className="chart-note">横へ送ると、どの札も一緒に動きます。{(item.range || rows.some((r) => r.bar)) && "棒の目盛りは、どの札も同じです。"}</p>

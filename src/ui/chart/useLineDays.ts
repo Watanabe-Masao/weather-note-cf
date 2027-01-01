@@ -5,17 +5,17 @@ import { dayStateOf, hoursStateOf } from "../../data/dayStates";
 import { Priority } from "../../data/plan";
 import type { WeatherStore } from "../../data/store";
 
-export function useLineDays(store: WeatherStore | null, station: string, days: readonly string[], hours = false) {
+export function useLineDays(store: WeatherStore | null, station: string, days: readonly string[], hours = false, tag = "line-all") {
   const key = days.join();
   useEffect(() => {
     if (!store) return;
     const want = (list: string[]) => {
-      store.prefetch(station, list, "line-all", Priority.Behind);
-      store.wantHours(station, hours ? list : [], Priority.Prefetch, "line-all");
+      store.prefetch(station, list, tag, Priority.Behind);
+      store.wantHours(station, hours ? list : [], Priority.Prefetch, tag);
     };
     want(key ? key.split(",") : []);
     return () => want([]);
-  }, [store, station, key, hours]);
+  }, [store, station, key, hours, tag]);
 }
 
 /** 並べた日のうち、まだ読み込んでいる日と、読めなかった日の数。読み込んでいる間は順位も平均も言わない（途中の数で言い切らない）。 */

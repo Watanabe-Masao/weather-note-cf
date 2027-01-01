@@ -1,5 +1,5 @@
 // 並べるの面の切り替え：期間を重ねて見る面と、並べた日の全体の中の位置の面（1/1 渡辺さん「一旦これで実装」「並べるを他の項目へ広げましょう」）。
-// まとめ（LinePane）と、項目ごと（LineFace。位置の面はその項目の読み取りとグラフ）で同じ形。「比べる」のまとめ（2 日の比べ）とは別の物。
+// まとめ（LinePane）と、空気（LineFace。位置の面は空気の読み取りとグラフ）で同じ形。ほかの項目は切り替えの無い 1 枚（LineFlow.tsx）。「比べる」のまとめ（2 日の比べ）とは別の物。
 import type { ReactNode } from "react";
 import type { ChartMetric } from "../../chartMetrics";
 import type { WeatherStore } from "../../data/store";

@@ -6,10 +6,8 @@ import { LINE_SIZES, sizeText } from "../../lineupRead";
 export interface LinePaneState {
   /** まとめの面。 */
   way: "period" | "place";
-  /** 項目の面（全項目で共通）。 */
+  /** 空気の面（ほかの項目は切り替えの無い 1 枚。LineFlow.tsx）。 */
   item: "period" | "place";
-  /** 位置の面の下の図：時刻ごとの濃淡か、一日の値の棒。 */
-  mark: "hours" | "day";
   /** 並べた日の前後の日数。 */
   span: number;
   /** 重ねる札の数。 */
@@ -17,7 +15,7 @@ export interface LinePaneState {
   /** 「日付を足す」で足した日。 */
   added: string[];
 }
-const FIRST: LinePaneState = { way: "period", item: "place", mark: "hours", span: 7, count: 3, added: [] };
+const FIRST: LinePaneState = { way: "period", item: "place", span: 7, count: 3, added: [] };
 
 /** 並べるの並びと選びを、グラフとまとめに渡す形。 */
 export interface LineProp {

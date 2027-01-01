@@ -39,7 +39,7 @@ const ENDS: Partial<Record<ChartMetric["id"], [string, string]>> = { temp: ["max
 /** 時間ごとの値が要る項目か（日の値だけで全部の行が出る項目は頼まない）。 */
 export const periodHours = (metric?: ChartMetric) => !!metric?.needsHours;
 
-export function periodItem({ store, station, feel, metric, air }: { store: WeatherStore | null; station: string; feel: FeelSettings; metric?: ChartMetric; air: AirDays }): PeriodItem {
+export function periodItem({ store, station, feel, metric, air }: { store: WeatherStore | null; station: string; feel: FeelSettings; metric?: ChartMetric; /** 空気だけが使う。 */ air?: AirDays }): PeriodItem {
   const rowOf = (m: ChartMetric, s: ChartSeries, over: Partial<PeriodRow> = {}): PeriodRow => {
     const unit = s.unit ?? m.unit, hourly = periodHours(metric);
     return {
@@ -59,7 +59,7 @@ export function periodItem({ store, station, feel, metric, air }: { store: Weath
   if (metric.id === "visibility") {
     const cams = (key: "pmMean" | "dustMax", label: string, color: string): PeriodRow => ({
       key, label, name: label, unit: "µg/m³", digits: 0, color, field: key, bar: true, onlyWhenAny: false,
-      at: (d) => ({ v: air.get(d)?.[key] ?? null, loading: air.loading && !air.get(d), insufficient: false }),
+      at: (d) => ({ v: air?.get(d)?.[key] ?? null, loading: !!air?.loading && !air.get(d), insufficient: false }),
     });
     return { rows: [cams("pmMean", "PM2.5", COLORS.pm25), cams("dustMax", "黄砂", COLORS.dust), rowOf(metric, metric.series[0]!, { label: "視程", bar: true, top: metric.max })], range: null };
   }
