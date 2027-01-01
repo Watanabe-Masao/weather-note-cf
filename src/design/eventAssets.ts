@@ -1,6 +1,7 @@
 // イベントの日の見出しの絵の台帳（2026-11-20 渡辺さん、docs/event-banner.md）：空のイベントの種類ごとに、配る絵
 // （public/event/<種類>-<テーマ>.webp）の版・文字の入れ方・止めるかどうか。いつ出すかは shared/skyEvents.ts の計算。
-// 絵を足す・差し替える・止めるのは、ここと public/event/ だけ（手順は docs/event-banner.md の E-01〜E-03）。
+// 絵を足す・差し替える・止めるのは、ここと public/event/ だけ（手順は docs/event-banner.md の E-01〜E-03。
+// 月が左の端に寄った絵は、光の場所も教える）。
 // 絵の無い種類・止めた種類・読めなかったときは、手描きの帯（src/design/eventLogo.ts）で出す。
 import type { BrandTheme } from "./brand";
 import type { SkyEvent, SkyEventKind } from "../../shared/skyEvents";
@@ -63,7 +64,7 @@ export const FULL_MOON_ART: Record<string, EventArtKey> = {
  */
 export const EVENT_ART: Record<EventArtKey, EventArt | null> = {
   wolf: { rev: 2, text: "overlay", icon: 2 },
-  snow: { rev: 1, text: "baked", icon: 1 },
+  snow: { rev: 2, text: "overlay", icon: 2 },
   worm: { rev: 1, text: "baked", icon: 1 },
   pink: { rev: 1, text: "baked", icon: 1 },
   flower: { rev: 1, text: "baked", icon: 1 },
