@@ -6,7 +6,7 @@ import { ModeSelect } from "./app/ModeSelect";
 import { dropReportQuery, useReport, useTyphoonAsked } from "./app/notices";
 import { type SheetFace, SheetHead } from "./app/SheetHead";
 import { chartHeight, hourHeight, useSheetLayout } from "./app/useSheetLayout";
-import type { LinePaneState } from "./ui/chart/LinePane";
+import type { LinePaneState } from "./ui/chart/LineSize";
 import { useStoreNeeds } from "./app/useStoreNeeds";
 import { HeadLine } from "./koyomi/HeadLine";
 import { TodayPage } from "./ui/TodayPage";
@@ -19,7 +19,7 @@ import { type CalendarSide } from "./ui/CalendarModal";
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { addDays } from "../shared/dates";
 import { dayRole, diffDays, matchDate } from "./compare";
-import { canDrop, lineAtOf, lineDate, stepLine } from "./lineup";
+import { canDrop, lineDate, stepLine } from "./lineup";
 import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
 import { metricHead } from "./metricNames";
@@ -167,8 +167,7 @@ export function App(_: { theme?: string } = {}) {
     setDetent("max");
   };
   /** 並べるの図の横の並び。 */
-  const line = lineup && { slots: lineup.slots, at: lineAtOf(lineup) };
-  const lined = lineup && { lineup, state: view.line, onLine: set };
+  const lined = lineup && { lineup, state: view.line, onLine: set, last, pane: linePane, onPane: setLinePane };
   /** 空気の日別の図の列を押した：その日の時間帯へ。並べるでは下の表の列と同じで、対象日は動かさない。 */
   const pickAir = (d: string) => (lineup ? openDay(d, view.target, "compare") : openDay(d, boardPartner(d), "target"));
 
@@ -360,7 +359,7 @@ export function App(_: { theme?: string } = {}) {
             }
           >
             {compareSummary && lined ? (
-              <parts.LinePane store={store} station={view.station} today={today} last={last} target={view.target} line={lined} state={linePane} onState={setLinePane}
+              <parts.LinePane store={store} station={view.station} today={today} target={view.target} line={lined}
                 onPick={(id) => { setCompareSummary(false); setFace("chart"); set("metric", id); }} />
             ) : compareSummary ? (
               <>
@@ -385,7 +384,7 @@ export function App(_: { theme?: string } = {}) {
               />
             ) : shownFace === "chart" && view.metric === "visibility" ? (
               // 空気（11/25）：PM2.5・黄砂・視程の日別を3段で（AirCompare.tsx）。
-              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={pickAir} line={line} />
+              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={pickAir} line={lined} />
             ) : shownFace === "chart" ? (
               <parts.Chart
                 store={store}

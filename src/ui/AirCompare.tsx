@@ -20,7 +20,11 @@ import type { NowPoint } from "../nowPoint";
 import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
 import { BarSample, ForecastHatch, InfoNote } from "./kit";
 import { LineDates, TargetLines } from "./chart/LineMarks";
-import type { Slot } from "../lineup";
+import { lineAtOf } from "../lineup";
+import { metricById } from "../metrics";
+import { AirPlaces } from "./chart/AirPlaces";
+import { LineFace } from "./chart/LinePane";
+import type { LineProp } from "./chart/LineSize";
 
 const W = 340;
 const LEFT = 30;
@@ -160,15 +164,7 @@ function Panels({
   );
 }
 
-export function AirCompareDays({
-  store,
-  station,
-  target,
-  partner,
-  today,
-  onPickDay,
-  line = null,
-}: {
+interface DaysProps {
   store: WeatherStore | null;
   station: string;
   target: string;
@@ -176,9 +172,30 @@ export function AirCompareDays({
   today: string;
   onPickDay?: (d: string) => void;
   /** 並べる：横の並びを、毎日でなく下の表の並びにする（Chart.tsx と同じ）。 */
-  line?: { slots: Slot[]; at: number } | null;
-}) {
-  const slots = line && Array.from({ length: 7 }, (_, i) => line.slots[line.at + i - 3] ?? null);
+  line?: LineProp | null;
+}
+
+/** 並べるでは、期間を重ねる面との切り替えと、全体の中の位置の読み取りを上に置く（ほかの項目の Chart と同じ）。 */
+export function AirCompareDays(p: DaysProps) {
+  if (!p.line) return <AirDaysBody {...p} />;
+  return (
+    <LineFace store={p.store} station={p.station} today={p.today} target={p.target} line={p.line} metric={metricById("visibility")}>
+      <AirPlaces store={p.store} station={p.station} target={p.target} line={p.line} />
+      <AirDaysBody {...p} />
+    </LineFace>
+  );
+}
+
+function AirDaysBody({
+  store,
+  station,
+  target,
+  partner,
+  today,
+  onPickDay,
+  line = null,
+}: DaysProps) {
+  const slots = line && Array.from({ length: 7 }, (_, i) => line.lineup.slots[lineAtOf(line.lineup) + i - 3] ?? null);
   const days: (string | null)[] = slots ? slots.map((s) => s?.date ?? null) : Array.from({ length: 7 }, (_, i) => addDays(target, i - 3));
   const partners = days.map((d) => (slots ? target : d && partner(d)));
   const air = useAirDays(station, [...days, ...partners]);

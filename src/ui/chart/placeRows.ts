@@ -2,7 +2,7 @@
 import { jstToday } from "../../../shared/dates";
 import { roundJma } from "../../../shared/numbers";
 import type { ChartMetric, ChartSeries } from "../../chartMetrics";
-import { seriesInsufficient } from "../../compareBoardRead";
+import { seriesField, seriesInsufficient } from "../../compareBoardRead";
 import type { WeatherStore } from "../../data/store";
 import { dayScope, isSoFarItem } from "../../dayDiff";
 import { digitsOf } from "../../design/format";
@@ -33,7 +33,7 @@ export function placeRows({ store, station, target, days, feel, metric, keys, sp
   const soFarOf = (k: string) => isSoFarItem(k) && dayScope(store?.getDay(station, target).row, station, k, { a: null, b: null, digits: 1, day: target, today: jstToday(), rest: null }).target === "soFar";
   const row = (key: string, label: string, unit: string, color: string, valueOf: (d: string) => number | null, soFar: boolean): PlaceRow => {
     const digits = digitsOf(unit);
-    return { ...placeOf(key, valueOf(target), days.map(valueOf), digits, soFar, changeIn(key, target, days)), label, unit: unit === "h" ? "時間" : unit, digits, color, forecast, soFar };
+    return { ...placeOf(key, valueOf(target), days.map(valueOf), digits, soFar, changeIn(seriesField(key), target, days)), label, unit: unit === "h" ? "時間" : unit, digits, color, forecast, soFar, early: target === jstToday() && !!metric.needsHours };
   };
   const out = keys.map(line).map((s) => row(s.key, s.label, s.unit ?? metric.unit, COLORS[s.tone], (d) => at(d, s), soFarOf(s.key)));
   if (spread) {

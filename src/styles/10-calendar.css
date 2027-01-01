@@ -222,6 +222,7 @@
 .cal-note span { display: inline-flex; align-items: center; gap: var(--space-3); }
 
 /* Forecast days hatched, as in the graphs. */
+.ps-bar.forecast,
 .cal-day.forecast {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--status-forecast) 16%, transparent) 0 1.5px, transparent 1.5px 5px);
 }

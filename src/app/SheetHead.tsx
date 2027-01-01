@@ -47,7 +47,7 @@ export function SheetHead({ summary, face, metric, modeSelect, onFace, lined = f
               移り変わり
             </Button>
           ) : (
-            <span className="sheet-head-hint">{lined && metric.id !== "visibility" ? "日をタップで差" : "日をタップで時間帯"}</span>
+            !lined && <span className="sheet-head-hint">日をタップで時間帯</span>
           )}
           {!lined && <span className="sheet-head-end">{modeSelect}</span>}
         </>

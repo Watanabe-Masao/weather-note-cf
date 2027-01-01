@@ -37,7 +37,11 @@ export const changeIn = (key: string, target: string, days: readonly string[]): 
   days.flatMap((d) => changesBetween(key, d, target)).filter((c) => c.confirmed).map((c) => c.from).sort().at(-1) ?? null;
 
 /** 大きい側・小さい側の言い方。 */
-const SIDES: Record<string, [string, string]> = { rain: ["多い", "少ない"], sun: ["長い", "短い"], radiation: ["多い", "少ない"], wind: ["強い", "弱い"], spread: ["大きい", "小さい"] };
+const SIDES: Record<string, [string, string]> = { rain: ["多い", "少ない"], sun: ["長い", "短い"], radiation: ["多い", "少ない"], wind: ["強い", "弱い"], pmMean: ["多い", "少ない"], dustMax: ["多い", "少ない"], visibilityMin: ["良い", "悪い"], spread: ["大きい", "小さい"] };
+/** 視程計の上限（km）。それより遠い日も 20 になる。 */
+export const VISIBILITY_CAP = 20;
+/** 上限に届かない日の呼び方（数は上限そのもので、その日の値ではない）。 */
+export const HAZY = "20kmに届かない日";
 const sidesOf = (key: string) => SIDES[key] ?? ["高い", "低い"];
 
 export interface Place {
@@ -54,6 +58,8 @@ export interface Place {
   tie: boolean;
   /** 1mm 以上の雨の日の数（降水だけ）。 */
   wet: number | null;
+  /** 視程が上限（20km）に届かない日の数（視程だけ）。 */
+  hazy: number | null;
   /** 並びの途中で測り方が変わった日（またいだ順位と平均は言わない）。 */
   changed: string | null;
 }
@@ -63,9 +69,9 @@ export function placeOf(key: string, now: number | null, values: readonly (numbe
   const others = values.filter((v): v is number => v != null).map(r);
   const v = now == null ? null : r(now);
   const { stats, ranks } = placeAmong(others, v);
-  const base = { key, changed, now: v, others, stats, of: others.length + 1, wet: key === "rain" ? others.filter((x) => meets(TH.rainDay, x)).length : null };
-  // 降らない日は同じ 0mm がならぶので、順位でなく雨の日の数で言う。
-  if (v == null || !ranks || soFar || changed || others.length < MIN_OTHERS || (key === "rain" && v === 0)) return { ...base, word: null, tie: false };
+  const base = { key, changed, now: v, others, stats, of: others.length + 1, wet: key === "rain" ? others.filter((x) => meets(TH.rainDay, x)).length : null, hazy: key === "visibilityMin" ? others.filter((x) => x < VISIBILITY_CAP).length : null };
+  // 降らない日は同じ 0mm が、見通しのよい日は同じ上限の 20km がならぶので、順位でなく日の数で言う。
+  if (v == null || !ranks || soFar || changed || others.length < MIN_OTHERS || (key === "rain" && v === 0) || (key === "visibilityMin" && v >= VISIBILITY_CAP)) return { ...base, word: null, tie: false };
   const { high, low, same } = ranks, [up, down] = sidesOf(key);
   const word = high <= low ? (high === 1 ? `いちばん${up}` : `${up}方から${high}番目`) : low === 1 ? `いちばん${down}` : `${down}方から${low}番目`;
   return { ...base, word, tie: same > 0 };

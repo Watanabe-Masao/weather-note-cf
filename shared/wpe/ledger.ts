@@ -129,7 +129,7 @@ export const PLANNED: Readonly<Record<string, { plan: string } | { keep: string 
   "src/flows/screenFlows.ts#compareCells.pooled:reduce": { out: "D WPE の対象外（分類表 第2版）" },
   "src/flows/screenFlows.ts#compareCells:reduce": { out: "D WPE の対象外（分類表 第2版）" },
   "src/startupTiming.ts#markFirstView:reduce": { out: "D WPE の対象外（分類表 第2版）" },
-  "src/ui/AirCompare.tsx#AirCompareDays:Math.max": { keep: "C 表示処理（分類表 第2版）" },
+  "src/ui/AirCompare.tsx#AirDaysBody:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/AirCompare.tsx#AirCompareHours:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/AirQualityCard.tsx#Panels:Math.max": { keep: "C 表示処理（分類表 第2版）" },
   "src/ui/ValueLabels.tsx#ValueLabels:reduce": { keep: "C 表示処理（分類表 第2版）" },

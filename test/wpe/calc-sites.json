@@ -138,11 +138,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/AirCompare.tsx#AirCompareDays:Math.max": {
+  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": {
     "n": 2,
     "cls": "weather"
   },
-  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": {
+  "src/ui/AirCompare.tsx#AirDaysBody:Math.max": {
     "n": 2,
     "cls": "weather"
   },
@@ -162,12 +162,12 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/Chart.tsx#Chart:Math.max": {
+  "src/ui/Chart.tsx#ChartBody:Math.max": {
     "n": 3,
     "cls": "draw",
     "why": "読み取りの欄で、並べた日のうち値がある日の数のいちばん多い行を探す（無い日の数の知らせ）。ほかは図の高さと目盛り。気象の値ではない"
   },
-  "src/ui/Chart.tsx#Chart:Math.min": {
+  "src/ui/Chart.tsx#ChartBody:Math.min": {
     "n": 1,
     "cls": "draw"
   },
@@ -306,6 +306,16 @@
   "src/ui/PartsOutlook.tsx#PartsOutlook:reduce": {
     "n": 1,
     "cls": "weather"
+  },
+  "src/ui/PeriodStack.tsx#PeriodStack.axis:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の段の目盛りの上の端（重ねた札で同じ目盛りにする）。値としては言わない"
+  },
+  "src/ui/PeriodStack.tsx#PeriodStack.axis:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の段の目盛りの下の端（重ねた札で同じ目盛りにする）。値としては言わない"
   },
   "src/ui/RainAsOfCard.tsx#RainAsOfCard:Math.max": {
     "n": 1,

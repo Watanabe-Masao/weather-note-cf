@@ -45,6 +45,21 @@ def lineup_steps(pg, calm, check, txt):
     if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-place.png", full_page=False)
     rows.first.click(); calm()
     check("LU13 項目の並びに戻る", "気温の並び" in txt(".sheet-head"), txt(".sheet-head"))
+    # 項目の「期間を重ねる」：どの項目にもあり、棒が出て、面の選びは項目を移っても残る。空気には位置の読み取りもある。
+    pg.get_by_text("期間を重ねる", exact=True).click(); calm()
+    bars = lambda: (pg.locator(".ps-card").count(), pg.locator(".ps-bar i").count(), pg.evaluate("document.documentElement.scrollWidth - innerWidth"))
+    got = {"temp": bars()}
+    for item in ("radiation", "wind", "pressure", "visibility"):
+        pg.locator(f".ib-cat[data-items~='{item}']").first.click(); calm()
+        sub = pg.locator(f".item-bar [data-item='{item}']")
+        if sub.count(): sub.first.click(); calm()
+        got[item] = bars()
+        if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-period-{item}.png", full_page=False)
+    check("LU14 項目の期間の札が3つずつ、棒つきで、横にはみ出さない", all(c == 3 and n > 0 and w == 0 for c, n, w in got.values()), str(got))
+    pg.get_by_text("全体の中の位置", exact=True).click(); calm()
+    air = pg.locator(".line-places .lp-name").all_inner_texts()
+    check("LU15 空気にも位置の読み取り（PM2.5・黄砂・視程）", len(air) == 3 and "PM2.5" in air[0] and "黄砂" in air[1] and "視程" in air[2], str(air))
+    pg.locator(".ib-cat[data-items~='temp']").first.click(); calm()
     shut = pg.locator("[aria-label='グラフを小さくする']")
     if shut.count(): shut.click(); calm()
     move = """async (n) => { const s = document.querySelector('.side-target .strip'); s.dispatchEvent(new TouchEvent('touchstart', { bubbles: true })); s.style.scrollSnapType = 'none';
