@@ -253,6 +253,7 @@ const short = (a: SeriesAudit) => ({ ...a, pending: a.pending.slice(-6).reverse(
 /**
  * /api/health と毎朝の点検のための、数と時刻だけのまとめ（読むだけ。data_gaps に書くのは毎時の見張りの
  * auditCompleteness）。表がまだ無いときは、その部分を空で返す。
+ * 列が無いのは「読めない」で、空（欠けなし）ではない（1/1 の独立レビュー）。
  */
 export async function readCompleteness(db: Db, now: number) {
   // 版の変更（取り戻した印の列）を、読む前にも当てる（2026-11-19）：以前は毎時の見張りが当てるまで、公開後しばらく
@@ -262,7 +263,7 @@ export async function readCompleteness(db: Db, now: number) {
     try {
       return await f();
     } catch (e) {
-      if (/no such table|no such column/i.test(String(e))) return empty;
+      if (/no such table/i.test(String(e))) return empty;
       throw e;
     }
   };

@@ -9,6 +9,7 @@ import { shownCompare, toSaved, type ViewState, withLineup } from "../../src/sta
 
 const LAST = "2027-01-06";
 const view = ({ mode = "sameDate", ...p }: Partial<ViewState> = {}): ViewState => ({ station: "47893", target: "2026-12-31", compare: "2025-12-31", linked: true, mode: "sameDate", offset: -364, metric: "temp", sun: true, single: false, line: { ...LINE_OFF, on: true, mode }, ...p });
+const sized = (v: ViewState, size: number): ViewState => ({ ...v, line: { ...v.line, size } });
 const around = (v: ViewState) => {
   const l = lineupOf(v, LAST);
   const i = l.slots.findIndex((s) => s.date === l.look);
@@ -18,11 +19,12 @@ const around = (v: ViewState) => {
 describe("並ぶ日", () => {
   it("毎年の同じ日付：左が古く、右端が見ている日。真ん中は前の年", () => {
     expect(around(view())).toEqual(["2022-12-31", "2023-12-31", "2024-12-31", "2025-12-31", "2026-12-31"]);
-    expect(lineupOf(view(), LAST).slots[0].id).toBe("1978-12-31");
+    expect(lineupOf(view(), LAST).slots[0].id).toBe("2016-12-31");
+    expect(lineupOf(sized(view(), 0), LAST).slots[0].id).toBe("1978-12-31");
   });
   it("毎年の同じ曜日：どの年も同じ曜日で、同じ日付から 4 日より離れない", () => {
     expect(around(view({ mode: "sameWeekday" }))).toEqual(["2022-12-29", "2023-12-28", "2025-01-02", "2026-01-01", "2026-12-31"]);
-    const slots = lineupOf(view({ mode: "sameWeekday" }), LAST).slots;
+    const slots = lineupOf(sized(view({ mode: "sameWeekday" }), 0), LAST).slots;
     expect(new Set(slots.map((s) => weekdayOf(s.date!)))).toEqual(new Set(["木"]));
     slots.forEach((s, i) => {
       const same = Date.parse(`${2026 - (slots.length - 1 - i)}-12-31`);
@@ -49,7 +51,19 @@ describe("並ぶ日", () => {
     expect(lineupOf(view({ target: "1978-06-01" }), LAST)).toMatchObject({ look: null, slots: [{ id: "1978-06-01" }] });
     expect(lineupOf(view({ target: "1980-02-29" }), LAST).look).toBeNull();
     expect(lineupOf(view({ mode: "nextWeek" }), LAST).look).toBeNull();
-    expect(lineupOf(view({ mode: "sameWeekday" }), LAST).slots[0].date! >= LINE_FIRST_DAY).toBe(true);
+    expect(lineupOf(sized(view({ mode: "sameWeekday" }), 0), LAST).slots[0].date! >= LINE_FIRST_DAY).toBe(true);
+  });
+});
+
+describe("並べる数", () => {
+  it("もとの日を除いた数だけさかのぼる。見ている日が外れたら、並びの端に寄せる", () => {
+    const v = lookAt(view(), "2018-12-31", LAST);
+    expect(lineupOf(sized(v, 5), LAST)).toMatchObject({ look: "2021-12-31", slots: { length: 6 } });
+    expect(lineupOf(sized(v, 30), LAST)).toMatchObject({ look: "2018-12-31", slots: { length: 31 } });
+  });
+  it("数の外の年をカレンダーで選ぶと、「日付を選ぶ」でなく、全部に広げてその年を真ん中に置く", () => {
+    const v = lookAt(view(), "1990-12-31", LAST);
+    expect([v.line.mode, v.line.size, lineupOf(v, LAST).look]).toEqual(["sameDate", 0, "1990-12-31"]);
   });
 });
 

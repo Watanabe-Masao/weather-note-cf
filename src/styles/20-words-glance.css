@@ -75,7 +75,7 @@
 .dd-hero:has(.insight) { align-items: start; }
 
 /* 前日14時の予報と実績（雨、2026-11-29 #569、src/ui/RainAsOfCard.tsx）：出どころが先、一文、3つの数、押すと6時間ごと。 */
-.asof { padding: var(--space-4); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink-primary); }
+.asof { padding: var(--space-4) var(--space-5); border-radius: var(--radius-lg); background: var(--card); color: var(--ink-primary); }
 .asof-title { margin: 0; font-size: var(--size-md); font-weight: var(--weight-bold); }
 /* 「参考」：気象庁の発表に無い値を添えている印（11/29）。 */
 .asof-title small { margin-left: var(--space-2); font-size: var(--size-xs); font-weight: var(--weight-bold); color: var(--ink-secondary); }
@@ -83,7 +83,7 @@
 .asof-src a { color: inherit; }
 .asof-lead { margin: var(--space-2) 0 var(--space-3); font-size: var(--size-sm); line-height: 1.6; }
 .asof-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-2); margin: 0; }
-.asof-num { min-width: 0; padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); background: var(--surface-base); text-align: center; }
+.asof-num { min-width: 0; padding: var(--space-2) var(--space-2); border-radius: var(--radius-sm); background: var(--line-soft); text-align: center; }
 .asof-num.fc { border: var(--stroke-hair) dashed var(--ink-tertiary); background: transparent; }
 .asof-num dt { display: flex; justify-content: center; align-items: center; gap: var(--space-1); font-size: var(--size-xs); color: var(--ink-secondary); white-space: nowrap; }
 .asof-num dd { margin: 0; font-size: var(--size-lg); font-weight: var(--weight-bold); font-variant-numeric: tabular-nums; }
@@ -149,7 +149,7 @@
 .dd-sum-line.btn > svg { grid-area: go; align-self: center; }
 .dd-sum-line.btn > .dd-sum-body { grid-area: body; }
 /* 気温の面の「最高気温の比べ」：まとめと同じ短い形（左に相手、右にその日の最高気温と今日との差）。 */
-.dd-cmp { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--surface-inset); }
+.dd-cmp { display: grid; gap: var(--space-3); margin-top: var(--space-4); padding: var(--space-3) var(--space-4); border-radius: var(--radius-lg); background: var(--card); }
 /* まとめの下の空き：下の帯に、最後の欄（空気）と下のボタンが隠れないように。 */
 .day-detail[data-group="summary"] { padding-bottom: var(--space-6); }
 /* 比較日のまとめ・発表と実績の、先頭の1文の下：短い形（左に何が、右にどうか。数字は太字）。1日のまとめの欄と同じ読み方。 */
@@ -212,7 +212,7 @@
 .dg-tile { padding: 0; min-width: 0; overflow: hidden; }
 .dg-tile.wide { grid-column: 1 / -1; }
 /* 選んでいる札だけ、その項目の色の縁（デザインシステム 4.12 の「選んでいるものだけ縁」）。 */
-.dg-tile.on { box-shadow: 0 0 0 var(--stroke-select) var(--tile-tone) inset; }
+.dg-tile.on { --face: color-mix(in srgb, var(--tile-tone) 20%, var(--card)); }
 .dg-tile-btn { display: grid; align-content: start; gap: var(--space-2); width: 100%; height: 100%; text-align: left; color: var(--ink-primary); }
 .dg-tile-btn.btn { padding: var(--space-5) var(--space-6); /* .btn.quiet の余白より強く（前は上下 0 になっていた。12/16） */ min-height: 0; justify-content: stretch; font-weight: var(--weight-regular); white-space: normal; border: none; background: transparent; border-radius: 0; }
 .dg-tile-head { display: flex; justify-content: space-between; gap: var(--space-2); font-size: var(--size-xs); color: var(--ink-secondary); min-width: 0; }
@@ -256,7 +256,7 @@
 .dg-page { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; display: grid; gap: var(--space-2); }
 .dg-chart { display: block; width: 100%; height: auto; }
 /* 補助線の名前：線の上に描くので、字のふちを面の色で抜く。 */
-.dg-guide { font-weight: var(--weight-bold); paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--stroke-focus); stroke-linejoin: round; }
+.dg-guide { font-weight: var(--weight-bold); paint-order: stroke; stroke: var(--face); stroke-width: var(--stroke-focus); stroke-linejoin: round; }
 .dg-self { stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round; }
 .dg-self.fc { stroke-dasharray: 1.5 3.5; }
 .dg-other { stroke-width: var(--stroke-select); stroke-dasharray: 5 4; opacity: 0.6; }

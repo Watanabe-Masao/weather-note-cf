@@ -21,6 +21,7 @@ import { ensureForecastImportSchema } from "../worker/src/forecastImport";
 import { ensureHealthSchema, health } from "../worker/src/health";
 import { watchHealth } from "../worker/src/healthWatch";
 import { ensureR2Schema } from "../worker/src/r2Archive";
+import { satelliteLateAt } from "../worker/src/satelliteArchive";
 import { ensureTyphoonSchema } from "../worker/src/typhoonArchive";
 import { d1 } from "./d1";
 
@@ -79,7 +80,6 @@ describe("読めなかった数は 0 にしない", () => {
     expect(h.state).not.toHaveProperty("radarLastOk");
   });
 
-  // 欠けの発見・見通しの電文などの読み取りは、失敗すると /api/health ごと失敗して「HTTP 500」の異常になる（0 には見えない）ので、ここでは失敗させない。
   it("どの読み取りが失敗しても、0 と書かずに unread に入れる（表の数え・最後に取れた時刻・警報・R2）", async () => {
     const h = await health(failing(await setup(), /^(?!.*warning_outlook)SELECT (COUNT\(\*\) AS (n|issues)|SUM\(|place|message|kind, MAX\(issued_at\)|MAX\(at\) AS at FROM (forecast|typhoon)|key, opened_at)/), NOW);
     expect(h.room.d1WritesMonth).toEqual({ estimate: null, percent: null, rowsLastDay: null });
@@ -139,7 +139,7 @@ describe("GitHub の報告（scripts/health-check.mjs）", () => {
     try {
       const script = fileURLToPath(new URL("../scripts/health-check.mjs", import.meta.url));
       const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
-      await promisify(execFile)(process.execPath, [script], { cwd, env: { ...process.env, HEALTH_URL: url, GITHUB_STEP_SUMMARY: "" } });
+      await promisify(execFile)(process.execPath, [script], { cwd, env: { ...process.env, HEALTH_URL: url, HEALTH_RETRY_MS: "0", GITHUB_STEP_SUMMARY: "" } });
     } finally {
       server.close();
     }
@@ -152,5 +152,108 @@ describe("GitHub の報告（scripts/health-check.mjs）", () => {
     const result = JSON.parse(readFileSync(join(cwd, "health-result.json"), "utf8")) as { importReady: unknown; held: string[] };
     expect(result.importReady).toBeNull(); // importIssueActions は null なら何もしない
     expect(result.held).toContain("cronFailed");
+  });
+});
+
+// 1/1 の独立レビュー（issue 1595）。防ぐ故障：ほかのファイルの読み取りが1つ失敗しただけで /api/health の全部が HTTP 502 になり、
+// 読めた数まで見えなくなること。包んだあとに、読めなかった欄の異常を「直りました」と閉じること。
+describe("1つ読めなくても、全体は失敗にしない", () => {
+  it("衛星の記録だけが読めないとき、ほかの数は読め、開いている衛星の異常を閉じない", async () => {
+    const db = await setup();
+    await satelliteLateAt(db, NOW); // 表を作る
+    db.raw.prepare("INSERT INTO satellite_fetch_log (at, ok, saved, waiting) VALUES (?, 1, 0, 0)").run(new Date(NOW - 30 * H).toISOString());
+    const deps = { send: async () => 201, head: async () => ({ ok: false, status: 404 }) };
+    expect((await watchHealth(db, NOW, {}, deps)).opened).toEqual(expect.arrayContaining(["satelliteStale:ir", "satelliteStale:color"]));
+    const broken = failing(db, /satellite_/);
+    const h = await health(broken, NOW);
+    expect(h.unread).toEqual(expect.arrayContaining(["state.satelliteLateAt", "state.satelliteHoles"]));
+    expect(h.room.cron.kept).toBeGreaterThan(280);
+    const r = await watchHealth(broken, NOW + MIN, {}, deps);
+    expect(r.closed.filter((k) => k.startsWith("satellite"))).toEqual([]);
+  });
+
+  it("全部の読み取りが失敗しても答えは返り、どの異常も「判断できない」に入る（足し忘れを落とす）", async () => {
+    const h = await health(failing(await setup(), /./), NOW);
+    const j = judgeHealth(h, NOW);
+    // 何も見えていないのに「異常なし」とは言わない。
+    expect(j.problems.map((p) => p.key)).toEqual(["watchBlind"]);
+    const source = readFileSync(new URL("../shared/healthJudge.ts", import.meta.url), "utf8");
+    const keys = new Set([...source.matchAll(/\bproblem\(["`]([a-zA-Z0-9]+)/g)].map((m) => m[1]));
+    expect(keys.size).toBeGreaterThan(20);
+    for (const k of keys) if (k !== "watchBlind") expect(j.held, k).toContain(k);
+    for (const n of unreadNames(h.unread)) expect(n).not.toMatch(/[a-z]\./);
+  });
+
+  it("時刻として読めない値を、正常と見ない", async () => {
+    const h = await health(await setup(), NOW);
+    h.state.typhoonLastOk = "not-a-date";
+    expect(judgeHealth(h, NOW).problems.map((p) => p.key)).toContain("typhoonStale");
+  });
+
+  it("毎時の見張りが3時間より長く終わっていなければ異常。1回終わらなかっただけでは言わない", async () => {
+    const db = await setup();
+    await watchHealth(db, NOW, {}, { send: async () => 201, head: async () => ({ ok: false, status: 404 }) }); // 表を作る
+    db.raw.exec("DELETE FROM health_checks");
+    const row = db.raw.prepare("INSERT INTO health_checks (at, done_at) VALUES (?, ?)");
+    const iso = (t: number) => new Date(t).toISOString();
+    row.run(iso(NOW - 2 * H), iso(NOW - 2 * H + MIN));
+    row.run(iso(NOW - H), null);
+    const keys = async (t: number) => judgeHealth(await health(db, t), t).problems.map((p) => p.key);
+    expect(await keys(NOW)).not.toContain("watchStale");
+    row.run(iso(NOW), null);
+    row.run(iso(NOW + H), null);
+    expect(await keys(NOW + 1.5 * H)).toContain("watchStale");
+  });
+});
+
+describe("GitHub の監視：読めない答えを「復旧」と数えない", () => {
+  /** 1回目・2回目の答えを順に返すサーバーで、脚本をそのまま走らせる。 */
+  async function run(...answers: { status?: number; body: string }[]) {
+    let n = 0;
+    const server = createServer((_, res) => {
+      const a = answers[Math.min(n++, answers.length - 1)];
+      res.writeHead(a.status ?? 200, { "cf-ray": "abc123-KIX" }).end(a.body);
+    });
+    await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
+    const cwd = mkdtempSync(join(tmpdir(), "health-"));
+    try {
+      const script = fileURLToPath(new URL("../scripts/health-check.mjs", import.meta.url));
+      const url = `http://127.0.0.1:${(server.address() as AddressInfo).port}/`;
+      await promisify(execFile)(process.execPath, [script], { cwd, env: { ...process.env, HEALTH_URL: url, HEALTH_RETRY_MS: "0", GITHUB_STEP_SUMMARY: "" } });
+    } finally {
+      server.close();
+    }
+    return { asked: n, ...(JSON.parse(readFileSync(join(cwd, "health-result.json"), "utf8")) as { problems: string[]; notes: string[] }) };
+  }
+  async function good() {
+    const h = await health(await setup(), Date.now());
+    h.state.forecastLastOk = h.state.typhoonLastOk = new Date().toISOString();
+    h.state.forecastImport = null; // 外に尋ねない
+    return h;
+  }
+
+  it("空・形ちがい・古い答えは異常", async () => {
+    const h = await good();
+    const old = { ...h, at: new Date(Date.now() - 30 * MIN).toISOString() };
+    const results = await Promise.all([null, {}, { ...h, v: 2 }, old, { ...h, at: "x" }].map((b) => run({ body: JSON.stringify(b) })));
+    for (const r of results) expect(r.problems).toEqual([expect.stringContaining("答えを読めません")]);
+  });
+
+  it("1回目が 502 でも、読み直して読めれば異常にせず、気づいたことに残す", async () => {
+    const r = await run({ status: 502, body: '{"error":"取得に失敗しました。"}' }, { body: JSON.stringify(await good()) });
+    expect(r.asked).toBe(2);
+    expect(r.problems).toEqual([]);
+    expect(r.notes.join()).toContain("1回目：アプリの /api/health が HTTP 502 を返しました（アプリの中で失敗、Ray ID abc123-KIX）");
+  });
+
+  it("2回とも 502 なら異常。アプリの返事でないことも分かる", async () => {
+    const r = await run({ status: 502, body: "<html>bad gateway</html>" });
+    expect(r.problems).toEqual([expect.stringContaining("HTTP 502 を返しました（アプリの返事ではない")]);
+    expect(r.problems[0]).toContain("手順 R-15・S2");
+  });
+
+  it("まともな答えは1回だけ読む", async () => {
+    const r = await run({ body: JSON.stringify(await good()) });
+    expect(r).toMatchObject({ asked: 1, problems: [] });
   });
 });

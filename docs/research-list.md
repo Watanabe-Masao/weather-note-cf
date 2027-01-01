@@ -104,16 +104,18 @@
 
 ## 作った物の棚卸し（近い順）
 
-正本の文書と仕組みの「棚卸し」の表から集めました。21行（まだ見ていない 20・必要 0・まだ言えない 1・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
+正本の文書と仕組みの「棚卸し」の表から集めました。23行（まだ見ていない 21・必要 0・まだ言えない 2・直す 0・代わりがある 0・やめる 0）。書き方は [thread-rules.md](thread-rules.md) の「作った物の棚卸し」にあります。
 
 | 次に見る日 | 見る物 | 書いてある文書 | 今の区分 | その日の問い |
 |---|---|---|---|---|
 | 2027-01-04 | 朝・昼前・昼過ぎ・夕方・日中の定義 `shared/timeBands.ts`・`shared/dayParts.ts` | [time-bands.md](time-bands.md) | まだ見ていない | なぜこの境目かが一目で分かるか。画面と肌感のために決めた区切りを、記事や見方のカードの「昼」（日差し）にも使ってよいか |
 | 2027-01-11 | 札の5層（事実・状態・重さ・見せ方・言葉）と、その見張り `test/layers`・`test/weight` | [engineering-principles.md](engineering-principles.md) | まだ見ていない | 見張りが止めた本物の間違いは何件で、見張りのせいで遠回りした PR は何件か。5つの分け方は、今の札の作り方に合っているか。説明がコードの注釈にしか無いままでよいか。 |
+| 2027-01-11 | マージの前の読み手（「作業の流れ」の5）`docs/thread-rules.md` | [thread-rules.md](thread-rules.md) | まだ言えない（2027-01-01）：10本の PR で試している所 | 「読み手：」の行がある PR は何本で、本物の間違いは何件か。10本で0件ならやめる。10本に届いていなければ延ばす |
 | 2027-01-18 | 比べる言葉（ふつう・平年・この時季・ここ5年）`shared/usual.ts`・`shared/recent.ts` | [data-selection.md](data-selection.md) | まだ見ていない | なぜこの幅と年数かが一目で分かるか。画面と記事で、同じ言葉が違う期間を指していないか |
 | 2027-01-18 | この文書 | [engineering-principles.md](engineering-principles.md) | まだ見ていない | `src/core/` の4つの層は、今の画面で使われているか。札の5層と同じ「層」の名前で、取り違えが起きていないか |
 | 2027-01-25 | 研究の行き先と、この棚卸しの仕組み `test/research`・`.github/workflows/stocktake.yml` | [thread-rules.md](thread-rules.md) | まだ言えない（2026-12-27）：始めたばかりで、日の来た物がまだ無い | 日の来た物は何件で、何件が決まったか。手間に見合うか。2週間で検査が落ちるのは強すぎないか。見合わなければやめる |
 | 2027-02-01 | この文書 | [lookback.md](lookback.md) | まだ見ていない | この文書どおりに書いた記事で、必須の指摘とやり直しは減ったか。誰も使っていない章はどれか |
+| 2027-02-01 | 「同じ形のくり返し」の印 `scripts/lookback-echo.mjs` | [lookback.md](lookback.md) | まだ見ていない | 印が付いた記事で、問いや結びを実際に変えたか。読み流されるだけなら、線を変えるか外す |
 | 2027-02-08 | 大事な決まりの台帳 `test/quality`・`.github/workflows/break-check.yml` | [test-quality.md](test-quality.md) | まだ見ていない | 台帳が落として見つけた本物の間違いは何件か。毎日の確認が見つけた物は何件か。毎日回す必要があるか |
 | 2027-02-15 | この文書 | [design-system.md](design-system.md) | まだ見ていない | 新しい画面を作るとき、どの章が読まれたか。今の画面と食い違う章はどれか。長さを減らせるか |
 | 2027-02-22 | 見張りの表をまとめて直す `scripts/ledgers.mjs`・`test/numbers`・`test/structure` | [test-quality.md](test-quality.md) | まだ見ていない | 表が止めた PR のうち、本当に直すべきだった物は何件で、数を書き直しただけの物は何件か |
@@ -136,6 +138,7 @@
 - 道具が作る文書（元のほうを見る）：[core-map.md](core-map.md)・[data-holdings.md](data-holdings.md)・[day-flow-words.md](day-flow-words.md)・[day-flow.md](day-flow.md)・[rain-shape.md](rain-shape.md)・[research-list.md](research-list.md)・[watch-list.md](watch-list.md)・[wpe-kinds.md](wpe-kinds.md)・[wpe-map.md](wpe-map.md)
 - `README.md`・`docs/data-map.md`・`docs/model-map.md`：今の作りの説明。作りを変えるときに直す
 - `docs/archive.md`・`docs/event-banner.md`・`docs/forecast-history.md`：1つの道具・画面の使い方。その仕事をするときに直す
+- `.github/workflows/holidays.yml`：週に1回データを照らすだけで、作業を止めない
 - `.github/workflows/typhoon-tracks.yml`：月に1回データを取るだけで、作業を止めない
 - `test/__snapshots__`：試験が使う記録
 - `test/data`・`test/ids`・`test/insights`・`test/reading`・`test/ui`・`test/words`・`test/x1`：計算と画面の試験。確かめる相手と一緒に直す

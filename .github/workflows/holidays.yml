@@ -1,0 +1,76 @@
+name: holidays
+
+# 祝日の一覧（2027-01-01 渡辺さん「カレンダーとしての取得から始めます」）：週に1回、内閣府の CSV をアプリの一覧（shared/holidays.ts）と照らす。
+# 違いがあれば、直した物を枝 data/holidays に置き、ラベル「holidays」の issue で知らせる。main には入れない（中身を見てから PR で入れる）。
+# 読めなかったとき・3月になっても来年の分が無いときも知らせ、読めなかった回は赤くする。違いが無くなれば issue を閉じる。
+# 定時は間引かれて遅れることがある（docs/runbook.md）。来年の分は2月に載るので、遅れてよい。
+# 出典：内閣府「国民の祝日」 https://www8.cao.go.jp/chosei/shukujitsu/gaiyou.html
+on:
+  schedule:
+    - cron: "23 21 * * 0" # 日本時間 月曜 6:23
+  workflow_dispatch:
+  # この仕組みを変える PR では、読んで照らす所だけを試す（枝と issue には触らない）。
+  pull_request:
+    paths:
+      - "scripts/holidays.mjs"
+      - ".github/workflows/holidays.yml"
+
+permissions:
+  contents: write
+  issues: write
+
+concurrency:
+  group: holidays-${{ github.ref }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: 内閣府の一覧と照らす
+        id: read
+        continue-on-error: true
+        run: |
+          curl -fsSL --retry 3 --max-time 60 -o "$RUNNER_TEMP/syukujitsu.csv" https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv
+          node scripts/holidays.mjs "$RUNNER_TEMP/syukujitsu.csv" --write > "$RUNNER_TEMP/notice.md"
+      - name: 知らせの文
+        run: |
+          if [ "${{ steps.read.outcome }}" != "success" ]; then
+            echo "内閣府の祝日の一覧を読めませんでした。変わったかどうかは分かりません。わけは [この回の記録]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID) にあります。" > "$RUNNER_TEMP/notice.md"
+          fi
+          if [ -s "$RUNNER_TEMP/notice.md" ]; then cat "$RUNNER_TEMP/notice.md"; else echo "内閣府の一覧と同じです。"; fi >> "$GITHUB_STEP_SUMMARY"
+      - name: 直した物を枝 data/holidays に置く
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && steps.read.outcome == 'success'
+        run: |
+          if git diff --quiet -- shared/holidays.ts; then echo "違いなし"; exit 0; fi
+          # 前の回と同じ中身なら、枝に触らない（PR の途中かもしれない）。
+          if git fetch -q origin data/holidays 2>/dev/null && git diff --quiet FETCH_HEAD -- shared/holidays.ts; then echo "もう置いてある"; exit 0; fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -B data/holidays
+          git commit -m "祝日の一覧を更新（内閣府「国民の祝日」）" -- shared/holidays.ts
+          git push -f origin data/holidays
+      - name: issue を開く・替える・閉じる
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notice="$RUNNER_TEMP/notice.md"
+          open=$(gh issue list --label holidays --state open --json number --jq '.[0].number // empty')
+          if [ -s "$notice" ]; then
+            if [ -z "$open" ]; then
+              gh label create holidays --color FBCA04 --description "祝日の一覧の知らせ（holidays.yml）" 2>/dev/null || true
+              gh issue create --title "祝日の一覧に、見てほしい事があります" --label holidays --body-file "$notice"
+            else
+              gh issue edit "$open" --body-file "$notice"
+            fi
+          elif [ -n "$open" ]; then
+            gh issue close "$open" --comment "内閣府の一覧と同じになりました。"
+          fi
+      - name: 読めなかった回は赤くする
+        if: steps.read.outcome != 'success'
+        run: exit 1

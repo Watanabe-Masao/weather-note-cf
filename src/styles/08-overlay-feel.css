@@ -28,7 +28,6 @@
   border: var(--stroke-hair) solid var(--line-soft);
   border-bottom: none;
   background:
-    linear-gradient(180deg, var(--effect-gloss), transparent 120px),
     var(--surface-overlay);
   box-shadow: var(--shadow-overlay);
   outline: none;
@@ -217,7 +216,6 @@
   width: calc(var(--bm-step) - var(--bm-gap) + 4px);
   border: var(--stroke-select) solid var(--accent-base);
   border-radius: var(--radius-md);
-  box-shadow: var(--shadow-glow);
   pointer-events: none;
 }
 

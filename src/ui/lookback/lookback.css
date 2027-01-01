@@ -22,7 +22,7 @@
 .lb-axis { font-size: var(--size-xs); fill: var(--ink-tertiary); }
 .lb-num { fill: var(--ink-primary); font-size: var(--size-xs); font-weight: var(--weight-bold); font-family: var(--font-numeric); }
 /* 線の上に来ることのある字：面の色で縁を取り、線に紛れないようにする。 */
-.lb-fig .over { paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--space-1); stroke-linejoin: round; }
+.lb-fig .over { paint-order: stroke; stroke: var(--face); stroke-width: var(--space-1); stroke-linejoin: round; }
 .lb-num.hot { fill: var(--data-hot); }
 .lb-num.cold { fill: var(--data-cold); }
 /* 図の下の注は文なので、左にそろえる（札の足の右寄せは、短い言葉を左の言葉と 1 行に並べるため）。 */
@@ -86,11 +86,11 @@
 /* 同じ物差しの上の 2 点（それまでの記録と、この日）。 */
 .lb-points { margin-top: var(--space-3); }
 .lb-pt-span { stroke: var(--data-hot); stroke-width: var(--stroke-focus); }
-.lb-pt-from { fill: var(--surface-raised); stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
+.lb-pt-from { fill: var(--face); stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .lb-pt-to { fill: var(--data-hot); }
 .lb-points .lb-num { fill: var(--ink-secondary); }
 .lb-points /* 線の上に来ることのある字：面の色で縁を取り、線に紛れないようにする。 */
-.lb-fig .over { paint-order: stroke; stroke: var(--surface-inset); stroke-width: var(--space-1); stroke-linejoin: round; }
+.lb-fig .over { paint-order: stroke; stroke: var(--face); stroke-width: var(--space-1); stroke-linejoin: round; }
 .lb-num.hot { fill: var(--data-hot); }
 
 /* 予報の文の引用。 */
@@ -171,13 +171,13 @@
 
 /* 支える図：予報と記録を同じ軸に／前の日との比べ（SideFigs.tsx）。 */
 .lb-fc-line { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-dasharray: 3 3; }
-.lb-fc-dot { fill: var(--surface-raised); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
+.lb-fc-dot { fill: var(--face); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
 .lb-num.fc, .lb-num.prev { fill: var(--ink-primary); }
 .lb-key i.lb-fc-mark { display: inline-block; width: var(--space-2); height: var(--space-2); border-radius: 50%; box-shadow: inset 0 0 0 var(--stroke-select) var(--ink-primary); }
 .lb-key i.lb-obs-mark { display: inline-block; width: var(--space-3); height: var(--stroke-focus); background: var(--data-hot); }
 .lb-sky.rain.faint { fill: none; stroke: var(--data-rain); stroke-width: var(--stroke-select); }
 .lb-key i.lb-sky.rain.faint { background: none; box-shadow: inset 0 0 0 var(--stroke-select) var(--data-rain); }
-.lb-prev-min { fill: var(--surface-raised); stroke: var(--data-cold); stroke-width: var(--stroke-select); }
+.lb-prev-min { fill: var(--face); stroke: var(--data-cold); stroke-width: var(--stroke-select); }
 .lb-prev-dot { fill: var(--ink-secondary); }
 .lb-prev-bar { stroke: var(--line-strong); stroke-width: var(--space-1); stroke-linecap: round; }
 .lb-prev-gap { fill: none; stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); }
@@ -191,7 +191,7 @@
 .lb-sk-key.rec { border: var(--stroke-hair) solid var(--ink-primary); background: var(--surface-raised); }
 .lb-sk-key.idea { border: var(--stroke-hair) dashed var(--data-hot); background: color-mix(in srgb, var(--data-hot) 22%, var(--surface-raised)); }
 .lb-sk { fill: none; stroke: none; }
-.lb-sk.frame { fill: var(--surface-inset); }
+.lb-sk.frame { fill: var(--face); }
 .lb-sk.ground { fill: color-mix(in srgb, var(--ink-secondary) 50%, var(--surface-raised)); }
 .lb-sk.sea { fill: color-mix(in srgb, var(--data-rain) 60%, var(--surface-raised)); }
 .lb-sk.warm { fill: url(#lb-sk-warm); stroke: var(--data-hot); stroke-width: var(--stroke-hair); stroke-dasharray: 5 4; }
@@ -201,13 +201,13 @@
 .lb-sk.idea-head { fill: var(--data-hot); }
 .lb-sk.cold-arrow { stroke: var(--data-cold); stroke-width: var(--stroke-focus); stroke-dasharray: 6 4; stroke-linecap: round; }
 .lb-sk.cold-head { fill: var(--data-cold); }
-.lb-sk.rec-box { fill: var(--surface-raised); stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
+.lb-sk.rec-box { fill: var(--face); stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
 .lb-sk.rec-arrow { stroke: var(--ink-primary); stroke-width: var(--stroke-select); stroke-linecap: round; }
 .lb-sk.rec-head, .lb-sk.rec-dot { fill: var(--ink-primary); }
 .lb-sk.rec-line { stroke: var(--ink-primary); stroke-width: var(--stroke-hair); }
-.lb-sk.plate { fill: var(--surface-raised); }
+.lb-sk.plate { fill: var(--face); }
 /* 上から見た地図：海は面の色、陸は細い線で囲んだ薄い面（記録でも考えでもない、場所の下絵）。 */
-.lb-sk.map-sea { fill: var(--surface-raised); }
+.lb-sk.map-sea { fill: var(--face); }
 .lb-sk.land { fill: var(--line-strong); stroke: var(--ink-tertiary); stroke-width: var(--stroke-hair); stroke-linejoin: round; }
 .lb-sk-pat.warm { fill: color-mix(in srgb, var(--data-hot) 22%, var(--surface-raised)); }
 .lb-sk-pat.warm-mark { stroke: color-mix(in srgb, var(--data-hot) 60%, var(--surface-raised)); stroke-width: var(--stroke-select); }

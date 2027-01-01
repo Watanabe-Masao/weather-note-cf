@@ -138,11 +138,11 @@
     "n": 1,
     "cls": "weather"
   },
-  "src/ui/AirCompare.tsx#AirCompareDays:Math.max": {
+  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": {
     "n": 2,
     "cls": "weather"
   },
-  "src/ui/AirCompare.tsx#AirCompareHours:Math.max": {
+  "src/ui/AirCompare.tsx#AirDaysBody:Math.max": {
     "n": 2,
     "cls": "weather"
   },
@@ -162,11 +162,12 @@
     "n": 1,
     "cls": "draw"
   },
-  "src/ui/Chart.tsx#Chart:Math.max": {
-    "n": 2,
-    "cls": "draw"
+  "src/ui/Chart.tsx#ChartBody:Math.max": {
+    "n": 3,
+    "cls": "draw",
+    "why": "読み取りの欄で、並べた日のうち値がある日の数のいちばん多い行を探す（無い日の数の知らせ）。ほかは図の高さと目盛り。気象の値ではない"
   },
-  "src/ui/Chart.tsx#Chart:Math.min": {
+  "src/ui/Chart.tsx#ChartBody:Math.min": {
     "n": 1,
     "cls": "draw"
   },
@@ -306,6 +307,16 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/ui/PeriodStack.tsx#PeriodStack.axis:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の段の目盛りの上の端（重ねた札で同じ目盛りにする）。値としては言わない"
+  },
+  "src/ui/PeriodStack.tsx#PeriodStack.axis:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "棒の段の目盛りの下の端（重ねた札で同じ目盛りにする）。値としては言わない"
+  },
   "src/ui/RainAsOfCard.tsx#RainAsOfCard:Math.max": {
     "n": 1,
     "cls": "weather"
@@ -381,6 +392,16 @@
     "n": 1,
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+  },
+  "src/ui/chart/LinePlaces.tsx#Dots:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "並べた日を点で置く目盛りの端（図の幅）。画面に出す範囲の数は standing.stats の値"
+  },
+  "src/ui/chart/LinePlaces.tsx#Dots:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "並べた日を点で置く目盛りの端（図の幅）。画面に出す範囲の数は standing.stats の値"
   },
   "src/ui/chart/useChartRoom.ts#useChartRoom.measure:Math.max": {
     "n": 1,

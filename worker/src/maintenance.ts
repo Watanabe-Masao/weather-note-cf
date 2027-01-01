@@ -77,7 +77,7 @@ export async function maintenanceSummary(db: Db, now: number, env: UsageEnv & Ar
   const judged = h ? await part("判定", async () => judgeHealth(h as never, now), { problems: [], notes: [], held: [] } as ReturnType<typeof judgeHealth>) : { problems: [], notes: [], held: [] };
   const lastDup = await part("重なり", () => rows<{ at: string; detail: string }>(db, "SELECT at, detail FROM refetch_log WHERE stage = 'dupcheck' ORDER BY id DESC LIMIT 1"), []);
   const lastAudit = await part("表の点検", () => rows<{ at: string; detail: string }>(db, "SELECT at, detail FROM refetch_log WHERE stage = 'audit' ORDER BY id DESC LIMIT 1"), []);
-  const refetch = await part("取得の様子", () => refetchSummary(db, now, env.hasBucket, pendingOf(h?.state.completeness)), { perHour: 0, stages: [] } as Awaited<ReturnType<typeof refetchSummary>>);
+  const refetch = await part("取得の様子", () => refetchSummary(db, now, env.hasBucket, pendingOf(h?.state.completeness ?? undefined)), { perHour: 0, stages: [] } as Awaited<ReturnType<typeof refetchSummary>>);
   const errors = await part("エラーの記録", () => recentErrors(db, now), [] as ErrorRow[]);
   const weekly = await part("週の点検", () => lastWeeklyAudit(db), null);
   const offsite = await part("GitHub の控え", () => offsiteSummary(db, now, env), null);
@@ -86,7 +86,7 @@ export async function maintenanceSummary(db: Db, now: number, env: UsageEnv & Ar
     failed,
     judged,
     refetch,
-    completeness: h?.state.completeness,
+    completeness: h?.state.completeness ?? undefined,
     errors,
     room: h ? { d1Size: h.room.d1Size, d1WritesMonth: h.room.d1WritesMonth, r2: { bytes: h.room.r2.bytes, percentOfFree: h.room.r2.percentOfFree }, cronRunsLastDay: h.room.cron.runsLastDay, cronMissing: h.room.cron.missing } : null,
     lastDupCheck: lastDup[0] ? { at: lastDup[0].at, result: JSON.parse(lastDup[0].detail) as DupItem[] } : null,

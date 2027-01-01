@@ -49,10 +49,9 @@
   gap: var(--space-1);
   padding: var(--space-1);
   border-radius: var(--radius-lg);
-  border: var(--stroke-select) solid var(--accent-base);
+  border: var(--stroke-select) solid transparent;
   margin-top: var(--space-1);
-  background: linear-gradient(var(--accent-wash), var(--accent-wash)), var(--surface-inset);
-  box-shadow: 0 0 var(--space-4) var(--accent-glow);
+  background: color-mix(in srgb, var(--accent-base) 18%, transparent);
 }
 .ib-open.multi { padding-top: var(--space-3); }
 .ib-legend {
@@ -87,7 +86,6 @@
 .metrics .chip.on {
   color: var(--surface-base);
   background: var(--accent-base);
-  box-shadow: 0 var(--space-1) var(--space-4) var(--accent-glow);
   font-weight: var(--weight-bold);
 }
 
@@ -96,20 +94,12 @@
 .board {
   display: flex;
   flex-direction: column;
-  gap: var(--space-4);
+  gap: var(--space-7);
 }
 
 .side {
-  background: linear-gradient(180deg, var(--surface-raised), var(--surface-base));
-  border: var(--stroke-hair) solid var(--line-soft);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
+  /* 表は地にじかに置く（箱に入れない）。2 つの表は間で分ける。 */
   overflow: hidden;
-}
-
-/* The comparison side sits a shade deeper: the target is the subject, the comparison the reference. */
-.side-compare {
-  background: linear-gradient(180deg, var(--surface-base), var(--surface-inset));
 }
 
 .date-nav {
@@ -117,8 +107,7 @@
   grid-template-columns: auto auto auto minmax(0, 1fr) auto;
   align-items: center;
   justify-content: start;
-  padding: var(--space-1) var(--space-4) var(--space-1) var(--space-1);
-  border-bottom: var(--stroke-hair) solid var(--line-soft);
+  padding: var(--space-1) var(--space-2) var(--space-1) 0;
 }
 
 .date-nav-extra {
@@ -232,6 +221,7 @@
 
 .side-body {
   display: flex;
+  border-top: var(--stroke-hair) solid var(--line-strong);
 }
 
 .labels,
@@ -248,7 +238,6 @@
   font-size: var(--size-sm);
   color: var(--ink-tertiary);
   padding-left: var(--space-4);
-  border-right: var(--stroke-hair) solid var(--line-soft);
 }
 
 /* One line per row, all in the same grey: the colour is the numbers' to carry (#151). */
@@ -396,8 +385,11 @@ button.label-feel:active { transform: scale(0.97); }
   white-space: nowrap;
 }
 
+/* 主な値（最高・最低・その項目の値）は太く、添える値（平均・寒暖差）は細く小さく：読む順を太さで示す。 */
 .cell-value {
   font-size: var(--size-md);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.03em; /* 太字で広がる分を詰める：狭い幅で列からはみ出すと、右の「]」（資料不足）に重なる */
 }
 
 /* The grid (#151 一文字ずつ): in each day's column the numbers are right-aligned on one line, a
@@ -413,8 +405,11 @@ button.label-feel:active { transform: scale(0.97); }
 .strip-col .cell-value:has(> .no-value),
 .strip-col .cell-value:has(> .skeleton) { text-align: center; padding-right: 0; }
 
-.cell-value.minor {
+.cell-value.minor,
+.strip-col.is-center .cell-value.minor {
   font-size: var(--size-base);
+  font-weight: var(--weight-regular);
+  letter-spacing: normal;
   color: var(--ink-secondary);
 }
 
@@ -519,12 +514,10 @@ button.label-feel:active { transform: scale(0.97); }
   position: absolute;
   z-index: var(--layer-band);
   pointer-events: none;
-  border: var(--stroke-select) solid var(--accent-base);
+  border: var(--stroke-select) solid transparent;
   border-radius: var(--radius-md);
-  background: linear-gradient(180deg, color-mix(in srgb, var(--accent-base) 8%, transparent), color-mix(in srgb, var(--accent-base) 3%, transparent));
-  box-shadow:
-    0 0 0 1px color-mix(in srgb, var(--accent-base) 8%, transparent),
-    0 0 22px var(--accent-glow);
+  /* 選んでいる日は塗りで示す（縁の光は使わない）。 */
+  background: color-mix(in srgb, var(--accent-base) 18%, transparent);
   transition:
     top var(--motion-base) var(--ease-standard),
     height var(--motion-base) var(--ease-standard);
@@ -534,5 +527,5 @@ button.label-feel:active { transform: scale(0.97); }
 .center-band.apart {
   border-style: dashed;
   border-color: color-mix(in srgb, var(--accent-base) 60%, transparent);
-  box-shadow: none;
+  background: none;
 }

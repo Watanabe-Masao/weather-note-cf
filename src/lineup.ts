@@ -25,8 +25,10 @@ export interface LineState {
   linked: boolean;
   /** 個別のときの、並びのもとの日。 */
   base: string;
+  /** もとの日から何個さかのぼって並べるか（0 は全部。src/lineupRead.ts の LINE_SIZES）。「日付を選ぶ」では使わない。 */
+  size: number;
 }
-export const LINE_OFF: LineState = { on: false, mode: "sameDate", k: 1, days: [], pick: null, linked: true, base: "" };
+export const LINE_OFF: LineState = { on: false, mode: "sameDate", k: 1, days: [], pick: null, linked: true, base: "", size: 10 };
 
 /** 並びの 1 列。date が null の列は、その年に同じ日付が無い（2 月 29 日）。 */
 export interface Slot {
@@ -59,10 +61,10 @@ export function lineDate(base: string, mode: Exclude<CompareMode, "custom">, k: 
 }
 
 /** もとの日を含む並び（古い日が左）。last より先の日は並べない。 */
-function slotsOf(base: string, mode: CompareMode, days: readonly string[], last: string): Slot[] {
+function slotsOf(base: string, mode: CompareMode, days: readonly string[], last: string, size: number): Slot[] {
   if (mode === "custom") return [...new Set([...days, base])].sort().map(slotOf);
   const out: Slot[] = [slotOf(base)];
-  for (let k = 1; k <= MAX_BACK[mode]; k++) {
+  for (let k = 1; k <= Math.min(MAX_BACK[mode], size || Infinity); k++) {
     const date = lineDate(base, mode, k);
     const year = date ? +date.slice(0, 4) : +base.slice(0, 4) - k;
     if (date ? date < LINE_FIRST_DAY || date > last : year < +LINE_FIRST_DAY.slice(0, 4)) break;
@@ -96,7 +98,7 @@ interface LineView {
 /** 下の表の並びと、真ん中の日。 */
 export function lineupOf(v: LineView, last: string): Lineup {
   const base = v.line.linked ? v.target : v.line.base;
-  const slots = slotsOf(base, v.line.mode, v.line.days, last);
+  const slots = slotsOf(base, v.line.mode, v.line.days, last, v.line.size);
   const home = slots.findIndex((s) => s.date === base);
   const at = (i: number): Lineup => ({ slots, base, look: slots[i].date, k: Math.abs(i - home) });
   if (v.line.mode === "custom") {
@@ -128,16 +130,23 @@ export function stepLine(l: Lineup, n: number): string | null {
   return d === l.look ? null : d;
 }
 
+/** 真ん中の列が、並びの何番目か。 */
+export const lineAtOf = (l: Lineup): number => l.slots.findIndex((s) => s.date === (l.look ?? l.base));
+
 /** 真ん中から前後 radius 列の、日のある日（取得を頼む範囲）。 */
 export function nearSlots(l: Lineup, radius: number): string[] {
-  const i = l.slots.findIndex((s) => s.date === (l.look ?? l.base));
+  const i = lineAtOf(l);
   return l.slots.slice(Math.max(0, i - radius), i + radius + 1).flatMap((s) => (s.date ? [s.date] : []));
 }
 
-/** 並びの中の日を真ん中に置く。並びに無い日は「日付を選ぶ」に足す。 */
+/** 並びの中の日を真ん中に置く。並べる数の外にある日なら、並べる数を全部に広げる。どの並びにも無い日は「日付を選ぶ」に足す。 */
 export function lookAt<V extends LineView>(v: V, date: string, last: string): V {
   const { slots, base } = lineupOf(v, last);
   const i = slots.findIndex((s) => s.date === date);
+  if (i < 0 && v.line.mode !== "custom" && v.line.size) {
+    const all = { ...v, line: { ...v.line, size: 0 } };
+    if (lineupOf(all, last).slots.some((s) => s.date === date)) return lookAt(all, date, last);
+  }
   if (v.line.mode !== "custom" && i >= 0) return { ...v, line: { ...v.line, k: Math.abs(i - slots.findIndex((s) => s.date === base)) } };
   const days = i >= 0 ? v.line.days : [...v.line.days, date].sort();
   return { ...v, line: { ...v.line, mode: "custom", days, pick: date } };
