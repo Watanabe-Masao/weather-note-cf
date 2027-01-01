@@ -21,7 +21,7 @@ def lineup_steps(pg, calm, check, txt):
         opener = pg.locator("[aria-label='グラフを開く']")
         if opener.count(): opener.click(); calm()
         ys = pg.locator(f"{sel} .chart-line-day").all_text_contents()
-        check(f"LU7 {item}：図の列も毎年の並びで、対象日の値は横の線", "11/10’25" in ys and "11/10’23" in ys and pg.locator(f"{sel} .chart-target-lines line").count() >= 1, str(ys))
+        check(f"LU7 {item}：図の列も毎年の並びで、対象日の値は横に通り、別の年の日を線でつながない", "11/10’25" in ys and "11/10’23" in ys and pg.locator(f"{sel} .chart-target-lines line").count() >= 1 and pg.locator(f"{sel} path[fill='none'][d*='L']").count() == 0, str(ys))
         if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-{item}.png", full_page=False)
     pg.locator(".ib-cat[data-items~='temp']").first.click(); calm()
     shut = pg.locator("[aria-label='グラフを小さくする']")

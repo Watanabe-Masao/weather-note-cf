@@ -17,8 +17,8 @@ import { hourlyExtreme } from "../chartMetrics";
 import { useAir, useAirDays, useMeasured } from "../data/air";
 import type { WeatherStore } from "../data/store";
 import type { NowPoint } from "../nowPoint";
-import { DATA, lineLook, RADIUS } from "../design/tokens";
-import { ForecastHatch, InfoNote } from "./kit";
+import { barLook, barPath, DATA, lineLook, RADIUS, SHAPE } from "../design/tokens";
+import { BarSample, ForecastHatch, InfoNote } from "./kit";
 import { LineDates, TargetLines } from "./chart/LineMarks";
 import type { Slot } from "../lineup";
 
@@ -86,6 +86,7 @@ function Panels({
   }
   const H = at - GAP + 34;
   const colW = (W - LEFT - RIGHT) / n;
+  const bw = colW * SHAPE.range.lined;
   return (
     <svg viewBox={`0 0 ${W} ${H}`} className="ac-chart" role="img" aria-label={aria}>
       <defs>
@@ -132,9 +133,9 @@ function Panels({
             </text>
             {through && <TargetLines items={[{ key: p.key, v: p.b[0], color: p.color }]} yOf={y} left={LEFT} right={W - RIGHT} />}
             {!through && <path d={line(p.b)} fill="none" stroke={lb.stroke} strokeWidth={lb.strokeWidth} strokeDasharray={lb.strokeDasharray} opacity={lb.opacity} />}
-            <path d={line(p.a)} fill="none" stroke={la.stroke} strokeWidth={la.strokeWidth} />
+            {!through && <path d={line(p.a)} fill="none" stroke={la.stroke} strokeWidth={la.strokeWidth} />}
             {!through && p.b.map((v, i) => v != null && <circle key={`b${i}`} cx={fx(i)} cy={y(v)} r={2.6} className="ac-dot-b" stroke={p.color} opacity={lb.opacity} />)}
-            {p.a.map((v, i) => v != null && <circle key={`a${i}`} cx={fx(i)} cy={y(v)} r={2.8} fill={p.color} />)}
+            {p.a.map((v, i) => v != null && (through ? <path key={`a${i}`} d={barPath(fx(i) - bw / 2, y(v), bw, y(0) - y(v))} {...barLook("target", p.color)} /> : <circle key={`a${i}`} cx={fx(i)} cy={y(v)} r={2.8} fill={p.color} />))}
             {numbers &&
               p.a.map(
                 (v, i) =>
@@ -227,7 +228,7 @@ export function AirCompareDays({
         ))}
       />
       <p className="aq-legend">
-        <span className="ac-key a" />
+        {slots ? <BarSample day="target" /> : <span className="ac-key a" />}
         {slots ? "並べた日" : "対象の日"}
         {slots ? <i className="ls-target-line" /> : <span className="ac-key b" />}
         {slots ? (target === today ? "今日" : "対象の日") : "比べる日"}

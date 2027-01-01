@@ -53,7 +53,7 @@ export function runsOf(points: Point[]): Point[][] {
 }
 
 /** Width of a 幅 bar: a share of a day, at most SHAPE.range.maxWidth. */
-export const rangeWidth = (step: number) => Math.min(SHAPE.range.maxWidth, step * SHAPE.range.share);
+export const rangeWidth = (step: number, lined = false) => (lined ? step * SHAPE.range.lined : Math.min(SHAPE.range.maxWidth, step * SHAPE.range.share));
 
 /**
  * 幅: each day's 最高〜最低 as one rounded bar — the target filled from the 最高 colour down to the
@@ -63,7 +63,7 @@ export const rangeWidth = (step: number) => Math.min(SHAPE.range.maxWidth, step 
 export function RangeBars({
   id,
   colors,
-  step,
+  width: bw,
   yOf,
   target,
   compare,
@@ -71,13 +71,12 @@ export function RangeBars({
   id: string;
   /** Top and bottom colours (気温: 最高の色から最低の色へ; 視程: one colour). */
   colors: [string, string];
-  step: number;
+  width: number;
   yOf: (v: number) => number;
   target: { max: Point[]; min: Point[]; mean: Point[] | null };
-  /** 並べるでは無い（対象日は横に通す線。棒は列の真ん中に）。 */
+  /** 並べるでは無い（対象日は横に通す帯。棒は列の真ん中に）。 */
   compare: { max: Point[]; min: Point[] } | null;
 }) {
-  const bw = rangeWidth(step);
   const R = SHAPE.range;
   const capsule = (x: number, hi: number, lo: number) => {
     const y = yOf(hi);

@@ -1,12 +1,22 @@
-// 並べるの日別の図（src/ui/Chart.tsx）だけが使う部品：対象日の値を横に通す線と、列の下の日付と年。
+// 並べるの日別の図（src/ui/Chart.tsx）だけが使う部品：1 日ずつの地、対象日の値を横に通す帯か線、列の下の日付と年。
 import { dayTone, weekdayOf } from "../../../shared/holidays";
-import { lineLook } from "../../design/tokens";
+import { lineLook, RADIUS } from "../../design/tokens";
 import type { Slot } from "../../lineup";
 
-/** 対象日の値：どの列とも見比べられるように、横いっぱいに通す。数は上の読み取りの表にあるので書かない。 */
-export function TargetLines({ items, yOf, left, right }: { items: { key: string; v: number | null; color: string }[]; yOf: (v: number) => number; left: number; right: number }) {
+/** 1 日ずつ離した地。並ぶのは続きの日でないので、列の間を空けて、流れに見えないようにする。 */
+export function DayTiles({ slots, xOf, step, top, bottom }: { slots: (Slot | null)[]; xOf: (i: number) => number; step: number; top: number; bottom: number }) {
+  return (
+    <g className="chart-day-tiles" aria-hidden>
+      {slots.map((s, i) => s && <rect key={s.id} x={xOf(i) - step / 2 + 2} y={top - 4} width={step - 4} height={bottom - top + 4} rx={RADIUS.md} />)}
+    </g>
+  );
+}
+
+/** 対象日の値：どの列とも見比べられるように、横いっぱいに通す。幅のある項目は最高から最低までの帯、ほかは線。数は上の読み取りの表にあるので書かない。 */
+export function TargetLines({ band, items, yOf, left, right }: { band?: [number | null, number | null] | null; items: { key: string; v: number | null; color: string }[]; yOf: (v: number) => number; left: number; right: number }) {
   return (
     <g className="chart-target-lines" aria-hidden>
+      {band?.[0] != null && band[1] != null && <rect x={left} width={right - left} y={yOf(band[0])} height={yOf(band[1]) - yOf(band[0])} />}
       {items.map(({ key, v, color }) => v != null && <line key={key} x1={left} x2={right} y1={yOf(v)} y2={yOf(v)} stroke={color} opacity={lineLook("compare", color).opacity} />)}
     </g>
   );

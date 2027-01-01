@@ -37,7 +37,7 @@ import { ChartNotes } from "./chart/ChartNotes";
 import { ChartChips } from "./chart/ChartChips";
 import { useChartRoom } from "./chart/useChartRoom";
 import { BUFFER, useScrub } from "./chart/useScrub";
-import { LineDates, TargetLines } from "./chart/LineMarks";
+import { DayTiles, LineDates, TargetLines } from "./chart/LineMarks";
 import type { Slot } from "../lineup";
 
 interface Props {
@@ -61,7 +61,7 @@ interface Props {
   nounOf?: (day: string) => Said | null;
   /** 画面の上に今日の答え（src/todayAnswer.ts）が出ているとき、その相手の日（出ていなければ null）。同じ差の 1 文をここで言わない（todayAnswerSays）。 */
   todayAnswered?: string | null;
-  /** 並べる（src/lineup.ts）：横の並びを、毎日でなく下の表の並びにする。塗りは並べた日の値、対象日の値は横に通す線。 */
+  /** 並べる（src/lineup.ts）：横の並びを、毎日でなく下の表の並びにする。続きの日でないので線でつながず、1 日ずつ離した棒にする。対象日の値は横に通す帯か線。 */
   line?: { slots: Slot[]; at: number } | null;
 }
 // Bottom: two rows of dates (the target days, then their comparison days).
@@ -80,6 +80,12 @@ const RANGE: Partial<Record<ChartMetric["id"], { top: string; bottom: string; me
   visibility: { top: "visibilityMax", bottom: "visibilityMin", mean: "visibilityMedian", meanName: "中央値", from: "visibility", to: "visibility", what: "最大（上）から最小（下）", name: "視程" },
 };
 
+/** 並べるで、幅の棒にする項目（ほかは 0 からの棒）。気圧は、日別では線だけなのでここにだけ置く。 */
+const LINE_RANGE: typeof RANGE = {
+  ...RANGE,
+  pressure: { top: "pressureMax", bottom: "pressureMin", mean: "pressure", meanName: "平均", from: "pressureHigh", to: "pressureLow", what: "最高（上）から最低（下）", name: "気圧" },
+};
+
 /** The plot is never smaller than this (a short sheet scrolls instead), nor the graph taller than MAX_SVG. */
 const MIN_PLOT = 150;
 const MAX_SVG = 640;
@@ -93,8 +99,11 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const { shown, toggle, reset } = useHidden(metric);
   const [look, setLook] = useLook();
   // 幅: the items whose two series are one day's range (RANGE); other pairs are not drawn this way.
-  const rk = RANGE[metric.id] ?? null;
-  const range = !!rk && look === "range";
+  const rk = (line ? LINE_RANGE : RANGE)[metric.id] ?? null;
+  const range = !!rk && (!!line || look === "range");
+  // 0 からの棒で描くか。並べるでは、幅の棒にしない項目の全部（湿度・風も、線でつながない）。
+  const bars = line ? !range : metric.chart === "bar";
+  const zero = metric.zero || (!!line && bars);
   const spreadOn = !!metric.spread && shown("spread");
   // In 幅 the bar is the 最高〜最低 itself: those two are drawn by it, whatever their chips said.
   const ranged = (key: string) => range && (key === rk!.top || key === rk!.bottom);
@@ -115,6 +124,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const underWords = [...(metric.id === "temp" ? ["寒暖差"] : []), ...(metric.under ?? []).map((r) => r.label)];
   const frame = { ...PAD, left: Math.max(PAD.left, 12 + 11 * Math.max(0, ...underWords.map((l) => l.length))) };
   const step = (w - frame.left - PAD.right) / 7;
+  const bw = rangeWidth(step, !!slots);
   const xOf = (i: number) => frame.left + step * (i - BUFFER + 0.5);
   // Long press (or mouse hover) scrubs: a guide follows the finger and the card above reads that day.
   const scrubbing = useRef(false);
@@ -143,7 +153,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   // What is drawn as lines (and dots): in 幅, everything but 最高・最低.
   const lineSeries = series.filter(({ s }) => !ranged(s.key));
   // 列に描く物。並べるでは、対象日は列ごとに描かず、横に通す線（TargetLines）にする。
-  const marks = (metric.chart === "bar" ? series : lineSeries).filter((x) => !slots || !x.compare);
+  const marks = (bars ? series : lineSeries).filter((x) => !slots || (!x.compare && (bars || !x.s.thin)));
   const pick = (key: string, compare: boolean) => all.find((x) => x.s.key === key && x.compare === compare)!;
 
   // Rows of small numbers under the plot: the spread (temperature), rain chance and snow (rain).
@@ -187,28 +197,29 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   // axis to 0 and left a third of the graph empty).
   // 量の棒（降水・日照など）は見えている 7 日だけで決める（12/10 渡辺さん A）：日による差が大きく、見えない隣の日の大雨
   // （80mm）が目盛りを決めると、見ている日の棒がつぶれる（12/10 22:46 の画面）。線は今までどおり隣の日まで。
-  const edge = metric.chart === "bar" ? 0 : 1;
+  const edge = bars || slots ? 0 : 1;
   const values = series
     .flatMap((x) => x.points.filter((_, i) => i >= BUFFER - edge && i <= BUFFER + 6 + edge).map((p) => p.v))
     .filter((v): v is number => v != null);
   let lo = values.length ? Math.min(...values) : 0;
   let hi = values.length ? Math.max(...values) : 1;
-  if (metric.zero) lo = 0;
+  if (zero) lo = 0;
   const nothing = metric.emptyNote && !values.some((v) => v > 0);
   // Room for the value labels above the highest point and below the lowest (SHAPE.valueLabel),
   // as a share of the plot's height, so a label is never cut by the frame.
-  const labelled = metric.chart === "line" && series.some(({ s }) => s.valueLabel);
+  const labelled = (metric.chart === "line" || !!slots) && series.some(({ s }) => slots || s.valueLabel);
   const plotH = H - PAD.top - bottom;
   const room = labelled ? ((hi - lo) * (SHAPE.valueLabel.below + 2)) / Math.max(1, plotH - 2 * (SHAPE.valueLabel.below + 2)) : 0;
   // A little room beyond the values (the labels' room when there are labels); the round ticks widen
   // it further. 12% here as well used to tip the axis a whole step lower (0 to 30 for 7 to 26 ℃).
   const pad = Math.max((hi - lo) * 0.04, metric.unit === "℃" ? 0.5 : 0.25, room);
   if (lo !== 0) lo -= pad;
+  // 並べるの棒は、いちばん高い棒の上にも数を置く（上限のある項目は上限まで）。
   hi = metric.max ?? hi + pad;
   // Round ticks, widened to whole steps (a fixed top such as 100% stays).
   const nice = niceTicks(lo, hi, 5);
   if (metric.max == null) hi = nice.hi;
-  lo = metric.zero ? Math.max(0, nice.lo) : nice.lo;
+  lo = zero ? Math.max(0, nice.lo) : nice.lo;
   const ticks = nice.ticks.filter((t) => t >= lo - 1e-9 && t <= hi + 1e-9);
   const yOf = (v: number) => PAD.top + ((hi - v) * (H - PAD.top - bottom)) / (hi - lo);
   const shownIndex = scrub ?? BUFFER + 3;
@@ -319,7 +330,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           </>
         }
       />
-      {rk && (
+      {rk && !slots && (
         <div className="chart-look">
           <Segmented
             label={`${rk.name}の見せ方`}
@@ -337,7 +348,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         <defs>
           <ForecastHatch id={`fc-${metric.id}`} />
           <clipPath id={`plot-${metric.id}`}>
-            <rect x={frame.left - 4} y={0} width={w - frame.left - PAD.right + 8} height={H} />
+            <rect x={frame.left - (slots ? 0 : 4)} y={0} width={w - frame.left - PAD.right + (slots ? 0 : 8)} height={H} />
           </clipPath>
         </defs>
         {ticks.map((t) => (
@@ -357,6 +368,15 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         </text>
 
         <g clipPath={`url(#plot-${metric.id})`}>
+        {slots && (
+          <TargetLines
+            band={range ? [pick(rk!.top, true).points[0].v, pick(rk!.bottom, true).points[0].v] : null}
+            items={series.filter((x) => x.compare && (range ? ranged(x.s.key) : !x.s.thin)).map(({ s, points }) => ({ key: s.key, v: points[0].v, color: COLORS[s.tone] }))}
+            yOf={yOf}
+            left={frame.left}
+            right={w - PAD.right}
+          />
+        )}
         <g style={pan.style}>
         {/* Forecast days: hatched behind everything, 予報 over the first of them. */}
         {days.map((d, i) => {
@@ -365,7 +385,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           return (
             <g key={`fc-${d}`}>
               <rect x={xOf(i) - step / 2} y={PAD.top} width={step} height={H - PAD.top - bottom} fill={`url(#fc-${metric.id})`} className="chart-forecast" />
-              {first && (
+              {first && !slots && (
                 <text x={xOf(i) - step / 2 + 4} y={PAD.top + 10} className="chart-forecast-label">
                   予報
                 </text>
@@ -373,10 +393,11 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             </g>
           );
         })}
+        {slots && <DayTiles slots={slots} xOf={xOf} step={step} top={PAD.top} bottom={H - bottom} />}
         {spreadOn && !range && <Spread top={pick("max", false).points} low={pick("min", false).points} yOf={yOf} />}
         {range && (
           <RangeBars
-            step={step}
+            width={bw}
             yOf={yOf}
             id={metric.id}
             colors={[COLORS[rk!.from], COLORS[rk!.to]]}
@@ -385,19 +406,19 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
           />
         )}
 
-        {metric.chart === "bar"
+        {bars
           ? marks.map(({ s, compare, points }) =>
               points.map((p, i) =>
                 p.v == null ? null : (
                   <path
                     key={`${s.key}-${compare}-${i}`}
-                    d={barPath(p.x + (slots ? -step * 0.2 : compare ? 1 : -step * 0.32), yOf(p.v), step * (slots ? 0.4 : 0.3), Math.max(0, yOf(0) - yOf(p.v)))}
+                    d={barPath(p.x + (slots ? -bw / 2 : compare ? 1 : -step * 0.32), yOf(p.v), slots ? bw : step * 0.3, Math.max(0, yOf(0) - yOf(p.v)))}
                     {...barLook(compare ? "compare" : "target", COLORS[s.tone])}
                   />
                 ),
               ),
             )
-          : marks.map(({ s, compare, points }) => {
+          : !slots && marks.map(({ s, compare, points }) => {
               // The rule (tokens.ts): which day by form, a second series (平均) thinner. One path per
               // unbroken run (a missing day breaks it), so the joins are round and a dash runs on.
               const look = lineLook(compare ? "compare" : "target", COLORS[s.tone], { weight: s.thin ? "minor" : "main" });
@@ -415,7 +436,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
                 />
               ));
             })}
-        {metric.chart === "line" &&
+        {!bars &&
           marks.filter(({ s }) => !s.thin).map(({ s, compare, points }) =>
             points.map((p, i) =>
               p.v == null ? null : (
@@ -423,33 +444,33 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
                   key={`${s.key}-${compare}-dot-${i}`}
                   cx={p.x}
                   cy={yOf(p.v)}
-                  r={compare ? 2.5 : 3.2}
+                  r={compare ? 2.5 : slots ? 4 : 3.2}
                   fill={compare ? "var(--surface-base)" : COLORS[s.tone]}
-                  stroke={COLORS[s.tone]}
+                  stroke={slots ? "var(--surface-base)" : COLORS[s.tone]}
                   opacity={compare ? 0.75 : 1}
                 />
               ),
             ),
           )}
-        {metric.chart === "line" && (
+        {(metric.chart === "line" || slots) && (
           <ValueLabels
             yOf={yOf}
             top={PAD.top}
             bottom={H - bottom}
-            tagAt={days.findIndex((d) => typeOf(d) === "forecast")}
+            tagAt={slots ? -1 : days.findIndex((d) => typeOf(d) === "forecast")}
             items={series
-              .filter(({ s, compare }) => !compare && s.valueLabel)
+              .filter(({ s, compare }) => !compare && (slots ? !s.thin && s.key !== "feel" && !(bars && s.valueLabel === "below") : s.valueLabel))
               .map(({ s, points }) => ({
                 key: s.key,
-                side: s.valueLabel!,
+                side: s.valueLabel === "below" && !bars ? "below" : slots ? "above" : s.valueLabel!,
                 color: COLORS[s.tone],
                 digits: digitsOf(s.unit ?? metric.unit),
                 points,
                 // In 幅 the 最低 label sits under the bar's round foot (a bar is never shorter than wide).
                 // In 幅 the labels stand over the target's bar (left of the day's centre), and the 最低
                 // label sits under the bar's round foot (a bar is never shorter than it is wide).
-                ...(ranged(s.key) && !slots ? { dx: -rangeWidth(step) * SHAPE.range.offset } : {}),
-                ...(ranged(s.key) && s.key === rk!.bottom ? { floor: pick(rk!.top, false).points.map((p) => (p.v == null ? null : yOf(p.v) + rangeWidth(step))) } : {}),
+                ...(ranged(s.key) && !slots ? { dx: -bw * SHAPE.range.offset } : {}),
+                ...(ranged(s.key) && s.key === rk!.bottom ? { floor: pick(rk!.top, false).points.map((p) => (p.v == null ? null : yOf(p.v) + bw)) } : {}),
               }))}
           />
         )}
@@ -499,7 +520,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             />
           ))}
         </g>
-        {slots && <TargetLines items={series.filter((x) => x.compare && !x.s.thin).map(({ s, points }) => ({ key: s.key, v: points[0].v, color: COLORS[s.tone] }))} yOf={yOf} left={frame.left} right={w - PAD.right} />}
+        
         {/* The selected day: a frame fixed in the middle (like the tables' drum) — the days slide
             through it while panning; the background is kept for 予報. */}
         <rect x={xOf(3 + BUFFER) - step / 2 + 1} y={PAD.top - 4} width={step - 2} height={H - PAD.top - bottom + 4} rx={RADIUS.md} className="chart-center" />
@@ -535,14 +556,14 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
       </svg>
       {/* Legend in the graph's own marks, on one line: which day (lines, fills or round bars), 予報.
           Everything that explains rather than names (信頼度, what a bar or a number is) is behind ⓘ. */}
-      <InfoNote className="chart-key" more={<ChartNotes metric={metric} range={range ? rk!.what : null} meanName={rk?.meanName ?? "平均"} spread={spreadOn} feel={shown("feel") && lines.some((s) => s.key === "feel")} mean={!!rk && shown(rk.mean)} />}>
+      <InfoNote className="chart-key" more={<ChartNotes lined={!!slots} metric={metric} range={range ? rk!.what : null} meanName={rk?.meanName ?? "平均"} spread={spreadOn} feel={shown("feel") && lines.some((s) => s.key === "feel")} mean={!!rk && shown(rk.mean)} />}>
         <span className="line-legend">
           <span>
-            {metric.chart === "bar" ? <BarSample day="target" /> : range ? <RangeSample day="target" /> : <LineSample day="target" />}
+            {bars ? <BarSample day="target" /> : range ? <RangeSample day="target" /> : <LineSample day="target" />}
             {slots ? "並べた日" : "対象日"}
           </span>
           <span>
-            {slots ? <i className="ls-target-line" /> : metric.chart === "bar" ? <BarSample day="compare" /> : range ? <RangeSample day="compare" /> : <LineSample day="compare" />}
+            {slots ? <i className={range ? "ls-target-line band" : "ls-target-line"} /> : metric.chart === "bar" ? <BarSample day="compare" /> : range ? <RangeSample day="compare" /> : <LineSample day="compare" />}
             {slots ? roleOf?.(target) || "対象日" : "比較日"}
           </span>
           <span>
