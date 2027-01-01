@@ -13,7 +13,7 @@ export function SheetHead({ summary, face, metric, modeSelect, onFace, lined = f
     <div className="sheet-head">
       {summary ? (
         <>
-          <span className="sheet-head-title"><ItemIcon id="summary" /><span className="sheet-head-text">まとめ</span></span>
+          <span className="sheet-head-title"><ItemIcon id="summary" /><span className="sheet-head-text">{lined ? "並びのまとめ" : "まとめ"}</span></span>
           <span className="sheet-head-end">{modeSelect}</span>
         </>
       ) : face === "trend" ? (
@@ -47,7 +47,7 @@ export function SheetHead({ summary, face, metric, modeSelect, onFace, lined = f
               移り変わり
             </Button>
           ) : (
-            <span className="sheet-head-hint">日をタップで時間帯</span>
+            <span className="sheet-head-hint">{lined && metric.id !== "visibility" ? "日をタップで差" : "日をタップで時間帯"}</span>
           )}
           <span className="sheet-head-end">{modeSelect}</span>
         </>

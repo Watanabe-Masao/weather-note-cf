@@ -24,6 +24,27 @@ def lineup_steps(pg, calm, check, txt):
         check(f"LU7 {item}：図の列も毎年の並びで、対象日の値は横に通り、別の年の日を線でつながない", "11/10’25" in ys and "11/10’23" in ys and pg.locator(f"{sel} .chart-target-lines line").count() >= 1 and pg.locator(f"{sel} path[fill='none'][d*='L']").count() == 0, str(ys))
         if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-{item}.png", full_page=False)
     pg.locator(".ib-cat[data-items~='temp']").first.click(); calm()
+    # 読み取りは、並べた日の全体の中の位置。列を押すとその日との差、ボタンで戻る。
+    said = pg.locator(".line-places").inner_text()
+    check("LU8 読み取りは、過去10年と並べた中の位置・平均・範囲", "過去10年の同じ日付" in said and ("番目" in said or "いちばん" in said or "順位は" in said) and "範囲" in said, said)
+    pg.locator(".chart [role=button][aria-label='11月10日との差を見る']").nth(-3).click(); calm()
+    back = pg.get_by_text("‹ 全体の中の位置")
+    check("LU9 列を押すと差の欄に替わり、時間帯へのボタンも出る", back.count() == 1 and pg.locator(".lp-back").get_by_text("時間帯").count() == 1)
+    if back.count(): back.click(); calm()
+    # まとめ：期間の札が縦に重なり、横へ送ると同じ日どうしがそろったまま動く。
+    pg.locator(".ib-sum").click(); calm()
+    col = """() => [...document.querySelectorAll('.ps-date.ps-at')].map(e => [e.textContent, Math.round(e.getBoundingClientRect().left)])"""
+    a = pg.evaluate(col); pg.evaluate("document.querySelector('.ps-scroll').scrollLeft += 90"); b = pg.evaluate(col)
+    titles = pg.locator(".ps-title b").all_inner_texts()
+    check("LU10 まとめ：今年・去年・おととしの札が重なり、横へ一緒に動く", len(a) == 3 and len({x for _, x in a}) == 1 and len({x for _, x in b}) == 1 and a[0][1] != b[0][1] and [t[:4] for t in titles] == ["2026", "2025", "2024"], (str(a), str(b), str(titles)))
+    check("LU11 まとめも横にはみ出さない", pg.evaluate("document.documentElement.scrollWidth - innerWidth") == 0)
+    if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-period.png", full_page=False)
+    pg.get_by_text("全体の中の位置", exact=True).click(); calm()
+    rows = pg.locator(".lp-row[data-go]")
+    check("LU12 位置の面は7行で、行を押すとその項目の並びへ", rows.count() == 7, str(rows.count()))
+    if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-place.png", full_page=False)
+    rows.first.click(); calm()
+    check("LU13 項目の並びに戻る", "気温の並び" in txt(".sheet-head"), txt(".sheet-head"))
     shut = pg.locator("[aria-label='グラフを小さくする']")
     if shut.count(): shut.click(); calm()
     move = """async (n) => { const s = document.querySelector('.side-target .strip'); s.dispatchEvent(new TouchEvent('touchstart', { bubbles: true })); s.style.scrollSnapType = 'none';

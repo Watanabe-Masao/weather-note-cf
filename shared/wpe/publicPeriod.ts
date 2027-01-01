@@ -1,6 +1,7 @@
 // 期間の集計の公開の入口（WPE M6 Phase 7、12/18 R4-10 で shared/wpe/public.ts から分けた。中身は変えていない）。
 // 月・年のふり返り・週の札など、後から読む画面だけが呼ぶ。集計の演算の中身（registry.ts の OPS）はここから読むので、最初の JS に入らない。
 // 入口の確かめ（gate.ts の checkUse）は public.ts と同じで、登録の台帳（opCards.ts）を読む。
+import { ranksOf, statsOf } from "./ops/standing";
 import { checkUse, dataUseOf, jstNow, type UseAnswer, type UseRequest } from "./gate";
 import { meaningOf } from "./ledger";
 import { allowedMissing, PERIOD_DAYS } from "./needed";
@@ -321,3 +322,8 @@ function dataUseOfDelta(s: Series, now?: string): UseRequest["dataUse"] {
 const nextDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
 const prevDay = (t: string) => new Date(Date.parse(`${t}T00:00:00Z`) - 86_400_000).toISOString().slice(0, 10);
 
+/**
+ * 並べるの読み取り（src/lineupRead.ts）：とびとびに並べた日の値の統計値と、v の順位（v が無ければ null）。1 日に 1 つの値を数えるだけで、
+ * 気象の判定はしない。どの日を入れるか（欠測・資料不足・測り方の変わり目・読み込み中）は、呼ぶ側が先に決める。
+ */
+export const placeAmong = (values: number[], v: number | null) => ({ stats: statsOf(values), ranks: v == null ? null : ranksOf(values, v) });

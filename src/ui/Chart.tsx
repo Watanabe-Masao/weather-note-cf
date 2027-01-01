@@ -6,7 +6,11 @@
 import { dayStateOf, hoursStateOf } from "../data/dayStates";
 import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
-import { useContext, useRef } from "react";
+import { useContext, useRef, useState } from "react";
+import { lineTitle, othersOf } from "../lineupRead";
+import { LinePlaces } from "./chart/LinePlaces";
+import { placeRows } from "./chart/placeRows";
+import { lineWait, useLineDays } from "./chart/useLineDays";
 import { addDays, jstToday } from "../../shared/dates";
 import { dayTone } from "../../shared/holidays";
 import { type ChartMetric, extremeNote, graphSeries } from "../chartMetrics";
@@ -38,7 +42,8 @@ import { ChartChips } from "./chart/ChartChips";
 import { useChartRoom } from "./chart/useChartRoom";
 import { BUFFER, useScrub } from "./chart/useScrub";
 import { DayTiles, LineDates, TargetLines } from "./chart/LineMarks";
-import type { Slot } from "../lineup";
+import { type LineProp, LineSize } from "./chart/LineSize";
+import { lineAtOf } from "../lineup";
 
 interface Props {
   store: WeatherStore | null;
@@ -62,7 +67,9 @@ interface Props {
   /** 画面の上に今日の答え（src/todayAnswer.ts）が出ているとき、その相手の日（出ていなければ null）。同じ差の 1 文をここで言わない（todayAnswerSays）。 */
   todayAnswered?: string | null;
   /** 並べる（src/lineup.ts）：横の並びを、毎日でなく下の表の並びにする。続きの日でないので線でつながず、1 日ずつ離した棒にする。対象日の値は横に通す帯か線。 */
-  line?: { slots: Slot[]; at: number } | null;
+  line?: LineProp | null;
+  /** 並べるで、押した日の時間帯を開く。 */
+  onOpenHours?: (date: string) => void;
 }
 // Bottom: two rows of dates (the target days, then their comparison days).
 const PAD = { left: 34, right: 10, top: 14, bottom: 44 };
@@ -93,7 +100,7 @@ const MAX_SVG = 640;
 /** 表の 1 行の値と差を、読み取りの枠に渡す形に。 */
 const withDiffText = ({ a, b, diff }: ReturnType<typeof tableCells>) => ({ a, b, diff: signedDiffText(diff) });
 
-export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null, line = null }: Props) {
+export function Chart({ store, station, target, partner, metric, height = 190, onPickDay, onShiftDays, onToggleSun, roleOf, nounOf, todayAnswered = null, line = null, onOpenHours }: Props) {
   const feel = useContext(FeelContext);
   const beta = useContext(BetaContext);
   const { shown, toggle, reset } = useHidden(metric);
@@ -111,7 +118,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
   const { w, fit } = useChartRoom(ref);
 
   // Seven visible days plus a buffer on each side; index BUFFER is the first visible day.
-  const slots = line && Array.from({ length: 7 + 2 * BUFFER }, (_, i) => line.slots[line.at + i - 3 - BUFFER] ?? null);
+  const slots = line && Array.from({ length: 7 + 2 * BUFFER }, (_, i) => line.lineup.slots[lineAtOf(line.lineup) + i - 3 - BUFFER] ?? null);
   const days: (string | null)[] = slots ? slots.map((x) => x?.date ?? null) : Array.from({ length: 7 + 2 * BUFFER }, (_, i) => addDays(target, i - 3 - BUFFER));
   // 列の日と組になる日。並べるでは、どの列も対象日。
   const mate = (d: string | null) => (slots ? target : d && partner(d));
@@ -248,6 +255,19 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
     return out;
   })();
 
+  // 並べるの読み取り：ふだんは、並べた日の全体の中での対象日の位置。列を押すと、その日との差（下の GraphReadout）。
+  const [detail, setDetail] = useState(false);
+  const setDays = line ? othersOf(line.lineup, target) : [];
+  // 日照の線は日ごとの表の値なので、時間ごとは要らない。
+  const setHours = !!metric.needsHours && metric.id !== "light";
+  useLineDays(store, station, setDays, setHours);
+  const places = () => placeRows({
+    store, station, target, days: setDays, feel, metric,
+    keys: lines.filter((s) => !s.thin && s.key !== "feel" && !s.history && (ranged(s.key) || shown(s.key))).map((s) => s.key),
+    spread: range && metric.id !== "visibility" ? { top: rk!.top, bottom: rk!.bottom, label: metric.spread ?? "1日の幅" } : null,
+  });
+  const rowsOfPlace = line && !detail ? places() : null;
+
   // 触れた日の値の札と、その置き場。
   const guides = scrub == null ? [] : series
       .filter((x) => !x.compare && !x.s.thin)
@@ -268,7 +288,22 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
         </p>
       )}
       {metric.forecastOnly && <p className="chart-note">予報の日だけの値です（過去の日にはありません）</p>}
-      <GraphReadout
+      {rowsOfPlace && (
+        <LinePlaces
+          title={lineTitle(target, line!.lineup, line!.state.mode, dateLabel)}
+          size={<LineSize line={line!} />}
+          rows={rowsOfPlace}
+          {...lineWait(store, station, setDays, setHours)}
+          missing={setDays.length - Math.max(0, ...rowsOfPlace.map((r) => r.others.length))}
+        />
+      )}
+      {line && detail && (
+        <div className="lp-back">
+          <Button size="sm" onClick={() => setDetail(false)}>‹ 全体の中の位置</Button>
+          {shownPartner && onOpenHours && <Button size="sm" onClick={() => onOpenHours(shownPartner)}>{shortDay(shownPartner, target)} の時間帯</Button>}
+        </div>
+      )}
+      {!rowsOfPlace && <GraphReadout
         live={scrub != null}
         unit={metric.unit}
         title={dateLabel(shownDay)}
@@ -329,7 +364,7 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
             <PartsWeather store={store} station={station} date={shownDay} partner={shownPartner} />
           </>
         }
-      />
+      />}
       {rk && !slots && (
         <div className="chart-look">
           <Segmented
@@ -514,9 +549,9 @@ export function Chart({ store, station, target, partner, metric, height = 190, o
               y={0}
               width={step}
               height={H}
-              onClick={() => !pan.justDragged() && performance.now() - scrubbedAt.current > 350 && onPickDay(d)}
+              onClick={() => !pan.justDragged() && performance.now() - scrubbedAt.current > 350 && (slots && setDetail(d !== target), onPickDay(d))}
               role="button"
-              aria-label={`${+d.slice(5, 7)}月${+d.slice(8)}日の時間帯を見る`}
+              aria-label={`${+d.slice(5, 7)}月${+d.slice(8)}日${slots ? "との差" : "の時間帯"}を見る`}
             />
           ))}
         </g>
