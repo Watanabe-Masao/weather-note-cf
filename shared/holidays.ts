@@ -1,6 +1,6 @@
 // 内閣府「国民の祝日」（振替休日・国民の休日を含む）。weather-note から移植。
 // Source: https://www8.cao.go.jp/chosei/shukujitsu/syukujitsu.csv
-// Update yearly when the Cabinet Office publishes the next year.
+// 表は手で直さない。週に1回 .github/workflows/holidays.yml が照らし、変わったら知らせる（作り直す道具：scripts/holidays.mjs）。
 export const HOLIDAYS: Readonly<Record<string, string>> = {
   "1955-01-01": "元日",
   "1955-01-15": "成人の日",

@@ -136,6 +136,7 @@
 - 道具が作る文書（元のほうを見る）：[core-map.md](core-map.md)・[data-holdings.md](data-holdings.md)・[day-flow-words.md](day-flow-words.md)・[day-flow.md](day-flow.md)・[rain-shape.md](rain-shape.md)・[research-list.md](research-list.md)・[watch-list.md](watch-list.md)・[wpe-kinds.md](wpe-kinds.md)・[wpe-map.md](wpe-map.md)
 - `README.md`・`docs/data-map.md`・`docs/model-map.md`：今の作りの説明。作りを変えるときに直す
 - `docs/archive.md`・`docs/event-banner.md`・`docs/forecast-history.md`：1つの道具・画面の使い方。その仕事をするときに直す
+- `.github/workflows/holidays.yml`：週に1回データを照らすだけで、作業を止めない
 - `.github/workflows/typhoon-tracks.yml`：月に1回データを取るだけで、作業を止めない
 - `test/__snapshots__`：試験が使う記録
 - `test/data`・`test/ids`・`test/insights`・`test/reading`・`test/ui`・`test/words`・`test/x1`：計算と画面の試験。確かめる相手と一緒に直す

@@ -44,6 +44,7 @@ export const OUT = {
   "test/words": "計算と画面の試験。確かめる相手と一緒に直す",
   "test/x1": "計算と画面の試験。確かめる相手と一緒に直す",
   ".github/workflows/typhoon-tracks.yml": "月に1回データを取るだけで、作業を止めない",
+  ".github/workflows/holidays.yml": "週に1回データを照らすだけで、作業を止めない",
 };
 
 const isDate = (s) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
