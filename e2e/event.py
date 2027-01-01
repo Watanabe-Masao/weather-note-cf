@@ -314,6 +314,20 @@ with sync_playwright() as p:
     tap = pg.evaluate("document.querySelector('.ms-swipe-hint').classList.contains('on')")
     check("満月の物語（ふだんの設定）：手で送って止まると、今までどおり下の案内が出る", hint[0] > 0 and tap, {"出ていた回数": hint[0]})
     ctx.close()
+    # 押せると気づかせる光は、絵の月に重なる（1/1：月が左の端に寄ったウルフムーンの帯で、光だけが月の右に出ていた）。
+    # 絵の月（左 4 割の、明るく黄みのある所）の中心と、光の中心を、画面で比べる。
+    for name, at in (("ビーバームーン", "2026-11-24T11:00:00Z"), ("ウルフムーン", "2027-01-22T11:00:00Z")):
+        ctx, pg, asked = page(b, at, "navy")
+        pg.wait_for_function("(document.querySelector('.brand-art img') || {}).naturalWidth > 0", timeout=5000)
+        m = pg.evaluate("""() => {
+          const i = document.querySelector('.brand-art img'), c = document.createElement('canvas'), W = c.width = i.naturalWidth, H = c.height = i.naturalHeight;
+          const g = c.getContext('2d'); g.drawImage(i, 0, 0); const d = g.getImageData(0, 0, W, H).data, xs = [], ys = [];
+          for (let y = 0; y < H; y++) for (let x = 0; x < W * 0.4; x++) { const p = (y * W + x) * 4; if (d[p] > 215 && d[p + 1] > 180 && d[p + 2] > 110 && d[p + 2] < 215) { xs.push(x); ys.push(y); } }
+          const mid = (a) => a.sort((p, q) => p - q)[a.length >> 1], b = document.querySelector('.brand-art').getBoundingClientRect(), s = getComputedStyle(document.querySelector('.brand-art'), '::before');
+          return { n: xs.length, moon: [mid(xs) / W * 100, mid(ys) / H * 100], glow: [parseFloat(s.left) / b.width * 100, parseFloat(s.top) / b.height * 100], shift: s.translate };
+        }""")
+        check(f"見出しの光は絵の月に重なる（{name}）", m["n"] > 300 and m["shift"].startswith("-50%") and abs(m["moon"][0] - m["glow"][0]) < 3 and abs(m["moon"][1] - m["glow"][1]) < 20, m)
+        ctx.close()
     # 5:00 の切り替え（12/22 の独立検証。イベントの一日は日本時間の 5:00 で替わる＝20:00Z）。開いたままの画面も、ほかの用事で描き
     # 直されるのを待たずに替わる：5:00 の数秒前に開いて、帯がしまわれるのを待つ（前は 6〜25 分かかった）。
     ctx, pg, asked = page(b, "2026-12-23T19:59:52Z", "navy")
