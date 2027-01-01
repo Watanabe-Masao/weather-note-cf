@@ -972,6 +972,11 @@
   "n": 1,
   "why": "秋分の問いの、春分と秋分の日の入りの差（分の小数）を分にそろえて言う（日の出入りの計算の時間）"
  },
+ "src/lineup.ts#lineDate:Math.round": {
+  "kind": "time",
+  "n": 1,
+  "why": "同じ曜日の k 年前の日数（7 日の倍数）"
+ },
  "src/metrics.ts#format:Math.round": {
   "kind": "ratio",
   "n": 1,
@@ -1457,6 +1462,11 @@
   "kind": "other",
   "n": 3,
   "why": "AI の使用量（ニューロン）と秒"
+ },
+ "src/ui/Roll.tsx#read:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "横送りの位置から、何日ぶん滑ったか"
  },
  "src/ui/SeasonWalk.tsx#SeasonWalk:Math.floor": {
   "kind": "geom",

@@ -219,9 +219,9 @@ export function DangerButton({ label, armedLabel, onConfirm, disabled, block = t
 }
 
 /** A round icon button: 36 px to see (sm 32), 44 px to press (#310). */
-export function IconButton({ label, onClick, children, size = "md", disabled }: { label: string; onClick: () => void; children: ReactNode; size?: "md" | "sm"; disabled?: boolean }) {
+export function IconButton({ label, onClick, children, size = "md", disabled, expanded }: { label: string; onClick: () => void; children: ReactNode; size?: "md" | "sm"; disabled?: boolean; expanded?: boolean }) {
   return (
-    <button type="button" className={`icon-btn${size === "sm" ? " sm" : ""}`} onClick={onClick} aria-label={label} title={label} disabled={disabled}>
+    <button type="button" className={`icon-btn${size === "sm" ? " sm" : ""}`} onClick={onClick} aria-label={label} title={label} disabled={disabled} aria-expanded={expanded}>
       {children}
     </button>
   );

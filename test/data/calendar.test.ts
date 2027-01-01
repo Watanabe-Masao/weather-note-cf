@@ -67,6 +67,7 @@ const KNOWN = [
   "shared/words/todayPair.ts", // 今日の答え：前年に同じ日付が無い日のわけの文
   "src/ui/YearStrip.tsx", // 年の並び：その年に無い 2/29 は数えない（dateIn が null）
   "src/compare.ts", // 比べる画面の 2/29 の文（1 日ずつの組）
+  "src/lineup.ts", // 並べる：2/29 の無い年は「日なし」の列を残す（1/1）
   "src/monthStats.ts", // 組でそろえた差に、相手の無い 2/29 を足す（段 2）
   "src/monthRecent.ts", // ここ5年の注（段 3）
   "src/ui/month/MonthTile.tsx", // 前年との差の注（段 2）
