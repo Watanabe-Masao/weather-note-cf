@@ -6,6 +6,7 @@
 //
 //   node scripts/event-art-drawn.ts        → weather-note-art-src の event/<種類>-<テーマ>.png（PNG は Playwright の Chromium で描く）
 //   node scripts/event-images.ts <種類>    → public/event/<種類>-<テーマ>.webp
+//   描いた元の画像を weather-note-art-src に入れてマージしたあと、node scripts/art-src-list.ts で一覧を書き直す
 
 import { createRequire } from "node:module";
 import { artSrc } from "./art-src.ts";

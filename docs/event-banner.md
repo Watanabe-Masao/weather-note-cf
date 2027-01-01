@@ -86,7 +86,7 @@ flowchart LR
 ### E-01 絵を足す・差し替える
 
 1. 渡辺さん：元の画像（png）をメインのスレッドに渡す（作るときの指示文は `weather-note-art-src`（非公開）の `event/PROMPTS.md`）。
-2. メイン：元の画像を `weather-note-art-src`（非公開）の `event/<種類>-<テーマ>.png`（四角い絵は `<種類>-icon.png`）に置き、`node scripts/art-src-list.ts` で一覧を書き直し、`node scripts/event-images.ts <種類>` で webp に整える（帯は 640×160、四角い絵は 256×256。大きさ・重さの確認まで）。文字の無い絵に替えたときは、台帳の `text` を `overlay` にする。
+2. メイン：元の画像を `weather-note-art-src`（非公開）の `event/<種類>-<テーマ>.png`（四角い絵は `<種類>-icon.png`）に置いて、そちらで PR・マージし、`node scripts/art-src-list.ts` で一覧を書き直し（マージしていない絵があると止まる）、`node scripts/event-images.ts <種類>` で webp に整える（帯は 640×160、四角い絵は 256×256。大きさ・重さの確認まで）。文字の無い絵に替えたときは、台帳の `text` を `overlay` にする。
 3. メイン：台帳（`eventAssets.ts`）のその種類の**版を1つ上げる**（帯は `rev`、四角い絵は `icon`）。版はファイルの URL に付くので、差し替えた絵が古いまま残らない。
 4. メイン：PR を出す。CI が 6章の確認をし、PR には全部の帯を並べた画像を付ける。
 5. 渡辺さん：端末の 設定 → イベントの見出し（確認用）（5章）で見て OK を出す。

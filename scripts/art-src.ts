@@ -4,7 +4,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOT = process.env.ART_SRC ?? join(import.meta.dirname, "..", "..", "weather-note-art-src");
+const ROOT = process.env.ART_SRC || join(import.meta.dirname, "..", "..", "weather-note-art-src");
 
 /** 元の画像の場所。リポジトリが無いときは、どうすればよいかを言って止まる。 */
 export function artSrc(path = ""): string {

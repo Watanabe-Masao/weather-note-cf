@@ -197,7 +197,7 @@
 
 ### 絵と素材
 - 場面ごとに用意するもの：場面（`World`）・窓・表紙の絵（`CoverArt`）・表紙の飾り（`coverCorner`）・背の紋・紙のページの下の絵（`PaperArt`、セピアの一色）・象徴の言葉3つの絵（`SYMBOL_ICONS`）。
-- 渡辺さんの素材は `src/design/story/storyAssets.ts` の台帳に載せ、`node scripts/story-assets.ts <満月>` で webp に。版（`STORY_ASSET_VERSION`）を上げると配り直される。
+- 渡辺さんの素材は、元の PNG を非公開の `weather-note-art-src`（隣に clone しておく）の `story/<満月>/` に入れてマージし、`src/design/story/storyAssets.ts` の台帳に載せ、`node scripts/story-assets.ts <満月>` で webp に。版（`STORY_ASSET_VERSION`）を上げると配り直される。
 - **背景は図形の平たい面で描く**（12/22 渡辺さん、シリーズの描き方）：山・丘・川・雪原・尾根は、色の面と起伏だけで描く。描き込んだ絵は、
   主役と、主役のそばの物（シラカバ・住みか）、手前の草木だけ。中ほどの木を絵で置くときは、彩度と明暗差を抑える（コールドムーンの
   `middle-c2`）。遠景・地面の絵は**素材として頼まない**。例：`ColdWorld.tsx` の `Distance`・`SnowField`、`wolfLand.tsx`。
