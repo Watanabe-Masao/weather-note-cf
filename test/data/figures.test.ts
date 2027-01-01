@@ -2,10 +2,13 @@
 import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { FIGURE, heatFill } from "../../src/design/figure";
+import { FIGURE } from "../../src/design/figure";
+import { heatFill } from "../../src/design/heat";
 import { FactCard } from "../../src/ui/figures/FactCard";
 import { nowAt } from "../support/now";
-import { AmountBars, AmountPair, CellStrip, FlowFigure, HeatGrid, PositionFigure, RangeFigure, RankFigure, ShareRing } from "../../src/ui/figures/figures";
+import { AmountBars, AmountPair, FlowFigure, PositionFigure, RangeFigure, RankFigure, ShareRing } from "../../src/ui/figures/figures";
+import { CellStrip } from "../../src/ui/figures/cell";
+import { HeatGrid } from "../../src/ui/figures/heat";
 
 const html = (el: ReactElement) => renderToStaticMarkup(el);
 const count = (s: string, part: string) => s.split(part).length - 1;

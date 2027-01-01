@@ -8,6 +8,7 @@ import type { DataColor } from "../design/tokens";
 import { usualLightOf } from "../light";
 import { useContext, useRef, useState } from "react";
 import { lineTitle, othersOf } from "../lineupRead";
+import { LineHeat } from "./chart/LineHeat";
 import { LineFace } from "./chart/LinePane";
 import { LinePlaces } from "./chart/LinePlaces";
 import { placeRows } from "./chart/placeRows";
@@ -43,7 +44,7 @@ import { ChartChips } from "./chart/ChartChips";
 import { useChartRoom } from "./chart/useChartRoom";
 import { BUFFER, useScrub } from "./chart/useScrub";
 import { DayTiles, LineDates, TargetLines } from "./chart/LineMarks";
-import { type LineProp, LineSize } from "./chart/LineSize";
+import { type LineProp, LineSize, paneOf } from "./chart/LineSize";
 import { lineAtOf } from "../lineup";
 
 interface Props {
@@ -107,7 +108,7 @@ export function Chart(p: Props) {
   return (
     <LineFace store={p.store} station={p.station} today={jstToday()} target={p.target} line={p.line} metric={p.metric}>
       <ChartBody {...p} />
-      <p className="chart-note">列を押すと、その日との差が出ます。</p>
+      {paneOf(p.line).mark === "day" && <p className="chart-note">列を押すと、その日との差が出ます。</p>}
     </LineFace>
   );
 }
@@ -272,7 +273,8 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
   const setDays = line ? othersOf(line.lineup, target) : [];
   // 日照の線は日ごとの表の値なので、時間ごとは要らない。
   const setHours = !!metric.needsHours && metric.id !== "light";
-  useLineDays(store, station, setDays, setHours);
+  const heat = !!line && !detail && paneOf(line).mark === "hours";
+  useLineDays(store, station, heat ? [target, ...setDays] : setDays, setHours || heat);
   const places = () => placeRows({
     store, station, target, days: setDays, feel, metric,
     keys: lines.filter((s) => !s.thin && s.key !== "feel" && !s.history && (ranged(s.key) || shown(s.key))).map((s) => s.key),
@@ -288,7 +290,30 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
         return v == null ? [] : [{ y: yOf(v), color: COLORS[s.tone], label: formatNumber(v, digitsOf(s.unit ?? metric.unit)) }];
       });
   const tagYs = guideTags(guides, PAD.top, H - bottom).map((t) => t.ty);
+  const placeCard = rowsOfPlace && (
+    <LinePlaces
+      title={lineTitle(target, line!.lineup, line!.state.mode, dateLabel)}
+      size={<LineSize line={line!} />}
+      rows={rowsOfPlace}
+      {...lineWait(store, station, setDays, setHours)}
+      missing={setDays.length - Math.max(0, ...rowsOfPlace.map((r) => r.others.length))}
+    />
+  );
+  const markPick = line && !detail && (
+    <div className="chart-look">
+      <Segmented label="図の見せ方" value={paneOf(line).mark} options={[{ id: "hours", label: "時刻ごと" }, { id: "day", label: "一日の値" }]} onChange={(mark) => line.onPane({ ...paneOf(line), mark })} />
+    </div>
+  );
+  // 濃淡の図は、棒の図の横の動き（useDrumPan・触れて読む）の外に置く：横になぞると図だけが送られ、表の日は動かない。
+  if (heat)
+    return (
+      <>
+        <div ref={ref} className="chart">{placeCard}{markPick}</div>
+        <LineHeat store={store} station={station} target={target} line={line!} metric={metric} />
+      </>
+    );
   return (
+    <>
     <div ref={ref} className="chart">
       {nothing && <p className="chart-note">{metric.emptyNote}</p>}
       {!series.length && (
@@ -300,15 +325,8 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
         </p>
       )}
       {metric.forecastOnly && <p className="chart-note">予報の日だけの値です（過去の日にはありません）</p>}
-      {rowsOfPlace && (
-        <LinePlaces
-          title={lineTitle(target, line!.lineup, line!.state.mode, dateLabel)}
-          size={<LineSize line={line!} />}
-          rows={rowsOfPlace}
-          {...lineWait(store, station, setDays, setHours)}
-          missing={setDays.length - Math.max(0, ...rowsOfPlace.map((r) => r.others.length))}
-        />
-      )}
+      {placeCard}
+      {markPick}
       {line && detail && (
         <div className="lp-back">
           <Button size="sm" onClick={() => setDetail(false)}>‹ 全体の中の位置</Button>
@@ -623,5 +641,6 @@ function ChartBody({ store, station, target, partner, metric, height = 190, onPi
         <ChartChips lines={lines.filter((s) => !ranged(s.key))} spread={metric.spread} spreadOn={spreadOn} shown={shown} toggle={toggle} onToggleSun={onToggleSun} />
       )}
     </div>
+    </>
   );
 }

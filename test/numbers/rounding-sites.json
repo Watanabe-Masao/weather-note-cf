@@ -972,6 +972,11 @@
   "n": 1,
   "why": "秋分の問いの、春分と秋分の日の入りの差（分の小数）を分にそろえて言う（日の出入りの計算の時間）"
  },
+ "src/lineHeat.ts#heatLevel:Math.floor": {
+  "kind": "geom",
+  "n": 1,
+  "why": "値を 5 つの色の段に分ける（段の番号。値は丸めない）"
+ },
  "src/lineup.ts#lineDate:Math.round": {
   "kind": "time",
   "n": 1,
@@ -1704,6 +1709,11 @@
   "kind": "geom",
   "n": 1,
   "why": "年の並びの図：目盛りの幅（1℃ 刻みへ広げる天井）と、点を重ねる 0.25℃ の段。値の丸めは formatNumber"
+ },
+ "src/ui/chart/LineHeat.tsx#LineHeat:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "列の字を何列ごとに置くか（図の座標）"
  },
  "src/ui/chart/useChartRoom.ts#measure:Math.ceil": {
   "kind": "geom",

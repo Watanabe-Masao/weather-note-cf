@@ -20,6 +20,26 @@ def lineup_steps(pg, calm, check, txt):
         if cat.count(): cat.first.click(); calm()
         opener = pg.locator("[aria-label='グラフを開く']")
         if opener.count(): opener.click(); calm()
+        if item == "temp":
+            heat = pg.locator(".line-heat [data-fig='heat']")
+            check("LU16 初めは時刻ごとの濃淡の図：24 の時刻と、対象日の列の枠。ますを押すと値の吹き出し", heat.count() == 1 and heat.locator("[data-row]").count() == 24 and heat.locator("[data-mark]").count() == 1 and heat.locator("[data-level]").count() > 24, str(heat.locator("[data-level]").count()))
+            heat.locator("[data-row='11'] [data-level]").last.click(); calm()
+            note = pg.locator(".float-note").inner_text() if pg.locator(".float-note").count() else ""
+            check("LU17 吹き出しは、日付・時刻と値", "12時" in note and "℃" in note, note)
+            pg.keyboard.press("Escape"); calm()
+            # 日が多いとき、横になぞると図だけが動き、表の真ん中の日は動かない（棒の図の横の動きの外にある）。
+            pg.locator("select[aria-label='並べる数']").select_option("0"); calm()
+            mid = txt(".side-compare .date-button")
+            moved = pg.evaluate("""() => { const b = document.querySelector('.lh-scroll'), c = b.querySelector('[data-cell]'), r = b.getBoundingClientRect(), t = (x) => new Touch({ identifier: 1, target: c, clientX: x, clientY: r.top + 40 });
+              const fire = (k, x) => { const e = new TouchEvent(k, { bubbles: true, cancelable: true, touches: k === 'touchend' ? [] : [t(x)], changedTouches: [t(x)] }); c.dispatchEvent(e); return e.defaultPrevented; };
+              fire('touchstart', r.left + 80); const p = [100, 140, 200].map((x) => fire('touchmove', r.left + x)); fire('touchend', r.left + 200);
+              return { room: b.scrollWidth - b.clientWidth, stopped: p.some(Boolean), touch: getComputedStyle(b.querySelector('svg')).touchAction }; }""")
+            calm()
+            check("LU18 全部の年を並べても横へ送れて、なぞっても表の日は動かない", moved["room"] > 0 and not moved["stopped"] and moved["touch"] == "auto" and txt(".side-compare .date-button") == mid, str(moved))
+            check("LU19 送る図でも、開いたとき対象日の列が見える", pg.evaluate("""() => { const b = document.querySelector('.lh-scroll').getBoundingClientRect(), m = document.querySelector('.lh-scroll [data-mark]').getBoundingClientRect(); return m.left >= b.left - 1 && m.right <= b.right + 2; }"""))
+            check("LU20 送る図でも、時刻の字が左に見えている", pg.evaluate("""() => { const h = document.querySelector('.lh-hours'), b = document.querySelector('.lh-scroll').getBoundingClientRect(), r = h && h.getBoundingClientRect(); return !!h && Math.abs(r.left - b.left) < 2 && h.children.length === document.querySelectorAll('.lh-scroll [data-row]').length; }"""))
+            pg.locator("select[aria-label='並べる数']").select_option("10"); calm()
+            pg.get_by_text("一日の値", exact=True).click(); calm()
         ys = pg.locator(f"{sel} .chart-line-day").all_text_contents()
         check(f"LU7 {item}：図の列も毎年の並びで、対象日の値は横に通り、別の年の日を線でつながない", "11/10’25" in ys and "11/10’23" in ys and pg.locator(f"{sel} .chart-target-lines line").count() >= 1 and pg.locator(f"{sel} path[fill='none'][d*='L']").count() == 0, str(ys))
         if os.environ.get("WN_SHOT"): pg.screenshot(path=f"{os.environ['WN_SHOT']}-lineup-{item}.png", full_page=False)

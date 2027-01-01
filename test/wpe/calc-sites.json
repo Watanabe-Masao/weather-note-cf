@@ -106,6 +106,16 @@
     "cls": "draw",
     "why": "暦の今日の問い（立夏）：最初の 90 日の昼の長さを足す（日の出入りの天文の計算。気象の値ではない）"
   },
+  "src/lineHeat.ts#heatScale:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "時刻ごとの濃淡の図の、色の段の上の端。見本の端に値として書く（並べた日の1時間の値のうちの端そのもの）"
+  },
+  "src/lineHeat.ts#heatScale:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "時刻ごとの濃淡の図の、色の段の下の端。見本の端に値として書く（並べた日の1時間の値のうちの端そのもの）"
+  },
   "src/monthMath.ts#mean:reduce": {
     "n": 1,
     "cls": "weather"
@@ -392,6 +402,11 @@
     "n": 1,
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+  },
+  "src/ui/chart/LineHeat.tsx#LineHeat:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "列の幅と、列の字のいちばん広い幅（図の座標）。気象の値ではない"
   },
   "src/ui/chart/LinePlaces.tsx#Dots:Math.max": {
     "n": 1,
