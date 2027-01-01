@@ -482,14 +482,11 @@ describe("このあとの予報の添え書き：todayLead を呼ぶ所が同じ
 describe("並べるの、選んだ日の欄（src/ui/chart/LineFlow.tsx）", () => {
   it("対象日を読み込んでいる間は「値はない」と言わない。読み込んで無ければ言う", () => {
     at14();
-    const with_ = (state: string) => {
-      const st = insStore(false) as { getDay: (s: string, d: string) => unknown };
-      const getDay = (s: string, d: string) => (d === D ? { state, row: null } : st.getDay(s, d));
-      return flowLines(new Proxy(st, { get: (t, k, r) => (k === "getDay" ? getDay : Reflect.get(t, k, r)) }), D, Q, "temp", "最高").join();
-    };
+    const rows = { [Q]: day(Q, "actual", 13, 6, 3, { temp: 9.5 }) };
+    const with_ = (state?: "empty" | "error") => flowLines(storeWith(FIXED, rows, {}, state && { days: { [D]: state } }), D, Q, "temp", "最高").join();
     expect(with_("empty")).toContain("対象日を読み込み中");
     expect(with_("error")).toContain("対象日は読み込めなかった");
-    expect(with_("ready")).toContain("対象日の値はない");
+    expect(with_()).toContain("対象日の値はない");
   });
 });
 
