@@ -5,6 +5,7 @@
 import { existsSync, readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { checkArticle2 } from "./lookback-check-form2.mjs";
+import { echoesOf } from "./lookback-echo.mjs";
 import { radarSide, staleOf } from "./lookback-compare.mjs";
 import { checkRadar } from "./lookback-radar.mjs";
 import { checkArticle } from "./lookback-check-lib.mjs";
@@ -17,6 +18,7 @@ const walk = (d) => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).fla
 const files = walk(join(root, "articles")).filter((f) => f.endsWith(".json")).sort();
 const ledgerPath = join(root, "ledger", "mesen.csv");
 const ledger = existsSync(ledgerPath) ? readFileSync(ledgerPath, "utf8").trim().split("\n").slice(1).map((l) => { const [date, kind] = l.split(","); return { date, kind }; }) : [];
+const byDate = new Map(files.map((f) => JSON.parse(readFileSync(f, "utf8"))).map((a) => [a.date, a]));
 let nFail = 0, nWarn = 0, n = 0;
 for (const f of files) {
   const raw = readFileSync(f, "utf8");
@@ -41,6 +43,7 @@ for (const f of files) {
     const why = w.ok ? await appRefuses(w.wire) : w.why;
     if (why) r.fail.push({ rule: "送る形", where: "記事", msg: `アプリが受け取らない（${why}）` });
   }
+  r.warn.push(...echoesOf(a, byDate));
   const stale = staleOf(data, raw);
   if (stale) r.warn.push({ rule: "材料が変わった", where: "記事", msg: stale });
   n++; nFail += r.fail.length; nWarn += r.warn.length;
