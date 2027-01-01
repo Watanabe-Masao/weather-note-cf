@@ -389,6 +389,7 @@ button.label-feel:active { transform: scale(0.97); }
 .cell-value {
   font-size: var(--size-md);
   font-weight: var(--weight-bold);
+  letter-spacing: -0.03em; /* 太字で広がる分を詰める：狭い幅で列からはみ出すと、右の「]」（資料不足）に重なる */
 }
 
 /* The grid (#151 一文字ずつ): in each day's column the numbers are right-aligned on one line, a
@@ -408,6 +409,7 @@ button.label-feel:active { transform: scale(0.97); }
 .strip-col.is-center .cell-value.minor {
   font-size: var(--size-base);
   font-weight: var(--weight-regular);
+  letter-spacing: normal;
   color: var(--ink-secondary);
 }
 
