@@ -422,6 +422,13 @@
 }
 
 /* Forecast: the hatch the graphs draw behind forecast days and hours. */
+/* 並べるの図（chart/LineMarks.tsx）：対象日の値を横に通す線と、その凡例。 */
+.chart-target-lines line { stroke-width: var(--stroke-select); }
+.chart-target-lines rect, .ls-target-line.band { fill: var(--accent-wash); background: var(--accent-wash); }
+.chart-day-tiles rect { fill: var(--effect-gloss); }
+.chart-line-day.on .chart-x { font-weight: var(--weight-bold); }
+.ls-target-line { width: 14px; height: 0; border-top: var(--stroke-select) solid var(--ink-secondary); }
+.ls-target-line.band { height: 10px; border-bottom: var(--stroke-select) solid var(--ink-secondary); }
 .ls-forecast {
   width: 14px;
   height: 10px;
@@ -468,3 +475,42 @@
   outline: var(--stroke-hair) dashed var(--ink-tertiary);
   outline-offset: -1px;
 }
+
+/* 並べるの読み取りの欄（src/ui/chart/LinePlaces.tsx）：1 項目 2 行。上に値と、並べた日を点で置いた目盛り。下に位置の言葉と、平均・範囲。 */
+.lp-head, .lp-back { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.lp-back { margin: 0 var(--space-1) var(--space-3); }
+.lp-head .ro-title { white-space: normal; }
+.lp-row { display: grid; grid-template-columns: 52px 62px minmax(0, 1fr); align-items: center; column-gap: var(--space-4); padding: var(--space-3) 0; border-top: var(--stroke-hair) solid var(--line-soft); }
+.lp-head + .lp-row { margin-top: var(--space-3); }
+.lp-name { font-size: var(--size-sm); color: var(--ink-secondary); white-space: nowrap; }
+.lp-name small { margin-left: var(--space-1); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.lp-value { font-family: var(--font-numeric); font-variant-numeric: tabular-nums; font-size: var(--size-lg); text-align: right; line-height: 1.3; }
+.lp-dots { position: relative; height: 18px; margin: 0 var(--space-4); border-radius: var(--radius-sm); background: linear-gradient(var(--line-strong), var(--line-strong)) center / 100% var(--stroke-hair) no-repeat; }
+.lp-dots i { position: absolute; top: 50%; translate: -50% -50%; }
+.lp-dot { width: 7px; height: 7px; border-radius: 50%; border: var(--stroke-hair) solid var(--surface-inset); background: var(--ink-tertiary); }
+.lp-mean { width: var(--stroke-select); height: 16px; background: var(--ink-secondary); }
+.lp-now { box-sizing: border-box; width: 13px; height: 13px; border: var(--stroke-select) solid; border-radius: 50%; }
+.lp-now.soft { background: var(--surface-inset); }
+.lp-said { grid-column: 1 / -1; font-size: var(--size-base); font-weight: var(--weight-bold); }
+.lp-stats { grid-column: 1 / -1; font-size: var(--size-sm); color: var(--ink-secondary); font-variant-numeric: tabular-nums; }
+.lp-stats b { font-weight: var(--weight-regular); color: var(--ink-primary); }
+.lp-head select.chip.sm { padding-right: var(--space-9); }
+.lp-row[data-go] { cursor: pointer; }
+
+/* 並べるの期間の図（src/ui/PeriodStack.tsx）：札は 1 つの横スクロールの中に縦に重なる。名前の列と題は左に止まる。 */
+.period-stack { --ps-name: 50px; --ps-col: 46px; margin: var(--space-4) var(--space-1); }
+.ps-scroll { position: relative; display: grid; gap: var(--space-4); justify-content: start; margin-top: var(--space-3); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.ps-card { border-radius: var(--radius-md); background: var(--surface-inset); box-shadow: 0 0 0 var(--stroke-hair) var(--line-soft) inset; }
+.ps-card.on { box-shadow: 0 0 0 var(--stroke-hair) var(--accent-base) inset; }
+.ps-title { position: sticky; left: 0; display: flex; align-items: center; gap: var(--space-4); width: max-content; margin: 0; padding: var(--space-3) var(--space-5) var(--space-2); font-size: var(--size-base); }
+.ps-title small { font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ps-grid { display: grid; align-items: stretch; }
+.ps-grid > span { display: grid; align-content: center; justify-items: center; min-height: 28px; border-top: var(--stroke-hair) solid var(--line-soft); font-family: var(--font-numeric); font-variant-numeric: tabular-nums; }
+.ps-grid small { font-family: var(--font-family); font-size: var(--size-xs); color: var(--ink-tertiary); }
+.ps-grid small.on { padding: 0 var(--space-2); border-radius: var(--radius-sm); background: var(--ink-primary); color: var(--surface-base); }
+.ps-grid > .ps-name { position: sticky; left: 0; z-index: 1; grid-auto-flow: column; justify-content: start; align-items: baseline; gap: var(--space-1); padding-left: var(--space-4); background: var(--surface-inset); font-family: var(--font-family); font-size: var(--size-sm); color: var(--ink-secondary); }
+.ps-date { font-size: var(--size-base); line-height: 1.2; }
+.ps-icon svg { width: 22px; height: 22px; }
+.ps-grid > .ps-at { background: var(--accent-wash); }
+.ps-grid > .ps-ny { border-left: var(--stroke-hair) solid var(--ink-tertiary); }
+.ps-more { display: flex; gap: var(--space-4); margin-top: var(--space-4); }

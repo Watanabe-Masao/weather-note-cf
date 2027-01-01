@@ -532,6 +532,8 @@ export const SHAPE = {
   range: {
     maxWidth: 12,
     share: 0.24,
+    /** 並べる：1 日 1 本で、列の真ん中に太く立てる。 */
+    lined: 0.42,
     offset: 0.62,
     compareStroke: 1.4,
     meanOverhang: 2,

@@ -163,8 +163,9 @@
     "cls": "draw"
   },
   "src/ui/Chart.tsx#Chart:Math.max": {
-    "n": 2,
-    "cls": "draw"
+    "n": 3,
+    "cls": "draw",
+    "why": "読み取りの欄で、並べた日のうち値がある日の数のいちばん多い行を探す（無い日の数の知らせ）。ほかは図の高さと目盛り。気象の値ではない"
   },
   "src/ui/Chart.tsx#Chart:Math.min": {
     "n": 1,
@@ -381,6 +382,16 @@
     "n": 1,
     "cls": "draw",
     "why": "年の並びの図の幅・最初の年・点の積み上げの詰め方（表示）。各年の数は shared/seasonWalk.ts の yearStats"
+  },
+  "src/ui/chart/LinePlaces.tsx#Dots:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "並べた日を点で置く目盛りの端（図の幅）。画面に出す範囲の数は standing.stats の値"
+  },
+  "src/ui/chart/LinePlaces.tsx#Dots:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "並べた日を点で置く目盛りの端（図の幅）。画面に出す範囲の数は standing.stats の値"
   },
   "src/ui/chart/useChartRoom.ts#useChartRoom.measure:Math.max": {
     "n": 1,

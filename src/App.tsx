@@ -6,6 +6,7 @@ import { ModeSelect } from "./app/ModeSelect";
 import { dropReportQuery, useReport, useTyphoonAsked } from "./app/notices";
 import { type SheetFace, SheetHead } from "./app/SheetHead";
 import { chartHeight, hourHeight, useSheetLayout } from "./app/useSheetLayout";
+import type { LinePaneState } from "./ui/chart/LinePane";
 import { useStoreNeeds } from "./app/useStoreNeeds";
 import { HeadLine } from "./koyomi/HeadLine";
 import { TodayPage } from "./ui/TodayPage";
@@ -18,7 +19,7 @@ import { type CalendarSide } from "./ui/CalendarModal";
 import { useEffect, useMemo, useState, Suspense } from "react";
 import { addDays } from "../shared/dates";
 import { dayRole, diffDays, matchDate } from "./compare";
-import { canDrop, lineDate } from "./lineup";
+import { canDrop, lineAtOf, lineDate, stepLine } from "./lineup";
 import { partnerNoun } from "./dayDiff";
 import { useWeatherStore } from "./data";
 import { metricHead } from "./metricNames";
@@ -104,6 +105,8 @@ export function App(_: { theme?: string } = {}) {
   const inSummary = view.single && daySummary;
   // 比較の「まとめ」（12/10 渡辺さん a、見本）：帯の先頭。1日と同じ位置にそろえる。
   const [compareSummary, setCompareSummary] = useState(false);
+  // 並べるのまとめの選び（重ねる期間・足した日）。項目へ行って戻っても残す。
+  const [linePane, setLinePane] = useState<LinePaneState>();
   // 比較のまとめの面（12/18 渡辺さん 案 A「概要｜表 で 1日と同じ形」）。まとめを開くたびに概要から（1日のまとめと同じ考え）。
   const [summaryFace, setSummaryFace] = useState<"overview" | "table">("overview");
   // 下の帯を押したときのシートの高さ（12/10 渡辺さん）：別のものを開いたときはいちばん高く。
@@ -163,6 +166,11 @@ export function App(_: { theme?: string } = {}) {
     // A tap asks to see the day: open high enough for the summary and the graph together.
     setDetent("max");
   };
+  /** 並べるの図の横の並び。 */
+  const line = lineup && { slots: lineup.slots, at: lineAtOf(lineup) };
+  const lined = lineup && { lineup, state: view.line, onLine: set };
+  /** 空気の日別の図の列を押した：その日の時間帯へ。並べるでは下の表の列と同じで、対象日は動かさない。 */
+  const pickAir = (d: string) => (lineup ? openDay(d, view.target, "compare") : openDay(d, boardPartner(d), "target"));
 
   const partner = useMemo(
     () => (d: string) =>
@@ -188,7 +196,7 @@ export function App(_: { theme?: string } = {}) {
 
   const sheetDetent = full ? "min" : detent;
 
-  useStoreNeeds({ store, view, compareDate, direction, metric, partner: boardPartner, face, sheetDetent, compareSummary, lineup, wide: full });
+  useStoreNeeds({ store, view, compareDate, direction, metric, partner: boardPartner, face, sheetDetent, compareSummary: compareSummary && !lineup, lineup, wide: full });
 
   const { metricsRef, boardRef, barH, heights } = useSheetLayout(full, onToday, parts);
 
@@ -348,10 +356,13 @@ export function App(_: { theme?: string } = {}) {
             heights={heights}
             onDetent={setDetent}
             tabs={
-              <SheetHead summary={compareSummary} face={shownFace} metric={metric} modeSelect={modeSelect} onFace={setFace} />
+              <SheetHead summary={compareSummary} face={shownFace} metric={metric} modeSelect={modeSelect} onFace={setFace} lined={!!lineup} />
             }
           >
-            {compareSummary ? (
+            {compareSummary && lined ? (
+              <parts.LinePane store={store} station={view.station} today={today} last={last} target={view.target} line={lined} state={linePane} onState={setLinePane}
+                onPick={(id) => { setCompareSummary(false); setFace("chart"); set("metric", id); }} />
+            ) : compareSummary ? (
               <>
                 {/* まとめの 2 つの面（12/18 渡辺さん 案 A）：概要＝1日の概要と同じ札、表＝今までの表。 */}
                 <div className="cs-face">
@@ -374,7 +385,7 @@ export function App(_: { theme?: string } = {}) {
               />
             ) : shownFace === "chart" && view.metric === "visibility" ? (
               // 空気（11/25）：PM2.5・黄砂・視程の日別を3段で（AirCompare.tsx）。
-              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={(d) => openDay(d, boardPartner(d), "target")} />
+              <parts.AirCompareDays store={store} station={view.station} target={view.target} partner={boardPartner} today={today} onPickDay={pickAir} line={line} />
             ) : shownFace === "chart" ? (
               <parts.Chart
                 store={store}
@@ -383,8 +394,11 @@ export function App(_: { theme?: string } = {}) {
                 partner={boardPartner}
                 metric={parts.metricById(view.metric)}
                 height={chartHeight(heights[sheetDetent], parts.metricById(view.metric))}
-                onPickDay={(d) => openDay(d, boardPartner(d), "target")}
-                onShiftDays={(n) => moveTarget(addDays(view.target, n))}
+                // 並べるでは、押した日を真ん中に置いて対象日との差を出す（時間帯へは、差の欄のボタンから）。
+                onPickDay={lineup ? pickCompare : pickAir}
+                onOpenHours={pickAir}
+                onShiftDays={(n) => { const d = lineup && stepLine(lineup, n); if (!lineup) moveTarget(addDays(view.target, n)); else if (d) pickCompare(d); }}
+                line={lined}
                 onToggleSun={() => set("sun", !view.sun)}
                 roleOf={(d) => dayRole(d, today)}
                 nounOf={(d) => (bound && (!lineup || lineup.k === 1) ? partnerNoun(mode, d, today) : null)}
