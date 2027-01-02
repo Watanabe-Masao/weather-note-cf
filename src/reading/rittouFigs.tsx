@@ -74,8 +74,8 @@ export function TwoEndsFig() {
         ))}
       </div>
       <svg viewBox="0 0 320 316" role="img" aria-label={`${town}。秋分から春分までの、日の出と日の入りの時刻。点線は立冬の日の時刻。日の入りがいちばん早いのは${md(s.days[s.setTurn]!.date)}、日の出がいちばん遅いのは${md(s.days[s.riseTurn]!.date)}。夕方がその時刻へ戻るころは${md(s.days[s.setBack]!.date)}、朝は${md(s.days[s.riseBack]!.date)}。いまは${md(c.date)}、日の出${clockWords(c.rise)}、日の入り${clockWords(c.set)}`}>
-        <path className="rd-rt-day" d={`${edge(fa)}L${amEnd} ${BOTTOM}L${amEnd} ${TOP}Z`} />
-        <path className="rd-rt-day" d={`${edge(fp)}L${pmStart} ${BOTTOM}L${pmStart} ${TOP}Z`} />
+        <path className="rd-dr-wash" d={`${edge(fa)}L${amEnd} ${BOTTOM}L${amEnd} ${TOP}Z`} />
+        <path className="rd-dr-wash" d={`${edge(fp)}L${pmStart} ${BOTTOM}L${pmStart} ${TOP}Z`} />
         <path className="rd-dr-base" d={wave(amEnd + 3)} />
         <path className="rd-dr-base" d={wave(pmStart - 3)} />
         <T x={(LEFT + amEnd) / 2} y={14} k="rd-dt-strong">

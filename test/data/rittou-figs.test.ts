@@ -85,7 +85,7 @@ it("図 1：点線は立冬の時刻。戻るころの輪は点線のすぐ先�
   expect([turns[0]! > dawn + 30, turns[1]! < dusk - 8]).toEqual([true, true]);
   expect([num(f.text("朝（日の出）"), "x") < num(f.text("夕方（日の入り）"), "x"), f.words().includes("いちばん早い"), f.words().filter((w) => w === "昼").length]).toEqual([true, true, 2]);
   // 昼の色は、朝は線の右（省いた所まで）、夕方は線の左（省いた所まで）
-  const [am, pm] = f.all(".rd-rt-day").map((p) => { const v = [...p.getAttribute("d")!.matchAll(/[ML]([\d.]+) /g)].map((m) => Number(m[1])); return { line: v.slice(0, -2), side: v.at(-1)! }; });
+  const [am, pm] = f.all(".rd-dr-wash").map((p) => { const v = [...p.getAttribute("d")!.matchAll(/[ML]([\d.]+) /g)].map((m) => Number(m[1])); return { line: v.slice(0, -2), side: v.at(-1)! }; });
   expect([Math.max(...am!.line) < am!.side, Math.min(...pm!.line) > pm!.side, am!.side < pm!.side]).toEqual([true, true, true]);
 });
 it("図 1：町を選ぶと、その町の時刻と戻るころになる。戻る日に合わせると、読み上げがそう言う", () => {
