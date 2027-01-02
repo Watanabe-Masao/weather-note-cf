@@ -197,16 +197,10 @@ const calc = (id: string, role: Extract<Support, { type: "計算" }>["role"], no
 const src = (id: string, role: Extract<Support, { type: "資料" }>["role"], quote: string): Support => ({ type: "資料", id, role, quote });
 /** 資料の支え：言い換え（gist）。原文の行をまだ写していないもの。 */
 const gist = (id: string, role: Extract<Support, { type: "資料" }>["role"], g: string): Support => ({ type: "資料", id, role, gist: g });
-/** 暦要項にまだ無い年の冬至を計算で見せるときだけ足す出典（N12）。 */
-const COMPUTED_SOURCE: { id: string; name: string; url: string | null }[] =
-  SOLSTICE.kind === "computed" ? [{ id: "N12", name: `Weather Note の計算（${SOLSTICE.sourceName}）。このアプリの暦の表に、${SOLSTICE.year} 年の暦要項は、まだ入っていません。`, url: null }] : [];
-/**
- * 冬至の日時の 1 文（hi-06）。暦要項にある年は正式な日時、まだ無い年は「アプリの計算では…ごろ」と断り、日時を言えない年は文を出さない。
- */
+/** 冬至の日時の 1 文（hi-06）。暦要項の表にある年だけ出す。表に無い年は、推し量らずに出さない（docs/koyomi.md 立ち振る舞い 4）。 */
 export function solsticeLine(t: ReadingTerm): Sentence[] {
   if (t.kind === "none") return [];
-  const when = `${t.year} 年の冬至は、${t.kind === "computed" ? "アプリの計算では " : ""}${md(t.date)}の ${at(t.at)}${t.kind === "computed" ? "ごろ" : ""}（日本時間）です。`;
-  return [{ id: "hi-06", text: when, kind: "資料", voice: "事実", support: [gist(t.kind === "naoj" ? "N2" : "N12", "日付", t.quote)] }];
+  return [{ id: "hi-06", text: `${t.year} 年の冬至は、${md(t.date)}の ${at(t.at)}（日本時間）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", t.quote)] }];
 }
 const say = (id: string, text: string): Sentence => ({ id, text, kind: "説明" });
 /** 情景・問いかけの文：事実を言わない（数字も出典の印も持たない）。 */
@@ -602,8 +596,7 @@ const ARTICLE: Article = {
   ],
   sources: [
     { id: "N1", name: "国立天文台「1年のうちで、日の出、日の入が一番早い日（遅い日）はいつ？」", url: "https://www.nao.ac.jp/faq/a0104.html" },
-    { id: "N2", name: YOKO.sourceName, url: YOKO.sourceUrl! },
-    ...COMPUTED_SOURCE,
+    { id: "N2", name: YOKO.sourceName, url: YOKO.sourceUrl },
     { id: "N3", name: "国立天文台 暦計算室 暦Wiki「南中時刻は変化する」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C6FCA4CEBDD0C6FEA4EAA4C8C6EEC3E62FC6EEC3E6BBFEB9EFA4CFCAD1B2BDA4B9A4EB.html" },
     { id: "N4", name: "国立天文台 暦計算室 暦Wiki「地方時」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C3CFCAFDBBFE.html" },
     { id: "N5", name: `Weather Note の計算（このアプリの地点、${F.years.from}〜${F.years.to} 年。地点の位置は気象台などの座標）`, url: null },
