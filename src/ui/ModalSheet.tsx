@@ -68,6 +68,8 @@ interface Props {
 type Phase = "entering" | "open" | "closing";
 
 let openSheets = 0;
+/** 1 枚めのシートを開く前の、後ろのページの overflow。シートごとに覚えると、重ねた親子が一緒に外れたとき（閉じる途中に中の行を押した）に、親が止めた後の値へ戻してページが動かないままになる（1/3）。 */
+let pageOverflow = "";
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function ModalSheet({ title, label, headerEnd, onClose, className, size = "full", children }: Props) {
@@ -135,12 +137,11 @@ export function ModalSheet({ title, label, headerEnd, onClose, className, size =
 
   // The page behind stays still.
   useEffect(() => {
-    openSheets++;
     const html = document.documentElement;
-    const before = html.style.overflow;
+    if (openSheets++ === 0) pageOverflow = html.style.overflow;
     html.style.overflow = "hidden";
     return () => {
-      if (--openSheets === 0) html.style.overflow = before;
+      if (--openSheets === 0) html.style.overflow = pageOverflow;
     };
   }, []);
 
