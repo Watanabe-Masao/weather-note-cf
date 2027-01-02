@@ -154,7 +154,7 @@ export interface Article {
   intro: readonly Sentence[][];
   sections: readonly Section[];
   questions: readonly Question[];
-  /** 計算の補足（たたむ、500 字まで、S35）。 */
+  /** 計算の補足（たたむ、500 字まで、S35。立春は足した段の出どころの分で 800 字まで、test/data/risshun-facts.test.ts）。 */
   notes: readonly Sentence[];
   sources: readonly { id: string; name: string; url: string | null }[];
 }

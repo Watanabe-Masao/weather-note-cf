@@ -28,4 +28,4 @@ export const TOJI_ENTRY_STAGES: readonly SolsticeStage[] = ["before", "day", "af
 export const RISSHUN_PUBLISHED = false;
 /** 記事の題と読む目安の分（入口と記事の両方がここを読む）。 */
 export const RISSHUN_TITLE = "同じ長さの、ちがう昼";
-export const RISSHUN_MINUTES = 4;
+export const RISSHUN_MINUTES = 6;
