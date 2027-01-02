@@ -21,6 +21,7 @@ import { koyomiNow } from "./koyomiNow";
 import { KOU_NOTES, kouNoteOf } from "./kouNotes";
 import { KouRow, KouStory, storiesOf } from "./KouStory";
 import { SEKKI_NOTES } from "./sekkiNotes";
+import { SekkiRow } from "./SekkiRow";
 import { ORDER } from "./kouOrder";
 import type { View } from "./kouTrail";
 
@@ -95,6 +96,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const note = kouNoteOf(kou.name, KOU_NOTES);
   // 話は輪の下の押せる行から、読みもののページとして開く（KouStory.tsx）。
   const [story, setStory] = useState(false);
+  // 節気の扉：輪の下の節気の行から開く（開いているあいだの節気の名）。
+  const [door, setDoor] = useState<string | null>(null);
   // 光の帯：今日から 1 年の毎日の昼の延び縮み（秒/日）を、その日の太陽の位置に置く。
   const band = useMemo(() => {
     const out: { L: number; sec: number }[] = [];
@@ -273,7 +276,9 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           </small>
         ))}
       </p>
+      <SekkiRow term={kou.term} onOpen={() => setDoor(kou.term)} />
       {note && <KouRow day={day} art={note.art && ART[note.art.file]} onOpen={() => setStory(true)} />}
+      {door && <KoyomiBook view={{ door }} today={today} onClose={() => setDoor(null)} />}
       {story && note && <KouStory stories={stories} sekki={SEKKI_NOTES} start={kou.name} today={today} onClose={() => setStory(false)} />}
     </section>
   );

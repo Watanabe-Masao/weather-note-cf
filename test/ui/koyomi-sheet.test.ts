@@ -8,6 +8,7 @@ import { renderPart } from "../support/renderPart";
 // 部品は .tsx なので、型の確かめ（tsc）が JSX を読まない試験の側からは後から読む（comparisons.test.ts と同じ）。
 const KoyomiSheet = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
 const SekkiAskPart = (await import(/* @vite-ignore */ `../../src/koyomi/${"SekkiAskPart"}.tsx`)).SekkiAskPart as ComponentType<{ term: string; today: string }>;
+const { termsOfYear } = await import("../../src/koyomi/koyomiNow");
 const { KoyomiPlace } = await import("../../src/koyomi/koyomiPlace");
 const noop = () => {};
 const at = (today: string) => ({ today, station: "47893", placeName: "高知", onClose: noop });
@@ -78,6 +79,9 @@ describe("暦のページ", () => {
       const Live = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
       const t = renderPart(Live, at("2026-12-21"), undefined, (body) => [...body.querySelectorAll(".nw-read")].map((r) => r.textContent).join("／")).replaceAll("\u200b", "");
       expect(t.replace(/\s/g, "")).toMatch(/^空の読みもの冬至冬至の前から、夕暮れが遅くなり始めるのはなぜ？約7分の読みもの›$/);
+      const row = (d: string) => renderPart(Live, at(d), undefined, (body) => body.querySelector(".koyomi-sekki-row")?.textContent ?? "").replace(/[\s\u200b]/g, "");
+      expect(row("2027-02-04")).toBe("二十四節気立春畳の上のひだまり"); // 下書きの読みものの題は本番の節気の行にも出ない
+      expect(row("2026-12-22")).toContain("約7分の読みもの");
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();
@@ -114,6 +118,22 @@ describe("暦のページ", () => {
     expect(risshun).toMatch(/立春の問い\s*立春とほぼ同じ長さの昼は、前にいつあった？\s*答えを見る/);
     const idx = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-to-threads") as HTMLElement).click(), (body) => body.querySelector(".koyomi-story-sheet")?.textContent ?? "");
     expect(idx).toContain("七十二候の糸");
+  });
+  it("最初の画面の節気の行：候の行の上。8 つの節目は大きく読みものの題も、ほかの 16 は扉の見出しだけ。押すとその節気の扉（1/2 渡辺さん「入口と問いを整える」）", () => {
+    const rows = (body: HTMLElement) =>
+      [...body.querySelectorAll(".koyomi-sekki-row, .koyomi-kou-row")].map((r) => `${r.classList.contains("is-main") ? "大" : ""}${r.textContent}`.replace(/[\s\u200b]/g, "")).join("／");
+    const same = (body: HTMLElement) => body;
+    expect(renderPart(KoyomiSheet, at("2026-12-22"), same, rows)).toMatch(/^大二十四節気冬至真昼の、奥の壁冬至の前から、夕暮れが遅くなり始めるのはなぜ？約7分の読みもの／冬至初候/);
+    expect(renderPart(KoyomiSheet, at("2027-02-24"), same, rows)).toMatch(/^二十四節気雨水袖に落ちた、ひと粒／雨水次候/);
+    // どの節気の日も行が出て、大きいのは 8 つだけ
+    const main = termsOfYear(2027)!.filter((t) => {
+      const r = renderPart(KoyomiSheet, at(t.date), same, rows);
+      expect(r, t.ja).toContain(`二十四節気${t.ja}`);
+      return r.startsWith("大");
+    });
+    expect(main.map((t) => t.ja)).toEqual(["立春", "春分", "立夏", "夏至", "立秋", "秋分", "立冬", "冬至"]);
+    const door = renderPart(KoyomiSheet, at("2027-02-24"), (body) => (body.querySelector(".koyomi-sekki-row") as HTMLElement).click(), (body) => body.querySelector(".koyomi-door")?.textContent ?? "");
+    expect(door).toMatch(/二十四節気　4 番目\s*雨水/);
   });
   it("候の話：話のある候（12/22 乃東生）は輪の下の行から読みもののページが開く（題・挿絵・一行目・段・暦の小さな話・次の候）。前の節気の候（12/21 鱖魚群）も挿絵つきで話が出る", () => {
     const story = (body: HTMLElement) => body.querySelector(".koyomi-story")?.textContent ?? "";
