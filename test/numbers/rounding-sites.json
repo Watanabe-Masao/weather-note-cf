@@ -1042,6 +1042,11 @@
   "n": 1,
   "why": "読みものの秋分・立冬の図の、時刻の差（分）の表示。1 分未満の判定は丸める前の差でする。気象の値ではない"
  },
+ "src/reading/figWords.ts#percentWord:Math.round": {
+  "kind": "ratio",
+  "n": 1,
+  "why": "読みものの季節の空の図 2 の、八月を 100 とした蒸気圧の割合。丸める前の割合を、字にするときに 1 回だけ整数に丸める"
+ },
  "src/reading/geshiFigs.tsx#idx:Math.round": {
   "kind": "other",
   "n": 1,

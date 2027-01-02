@@ -59,3 +59,8 @@ export const SHUBUN_MINUTES = 7;
 export const RITTOU_PUBLISHED = false;
 export const RITTOU_TITLE = "先に暮れて、先に戻る";
 export const RITTOU_MINUTES = 6;
+
+/** 季節の空（節気の話ではない 1 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SORA_PUBLISHED = false;
+export const SORA_TITLE = "空が、高くなるころ";
+export const SORA_MINUTES = 5;
