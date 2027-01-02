@@ -1,6 +1,8 @@
 // 空の読みもの：節と項目の印、節の扉の図が、記事のどの節・どの小見出しにもそろっていること。
 // 図の数（年・角度・月・日付）は TOJI_FACTS から読む（図の中に数を直書きしない）ので、ここでは図の位置の読み方を照らす。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// 図の位置の数は 2026 年の冬の物なので、読む日を止める（読みものは読む日から冬の年を選ぶ。src/reading/readingTerm.ts）。
+vi.hoisted(() => vi.setSystemTime(new Date("2027-01-02T03:00:00Z")));
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { fromNov1, HEADING_ICON, THEME_DOOR, THEME_ICON, themeIcon, TurnsFigure } from "../../src/reading/marks";

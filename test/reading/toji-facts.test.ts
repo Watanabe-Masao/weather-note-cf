@@ -2,12 +2,16 @@
 // 本文の計算の文は、support に判定（述語）の名前を持つ。ここでは、その判定が「アプリの全地点 × 確かめる年のすべて」で成り立つかを見る。
 // 値の写しを手で台帳に書かない（S05）：言葉の範囲（「11 月の終わり」＝11/21〜30 など）は TOJI_FACTS にあり、計算の最小と最大がそこに入るかを照らす。
 // 地点の数は stations.json の長さで数え、計算できない地点（kind が ok でない）があれば落とす。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// 読みものは、読む日からその冬の年を選ぶ（src/reading/readingTerm.ts）。この試験の数（日付・時刻・図の位置）は 2026 年の冬の物なので、読む日を止める。
+// 年が替わったときの形は、下の「見せる年」の試験と test/reading/toji-years.test.ts で見る。
+vi.hoisted(() => vi.setSystemTime(new Date("2027-01-02T03:00:00Z")));
 import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDay } from "../../shared/claims/solstice";
 import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
-import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
-import { readingTerm } from "../../src/reading/readingTerm";
+import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, solsticeLine, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
+import { readingTerm, readingYearOf } from "../../src/reading/readingTerm";
+import { SOLAR_TERM_SOURCES } from "../../shared/solarTerms";
 import { TOJI_ENTRY_STAGES, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
 import { readSaid } from "../../shared/said";
 import { shiftCells, sunSaid } from "../../shared/words/solstice";
@@ -306,20 +310,41 @@ describe("計算の判定（全地点 × 確かめる年）", () => {
     const r = rows.find((x) => x.year === F.solstice.year)!;
     expect(r.c.solstice).toMatchObject({ date: F.solstice.date, at: F.solstice.at, source: "naoj" });
   });
-  // 確かめる対象：本文の節気の日時の取り出し口（readingTerm）。想定する故障：字で書いた日時が暦とずれる・年を替えたのに出典が前の年のまま・表に無い年の計算の値が黙って本文に出る。
+  // 確かめる対象：本文の節気の日時の取り出し口（readingTerm）と、読む日から年を選ぶ決め。
+  // 想定する故障：字で書いた日時が暦とずれる・年が替わっても前の年のまま・出典が前の年のまま・暦要項に無い年の計算の値が正式な日時の顔で出る・日時を言えない年に読みもの全部が開けなくなる。
   // 期待値は暦要項の頁を開いて読んだ字（2026 年 12 月 22 日 05:50、2027 年 12 月 22 日 11:42）で、取り出し口と同じ表を通さない。
-  it("節気の日時は暦のデータから取り、出典も年から作る。表に無い年は、黙って替えずに止まる", () => {
-    expect(readingTerm("toji", 2026)).toEqual({
-      year: 2026, date: "2026-12-22", at: "05:50", quote: "冬至 12月22日 05:50",
+  it("見せる年は読む日から決まる：7 月〜翌年 6 月が 1 つの冬", () => {
+    expect(["2026-07-01", "2026-12-22", "2026-12-31", "2027-01-01", "2027-06-30"].map((d) => readingYearOf("toji", d))).toEqual([2026, 2026, 2026, 2026, 2026]);
+    expect(["2026-06-30", "2027-07-01", "2028-01-15"].map((d) => readingYearOf("toji", d))).toEqual([2025, 2027, 2027]);
+    expect(() => readingYearOf("risshun", "2027-01-02")).toThrow(/区切りの月が決まっていない/);
+  });
+  it("暦要項にある年は正式な日時と、その年の出典", () => {
+    expect(readingTerm("toji", "2027-01-02")).toMatchObject({
+      kind: "naoj", year: 2026, date: "2026-12-22", at: "05:50", quote: "冬至 12月22日 05:50",
       sourceName: "国立天文台 暦計算室「令和8年（2026）暦要項 二十四節気および雑節」",
       sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html",
     });
-    expect(readingTerm("toji", 2027)).toMatchObject({ date: "2027-12-22", at: "11:42", sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou272.html" });
-    expect(() => readingTerm("toji", 2031)).toThrow(/暦要項の表に無い/);
+    expect(readingTerm("toji", "2027-07-01")).toMatchObject({ kind: "naoj", date: "2027-12-22", at: "11:42", sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou272.html" });
+    expect(solsticeLine(readingTerm("toji", "2027-07-01")).map((x) => x.text.replace(/\s/g, ""))).toEqual(["2027年の冬至は、12月22日の11時42分（日本時間）です。"]);
+  });
+  it("暦要項にまだ無い年は、計算の値を「アプリの計算では…ごろ」と断り、出典を暦要項にしない", () => {
+    const t = readingTerm("toji", "2028-07-01");
+    expect(t).toMatchObject({ kind: "computed", year: 2028, date: "2028-12-21", sourceUrl: null, yoko: { year: 2027 } });
+    const [line] = solsticeLine(t);
+    expect(line!.text.replace(/\s/g, "")).toMatch(/^2028年の冬至は、アプリの計算では12月21日の\d+時\d+分ごろ（日本時間）です。$/);
+    expect(line!.support).toEqual([expect.objectContaining({ id: "N12" })]);
+  });
+  it("計算でも日を決められない年は、日時の文を出さず、図は暦要項のいちばん新しい年で描く（止まらない）", () => {
+    const noDay = { table: SOLAR_TERM_SOURCES.table, compute: () => null };
+    const t = readingTerm("toji", "2028-07-01", noDay);
+    expect(t).toMatchObject({ kind: "none", year: 2028, yoko: { year: 2027, date: "2027-12-22" } });
+    expect(solsticeLine(t)).toEqual([]);
+  });
+  it("いまの本文（この試験は読む日を 2027-01-02 に止めている）は、2026 年の冬至と令和 8 年の暦要項", () => {
     const hi06 = all.find((x) => x.id === "hi-06")!.text;
-    const t = readingTerm("toji");
-    expect(hi06.replace(/\s/g, "")).toContain(`${t.year}年の冬至は、${+t.date.slice(5, 7)}月${+t.date.slice(8, 10)}日の${+t.at.slice(0, 2)}時${+t.at.slice(3, 5)}分`);
-    expect(TOJI.sources.find((x) => x.id === "N2")).toMatchObject({ name: t.sourceName, url: t.sourceUrl });
+    expect(hi06.replace(/\s/g, "")).toBe("2026年の冬至は、12月22日の5時50分（日本時間）です。");
+    expect(TOJI.sources.find((x) => x.id === "N2")).toMatchObject({ url: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html" });
+    expect(TOJI.sources.some((x) => x.id === "N12")).toBe(false);
   });
 });
 

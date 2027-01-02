@@ -18,10 +18,14 @@
 // 文を変えるときは、科学の確かめ（守り③）を 1 回通す。
 
 import { TOJI_MINUTES, TOJI_TITLE } from "./catalog";
-import { readingTerm } from "./readingTerm";
+import { readingTerm, type ReadingTerm } from "./readingTerm";
 
-/** 本文で見せる冬至の日時（暦のデータから。年の決め方は readingTerm.ts の 1 か所）。 */
+/** 本文で見せる冬至の日時（暦のデータから。読む日からその冬の年を選ぶ。決め方は readingTerm.ts の 1 か所）。 */
 const SOLSTICE = readingTerm("toji");
+/** 図と計算の文が使う冬至の日。日時を言えない年（kind: "none"）は、暦要項にあるいちばん新しい年で描く。 */
+const SOLSTICE_DAY = SOLSTICE.kind === "none" ? SOLSTICE.yoko : SOLSTICE;
+/** 暦要項の出典（N2）：見せる年が暦要項にあればその年、無ければ、あるいちばん新しい年。 */
+const YOKO = SOLSTICE.yoko;
 
 /** 言葉が指す日付の範囲（月-日、両端を含む）。計算の最小・最大がこの中に入るかを試験が照らす。 */
 export interface WordRange {
@@ -37,7 +41,7 @@ export const TOJI_FACTS = {
   /** 冬至の定義（N9）。 */
   eclipticDeg: 270,
   /** その年の冬至の日時（暦要項、N2）。本文に 1 か所だけ（S18）。字で書かず、暦のデータから読む。 */
-  solstice: { year: SOLSTICE.year, date: SOLSTICE.date, at: SOLSTICE.at },
+  solstice: { year: SOLSTICE_DAY.year, date: SOLSTICE_DAY.date, at: SOLSTICE_DAY.at },
   /** 冬至の前日から冬至の日までの、帯の中心（日の出と日の入りのまん中）の遅れ（秒、およそ）。どの地点でも同じとみなせる差の上限（秒）。 */
   midSpeed: { sec: 30, tolerance: 0.5, spreadMax: 1, same: "ほとんど変わりません" },
   /** 12 月 5 日 → 6 日の中心の遅れ（秒、およそ）。 */
@@ -193,6 +197,17 @@ const calc = (id: string, role: Extract<Support, { type: "計算" }>["role"], no
 const src = (id: string, role: Extract<Support, { type: "資料" }>["role"], quote: string): Support => ({ type: "資料", id, role, quote });
 /** 資料の支え：言い換え（gist）。原文の行をまだ写していないもの。 */
 const gist = (id: string, role: Extract<Support, { type: "資料" }>["role"], g: string): Support => ({ type: "資料", id, role, gist: g });
+/** 暦要項にまだ無い年の冬至を計算で見せるときだけ足す出典（N12）。 */
+const COMPUTED_SOURCE: { id: string; name: string; url: string | null }[] =
+  SOLSTICE.kind === "computed" ? [{ id: "N12", name: `Weather Note の計算（${SOLSTICE.sourceName}）。${SOLSTICE.year} 年の暦要項は、まだ発表されていません。`, url: null }] : [];
+/**
+ * 冬至の日時の 1 文（hi-06）。暦要項にある年は正式な日時、まだ無い年は「アプリの計算では…ごろ」と断り、日時を言えない年は文を出さない。
+ */
+export function solsticeLine(t: ReadingTerm): Sentence[] {
+  if (t.kind === "none") return [];
+  const when = `${t.year} 年の冬至は、${t.kind === "computed" ? "アプリの計算では " : ""}${md(t.date)}の ${at(t.at)}${t.kind === "computed" ? "ごろ" : ""}（日本時間）です。`;
+  return [{ id: "hi-06", text: when, kind: "資料", voice: "事実", support: [gist(t.kind === "naoj" ? "N2" : "N12", "日付", t.quote)] }];
+}
 const say = (id: string, text: string): Sentence => ({ id, text, kind: "説明" });
 /** 情景・問いかけの文：事実を言わない（数字も出典の印も持たない）。 */
 const scene = (id: string, text: string): Sentence => ({ id, text, kind: "情景" });
@@ -423,9 +438,9 @@ const ARTICLE: Article = {
               text: `今も毎年 ${F.yokoMonth} 月の官報で、翌年の節気の日時などが「暦要項」として発表されています。`,
               kind: "資料",
               voice: "事実",
-              support: [src("N8", "日付", "前年2月の最初の官報に掲載するようになりました"), gist("N2", "値", `令和${SOLSTICE.year - 2018}年 暦要項（国立天文台 暦計算室）`)],
+              support: [src("N8", "日付", "前年2月の最初の官報に掲載するようになりました"), gist("N2", "値", `令和${YOKO.year - 2018}年 暦要項（国立天文台 暦計算室）`)],
             },
-            { id: "hi-06", text: `${F.solstice.year} 年の冬至は、${md(F.solstice.date)}の ${at(F.solstice.at)}（日本時間）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", SOLSTICE.quote)] },
+            ...solsticeLine(SOLSTICE),
           ],
         },
       ],
@@ -587,7 +602,8 @@ const ARTICLE: Article = {
   ],
   sources: [
     { id: "N1", name: "国立天文台「1年のうちで、日の出、日の入が一番早い日（遅い日）はいつ？」", url: "https://www.nao.ac.jp/faq/a0104.html" },
-    { id: "N2", name: SOLSTICE.sourceName, url: SOLSTICE.sourceUrl },
+    { id: "N2", name: YOKO.sourceName, url: YOKO.sourceUrl! },
+    ...COMPUTED_SOURCE,
     { id: "N3", name: "国立天文台 暦計算室 暦Wiki「南中時刻は変化する」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C6FCA4CEBDD0C6FEA4EAA4C8C6EEC3E62FC6EEC3E6BBFEB9EFA4CFCAD1B2BDA4B9A4EB.html" },
     { id: "N4", name: "国立天文台 暦計算室 暦Wiki「地方時」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C3CFCAFDBBFE.html" },
     { id: "N5", name: `Weather Note の計算（このアプリの地点、${F.years.from}〜${F.years.to} 年。地点の位置は気象台などの座標）`, url: null },
