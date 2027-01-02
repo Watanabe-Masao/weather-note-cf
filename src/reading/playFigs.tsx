@@ -231,8 +231,9 @@ export function seasonDays(year: number = F.solstice.year): string[] {
   return out;
 }
 
-export function SeasonDoor() {
-  const dates = seasonDays();
+/** year は、つまみの日付の一覧を作る冬の年（既定は本文の冬至の年）。うるう年の冬を画面で確かめるときに替える。 */
+export function SeasonDoor({ year }: { year?: number } = {}) {
+  const dates = seasonDays(year);
   const x0 = 20, x1 = 300, span = dates.length - 1; // はじめの日を 0 と数える。つまみの終わりは 3 月 31 日
   const xOf = (d: number) => x0 + ((x1 - x0) * d) / span;
   const at = (mmdd: string) => dates.findIndex((d) => d.slice(5) === mmdd); // 日付の一覧の中の番号（うるう年の冬でもずれない）
