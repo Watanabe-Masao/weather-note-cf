@@ -32,13 +32,12 @@ const lenOf = (d: string, id: string) => {
 };
 
 describe("節気ごとの今日の問い（二至二分・四立の 8 つ）", () => {
-  it("8 つの節気は、節気の日から次の節気の前の日まで同じ問い。ほかの節気では出ない", () => {
+  it("8 つの節気は、節気の日から次の節気の前の日まで同じ問い。ほかの 16 は koyomi-ask16", () => {
     for (const y of YEARS)
       for (const t of termsOfYear(y)!) {
         const a = sekkiAskOf(t.date, "47893");
         expect(termNow(t.date)?.ja, t.date).toBe(t.ja);
         if (!EIGHT.includes(t.ja)) {
-          expect(a, `${t.date} ${t.ja}`).toBeNull();
           continue;
         }
         if (t.ja !== "立夏") expect(a?.q, t.date).toContain(t.ja); // 立夏は「一年でいちばん昼の長い 90 日間」で問う

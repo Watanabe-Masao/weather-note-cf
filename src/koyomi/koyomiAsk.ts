@@ -4,17 +4,18 @@
 // （12/22 渡辺さん「24節季ごとにまずは変えます」「冬至を含めた8個から」、問いの文は編集レビュー 12/22 21:29 の案。
 //  文と計算の条件の正本は暦の文のスレッドの「8つの問い 第3版」（外部レビュー RS06〜RS10・RS14 を入れた版）。答えはどの地点・どの年でも成り立つ言い方だけにし、
 //  全地点 × 暦要項のある年で試験が確かめる：test/koyomi-ask8.test.ts）。
-// ほかの 16 節気は、まだ決まっていないので前の問いのまま：至点の前後では「至点より先に朝・夕の向きが変わっている」問い。
-// 答えの日が今日と合わない向きのときは出さず、一年じゅう成り立つ「昼の延び縮みの速さ」の問いにする。
+// ほかの 16 節気も 1 つずつ（2027-01-02 渡辺さん、札で「入口と問いを整える」）：光の問いは 6 つ（試験：test/koyomi-ask16.test.ts）、
+// 水と空気の問いは 9 つ（下の WORDS。答えは節気の話 sekkiNotes.ts の続きと同じ資料）、啓蟄は「昼の延び縮みの速さ」。
+// 暦要項の表に無い年だけは、前の問い（至点の前後の「向きが変わっている」・延び縮みの速さ）になる。
 import { addDays } from "../../shared/dates";
-import { latLonOf, type Where } from "../../shared/dayParts";
+import { dayEdges, latLonOf, type Where } from "../../shared/dayParts";
 import { calendarDays } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
 import { termsOfYear } from "./koyomiNow";
 
 /** 輪の下に出す根拠の形。rise・set＝その時刻、len＝昼の長さ（節気の日と比べる）、pair＝北と南の町の昼の長さ、
- *  span＝昼の長い 90 日、shrink＝夏至から縮んだ昼。 */
-export type AskBasis = "rise" | "set" | "len" | "pair" | "span" | "shrink";
+ *  span＝昼の長い 90 日、shrink＝夏至から縮んだ昼、dusk＝日の入りと外の明るさが残る時刻、words＝言葉だけの答え（数は無い）。 */
+export type AskBasis = "rise" | "set" | "len" | "pair" | "span" | "shrink" | "dusk" | "words";
 
 export type KoyomiAsk = {
   kind: "turn" | "speed" | "sekki";
@@ -27,6 +28,8 @@ export type KoyomiAsk = {
   ref?: { name: string; date: string };
   /** 輪に細い金の弧で示す期間（立夏の 90 日）。 */
   span?: [string, string];
+  /** 小満：日の入りと、市民薄明の終わり（太陽の中心が −6°、分）。 */
+  dusk?: { set: number; end: number };
   /** 立秋：夏至から立秋までに縮んだ分と、秋分までに縮む分（分、丸め前）。 */
   shrink?: { done: number; all: number };
 };
@@ -36,6 +39,19 @@ const SPEED: KoyomiAsk = {
   q: "昼が延びたり縮んだりする速さは、一年じゅう同じ？",
   a: "冬至と夏至のころはほとんど止まり、春分と秋分のころがいちばん速く変わります。",
   basis: "rise",
+};
+
+/** 水と空気の問い。太陽を動かしても確かめられないので、押すと答えの文だけを出す。資料は sekkiNotes.ts の同じ節気の続き。 */
+const WORDS: Readonly<Record<string, { q: string; a: string }>> = {
+  小寒: { q: "冬の井戸の水は、夏より冷たい？", a: "そうとは限りません。浅い井戸には、冬にいちばん温かく、夏にいちばん冷たくなるものもあります。" },
+  雨水: { q: "気温が高めの日に、雪は降らない？", a: "空気が乾いていると、気温が高めでも、雪のまま降ってくることがあります。" },
+  清明: { q: "虹が出るのは、太陽のある方？　反対の方？", a: "反対の方です。太陽を背にして、雨の降っている方を向いたときに見えます。" },
+  穀雨: { q: "春の霜は、いつごろまで降りる？", a: "霜のおそれは、四月下旬から五月上旬ごろまで。終わりの時期は、土地によって違います。" },
+  大暑: { q: "夕立は、なぜ夕方に多い？", a: "午後に地面の近くが暖まると、空気が上へ昇りやすくなるためです。" },
+  処暑: { q: "二百十日を数えたのは、なぜ？", a: "稲の花の咲くころが、台風の来る時期に重なるためです。" },
+  白露: { q: "草の露は、空から降ってくる？", a: "いいえ。空気の中の水蒸気が、冷えた草の上で、水のつぶに変わります。" },
+  霜降: { q: "気温が零度より高い朝に、霜は降りる？", a: "降りることがあります。晴れて風の弱い夜は、草の葉が、まわりの空気より冷たくなるためです。" },
+  小雪: { q: "冬に、虹は出る？", a: "出ます。雨雲のすきまから、日が差したときです。" },
 };
 
 /** 夏至の問いで比べる北の町と南の町（アプリの地点の番号）。 */
@@ -88,7 +104,7 @@ export function termNow(today: string): { ja: string; date: string; year: number
 
 const dateOf = (year: number, ja: string) => termsOfYear(year)?.find((t) => t.ja === ja)?.date ?? null;
 
-/** 二至二分・四立の問い。ほかの節気・表の無い年は null。 */
+/** 節気ごとの問い。表の無い年は null。 */
 export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
   const now = termNow(today);
   if (!now) return null;
@@ -201,8 +217,55 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         a: `${md(back)} ごろ。日の出が立冬のころの時刻に戻るのは、もっと先の ${md(morning)} ごろです。`,
       };
     }
+    case "大寒": {
+      const t = dateOf(y - 1, "冬至");
+      if (!t) return null;
+      return {
+        kind: "sekki",
+        basis: "set",
+        date: t,
+        ref: { name: "大寒", date: now.date },
+        q: "冬至から大寒まで、大きく動くのは朝と夕方のどちら？",
+        a: `夕方です。日の入りは ${Math.round(sun(now.date).set - sun(t).set)} 分ほど遅くなります。日の出は、まだあまり動きません。`,
+      };
+    }
+    case "啓蟄":
+      return SPEED;
+    case "小満": {
+      const e = dayEdges(now.date, w);
+      return {
+        kind: "sekki",
+        basis: "dusk",
+        dusk: { set: e.set, end: e.dusk },
+        q: "日が沈んだあと、外の明るさはどれくらい残る？",
+        a: `晴れていれば、${Math.round(e.dusk - e.set)} 分ほど。春分のころより、少し長く残ります。`,
+      };
+    }
+    case "芒種":
+    case "小暑":
+    case "大雪": {
+      const sol = now.ja === "大雪" ? "冬至" : "夏至";
+      const s = dateOf(y, sol);
+      if (!s) return null;
+      const at = now.ja === "芒種" ? extreme(s, w, "rise", "min") : extreme(s, w, "set", now.ja === "小暑" ? "max" : "min");
+      const q = now.ja === "芒種" ? "一年でいちばん早い朝は、夏至の日？" : now.ja === "小暑" ? "一年でいちばん遅い夕暮れは、夏至の日？" : "一年でいちばん早い夕暮れは、冬至の日？";
+      return { kind: "sekki", basis: now.ja === "芒種" ? "rise" : "set", date: at, q, a: `いいえ。${md(at)} ごろ、${sol}${now.ja === "小暑" ? "のあとに" : "より前に"}来ます。` };
+    }
+    case "寒露": {
+      const s = dateOf(y, "秋分");
+      if (!s) return null;
+      return {
+        kind: "sekki",
+        basis: "set",
+        date: s,
+        ref: { name: "寒露", date: now.date },
+        q: "秋分から寒露まで、日の入りは何分早くなる？",
+        a: `${Math.round(sun(s).set - sun(now.date).set)} 分ほどです。半月で、それだけ夕方が早くなります。`,
+      };
+    }
   }
-  return null;
+  const words = WORDS[now.ja];
+  return words ? { kind: "sekki", basis: "words", ...words } : null;
 }
 
 export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiAsk {
@@ -238,7 +301,9 @@ export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiA
 
 /** 扉の中の答えの下の小さな注（SekkiAskPart.tsx）。文はここに置き、組み立てのときに文節で区切る（phraseBreaks.ts）。 */
 export function doorAskNote(ask: KoyomiAsk, term: string, placeName: string, during: boolean): string {
-  const place = placeName && ask.basis !== "pair" ? `${placeName}で数えています。` : "";
+  if (ask.basis === "words") return "くわしい話は、この上にあります。";
+  const place = placeName && ask.basis !== "pair" && ask.kind !== "speed" ? `${placeName}で数えています。` : "";
+  if (ask.basis === "dusk") return place;
   return place + (during ? "暦のトップの輪で、太陽を動かして確かめられます。" : `${term}のあいだは、暦のトップの輪で確かめられます。`);
 }
 

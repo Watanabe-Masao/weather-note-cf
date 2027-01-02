@@ -67,9 +67,11 @@ const Hm = ({ min }: { min: number }) => (
     {Math.floor(min / 60)}時間{Math.floor(min % 60)}分
   </>
 );
+/** 押しても太陽の動かない問い（水と空気・日が沈んだあとの明るさ）。 */
+const stays = (ask: KoyomiAsk) => ask.basis === "words" || ask.basis === "dusk";
 /** 確かめるボタンの言葉：太陽を答えの日へ動かす問いと、輪の下の数で比べる問い。 */
 const goWord = (ask: KoyomiAsk) =>
-  ask.kind === "speed" ? "光の帯で確かめる" : ask.basis === "pair" ? "札幌と那覇の昼を比べる" : ask.basis === "shrink" ? "夏至と秋分の昼と比べる" : "太陽を動かして確かめる";
+  stays(ask) ? "答えを見る" : ask.kind === "speed" ? "光の帯で確かめる" : ask.basis === "pair" ? "札幌と那覇の昼を比べる" : ask.basis === "shrink" ? "夏至と秋分の昼と比べる" : "太陽を動かして確かめる";
 const secText = (s: number) => (s < 60 ? `${s} 秒` : `${Math.floor(s / 60)} 分 ${s % 60} 秒`);
 
 /** 暦の本（候のページ・節気の扉・七十二候の糸）を、扉か糸から開く（もっと知るの節気・糸の入口、見直し 12）。 */
@@ -138,8 +140,11 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   const edge = ask.basis === "set" ? "set" : "rise";
   const edgeName = edge === "rise" ? "日の出" : "日の入り";
   const edgeAt = (d: string) => clockOf(Math.round(solarTimes(d, latLonOf(station).lat, latLonOf(station).lon)[edge]));
-  const evidence: ReactNode[] =
-    ask.basis === "len" && ask.ref
+  const evidence: ReactNode[] = stays(ask)
+    ? open && ask.dusk
+      ? [`日の入り ${clockOf(Math.round(ask.dusk.set))}　明るさが残るのは ${clockOf(Math.round(ask.dusk.end))} ごろまで`]
+      : []
+    : ask.basis === "len" && ask.ref
       ? [<>{ask.ref.name}の日の昼 <Hm min={dayLen(ask.ref.date, station)} /></>]
       : ask.basis === "pair"
         ? open
@@ -177,7 +182,7 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
               <span key={t}>{t}</span>
             ))}
             <Button kind="quiet" className="koyomi-ask-back" onClick={back}>
-              今日へ戻す
+              {stays(ask) ? "答えを閉じる" : "今日へ戻す"}
             </Button>
           </p>
         ) : (
@@ -216,7 +221,8 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
           {SEASON_ARCS.map((a) => (
             <path key={a.s} d={arc(a.from, a.to, R.r)} className="koyomi-ring-season" stroke={SEASON_VAR[a.s]} />
           ))}
-          <path d={arc(termStart, L, R.r)} className="koyomi-ring-now" />
+          {/* 節気の瞬間が午後にある日（2027/1/5 の小寒 17:23 など）は、太陽がまだ節気の目盛りの手前。弧を描くと輪を一周してしまうので描かない */}
+          {(L - termStart + 360) % 360 < 180 && <path d={arc(termStart, L, R.r)} className="koyomi-ring-now" />}
           {/* 立夏：昼の長い 90 日を、輪の外側に細い金の弧で（確かめるを押してから） */}
           {open && ask.span && <path d={arc(sunLongitude(ask.span[0]), sunLongitude(ask.span[1]), R.r + 9)} className="koyomi-ring-span" />}
           {Array.from({ length: 72 }, (_, i) => {

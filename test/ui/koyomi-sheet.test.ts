@@ -18,7 +18,7 @@ describe("暦のページ", () => {
   it("上は今日の問いと一年の輪：節気・七十二候・次の節気、昼の延び縮みは言葉で。気温の数は出さない", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"));
     expect(t).toContain("今日の問い");
-    expect(t).toMatch(/冬至はまだなのに、\s*夕方はもう延び始めている？/);
+    expect(t).toMatch(/一年でいちばん早い夕暮れは、\s*冬至の日？/);
     expect(t).toMatch(/12\/21（月）\s*二十四節気\s*大雪\s*末候\s*鱖魚群\s*さけのうおむらがる\s*明日は冬至/);
     expect(t).toContain("昼の長さは、ほとんど変わらない");
     expect(t).toContain("太陽を動かして確かめる"); // 押す所はボタン 1 つ（見直し 1）
@@ -30,15 +30,30 @@ describe("暦のページ", () => {
   it("問いを押すと答え（その地点の日の入りがいちばん早い日）。冬至のあとは朝の問い", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click());
     // 答えは一文ごとに行を送る（言葉の途中や 1 語だけの行で折らない。12/24 実機の立春の扉）
-    expect(t).toMatch(/高知で日の入りがいちばん早かったのは 12\/5 ごろ。\s*冬至より前に、もう向きが変わっています。/);
+    expect(t).toMatch(/いいえ。\s*12\/5 ごろ、冬至より前に来ます。/);
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
     expect(t).toContain("今日へ戻す"); // 答えの横に戻す（見直し 2）
     expect(t).toMatch(/日の入り \d+:\d\d（今日は \d+:\d\d）/); // 根拠の時刻を 2 つ（見直し 3）
-    // 冬至の節気の間（12/22〜1/4）は節気の問い。小寒に入ってからは前の「過ぎたのに」
+    // 冬至の節気の間（12/22〜1/4）は節気の問い
     expect(renderPart(KoyomiSheet, at("2026-12-22"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
     expect(renderPart(KoyomiSheet, at("2027-01-04"))).toMatch(/冬至を迎えたのに、\s*朝はまだ遅くなる？/);
-    expect(renderPart(KoyomiSheet, at("2027-01-05"))).toMatch(/冬至を過ぎたのに、\s*朝はまだ遅くなる？/);
-    expect(renderPart(KoyomiSheet, at("2026-05-25"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/); // 小満（8 つの外）
+    expect(renderPart(KoyomiSheet, at("2026-03-10"))).toMatch(/昼が延びたり縮んだりする速さは、\s*一年じゅう同じ？/); // 啓蟄
+    // 水と空気の問い：押しても太陽は動かず、答えと「答えを閉じる」だけ。日の出入りの数は出さない
+    const well = renderPart(KoyomiSheet, at("2027-01-05"));
+    expect(well).toMatch(/冬の井戸の水は、\s*夏より冷たい？\s*答えを見る/);
+    const opened = renderPart(KoyomiSheet, at("2027-01-05"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click());
+    expect(opened).toMatch(/そうとは限りません。[\s\S]*答えを閉じる/);
+    expect(opened).not.toMatch(/今日へ戻す|日後|日の出 \d/);
+    // 小満：残る明るさの時刻は、押してから
+    const dusk = (b?: (body: HTMLElement) => void) => renderPart(KoyomiSheet, at("2026-05-25"), b);
+    expect(dusk()).not.toContain("明るさが残るのは");
+    expect(dusk((body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click())).toMatch(/28 分ほど。[\s\S]*日の入り 19:0\d\s明るさが残るのは 19:3\d ごろまで/);
+  });
+  it("輪の節気の弧は、どの節気の日も一周しない（節気の瞬間が午後の日は、太陽がまだ目盛りの手前）", () => {
+    const d = (today: string) => renderPart(KoyomiSheet, at(today), undefined, (b) => b.querySelector(".koyomi-ring-now")?.getAttribute("d") ?? "");
+    for (const t of termsOfYear(2027)!) expect(d(t.date), t.ja).not.toMatch(/ 0 1 1 /);
+    expect(d("2027-01-05")).toBe("");
+    expect(d("2027-01-08")).toMatch(/^M/);
   });
   it("節気ごとの問い：答えを言ってしまう数は、確かめるを押してから。立夏は 90 日の金の弧、夏至は北と南の町、秋分は春分の日の入りと並べる", () => {
     const go = (body: HTMLElement) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click();
@@ -110,7 +125,7 @@ describe("暦のページ", () => {
       (b as HTMLElement).click();
     }, (body) => body.querySelector(".koyomi-door")?.textContent ?? "");
     expect(door).toMatch(/二十四節気　1 番目\s*小寒/);
-    expect(door).not.toContain("の問い"); // 小寒は 8 つの外なので、扉に問いは無い
+    expect(door.replaceAll("\u200b", "")).toMatch(/小寒の問い\s*冬の井戸の水は、夏より冷たい？/);
     const risshun = renderPart(KoyomiSheet, at("2026-12-21"), (body) => {
       const b = [...body.querySelectorAll(".koyomi-term-btn")].find((x) => x.querySelector("span")?.textContent === "立春");
       (b as HTMLElement).click();
@@ -190,6 +205,9 @@ describe("暦のページ", () => {
     const g = renderPart(Door, at2("夏至", "2026-12-23"), go);
     expect(g).toContain("札幌です。");
     expect(g).not.toContain("高知で数えています");
-    expect(renderPart(Door, at2("小寒", "2026-12-23"))).toBe("");
+    // 水と空気の問いは、扉の上の話へつなぐ（地点も輪も言わない）
+    const s = renderPart(Door, at2("小寒", "2026-12-23"), go);
+    expect(s).toMatch(/そうとは限りません。[\s\S]*くわしい話は、この上にあります。/);
+    expect(s).not.toMatch(/高知|輪/);
   });
 });

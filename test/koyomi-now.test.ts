@@ -64,11 +64,10 @@ describe("七十二候と今日の問い（暦のページの輪、docs/koyomi.m
   it("早さの答え「3〜4 週間」：表のある年はどれも 21〜28 日", () => {
     for (const y of years) for (const s of starts(y) ?? []) expect(s.ahead).toBeGreaterThanOrEqual(21), expect(s.ahead).toBeLessThanOrEqual(28);
   });
-  it("問い：冬至の前は日の入りの最早がもう過ぎた日だけ、後は日の出の最遅がまだ来ない日だけ。合わない日は速さの問い", () => {
-    expect(koyomiAskOf("2026-12-10", "47893", "高知")).toMatchObject({ kind: "turn", date: "2026-12-05" });
-    expect(koyomiAskOf("2026-12-01", "47893", "高知").kind).toBe("speed"); // 12/5 より前
-    expect(koyomiAskOf("2027-01-05", "47893", "高知")).toMatchObject({ kind: "turn", date: "2027-01-08" });
-    expect(koyomiAskOf("2027-01-15", "47893", "高知").kind).toBe("speed");
+  it("問い：表のある年は節気ごと。表の無い年は、至点の前後で向きがもう変わった日・まだ変わらない日だけ「向き」の問い、合わない日は速さの問い", () => {
+    expect(koyomiAskOf("2026-12-10", "47893", "高知")).toMatchObject({ kind: "sekki", date: "2026-12-05" }); // 大雪
+    expect(koyomiAskOf("2026-12-01", "47893", "高知")).toMatchObject({ kind: "sekki", basis: "words" }); // 小雪
+    expect(koyomiAskOf("2026-03-10", "47893", "高知").kind).toBe("speed"); // 啓蟄
     // 至点の節気の間は、節気ごとの問い（test/koyomi-ask8.test.ts）
     expect(koyomiAskOf("2026-06-25", "47893", "高知")).toMatchObject({ kind: "sekki", basis: "pair" });
     expect(koyomiAskOf("2026-12-22", "47893", "高知")).toMatchObject({ kind: "sekki", date: "2027-01-08" });
