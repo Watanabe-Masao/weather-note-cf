@@ -391,6 +391,12 @@ function BlockOf({ b, reading, sources, className }: { b: Block; reading: Readin
       return (
         <p className="rd-lead">{refsOf(b.s).length ? <S s={b.s} sources={sources} /> : <Phrases text={b.s.text} id={b.s.id} lines />}</p>
       );
+    case "verse":
+      return (
+        <p className="rd-verse">
+          <S s={b.s} sources={sources} />
+        </p>
+      );
     case "h3":
       return (
         <h4>

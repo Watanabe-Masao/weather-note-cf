@@ -1077,6 +1077,31 @@
   "n": 1,
   "why": "読みものの立夏の補足の表の、真昼の太陽の高さ（度、0.1 度）。test/data/rikka-facts.test.ts が見る。気象の値ではない"
  },
+ "src/reading/risshuFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立秋の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#halfWords:Math.round": {
+  "kind": "other",
+  "n": 4,
+  "why": "読みものの立秋の図 1 の升（過ぎた日数・縮んだ昼の割合と、縮んだ分）。丸める前の差から、字にするときの 1 回だけ。test/data/risshu-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#HalfWayFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 1 の、輪の線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#upright:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、縦の線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/reading/risshunFigs.tsx#SunReturnFig:toFixed": {
   "kind": "geom",
   "n": 3,

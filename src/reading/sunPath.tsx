@@ -102,7 +102,8 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
         <path className="rd-dr-main" d={Array.from({ length: 121 }, (_, k) => `${k ? "L" : "M"}${xOf(first + k * 3).toFixed(1)} ${yOf(first + k * 3).toFixed(1)}`).join("")} />
         {between && [-45, 0, 45].map((d) => <line key={d} className="rd-dr-before" x1={xOf(own.lon + d)} y1={yOf(own.lon + d)} x2={xOf(own.lon + d)} y2={SPAN + (SPAN > MID ? 15 : 0)} />)}
         {marks.map((d) => {
-          const up = turn(d) < 180; // 春分から秋分の手前までは、名前を線の上に
+          // 春分から秋分の手前までは、名前を線の上に。測る帯があるときの春分・秋分は、帯の反対の側に
+          const up = between && d % 180 === 0 ? SPAN > MID : turn(d) < 180;
           return (
             <g key={d}>
               <circle className="rd-dr-ring rd-dr-ring-fill" cx={xOf(d)} cy={yOf(d)} r="3" />

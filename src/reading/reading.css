@@ -311,10 +311,13 @@
 /* 小さな表（playFigs の Table）：数は桁をそろえ、折り返さない。 */
 .rd-table { width: 100%; margin-top: var(--space-5); border-collapse: collapse; font-size: var(--size-xs); font-variant-numeric: tabular-nums; }
 .rd-table th, .rd-table td { padding: var(--space-3) var(--space-1); border-top: var(--stroke-hair) solid var(--line-soft); text-align: right; font-weight: var(--weight-regular); white-space: nowrap; }
-.rd-table thead th { border-top: none; color: var(--ink-tertiary); }
+.rd-table thead th { border-top: none; color: var(--ink-tertiary); white-space: pre; vertical-align: bottom; }
 .rd-table th:first-child { text-align: left; }
 .rd-table td { color: var(--ink-primary); }
 .rd .rd-table-note, .rd .rd-tables p { margin: var(--space-3) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); text-align: left; }
 .rd-tables { margin-bottom: var(--space-6); }
 /* 図の上下の、選ぶ札の並び（町・見方・節気の日）。 */
 .rd-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+
+/* 歌：行は文の改行のまま。語の間の全角の空きで折れないように、1 行を切らない */
+.rd p.rd-verse { margin: var(--space-7) 0; padding-left: var(--space-7); border-left: var(--stroke-select) solid var(--season-light); white-space: pre; word-break: keep-all; font-size: var(--size-md); line-height: 2; }
