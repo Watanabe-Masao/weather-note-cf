@@ -27,7 +27,7 @@ export function KouRow({ day, art, onOpen }: { day: string; art?: string; onOpen
   const k = kouOf(day);
   return (
     <Button kind="quiet" className="koyomi-kou-row" onClick={onOpen} aria-label={`${k.term} ${k.part} ${k.name}（${k.yomi}）の話を開く`}>
-      {art && <img className="koyomi-kou-row-art" src={art} alt="" width={56} height={56} />}
+      {art && <img className="koyomi-kou-row-art" src={art} alt="" width={40} height={40} />}
       <span className="koyomi-kou-row-text">
         <small>
           {k.term} {k.part}　{md(kouStart(day))}〜

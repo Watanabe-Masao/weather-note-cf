@@ -62,6 +62,7 @@ const APP_WORDS = "アプリが自分で作った文・区分の名前（取得�
 const ALLOWED: Record<string, { reads: string[]; why: string }> = {
   "src/koyomi/kou.ts": { reads: ["鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/koyomi/kouBook.ts": { reads: ["鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
+  "src/koyomi/koyomiAsk.ts": { reads: ["比べ：大雪", "比べ：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/koyomi/sekkiLight.ts": { reads: ["鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/koyomi/sekkiNotes.ts": { reads: ["鍵：大雪", "鍵：大雪"], why: "二十四節気の「大雪」（天気ではない）" },
   "src/ui/ConditionSheet.tsx": { reads: ["/雨$/"], why: APP_WORDS },
