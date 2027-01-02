@@ -1,5 +1,7 @@
 // 空の読みもの「夏至」（第 5 話、下書き）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts・rikka-facts と同じ考え）。
 // 文の言葉（「95 分ほど」「朝四時前」「ひと月あまり」など）が指す範囲をここに置き、2025〜2027 年で成り立つことを見る。
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";
 import { altitudeCrossing, solarAltitude, solarTimes, stationLatLon } from "../../shared/sunTimes";
@@ -9,6 +11,7 @@ import { noonHeight } from "../../src/reading/figWords";
 import { GESHI, GESHI_DAYS as D } from "../../src/reading/geshi";
 import { bandWords, bandYear, geshiTables, HOURS, TERMS, viewOf, VIEWS, YEAR_DAYS } from "../../src/reading/geshiFigs";
 import { GESHI_READING } from "../../src/reading/GeshiSheet";
+import { PART_DEG, PARTS, ringWords, StickFig, stickScene } from "../../src/reading/geshiStickFig";
 import { addDays } from "../../src/reading/playFigs";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 import { YEAR_NORMALS } from "../../src/reading/yearNormals";
@@ -192,6 +195,25 @@ describe("夏至の読みもの：図と表", () => {
       geshi: [["札幌", "3:55", "19:18", "15時間22分", "約70度"], ["那覇", "5:37", "19:24", "13時間47分", "約87度"], ["石垣島", "5:56", "19:34", "13時間39分", "約89度"]],
       toji: [["札幌", "7:03", "16:03", "9時間0分"], ["那覇", "7:13", "17:42", "10時間30分"], ["石垣島", "7:23", "18:01", "10時間38分"]],
     });
+  });
+});
+
+describe("夏至の読みもの：棒の影の図", () => {
+  const len = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+  const corner = (o: { x: number; y: number }, p: { x: number; y: number }, q: { x: number; y: number }) => (Math.acos(((p.x - o.x) * (q.x - o.x) + (p.y - o.y) * (q.y - o.y)) / (len(o, p) * len(o, q))) * 180) / Math.PI;
+  it("上の絵：棒と日差し（真下）の間の角は、地球のまん中で二つの町を分ける角と同じ。影は北（シエネと反対）へのび、先は地面の上", () => {
+    const { center, foot, tip, shade } = stickScene();
+    expect(corner(tip, foot, shade)).toBeCloseTo(corner(center, foot, { x: center.x, y: 0 }), 6);
+    expect(shade.x).toBe(tip.x);
+    expect(len(center, shade)).toBeCloseTo(len(center, foot), 6);
+    expect([shade.x < foot.x, foot.x < center.x, tip.y < foot.y]).toEqual([true, true, true]);
+  });
+  it("下の輪：五十本でひとまわり。本文の「五十分の一」「五十倍」と同じ", () => {
+    expect([PARTS, PART_DEG]).toEqual([50, 7.2]);
+    expect([1, 25, 50].map((n) => ringWords(n).map(([, w]) => w))).toEqual([["1本ぶん", "7.2度", "50分の1"], ["25本ぶん", "180.0度", "50分の25"], ["50本ぶん", "360.0度", "ひとまわり"]]);
+    expect([text("hi-x4").includes("円の五十分の一ほど傾いて"), text("hi-x6").includes("道のりの五十倍ほどが、地球のひとまわり")]).toEqual([true, true]);
+    const svg = renderToStaticMarkup(createElement(StickFig));
+    expect([svg.match(/class="rd-dr-base"/g)!.length, svg.match(/rd-gs-part/g)!.length]).toEqual([50, 1]);
   });
 });
 

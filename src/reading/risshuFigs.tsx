@@ -28,20 +28,21 @@ export function halfWords(s: ReturnType<typeof halfSeries>, i: number) {
   const cut = s.len[i]! - s.len[i + 1]!;
   const size = sizeWords(cut);
   return [
-    ["過ぎた日数", `${Math.round((100 * i) / s.n)}%\n${i}／${s.n}日`],
-    ["縮んだ昼", `${Math.round((100 * done) / s.all)}%\n${Math.round(done)}／${Math.round(s.all)}分`],
-    ["一日に縮む長さ", `${size === "0秒" ? "1秒未満" : size}\n次の日まで`],
+    ["過ぎた日数", `${Math.round((100 * i) / s.n)}%\n（${i}／${s.n}日）`],
+    ["縮んだ昼", `${Math.round((100 * done) / s.all)}%\n（${Math.round(done)}／${Math.round(s.all)}分）`],
+    ["一日に縮む長さ", `次の日まで\n${size === "0秒" ? "1秒未満" : size}`],
   ] as const;
 }
+
+/** 輪の上の角度：節気の日のあいだを等分に進める（模式）。てっぺんが夏至、横が秋分、立秋がそのまん中。 */
+export const wheelAngle = (s: { risshu: number; n: number }, k: number) => (k <= s.risshu ? (45 * k) / s.risshu : 45 + (45 * (k - s.risshu)) / (s.n - s.risshu));
 
 export function HalfWayFig() {
   const s = useMemo(halfSeries, []);
   const [i, setI] = useState(s.risshu);
   const CX = 100, CY = 112, R = 80;
-  /** 輪の上の角度：節気の日のあいだを等分に進める（模式）。てっぺんが夏至、横が秋分、立秋がそのまん中。 */
-  const angle = (k: number) => (k <= s.risshu ? (45 * k) / s.risshu : 45 + (45 * (k - s.risshu)) / (s.n - s.risshu));
   const on = (deg: number) => ({ x: CX + R * Math.sin((deg * Math.PI) / 180), y: CY - R * Math.cos((deg * Math.PI) / 180) });
-  const p = on(angle(i));
+  const p = on(wheelAngle(s, i));
   const TOP = 42, H = 120, BX = 226, BW = 26;
   const yAt = (part: number) => TOP + H * part;
   const part = (s.len[0]! - s.len[i]!) / s.all;
@@ -154,7 +155,7 @@ export function HeatTopFig() {
           <g key={w}>
             <path className="rd-dr-base" d={path(y)} />
             <path className="rd-dr-main" d={path(y, i)} />
-            <T x={X0} y={ty} a="start">
+            <T x={X0 + 5} y={ty} a="start">
               {w}
             </T>
           </g>

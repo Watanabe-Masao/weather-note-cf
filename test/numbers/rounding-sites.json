@@ -1037,6 +1037,11 @@
   "n": 1,
   "why": "読みものの夏至の補足の表の、真昼の太陽の高さ（約 n 度）。test/data/geshi-facts.test.ts が見る。気象の値ではない"
  },
+ "src/reading/geshiStickFig.tsx#at:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの夏至の棒の影の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,

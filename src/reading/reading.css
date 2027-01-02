@@ -320,4 +320,4 @@
 .rd-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
 
 /* 歌：行は文の改行のまま。語の間の全角の空きで折れないように、1 行を切らない */
-.rd p.rd-verse { margin: var(--space-7) 0; padding-left: var(--space-7); border-left: var(--stroke-select) solid var(--season-light); white-space: pre; word-break: keep-all; font-size: var(--size-md); line-height: 2; }
+.rd p.rd-verse { margin: var(--space-7) 0; padding-left: var(--space-5); border-left: var(--stroke-select) solid var(--season-light); white-space: pre; word-break: keep-all; font-size: var(--size-md); line-height: 2; }

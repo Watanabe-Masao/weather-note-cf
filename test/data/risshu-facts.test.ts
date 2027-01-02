@@ -9,7 +9,7 @@ import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { noonHeight } from "../../src/reading/figWords";
 import { addDays } from "../../src/reading/playFigs";
 import { RISSHU, RISSHU_DAYS as D } from "../../src/reading/risshu";
-import { HalfWayFig, halfSeries, halfWords, heatGap, heatSeries, HeatTopFig, HEAT_COUNT, MARKS, risshuTables } from "../../src/reading/risshuFigs";
+import { HalfWayFig, halfSeries, halfWords, heatGap, heatSeries, HeatTopFig, HEAT_COUNT, MARKS, risshuTables, wheelAngle } from "../../src/reading/risshuFigs";
 import { RISSHU_READING } from "../../src/reading/RisshuSheet";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 import { YEAR_NORMALS } from "../../src/reading/yearNormals";
@@ -56,6 +56,10 @@ const SKY: Record<string, (y: number) => boolean> = {
 };
 const NORTH = ["網走", "札幌", "東京", "大阪", "高知"], ISLES = ["那覇", "石垣島"];
 const normals = YEAR_NORMALS.map((x) => ({ ...x, s: heatSeries(x) }));
+/** 描いた svg の 1 つの部品と、その数。 */
+const tag = (svg: string, cls: string, el: string) => new RegExp(`<${el} class="${cls}[^>]*>`).exec(svg)![0];
+const num = (s: string, k: string) => Number(new RegExp(` ${k}="([-0-9.]+)"`).exec(s)![1]);
+const word = (svg: string, w: string) => new RegExp(`<text[^>]*>${w}</text>`).exec(svg)![0];
 const near = (md: string) => day(md);
 /** 平年値の判定。 */
 const HEAT: Record<string, () => boolean> = {
@@ -72,6 +76,7 @@ describe("立秋の読みもの：空の計算", () => {
     expect(text("ta-x5")).toBe(`2027年は、昔の七月七日にあたる日が、立秋と同じ${n[0]}月${n[1]}日になります。`);
     const list = termsOfYear(2027)!.map((x) => x.ja), i = list.indexOf("立秋");
     expect([list.slice(i - 2, i), list[i + 1]]).toEqual([["小暑", "大暑"], "処暑"]);
+    expect(text("ku-x8")).toBe(`次の節気は、${list[i + 1]}です。`);
   });
   it("2025〜2027 年：計算の文の判定", () => {
     expect(text("no-01")).toContain(`${all.length}地点の2025〜2027年`);
@@ -116,38 +121,54 @@ describe("立秋の読みもの：図と表", () => {
     const s = halfSeries();
     const at = (i: number) => halfWords(s, i).map(([, w]) => w);
     expect([s.risshu, s.n]).toEqual([48, 94]);
-    expect(at(0)).toEqual(["0%\n0／94日", "0%\n0／143分", "1秒未満\n次の日まで"]);
-    expect(at(48)).toEqual(["51%\n48／94日", "34%\n48／143分", "1分47秒\n次の日まで"]);
-    expect(at(94).slice(0, 2)).toEqual(["100%\n94／94日", "100%\n143／143分"]);
+    expect(at(0)).toEqual(["0%\n（0／94日）", "0%\n（0／143分）", "次の日まで\n1秒未満"]);
+    expect(at(48)).toEqual(["51%\n（48／94日）", "34%\n（48／143分）", "次の日まで\n1分47秒"]);
+    expect(at(94).slice(0, 2)).toEqual(["100%\n（94／94日）", "100%\n（143／143分）"]);
     // 動かすと、縮んだ割合はいつも増えていく
-    expect(s.len.every((x, i) => i < 2 || x < s.len[i - 1]!)).toBe(true);
+    expect(s.len.every((x, i) => i < 1 || x < s.len[i - 1]!)).toBe(true);
   });
   it("図 2：縦の線は夏至・立秋・秋分、昼の頂は夏至の日、気温の頂の線は表の日", () => {
     expect(MARKS.map(([w, k]) => [w, addDays("2027-05-01", k)])).toEqual([["夏至", D.geshi], ["立秋", D.risshu], ["秋分", D.shubun]]);
     for (const { town, s } of normals) {
       const lens = s.list.map((x) => x.len);
       expect([s.list.length, s.list.at(-1)!.date], town).toEqual([HEAT_COUNT, "2027-10-31"]);
-      expect(Math.abs(lens.indexOf(Math.max(...lens)) - MARKS[0][1]), town).toBeLessThanOrEqual(1);
+      expect(Math.abs(lens.indexOf(Math.max(...lens)) - MARKS[0][1]), town).toBe(0);
       expect(s.list[MARKS[1][1]]!.t, town).toBe(YEAR_NORMALS.find((x) => x.town === town)!.t[near("08-08")]);
     }
     expect([heatGap(45), heatGap(-4), heatGap(0)]).toEqual(["4.5℃高い", "0.4℃低い", "同じ"]);
   });
-  it("描いた図：輪の丸は立秋でてっぺんと横のまん中、柱の線は「半分」より上。図 2 の昼の線は夏至、気温の線は立秋のころに、いちばん上", () => {
-    const one = renderToStaticMarkup(createElement(HalfWayFig));
-    const num = (tag: string, k: string) => Number(new RegExp(` ${k}="([-0-9.]+)"`).exec(tag)![1]);
-    const wheel = num(one.match(/<circle class="rd-dr-base"[^>]*>/)![0], "r"), c = one.match(/<circle class="rd-dr-base"[^>]*>/)![0], dot = one.match(/<circle class="rd-dr-sun"[^>]*>/)![0];
+  it("描いた図 1：輪の丸は立秋でまん中、柱の「いま」の線は三分の一のすぐ下で半分より上。目盛りの字は、線と同じ高さ", () => {
+    const svg = renderToStaticMarkup(createElement(HalfWayFig));
+    const c = tag(svg, "rd-dr-base", "circle"), dot = tag(svg, "rd-dr-sun", "circle"), wheel = num(c, "r");
     expect(num(dot, "cx") - num(c, "cx")).toBeCloseTo(wheel * Math.SQRT1_2, 3);
     expect(num(c, "cy") - num(dot, "cy")).toBeCloseTo(wheel * Math.SQRT1_2, 3);
-    const bar = one.match(/<rect class="rd-ra-bar[^>]*>/)![0], box = one.match(/<rect class="rd-dr-shade"[^>]*>/)![0];
-    const down = (num(bar, "y") - num(box, "y")) / num(box, "height");
-    expect([down > 1 / 3, down < 0.345]).toEqual([true, true]);
+    const rings = [...svg.matchAll(/<circle class="rd-dr-ring [^>]*>/g)].map((m) => [num(m[0], "cx") - num(c, "cx"), num(c, "cy") - num(m[0], "cy")]);
+    expect([rings[0], rings[2]]).toEqual([[expect.closeTo(0, 6), expect.closeTo(wheel, 6)], [expect.closeTo(wheel, 6), expect.closeTo(0, 6)]]); // 夏至＝てっぺん、秋分＝横
+    const box = tag(svg, "rd-dr-shade", "rect"), bar = tag(svg, "rd-ra-bar", "rect"), part = (y: number) => (y - num(box, "y")) / num(box, "height");
+    const now = part(num(tag(svg, "rd-dr-main", "line"), "y1"));
+    expect([now > 1 / 3, now < 0.345]).toEqual([true, true]);
+    expect(part(num(bar, "y"))).toBeCloseTo(now, 6);
     expect(num(bar, "y") + num(bar, "height")).toBeCloseTo(num(box, "y") + num(box, "height"), 6);
-    const two = renderToStaticMarkup(createElement(HeatTopFig));
-    const lines = [...two.matchAll(/<path class="rd-dr-base" d="([^"]+)"/g)].map((m) => m[1]!.slice(1).split("L").map((q) => Number(q.split(" ")[1])));
-    const highest = lines.map((ys) => ys.indexOf(Math.min(...ys)));
-    expect(lines.map((ys) => ys.length)).toEqual([HEAT_COUNT, HEAT_COUNT]);
-    expect(Math.abs(highest[0]! - MARKS[0][1])).toBeLessThanOrEqual(6);
-    expect(Math.abs(highest[1]! - MARKS[1][1])).toBeLessThanOrEqual(6);
+    expect(["三分の一", "半分"].map((w) => part(num(word(svg, w), "y") - 4))).toEqual([expect.closeTo(1 / 3, 6), expect.closeTo(1 / 2, 6)]);
+    expect(svg).toContain("立秋までに縮んだのは、半分ではなく三分の一ほど");
+    // 輪は、立秋までと、立秋から秋分までで、同じ 45 度ずつ
+    expect([0, 24, 48, 71, 94].map((i) => Math.round(wheelAngle(halfSeries(), i)))).toEqual([0, 23, 45, 68, 90]);
+  });
+  it("描いた図 2：昼の線は夏至、気温の線は立秋のころに、いちばん上。縦の線・点・「いちばん高いころ」の線は、その日の場所", () => {
+    const svg = renderToStaticMarkup(createElement(HeatTopFig));
+    const lines = [...svg.matchAll(/<path class="rd-dr-base" d="([^"]+)"/g)].map((m) => m[1]!.slice(1).split("L").map((q) => q.split(" ").map(Number) as [number, number]));
+    expect(lines.map((xs) => xs.length)).toEqual([HEAT_COUNT, HEAT_COUNT]);
+    const [light, heat] = lines as [[number, number][], [number, number][]];
+    // 座標は 0.1 きざみなので、頂は何日か平らになる。その平らな所に、夏至・立秋が入る
+    const flat = (xs: [number, number][]) => { const y = Math.min(...xs.map((q) => q[1])); return xs.flatMap((q, k) => (q[1] === y ? [k] : [])); };
+    expect([flat(light).includes(MARKS[0][1]), flat(heat).includes(MARKS[1][1])]).toEqual([true, true]);
+    const uprights = [...svg.matchAll(/<path class="rd-dr-before" d="M([\d.]+) /g)].map((m) => Number(m[1]));
+    expect(uprights).toEqual(MARKS.map(([, k]) => light[k]![0]));
+    const top = tag(svg, "rd-dr-main", "line");
+    expect([num(top, "x1") + 2, num(top, "x2") - 2]).toEqual([expect.closeTo(light[day("08-02") - day("05-01")]![0], 0), expect.closeTo(light[day("08-12") - day("05-01")]![0], 0)]);
+    const dots = [...svg.matchAll(/<circle class="rd-dr-sun"[^>]*>/g)].map((m) => [num(m[0], "cx"), num(m[0], "cy")]);
+    expect(dots).toEqual([light, heat].map((xs) => xs[MARKS[1][1]]!.map((v) => expect.closeTo(v, 0))));
+    expect(svg).toContain("夏至の日よりは4.5℃高い");
   });
   it("補足の表は、原稿の表と同じ。夏至の値へ戻ったあと、次の年の夏至まで上回らない", () => {
     expect(risshuTables()).toEqual({
