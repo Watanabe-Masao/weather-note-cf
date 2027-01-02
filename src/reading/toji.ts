@@ -204,7 +204,7 @@ const ARTICLE: Article = {
     [
       {
         id: "in-04",
-        text: "気のせいだけではありません。時計の上でも、日の入りがいちばん早い日（夕方の折り返し）は冬至より前に来て、もう過ぎているのです。",
+        text: "気のせいだけではありません。時計の上でも、日本では、日の入りがいちばん早い日（夕方の折り返し）は冬至より前に来て、もう過ぎているのです。",
         kind: "資料",
         voice: "事実",
         support: [gist("N1", "向き", "日本では、日の入りが最も早い日は冬至より前（日の出が最も遅い日は冬至より後）")],
@@ -305,7 +305,7 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "sc-21", text: "帯の縮み方とのび方は、おおむね北ほど大きくなります。", kind: "計算", support: [calc("north_shrinks_more", "向き")] },
-            { id: "sc-30", text: "そのぶん釣り合う日が冬至に寄り、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、北ほど冬至に近くなります。", kind: "計算", support: [calc("north_closer", "向き")] },
+            { id: "sc-30", text: "そのぶん釣り合う日が冬至に寄り、日本では、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、北ほど冬至に近くなります。", kind: "計算", support: [calc("north_closer", "向き")] },
           ],
         },
         { k: "h3", text: "冬至のあとも、朝はまだ遅れる" },
@@ -514,7 +514,7 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "li-02", text: `夕方の折り返しは、南の ${F.setTurn.south.words}ごろから北の ${F.setTurn.north.words}ごろまで。朝の折り返しは、北の ${F.riseTurn.north.words}ごろから南の ${F.riseTurn.south.words}ごろまでです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
-            { id: "li-03", text: "寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
+            { id: "li-03", text: "平年の寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
           ],
         },
         { k: "fig", fig: "turns" },

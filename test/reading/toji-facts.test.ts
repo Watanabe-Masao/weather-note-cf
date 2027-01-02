@@ -447,11 +447,11 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     for (const t of textsOf()) for (const m of t.replace(/[①②③④]/g, "").match(/\d+(?:\.\d+)?/g) ?? []) if (!allowed.has(Number(m))) unknown.push(`${m}（${t.slice(0, 24)}…）`);
     expect(unknown).toEqual([]);
   });
-  it("本文（前書き〜くらし）は 2,708 字以内（読者レビューのつなぎの分で 2,600 から 2,700。1/2 の見直しの段 1 で、くらしの 1 文を「〜から〜まで」にした 8 字ぶん）、季節は 400 字ほどまで（S37）", () => {
+  it("本文（前書き〜くらし）は 2,721 字以内（読者レビューのつなぎの分で 2,600 から 2,700。1/2 の見直しの段 1 で、くらしの 1 文を「〜から〜まで」にした 8 字ぶん、段 2 で「日本では」2 か所と「平年の」の 13 字ぶん）、季節は 400 字ほどまで（S37）", () => {
     const len = (ss: Sentence[]) => ss.map((s) => s.text).join("").length;
     const secS = (id: string) => TOJI.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []));
     const body = len(TOJI.intro.flat()) + TOJI.sections.reduce((n, s) => n + len(secS(s.id)), 0);
-    expect(body).toBeLessThanOrEqual(2708);
+    expect(body).toBeLessThanOrEqual(2721);
     expect(len(secS("season"))).toBeLessThanOrEqual(420);
     expect(len([...TOJI.notes])).toBeLessThanOrEqual(500);
   });
