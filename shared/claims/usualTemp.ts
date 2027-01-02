@@ -1,7 +1,7 @@
 // 主張：今日の最高・最低気温を「ふつう」の物差し（shared/usual.ts usualOf）に置いた答え（12/22 渡辺さん「おすすめで」、今日の札の決まり）。
 // 入口の契約は季節の中の最高気温（shared/claims/seasonTemp.ts）と同じ：今日 1 日まるごとの日の値だけを受ける。資料不足・推定は使わない。
 // 値の種類：確定・予報はどちらの向きも言える。今日ここまで（最高は下限、最低は上限）は、まだ動きうる向きの段を言わない（言葉の側の条件）。
-import { type UsualAnswer, usualOf } from "../usual";
+import { type UsualAnswer, usualOf, usualTableEnd } from "../usual";
 import type { Claim } from "./types";
 
 export type UsualTempClaim =
@@ -18,7 +18,7 @@ export type UsualTempClaim =
       /** 段の向き：ふつうより高い側・ふつう・低い側（answer.step の符号）。 */
       side: "high" | "usual" | "low";
     }
-  | { kind: "none"; why: "noValue" | "target" | "quality" | "guarantee" | "valueKind" | "noScale" };
+  | { kind: "none"; why: "noValue" | "target" | "quality" | "guarantee" | "valueKind" | "noScale" | "inTable" };
 
 export function usualTempClaimOf(today: string, claim: Claim): UsualTempClaim {
   const key = claim.key;
@@ -32,6 +32,8 @@ export function usualTempClaimOf(today: string, claim: Claim): UsualTempClaim {
   if (!ok || (vk !== "fixed" && vk !== "lower" && vk !== "upper")) return { kind: "none", why: "valueKind" };
   const answer = usualOf(key.place, key.item, today, claim.value.v);
   if (!answer) return { kind: "none", why: "noScale" };
+  // 物差しを作った期間の日は、その日と後の日の値が物差しに混ざるので言わない（雨の rainRangeOf・seasonSpreadOf と同じ。2027-01-02、2026年1月の記事の材料で分かった）。
+  if (today.slice(0, 7) <= usualTableEnd(answer.scale)) return { kind: "none", why: "inTable" };
   return { kind: "ok", item: key.item, station: key.place, today, v: answer.v, valueKind: vk, guarantee: claim.guarantee, provisional: claim.marks.provisional === true, answer, side: answer.step > 0 ? "high" : answer.step < 0 ? "low" : "usual" };
 }
 
