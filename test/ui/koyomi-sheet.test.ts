@@ -67,6 +67,10 @@ describe("暦のページ", () => {
     expect(t).toMatch(/二十四節気は、何を刻む？\s*太陽の一年の通り道を、24 に分けた節目です/);
     expect(t).toMatch(/七十二候の糸\s*一年の 72 の候を、9 本の糸でたどる/);
   });
+  it("読みものの行：開発の画面では、並びの 3 行だけ（冬至は 1 回だけ）", async () => {
+    const read = (body: HTMLElement) => [...body.querySelectorAll(".nw-read-kicker")].map((r) => r.textContent!.replaceAll("\u200b", "")).join("／");
+    await vi.waitFor(() => expect(renderPart(KoyomiSheet, at("2026-12-22"), undefined, read)).toBe("いまの季節の話　冬至／季節の空／八つの話をつなぐページ"), { timeout: 15000 });
+  });
   it("読みものの行：本番は冬至の 1 行だけで、下書きの季節の空と共通ページの題は出ない（開発の画面の並びは test/data/reading-entries.test.ts）", async () => {
     vi.stubEnv("DEV", false);
     vi.resetModules();

@@ -49,7 +49,7 @@ function itemsOf(today: string): Item[] {
     ...(story ? [{ ...story, kicker: `いまの季節の話　${story.term}` }] : []),
     { kicker: "季節の空", title: SORA_TITLE, minutes: SORA_MINUTES, art: sora, Sheet: SoraSheet },
     { kicker: "八つの話をつなぐページ", title: MONOSASHI_TITLE, minutes: MONOSASHI_MINUTES, art: monosashi, Sheet: MonosashiSheet },
-  ];
+  ].filter((x) => x.Sheet); // 開けない話は並べない
 }
 
 export function ReadingShelf({ today }: { today: string }) {

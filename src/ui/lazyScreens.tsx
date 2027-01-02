@@ -143,7 +143,7 @@ export const SoraSheet = import.meta.env.DEV ? suspended("空の読みもの", (
 export const MonosashiSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/MonosashiSheet").then((m) => m.MonosashiSheet)) : null;
 // 暦の豆知識「春分の日と秋分の日は、どう決まる？」：下書き（EQUINOX_DAYS_PUBLISHED）。
 export const EquinoxDaysSheet = import.meta.env.DEV ? suspended("暦の豆知識", () => import("../reading/EquinoxDaysSheet").then((m) => m.EquinoxDaysSheet)) : null;
-// 暦の「もっと知る」に並べる読みもの：下書きの入口（季節の空・共通ページを公開するときに DEV の条件を外す）。
+// 暦の「もっと知る」に並べる読みもの：下書きの入口。8 話の題と絵も入っているので、DEV の条件を外すのは全部を公開するとき（先に一部だけ公開するなら、未公開の話の題と絵を分ける）。
 export const ReadingShelf = import.meta.env.DEV ? suspended("空の読みもの", () => import("../koyomi/ReadingShelf").then((m) => m.ReadingShelf), true) : null;
 // 話の終わりから共通ページへの 1 行：下書き（MONOSASHI_PUBLISHED）。
 export const MonosashiGo = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ReadingGo").then((m) => m.MonosashiGo), true) : null;

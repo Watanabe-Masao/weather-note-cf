@@ -242,7 +242,7 @@ describe("夏至の読みもの：台帳と画面", () => {
     expect([...new Set(sentencesOf(GESHI).flatMap((s) => refsOf(s)))].sort()).toEqual(GESHI.sources.map((s) => s.id).sort());
     expect(GESHI.questions.flatMap((q) => q.answers).filter((x) => !ids.includes(x))).toEqual([]);
   });
-  it("記事が指す図と絵は、どれもシートにある。行き先の行は、季節の空の公開まで出さない", () => {
+  it("記事が指す図と絵は、どれもシートにある。本文の文には、行き先の題を書かない（行き先は 1 行の入口で出す）", () => {
     const blocks = GESHI.sections.flatMap((x) => x.blocks);
     expect(blocks.flatMap((x) => (x.k === "fig" ? [x.fig] : [])).sort()).toEqual(Object.keys(GESHI_READING.figs).sort());
     expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !GESHI_READING.art[f])).toEqual([]);

@@ -1,6 +1,6 @@
 // 下書きの記事を本番に出さない見張り（scripts/reading-drafts.mjs、守り②）の読み方と比べ方。本物の dist は check の vite build のあとに見る。
 // 見張りが空回りしない（印や目印を読めないまま通さない）ことと、下書き・公開の両方の向きで落ちることを確かめる。
-import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
@@ -39,9 +39,12 @@ describe("下書きの記事を本番に出さない見張り", () => {
     expect(checkDist(dist({ "client/assets/ReadingSheet-a.js": all }), true, markers)).toEqual([]);
     expect(checkDist(dist({ "client/assets/index.js": "x" }), true, markers)).toHaveLength(4);
   });
-  it.each(STORIES as { ja: string; file: string; entryFile?: string }[])("$ja の回：今は下書きで、印と 4 つの目印が読める。dist に 1 つでもあれば落とす", (story) => {
+  it.each(STORIES as { ja: string; file: string; art: string; entryFile?: string }[])("$ja の回：今は下書きで、印と 5 つの目印（絵のファイルも）が読める。dist に 1 つでもあれば落とす", (story) => {
     const r = storyOf(story, readFileSync("src/reading/catalog.ts", "utf8"), readFileSync(story.file, "utf8"), readFileSync(story.entryFile ?? "src/koyomi/SekkiLightPart.tsx", "utf8"));
     expect(r.published).toBe(false);
+    expect(Object.keys(r.markers)).toHaveLength(5);
+    expect(existsSync(`src/reading/art/${story.art}.webp`)).toBe(true);
+    expect(checkDist(dist({ [`client/assets/${story.art}-abc.webp`]: "x" }), r.published, r.markers)).toHaveLength(1);
     for (const v of Object.values(r.markers) as (string | null)[]) {
       expect(v).toBeTruthy();
       expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), r.published, r.markers)).toHaveLength(1);
