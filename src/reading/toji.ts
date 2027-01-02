@@ -123,7 +123,7 @@ export type Block =
    * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
    * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
    */
-  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" | "ninetyWindow" | "twoNineties" | "twoBands" | "tiltedEarth" | "bandsApart" | "sunPath" | "halfWay" | "heatTop" };
+  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" | "ninetyWindow" | "twoNineties" | "twoBands" | "tiltedEarth" | "bandsApart" | "sunPath" | "stickShadow" | "halfWay" | "heatTop" };
 
 export interface Section {
   id: string;
