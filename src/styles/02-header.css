@@ -42,6 +42,7 @@
 .brand-tap { transition: transform 0.18s var(--ease-standard); -webkit-tap-highlight-color: transparent; }
 .brand-tap::before { content: ""; position: absolute; left: var(--moon-x, 18%); top: var(--moon-y, 54%); width: var(--moon-w, 32%); translate: -50% -50%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, var(--brand-glow) 0, transparent 62%); opacity: 0; mix-blend-mode: screen; pointer-events: none; }
 .brand-art:has(> img[src^="/event/wolf-"]) { --moon-x: 9%; --moon-y: 33%; --moon-w: 24%; }
+.brand-art:has(> img[src^="/event/snow-"]) { --moon-x: 7.5%; --moon-y: 29%; --moon-w: 20%; }
 .brand-tap.fresh > .brand-star { opacity: 1; }
 .brand-tap:active { transform: scale(0.96); }
 .brand-tap:active::before { opacity: 0.9; transition: opacity 0.1s; }

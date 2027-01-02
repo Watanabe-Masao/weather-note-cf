@@ -1,6 +1,7 @@
 // イベントの日の見出しの絵の台帳（2026-11-20 渡辺さん、docs/event-banner.md）：空のイベントの種類ごとに、配る絵
 // （public/event/<種類>-<テーマ>.webp）の版・文字の入れ方・止めるかどうか。いつ出すかは shared/skyEvents.ts の計算。
-// 絵を足す・差し替える・止めるのは、ここと public/event/ だけ（手順は docs/event-banner.md の E-01〜E-03）。
+// 絵を足す・差し替える・止めるのは、ここと public/event/ だけ（手順は docs/event-banner.md の E-01〜E-03。
+// 月の場所がふつうと違う絵は、光の場所も src/styles/02-header.css と 03-event-story.css で教える）。
 // 絵の無い種類・止めた種類・読めなかったときは、手描きの帯（src/design/eventLogo.ts）で出す。
 import type { BrandTheme } from "./brand";
 import type { SkyEvent, SkyEventKind } from "../../shared/skyEvents";
@@ -58,12 +59,12 @@ export const FULL_MOON_ART: Record<string, EventArtKey> = {
 };
 
 /**
- * 台帳。null は絵がまだ無い（手描きの帯で出る）。11/20：満月13種類は渡辺さんの見本から切り抜いた文字入りの仮の絵（baked）、
+ * 台帳。null は絵がまだ無い（手描きの帯で出る）。11/20：満月の多くは渡辺さんの見本から切り抜いた文字入りの仮の絵（baked。ウルフとスノーは文字なしの絵に替えた）、
  * コーンムーンと日食・月食はコードで描いた文字なしの絵（scripts/event-art-drawn.ts、overlay）。渡辺さんの絵が届いたら差し替える。
  */
 export const EVENT_ART: Record<EventArtKey, EventArt | null> = {
   wolf: { rev: 2, text: "overlay", icon: 2 },
-  snow: { rev: 1, text: "baked", icon: 1 },
+  snow: { rev: 2, text: "overlay", icon: 2 },
   worm: { rev: 1, text: "baked", icon: 1 },
   pink: { rev: 1, text: "baked", icon: 1 },
   flower: { rev: 1, text: "baked", icon: 1 },
