@@ -1,4 +1,4 @@
-// 暦の豆知識「春分の日と秋分の日は、どう決まる？」の 1 枚（下書き）。読みものと同じシートの形で、扉の模式・目次・問いは置かない（短い 1 枚のため）。
+// 暦の豆知識「春分の日と秋分の日は、どう決まる？」の 1 枚。読みものと同じシートの形で、扉の模式・目次・問いは置かない（短い 1 枚のため）。
 import { ModalSheet } from "../ui/ModalSheet";
 import { EquinoxYearsFig } from "./equinoxYears";
 import { EQUINOX_DAYS as E } from "./equinoxDays";

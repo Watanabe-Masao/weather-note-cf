@@ -12,7 +12,7 @@ import { RisshuSheet } from "../../src/reading/RisshuSheet";
 import { RittouSheet } from "../../src/reading/RittouSheet";
 import { ShubunSheet } from "../../src/reading/ShubunSheet";
 import { ShunbunSheet } from "../../src/reading/ShunbunSheet";
-import { ReadingShelf as LazyShelf } from "../../src/ui/lazyScreens";
+import { ReadingShelf as LazyShelf } from "../../src/reading/screens";
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

@@ -1,24 +1,25 @@
-// 暦の「もっと知る」の終わりに並べる、空の読みもの（下書き。開発の画面だけ）。1/2 渡辺さん、札で「暦のページと話の終わりの両方」。
+// 暦の「もっと知る」の終わりに並べる、空の読みもの。1/2 渡辺さん、札で「暦のページと話の終わりの両方」。
 // 1 行めはいまの季節の話（8 つの節気のうち、いちばん近い過ぎたもの）、次に季節の空、終わりに 8 話をつなぐ共通ページ。
-// 本番は今までどおり冬至の 1 行だけ（KoyomiSheet）。公開するときは、絵を小さくした物（toji-thumb.webp の形）に替える。
+// 絵は小さい版（…-thumb.webp、192×192）。下書きの話を足すときは、題と絵をここに混ぜない（src/reading/catalog.ts の頭）。
 import { type ComponentType, useState } from "react";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
-import geshi from "../reading/art/geshi-madogiwa.webp";
-import monosashi from "../reading/art/monosashi-hashira.webp";
-import rikka from "../reading/art/rikka-yunomi.webp";
-import risshu from "../reading/art/risshu-fuurin.webp";
-import risshun from "../reading/art/risshun-mame.webp";
-import rittou from "../reading/art/rittou-kotatsu.webp";
-import shubun from "../reading/art/shubun-kage.webp";
-import shunbun from "../reading/art/shunbun-botamochi.webp";
-import sora from "../reading/art/sora-cumulus.webp";
+import geshi from "../reading/art/geshi-thumb.webp";
+import monosashi from "../reading/art/monosashi-thumb.webp";
+import rikka from "../reading/art/rikka-thumb.webp";
+import risshu from "../reading/art/risshu-thumb.webp";
+import risshun from "../reading/art/risshun-thumb.webp";
+import rittou from "../reading/art/rittou-thumb.webp";
+import shubun from "../reading/art/shubun-thumb.webp";
+import shunbun from "../reading/art/shunbun-thumb.webp";
+import sora from "../reading/art/sora-thumb.webp";
 import toji from "../reading/art/toji-thumb.webp";
 import {
   GESHI_MINUTES, GESHI_TITLE, MONOSASHI_MINUTES, MONOSASHI_TITLE, RIKKA_MINUTES, RIKKA_TITLE, RISSHU_MINUTES, RISSHU_TITLE, RISSHUN_MINUTES, RISSHUN_TITLE,
   RITTOU_MINUTES, RITTOU_TITLE, SHUBUN_MINUTES, SHUBUN_TITLE, SHUNBUN_MINUTES, SHUNBUN_TITLE, SORA_MINUTES, SORA_TITLE, TOJI_MINUTES, TOJI_TITLE,
 } from "../reading/catalog";
 import { ReadEntry } from "../reading/ReadEntry";
-import { GeshiSheet, MonosashiSheet, ReadingSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "../ui/lazyScreens";
+import { ReadingSheet } from "../ui/lazyScreens";
+import { GeshiSheet, MonosashiSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "../reading/screens";
 import { koyomiNow } from "./koyomiNow";
 
 interface Item {
@@ -26,7 +27,7 @@ interface Item {
   title: string;
   minutes: number;
   art: string;
-  Sheet: ComponentType<{ onClose: () => void }> | null;
+  Sheet: ComponentType<{ onClose: () => void }>;
 }
 /** 8 話と、その節気の太陽の黄経（ここから次の話までが、その話の季節）。 */
 const STORIES: readonly (Omit<Item, "kicker"> & { term: string; from: number })[] = [
@@ -49,7 +50,7 @@ function itemsOf(today: string): Item[] {
     ...(story ? [{ ...story, kicker: `いまの季節の話　${story.term}` }] : []),
     { kicker: "季節の空", title: SORA_TITLE, minutes: SORA_MINUTES, art: sora, Sheet: SoraSheet },
     { kicker: "八つの話をつなぐページ", title: MONOSASHI_TITLE, minutes: MONOSASHI_MINUTES, art: monosashi, Sheet: MonosashiSheet },
-  ].filter((x) => x.Sheet); // 開けない話は並べない
+  ];
 }
 
 export function ReadingShelf({ today }: { today: string }) {
@@ -60,7 +61,7 @@ export function ReadingShelf({ today }: { today: string }) {
       {itemsOf(today).map((x) => (
         <ReadEntry key={x.title} kicker={x.kicker} title={x.title} minutes={x.minutes} art={x.art} className="koyomi-read" onClick={() => setOpen(x)} />
       ))}
-      {open?.Sheet && <open.Sheet onClose={() => setOpen(null)} />}
+      {open && <open.Sheet onClose={() => setOpen(null)} />}
     </>
   );
 }

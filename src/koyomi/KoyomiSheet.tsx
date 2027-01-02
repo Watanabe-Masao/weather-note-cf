@@ -8,12 +8,10 @@ import { useMemo, useState } from "react";
 import type { Where } from "../../shared/dayParts";
 import { KOYOMI_PARTS, KOYOMI_PREFIX, koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
-import tojiThumb from "../reading/art/toji-thumb.webp";
 import "../reading/readEntry.css";
-import { TOJI_MINUTES, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button, IconButton } from "../ui/kit";
-import { ReadingSheet, ReadingShelf } from "../ui/lazyScreens";
+import { ReadingShelf } from "../reading/screens";
 import { ModalSheet } from "../ui/ModalSheet";
 import { YearBand } from "./KoyomiFigures";
 import { SEASON_VAR } from "./seasonColor";
@@ -38,7 +36,6 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
   const first = CALENDAR_YEARS[0];
   const last = CALENDAR_YEARS[CALENDAR_YEARS.length - 1];
   const [year, setYear] = useState(() => Math.min(Math.max(+today.slice(0, 4), first), last));
-  const [reading, setReading] = useState(false);
   const [book, setBook] = useState<Exclude<View, null> | null>(null);
   // もっと知るの図は今年（年の送りは節気の一覧だけ）
   const place = useMemo(() => ({ station, placeName }), [station, placeName]);
@@ -109,28 +106,14 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
           </span>
           <ChevronIcon dir="right" />
         </Button>
-        {/* 開発の画面では、季節の空と共通ページも並べる（下書き）。本番は冬至の 1 行だけ */}
-        {ReadingShelf && <ReadingShelf today={today} />}
-        {!ReadingShelf && TOJI_PUBLISHED && (
-          <Button kind="quiet" className="nw-read koyomi-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
-            <img className="nw-read-thumb" src={tojiThumb} alt="" width={64} height={64} loading="lazy" decoding="async" />
-            <span className="nw-read-text">
-              <span className="nw-read-kicker">空の読みもの　冬至</span>
-              <span className="nw-read-title">{TOJI_TITLE}</span>
-              <span className="nw-read-meta">約 {TOJI_MINUTES} 分の読みもの</span>
-            </span>
-            <span className="nw-read-go" aria-hidden>
-              ›
-            </span>
-          </Button>
-        )}
+        {/* 空の読みもの：いまの季節の話・季節の空・共通ページ */}
+        <ReadingShelf today={today} />
         <p className="ds-note koyomi-source">
           節気の日と時刻は国立天文台の暦要項（中央標準時）。暦要項の出ている年だけ出します（翌年の分は毎年 2 月ごろ公表）。七十二候の名前は国立天文台 暦Wiki の表（宝暦暦以降）から、区切りは太陽が 5° 進むごと。暦の季節は太陽の位置で決めた区切りで、気温や天気から決めたものではありません。
         </p>
       </details>
 
       {book && <KoyomiBook view={book} today={today} onClose={() => setBook(null)} />}
-      {reading && <ReadingSheet onClose={() => setReading(false)} />}
       </KoyomiPlace.Provider>
     </ModalSheet>
   );

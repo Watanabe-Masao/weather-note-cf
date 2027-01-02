@@ -7,8 +7,9 @@ import { beforeEach, expect, it, vi } from "vitest";
 import { solarTimes, stationLatLon } from "../../shared/sunTimes";
 import { addDays } from "../../src/reading/playFigs";
 import { RITTOU_DAYS as D } from "../../src/reading/rittou";
-import { ReturnOrderFig, TwoEndsFig } from "../../src/reading/rittouFigs";
+import { ReturnOrderFig, TwoEndsFig, warmBack } from "../../src/reading/rittouFigs";
 import { RITTOU_READING } from "../../src/reading/RittouSheet";
+import { YEAR_NORMALS } from "../../src/reading/yearNormals";
 
 beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); });
 function open(Fig: FunctionComponent) {
@@ -169,5 +170,11 @@ it("図の説明と表の見出し", () => {
   expect(figs.twoEnds!.caption).toContain("縦が日付、横が時刻");
   expect(figs.returnOrder!.caption).toContain("7 つの町の日平均気温の平年値");
   const f = open(() => RITTOU_READING.tables as never);
-  expect(f.all("th[scope=col]").map((t) => t.textContent)).toEqual(["町", "日の入りが\n戻るころ", "日の出が\n戻るころ", "町", "立冬（11/8）の\n平年の気温", "その気温へ\n戻るころ"]);
+  expect(f.all("th[scope=col]").map((t) => t.textContent)).toEqual(["町", "日の入りが\n戻るころ", "日の出が\n戻るころ", "町", "立冬のころ（11/8）の\n平年の気温", "その気温へ\n戻るころ"]);
+  // 表の下の注：11/7 の値とのちがい（7 つの町、平年値の写しから）
+  const k = days("2027-01-01", "2027-11-08");
+  const range = (xs: number[]) => [Math.min(...xs), Math.max(...xs)];
+  expect(range(YEAR_NORMALS.map(({ t }) => t[k - 1]! - t[k]!))).toEqual([1, 3]); // 0.1℃ を 1 とした整数
+  expect(range(YEAR_NORMALS.map(({ t }) => warmBack(t, k - 1) - warmBack(t, k)))).toEqual([1, 2]);
+  expect(document.body.textContent).toContain("この表より気温が 0.1〜0.3℃ 高く、戻るころが 1〜2 日あと");
 });

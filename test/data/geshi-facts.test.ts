@@ -1,4 +1,4 @@
-// 空の読みもの「夏至」（第 5 話、下書き）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts・rikka-facts と同じ考え）。
+// 空の読みもの「夏至」（第 5 話）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts・rikka-facts と同じ考え）。
 // 文の言葉（「95 分ほど」「朝四時前」「ひと月あまり」など）が指す範囲をここに置き、2025〜2027 年で成り立つことを見る。
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -103,7 +103,7 @@ describe("夏至の読みもの：空の計算", () => {
     const t = termOf(2027, "夏至");
     const n = [t.date.slice(5, 7), t.date.slice(8, 10), t.at.slice(0, 2), t.at.slice(3, 5)].map(Number);
     expect(text("ko-5")).toBe(`2027年の夏至は、${n[0]}月${n[1]}日の${n[2]}時${n[3]}分（日本時間）。`);
-    expect(text("ko-x1")).toBe("この年の夏至は、夜のうちに訪れます。");
+    expect(text("ko-x1")).toBe("夏至の瞬間は、夜のうちに訪れる年もあります。"); // 2027 年（判定 night_moment）がその年
   });
   it("半夏生（太陽が黄経 100 度、暦要項 2027 の 7/2 10:49）は、夏至から十日あまり", () => {
     const t = termOf(2027, "夏至");

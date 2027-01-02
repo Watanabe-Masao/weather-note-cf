@@ -1,4 +1,4 @@
-// 空の読みもの「立春」（第 2 話、下書き）の文の事実を、計算と平年値で照らす（冬至の toji-facts と同じ考え）。
+// 空の読みもの「立春」（第 2 話）の文の事実を、計算と平年値で照らす（冬至の toji-facts と同じ考え）。
 // 文の言葉（「同じくらい」「四月の半ば」「五月に入ってから」など）が指す範囲をここに置き、全部の地点・全部の年で成り立つことを見る。
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";

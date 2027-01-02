@@ -1,4 +1,4 @@
-// 空の読みもの「立冬」（第 8 話、下書き）の文の事実を、計算と平年値で照らす（shubun-facts ほかと同じ考え）。
+// 空の読みもの「立冬」（第 8 話）の文の事実を、計算と平年値で照らす（shubun-facts ほかと同じ考え）。
 // 文の言葉（「八割ほど」「三十分ほど」「一月の半ば」など）が指す範囲をここに置き、全地点・2025〜2027 年の立冬から先で成り立つことを見る。
 import { describe, expect, it } from "vitest";
 import { SOLAR_TERMS } from "../../shared/solarTerms";

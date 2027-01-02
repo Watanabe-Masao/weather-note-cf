@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 季節の空（下書き）の、文・図・シート。図の期待値は、資料から写した数（下の RECORD・AIR。soraFigs とは別に書いた）から数える。
+// 季節の空の、文・図・シート。図の期待値は、資料から写した数（下の RECORD・AIR。soraFigs とは別に書いた）から数える。
 import { act, createElement, type FunctionComponent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";

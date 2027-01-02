@@ -9,7 +9,7 @@ import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, themeIcon } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
-import { MonosashiGo } from "../ui/lazyScreens";
+import { MonosashiGo } from "./screens";
 import { ModalSheet, useSheetClose } from "../ui/ModalSheet";
 import { TOJI, refsOf, type Article, type Band, type Block, type Section, type Sentence } from "./toji";
 import tojiCulture from "./art/toji-culture.webp";
@@ -233,8 +233,8 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
           </details>
         ))}
       </section>
-      {/* 8 話をつなぐ共通ページへ（下書き：開発の画面だけ） */}
-      {MonosashiGo && <MonosashiGo />}
+      {/* 8 話をつなぐ共通ページへ */}
+      <MonosashiGo />
       <div className="rd-back">
         <Button kind="secondary" block onClick={close}>
           今日の空に戻る

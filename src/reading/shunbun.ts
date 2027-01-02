@@ -1,5 +1,5 @@
-// 空の読みもの「春分」（第 3 話、下書き）の記事データ。文は原稿の第 11 版（2027-01-02）。1/2 16:47 渡辺さん「立春から順に入れる」の 2 本め。
-// 公開の OK はまだ。本番に出さない守りは冬至と同じ形（./catalog.ts の頭、scripts/reading-drafts.mjs）。
+// 空の読みもの「春分」（第 3 話）の記事データ。文は原稿の第 11 版（2027-01-02）。1/2 16:47 渡辺さん「立春から順に入れる」の 2 本め。
+// 2027-01-03 に公開（渡辺さん「一度公開した後みます」）。
 // 決まりは ./toji.ts の頭と同じ：1 文ごとに kind と support、情景・説明・受け取りの文は印なし。文の番号は原稿の番号（原稿に番号の無い文は x）。
 import { SHUNBUN_MINUTES, SHUNBUN_TITLE } from "./catalog";
 import { keep, type Article, type Block, type Sentence, type Support } from "./toji";
