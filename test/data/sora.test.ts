@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 // 季節の空（下書き）の、文・図・シート。図の期待値は、資料から写した数（下の RECORD・AIR。soraFigs とは別に書いた）から数える。
 import { act, createElement, type FunctionComponent } from "react";
-import { createRoot } from "react-dom/client";
-import { beforeEach, expect, it, vi } from "vitest";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { termOf } from "../../shared/solarTerms";
 import stations from "../../shared/stations.json";
 import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
@@ -19,10 +19,17 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: false, media: q, addEventListener() {}, removeEventListener() {} }));
 });
+/** 開いた画面は、試験の終わりに片づける（あとから届く描き直しが、画面の無い所で動いて落ちないように）。 */
+const roots: Root[] = [];
+const close = () => act(() => roots.splice(0).forEach((r) => r.unmount()));
+afterEach(close);
 function open(Fig: FunctionComponent) {
+  close();
   const host = document.createElement("div");
   document.body.replaceChildren(host);
-  act(() => createRoot(host).render(createElement(Fig)));
+  const root = createRoot(host);
+  roots.push(root);
+  act(() => root.render(createElement(Fig)));
   const all = (q: string) => [...document.body.querySelectorAll(q)];
   return {
     all,
@@ -93,7 +100,7 @@ it("図 1：どの月も、点の高さ・四角の色・升が記録の数と�
     expect(f.cells(), `${m}月`).toEqual([
       v.toFixed(1),
       prev === null ? "はじめの月" : Math.round(Math.abs(v - prev) * 10) <= 1 ? "同じくらい" : v > prev ? "濃い" : "淡い",
-      v === hi ? "いちばん濃い" : m === 10 ? "濃いころ" : v === lo ? "いちばん淡い" : "あいだ",
+      v === hi ? "いちばん濃い" : m === 10 ? "濃いころ" : v === lo ? "いちばん淡い" : [3, 4, 6, 7, 8].includes(m) ? "淡いころ" : "あいだ",
     ]);
     const now = f.one("circle.rd-dr-sun");
     expect((y("0") - 4 - num(now, "cy")) / perOne, `${m}月の点`).toBeCloseTo(v, 5);
@@ -110,7 +117,7 @@ it("図 1：どの月も、点の高さ・四角の色・升が記録の数と�
     expect(num(f.all("text.rd-dt-key")[1]!, "x")).toBe(num(now, "cx"));
     expect(num(small[k]!, "x") + num(small[k]!, "width") / 2).toBeCloseTo(num(now, "cx"), 5);
   });
-  expect(f.one(".sr-only").textContent).toBe("5月。青の濃さ（0〜14）は2.4、前の月とくらべては淡い、一年の中ではいちばん淡い。");
+  expect(f.one(".sr-only").textContent).toBe("5月。青の濃さは2.4、前の月とくらべては淡い、一年の中ではいちばん淡い。");
   expect(f.one("svg").getAttribute("aria-label")).toMatch(/六月から八月は淡く、九月から急に濃くなり、十月と十一月がいちばん濃い/);
 });
 
@@ -153,12 +160,13 @@ it("シート：節 8 つ、図は青・水蒸気の順、四枚の空は初め�
   expect(four.map((e) => [...e.querySelectorAll("li span")].map((x) => x.textContent!.replaceAll("\u200b", "")))).toEqual([[], FOUR.map((x) => x.name)]);
   for (const e of four) expect([...e.querySelectorAll("img")].map((i) => [i.getAttribute("src")!.match(/sora-(\w+)/)![1], i.alt])).toEqual([["cumulus", "上へ積み重なる白い雲"], ["overcast", "空をふさぐ灰色の雲"], ["pale", "少し白い青い空"], ["deep", "青い空に並ぶ小さな雲"]]);
   expect(four[1]!.closest("section")).toBe(f.all(".rd-sora section")[7]);
-  expect([f.all(".rd-q").length, f.all(".rd-fold").length, f.all(".rd-sources a").length]).toEqual([4, 2, 15]);
+  expect([f.all(".rd-q").length, f.all(".rd-fold").length, f.all(".rd-sources a").length]).toEqual([4, 2, 16]);
   // 印：本文は段落ごとにまとめた番号、補足は文ごと。押す所の名前に番号が出る
   const marks = (q: string) => f.all(q).map((e) => e.getAttribute("aria-label")!.replace("出典 ", ""));
-  expect(marks(".rd-sora > .rd-section .rd-ref")).toEqual(["S1、S2", "S1", "S1", "S1", "S1、S15", "S4", "S5", "S6", "S3、S6", "N5", "N5", "S7", "S8、S9", "S10", "S8", "S11", "S3", "S8", "S6、S10", "S12", "S13", "S14", "S6"]);
+  expect(marks(".rd-sora > .rd-section .rd-ref")).toEqual(["S1、S2", "S1", "S1", "S1", "S1、S15", "S4", "S5", "S6", "S3、S6", "N5", "N5", "S7", "S8、S9", "S10", "S8", "S11", "S3", "S8", "S6、S10", "S12", "S13", "S14", "S6", "S16"]);
   expect(marks(".rd-fold .rd-ref")).toEqual(["S3", "S1", "S10", "S6", "S8、S9、S11", "S12、S13、S14"]);
-  expect(f.all(".rd-go button").map((b) => b.getAttribute("aria-haspopup"))).toEqual(["dialog"]);
+  expect(words(".rd-go b")).toEqual(["「季節の、ものさし」四章へ", "秋分「同じ昼の、ちがう時刻」へ"]);
+  expect(f.all(".rd-go button").map((b) => b.getAttribute("aria-haspopup"))).toEqual(["dialog", "dialog"]);
   // 段落の中の行は、原稿の改行のまま（空白の行や、行の頭の空きを作らない）
   for (const s of soraSentences()) expect(s.text, s.id).toMatch(/^\n?\S[^\n]*$/);
 });

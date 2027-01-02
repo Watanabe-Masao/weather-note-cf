@@ -124,6 +124,26 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/reading/monoFigs.tsx#NoonSplitFig:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの真昼の図の、いちばん遅い日・早い日の印を置く所を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/monoFigs.tsx#NoonSplitFig:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの真昼の図の、いちばん遅い日・早い日の印を置く所を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/monoSky.ts#peakOf:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの図の、平年の気温がいちばん高い（低い）日の帯を置く所を選ぶ。値は平年値の写しのまま。札や記事の判定には使わない"
+  },
+  "src/reading/monoSky.ts#tiltOf:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの年を動かす図の、自転軸の傾きの式の項を足す。気象の値ではない"
+  },
   "src/reading/playFigs.tsx#DayArcDoor.mean:Math.max": {
     "n": 1,
     "cls": "draw",

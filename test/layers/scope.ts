@@ -31,7 +31,7 @@ export const PAGES: readonly Page[] = [
   { name: "日ごと", area: "later", entries: ["src/ui/DayDetail.tsx", "src/ui/DaySummaryCard.tsx", "src/ui/SeasonWalk.tsx", "src/ui/StatsFace.tsx", "src/ui/rainNow/RainNowBoard.tsx", "src/ui/lookback/LookbackSheet.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "月・年の概要", area: "later", entries: ["src/ui/MonthReview.tsx", "src/ui/YearReview.tsx"], by: "12/23 22:08 渡辺さん" },
   { name: "満月の絵本", area: "outside", entries: ["src/ui/MoonStory.tsx"], by: "12/23 22:02 渡辺さん" },
-  { name: "読みもの", area: "outside", entries: ["src/reading/ReadingSheet.tsx", "src/reading/RisshunSheet.tsx", "src/reading/ShunbunSheet.tsx", "src/reading/RikkaSheet.tsx", "src/reading/GeshiSheet.tsx", "src/reading/RisshuSheet.tsx", "src/reading/ShubunSheet.tsx", "src/reading/RittouSheet.tsx", "src/reading/SoraSheet.tsx"], by: "12/23 22:02 渡辺さん" },
+  { name: "読みもの", area: "outside", entries: ["src/reading/ReadingSheet.tsx", "src/reading/RisshunSheet.tsx", "src/reading/ShunbunSheet.tsx", "src/reading/RikkaSheet.tsx", "src/reading/GeshiSheet.tsx", "src/reading/RisshuSheet.tsx", "src/reading/ShubunSheet.tsx", "src/reading/RittouSheet.tsx", "src/reading/SoraSheet.tsx", "src/reading/MonosashiSheet.tsx"], by: "12/23 22:02 渡辺さん" },
   { name: "暦・七十二候", area: "outside", entries: ["src/koyomi/KoyomiSheet.tsx", "src/koyomi/HeadLine.tsx"], by: "12/23 22:03 渡辺さん" },
   // 12/23 の時点では未定だった入口。天気の事実を伝えるものは比べる・日ごとと同じ扱い、アプリの操作だけのものは対象外。
   {

@@ -1072,6 +1072,41 @@
   "n": 3,
   "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
  },
+ "src/reading/monoFigs.tsx#line:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "共通ページの図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#YearBandFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "共通ページの一年の帯の、昼の面の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#pushWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "共通ページの真昼の図の、次の日までの働き（秒）の表示。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#shadowWords:Math.round": {
+  "kind": "other",
+  "n": 2,
+  "why": "共通ページの棒の影の長さ（センチ・メートル）の表示。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#shadowWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "共通ページの棒の影の、メートルとセンチに分ける割り算。気象の値ではない"
+ },
+ "src/reading/monoSky.ts#indexOf:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "共通ページの図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/noonParts.ts#noonParts:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "秋分の図 2 と共通ページ三章の図の、角度の差を 1 周の中に戻す割り算。気象の値ではない"
+ },
  "src/reading/playFigs.tsx#playAt:Math.floor": {
   "kind": "other",
   "n": 1,
@@ -1186,11 +1221,6 @@
   "kind": "geom",
   "n": 1,
   "why": "読みものの秋分の図 1 の、窓の中の 15 分ごとの目盛りのはじめ。気象の値ではない"
- },
- "src/reading/shubunFigs.tsx#noonParts:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "読みものの秋分の図 2 の、角度の差を 1 周の中に戻す割り算。気象の値ではない"
  },
  "src/reading/shubunFigs.tsx#path:toFixed": {
   "kind": "geom",

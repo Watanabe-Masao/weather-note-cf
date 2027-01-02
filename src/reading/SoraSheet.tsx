@@ -3,13 +3,13 @@
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { ShubunSheet } from "../ui/lazyScreens";
+import { MonosashiSheet, ShubunSheet } from "../ui/lazyScreens";
 import { ModalSheet } from "../ui/ModalSheet";
 import cumulus from "./art/sora-cumulus.webp";
 import deep from "./art/sora-deep.webp";
 import overcast from "./art/sora-overcast.webp";
 import pale from "./art/sora-pale.webp";
-import { SHUBUN_TITLE, SORA_MINUTES } from "./catalog";
+import { MONOSASHI_TITLE, SHUBUN_TITLE, SORA_MINUTES } from "./catalog";
 import { P, Phrases, S } from "./ReadingSheet";
 import { SORA, type SoraBlock } from "./sora";
 import { BlueYear, VaporFall } from "./soraFigs";
@@ -31,18 +31,29 @@ export const SORA_FIGS = {
   vaporFall: { fig: <VaporFall />, caption: "高知の地上の平年値（1991〜2020年）。地上の蒸気圧を、箱の高さで表した模式図。空の上までの全部の量ではありません。青の記録とは、町も年もちがいます" },
 } as const;
 
-/** 秋分の読みものへの行き先。 */
-function ShubunGo() {
-  const [open, setOpen] = useState(false);
-  if (!ShubunSheet) return null;
+/** 共通ページの四章と、秋分の読みものへの行き先。その画面で開けない話は出さない。 */
+function ShadowGo() {
+  const [open, setOpen] = useState<"mono" | "shubun" | null>(null);
+  const close = () => setOpen(null);
+  if (!MonosashiSheet && !ShubunSheet) return null;
   return (
     <div className="rd-go">
-      <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen(true)}>
-        <small>春分と秋分の、同じ昼と、ちがう暖かさは</small>
-        <b>{`秋分「${SHUBUN_TITLE}」へ`}</b>
-        <ChevronIcon dir="right" />
-      </Button>
-      {open && <ShubunSheet onClose={() => setOpen(false)} />}
+      {MonosashiSheet && (
+        <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("mono")}>
+          <small>影の長さの一年は</small>
+          <b>{`「${MONOSASHI_TITLE}」四章へ`}</b>
+          <ChevronIcon dir="right" />
+        </Button>
+      )}
+      {ShubunSheet && (
+        <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("shubun")}>
+          <small>春分と秋分の、同じ昼と、ちがう暖かさは</small>
+          <b>{`秋分「${SHUBUN_TITLE}」へ`}</b>
+          <ChevronIcon dir="right" />
+        </Button>
+      )}
+      {open === "mono" && MonosashiSheet && <MonosashiSheet onClose={close} start="height" />}
+      {open === "shubun" && ShubunSheet && <ShubunSheet onClose={close} />}
     </div>
   );
 }
@@ -74,8 +85,8 @@ function BlockOf({ b }: { b: SoraBlock }) {
           <figcaption>挿絵：ChatGPT（AI 生成）</figcaption>
         </figure>
       );
-    case "link":
-      return <ShubunGo />;
+    case "go":
+      return <ShadowGo />;
   }
 }
 
