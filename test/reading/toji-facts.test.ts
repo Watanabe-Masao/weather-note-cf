@@ -7,6 +7,7 @@ import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDa
 import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
 import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
+import { readingTerm } from "../../src/reading/readingTerm";
 import { TOJI_ENTRY_STAGES, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
 import { readSaid } from "../../shared/said";
 import { shiftCells, sunSaid } from "../../shared/words/solstice";
@@ -280,7 +281,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-01": [F.tenpo.from, 5, F.tenpo.to, 24, 24],
   "hi-03": [6, F.tenpo.meiji6],
   "hi-05": [F.yokoMonth],
-  "hi-06": [F.solstice.year, 12, 22, 5, 50],
+  "hi-06": [F.solstice.year, +F.solstice.date.slice(5, 7), +F.solstice.date.slice(8, 10), +F.solstice.at.slice(0, 2), +F.solstice.at.slice(3, 5)],
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
@@ -295,9 +296,24 @@ describe("計算の判定（全地点 × 確かめる年）", () => {
   });
   for (const [name, f] of Object.entries(PREDICATES)) it(`判定 ${name}`, () => expect(f()).toEqual([]));
   for (const [name, f] of Object.entries(SPECS)) it(`アプリの仕様 ${name}`, () => expect(f()).toEqual([]));
-  it("2026 年の冬至の日時は、アプリの暦要項と同じ（N2）", () => {
+  it("本文の冬至の日時は、アプリの暦要項と同じ（N2）", () => {
     const r = rows.find((x) => x.year === F.solstice.year)!;
     expect(r.c.solstice).toMatchObject({ date: F.solstice.date, at: F.solstice.at, source: "naoj" });
+  });
+  // 確かめる対象：本文の節気の日時の取り出し口（readingTerm）。想定する故障：字で書いた日時が暦とずれる・年を替えたのに出典が前の年のまま・表に無い年の計算の値が黙って本文に出る。
+  // 期待値は暦要項の頁を開いて読んだ字（2026 年 12 月 22 日 05:50、2027 年 12 月 22 日 11:42）で、取り出し口と同じ表を通さない。
+  it("節気の日時は暦のデータから取り、出典も年から作る。表に無い年は、黙って替えずに止まる", () => {
+    expect(readingTerm("toji", 2026)).toEqual({
+      year: 2026, date: "2026-12-22", at: "05:50", quote: "冬至 12月22日 05:50",
+      sourceName: "国立天文台 暦計算室「令和8年（2026）暦要項 二十四節気および雑節」",
+      sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html",
+    });
+    expect(readingTerm("toji", 2027)).toMatchObject({ date: "2027-12-22", at: "11:42", sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou272.html" });
+    expect(() => readingTerm("toji", 2031)).toThrow(/暦要項の表に無い/);
+    const hi06 = all.find((x) => x.id === "hi-06")!.text;
+    const t = readingTerm("toji");
+    expect(hi06.replace(/\s/g, "")).toContain(`${t.year}年の冬至は、${+t.date.slice(5, 7)}月${+t.date.slice(8, 10)}日の${+t.at.slice(0, 2)}時${+t.at.slice(3, 5)}分`);
+    expect(TOJI.sources.find((x) => x.id === "N2")).toMatchObject({ name: t.sourceName, url: t.sourceUrl });
   });
 });
 
