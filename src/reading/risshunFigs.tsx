@@ -127,8 +127,9 @@ export function warmSeries(town: (typeof RISSHUN_NORMALS)[number]) {
   const idx = (d: string) => list.findIndex((x) => x.date === d);
   const ritto = idx(D.ritto);
   const risshun = idx(D.risshun);
-  /** 立春のあと、立冬の日の平年値以上に初めてなる日。 */
-  const back = list.findIndex((x, k) => k > risshun && x.t >= list[ritto]!.t);
+  /** 立春のあと、立冬の日の平年値に届き、写しの終わり（5 月末）まで下回らない、最初の日。
+   *  届いたあとでもう一度下回る町があっても、最後に下回った日の次の日を返す。 */
+  const back = list.findLastIndex((x, k) => k > risshun && x.t < list[ritto]!.t) + 1;
   return { list, ritto, risshun, back };
 }
 
