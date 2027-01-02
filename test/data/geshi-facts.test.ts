@@ -71,7 +71,7 @@ const SKY: Record<string, (y: number) => boolean> = {
     return near.every((d) => noonHeight(d, at) <= noonHeight(g, at)) && noonHeight(addDays(g, -90), at) < noonHeight(g, at) && noonHeight(addDays(g, 90), at) < noonHeight(g, at);
   }),
   noon_order: (y) => order(termOf(y, "夏至").date, (at) => noonHeight(termOf(y, "夏至").date, at), -1) && all.every((x) => x.at.lat > 23.44),
-  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない
+  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない（冬至の「奥の壁まで」は冬至の話の和室の場面で、部屋の奥行きはここでは見ていない）
   window_foot: (y) => all.every(({ at }) => { const r = (t: string) => 1 / Math.tan((noonHeight(termOf(y, t).date, at) * Math.PI) / 180); return r("冬至") > 1 && r("夏至") < 0.41; }),
   north_longer: (y) => order(termOf(y, "夏至").date, (at) => len(termOf(y, "夏至").date, at), 1) && order(termOf(y, "冬至").date, (at) => len(termOf(y, "冬至").date, at), -1),
   // 北緯 67 度：夏至の日、太陽がいちばん低い真夜中にも、日の出の高さ（−0.833 度）より上
@@ -117,9 +117,10 @@ describe("夏至の読みもの：空の計算", () => {
       ["in-x1", "朝四時前"], ["in-1b", "朝の四時前に昇ります"], ["ku-5", "夕方の四時すぎに沈みます"], ["in-3", "100分ほどあと"], ["sc-4", "那覇より95分ほど長い"], ["ku-1", "那覇のほうがわずかに遅い"],
       ["ku-6", "朝と夕方の両方へ、48分ほどずつ"], ["ku-4", "まるごと55分ほど早い"], ["ku-7", "夕方の端では、ほとんど打ち消し合います"], ["sc-x4", "札幌の朝が100分ほど早く"],
       ["se-1", "春分と秋分のころ"], ["se-2", "那覇の昼が90分ほど長い"], ["se-3", "朝の端がほとんどそろい、夕方の端が離れます"], ["se-3", "100分ほどあります"], ["se-4", "一日に12時間あまり"],
-      ["ko-3", "南の町ほど高く"], ["no-02", "北の町が長く、冬至はその逆"], ["sc-3", "北の町ほど、日の当たる側を長く"],
+      ["sc-x3", "東の町には、朝も、真昼も、夕方も、早く来ます"], ["se-3", "札幌が暮れてから那覇に"], ["ko-1", "いちばん北へ来る"], ["ko-3", "南の町ほど高く"], ["no-02", "北の町が長く、冬至はその逆"], ["sc-3", "北の町ほど、日の当たる側を長く"],
     ];
     expect(has.filter(([id, w]) => !text(id).includes(w))).toEqual([]);
+    expect(GESHI.questions[1]!.a).toMatch(/^朝です。.*帯がまるごと早い時刻へ寄る/);
     expect([GESHI.questions[2]!.a.includes("那覇の昼が 90 分ほど長く"), GESHI.questions[3]!.a.includes("一日の平均で 4 分ほど長く")]).toEqual([true, true]);
     expect(sekkiAskOf(D.geshi, S)!.a).toMatch(/95 分ほど長く.*那覇の昼が 90 分ほど長く/);
   });
@@ -167,8 +168,8 @@ describe("夏至の読みもの：図と表", () => {
     expect(cells("夏至", "north")).toEqual(["札幌が48分早い", "札幌が48分遅い", "札幌が95分長い"]);
     expect(cells("夏至", "east")).toEqual(["札幌が55分早い", "那覇が55分遅い", "同じ"]);
     expect(cells("冬至", "real")).toEqual(["札幌が10分早い", "那覇が100分遅い", "那覇が90分長い"]);
-    expect(bandWords(at("夏至"), "real").say).toEqual(["札幌の昼が、95分長い日です。", "大きく離れているのは、朝の端です。"]);
-    expect(bandWords(at("冬至"), "real").say).toEqual(["那覇の昼が、90分長い日です。", "大きく離れているのは、夕方の端です。"]);
+    expect(bandWords(at("夏至"), "real").say).toEqual(["札幌の昼が、95分長い日です。", "離れ方が大きいのは、朝の端です。"]);
+    expect(bandWords(at("冬至"), "real").say).toEqual(["那覇の昼が、90分長い日です。", "離れ方が大きいのは、夕方の端です。"]);
     expect(bandWords(at("春分"), "real").say).toEqual(["二つの町の昼は、同じくらいの長さです。", "朝の端と夕方の端は、同じくらい離れています。"]);
     expect(bandWords(at("夏至"), "north").say).toEqual(["札幌の帯は、朝と夕方の両方へ、48分ほどずつ長くなります。"]);
     expect(bandWords(at("冬至"), "north").say).toEqual(["札幌の帯は、朝と夕方の両方から、45分ほどずつ短くなります。"]);

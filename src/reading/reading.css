@@ -314,7 +314,6 @@
 .rd-table thead th { border-top: none; color: var(--ink-tertiary); }
 .rd-table th:first-child { text-align: left; }
 .rd-table td { color: var(--ink-primary); }
-.rd-tables { margin-bottom: var(--space-6); }
 .rd .rd-table-note, .rd .rd-tables p { margin: var(--space-3) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); text-align: left; }
 .rd-tables { margin-bottom: var(--space-6); }
 /* 図の上下の、選ぶ札の並び（町・見方・節気の日）。 */

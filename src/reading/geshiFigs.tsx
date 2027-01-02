@@ -66,7 +66,7 @@ export function bandWords(day: { s: Day; n: Day }, view: View) {
           : [`札幌の帯は、朝と夕方の両方${longer > 0 ? "へ" : "から"}、${min(longer / 2)}分ほどずつ${longer > 0 ? "長く" : "短く"}なります。`]
         : [
             same ? "二つの町の昼は、同じくらいの長さです。" : `${longer > 0 ? "札幌" : "那覇"}の昼が、${min(longer)}分長い日です。`,
-            Math.abs(gap) < NEAR ? "朝の端と夕方の端は、同じくらい離れています。" : `大きく離れているのは、${gap > 0 ? "朝" : "夕方"}の端です。`,
+            Math.abs(gap) < NEAR ? "朝の端と夕方の端は、同じくらい離れています。" : `離れ方が大きいのは、${gap > 0 ? "朝" : "夕方"}の端です。`,
           ];
   return {
     cells: [
@@ -144,8 +144,8 @@ export function TwoBandsFig({ first = "real" }: { first?: View }) {
           </Chip>
         ))}
       </div>
-      <Says date={`${md(dateOf(i))}${term ? `、${term}` : ""}`} cells={w.cells} />
-      <p className="rd-gs-say">
+      <Says date={`${md(dateOf(i))}${term ? `、${term}` : ""}`} cells={w.cells} more={`${VIEWS.find(([k]) => k === view)![1]}。${w.say.join("")}`} />
+      <p className="rd-gs-say" aria-hidden>
         {w.say.map((x) => (
           <span key={x}>{x}</span>
         ))}

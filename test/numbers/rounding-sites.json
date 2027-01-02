@@ -1115,7 +1115,7 @@
  "src/reading/sunPath.tsx#placeName:Math.floor": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+  "why": "読みものの通り道の図の、場所（度）を手前の節気の場所（15 度ごと）へ寄せる。名前を選ぶためで、数は出さない。test/data/sun-path.test.ts が見る。気象の値ではない"
  },
  "src/reading/sunPath.tsx#sideWords:Math.round": {
   "kind": "other",
@@ -1130,7 +1130,7 @@
  "src/reading/sunPath.tsx#SunPathFig:Math.ceil": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+  "why": "読みものの通り道の図の、線に置く印の初めの場所（45 度ごと）。置き場所だけで、数は出さない。気象の値ではない"
  },
  "src/reading/sunPath.tsx#SunPathFig:toFixed": {
   "kind": "geom",
