@@ -63,7 +63,7 @@ export function EquinoxYearsFig() {
           </Chip>
         ))}
       </div>
-      <svg viewBox={`0 0 320 ${BASE + 20}`} role="img" aria-label={`横は ${kind.month} 月 ${kind.left} 日と ${kind.left + 1} 日の時刻、縦は年（日本の時刻）。${kind.ja}の瞬間は毎年 6 時間たらずずつ遅くなり、うるう年に戻る。点が 0 時の線の左なら ${kind.left} 日、右なら ${kind.left + 1} 日`}>
+      <svg viewBox={`0 0 320 ${BASE + 20}`} role="img" aria-label={`横は ${kind.month} 月 ${kind.left} 日と ${kind.left + 1} 日の時刻、縦は年（日本の時刻）。${kind.ja}の瞬間は毎年およそ 6 時間ずつ遅くなり、うるう年に戻る。点が 0 時の線の左なら ${kind.left} 日、右なら ${kind.left + 1} 日`}>
         <T x={160} y={14} k="rd-dt-key">
           {stepWords(rows, i)}
         </T>
@@ -105,6 +105,7 @@ export function EquinoxYearsFig() {
           [`${kind.ja}の日`, now.date == null ? "決められない" : `${kind.month}月${Number(now.date.slice(8, 10))}日`],
           ["日時のもと", now.official ? "発表された暦" : "計算の予想"],
         ]}
+        more={i === 0 ? "" : `${stepWords(rows, i)}。`}
       />
     </div>
   );

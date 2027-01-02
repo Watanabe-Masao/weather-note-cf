@@ -44,11 +44,15 @@ describe("年ごとの瞬間", () => {
     const back = [spring, autumn].flatMap((rows) => rows.flatMap((r, i) => (i >= 4 && isLeap(r.year) ? [(rows[i - 4]!.hour - r.hour) * 60] : [])));
     const mean = back.reduce((a, b) => a + b, 0) / back.length;
     expect(Math.abs(mean - 45)).toBeLessThan(5);
-    expect(E.how.caption).toContain("四年前より 45 分ほど早い");
+    expect([Math.min(...back) > 0, Math.max(...back) < 61]).toEqual([true, true]); // どのうるう年も、四年前より早い側（年ごとの幅は 20 分から 1 時間ほど）
+    expect(E.how.caption).toContain("四年前より、平均して 45 分ほど早い");
     const d = [spring, autumn].flatMap((rows) => rows.slice(1).flatMap((r, i) => (isLeap(r.year) ? [] : [r.hour - rows[i]!.hour])));
     expect(Math.min(...d) > 5.5 && Math.max(...d) < 6.1 && Math.abs(d.reduce((a, b) => a + b, 0) / d.length - 5.81) < 0.05).toBe(true);
     expect(text("p-5")).toBe("春分から次の春分までは、平均して365日と6時間たらず。だから瞬間は、一年に6時間ほどずつ遅くなります。");
     expect(text("p-6")).toContain("うるう年の2月29日が、暦の日付を引きもどします");
+    expect(text("p-2")).toContain("前の年の二月に決まります");
+    expect(text("p-4")).toContain("越える瞬間が、春分と秋分です");
+    expect(E.how.caption).toContain("塗った点は、発表された暦の時刻。白ぬきの点は、計算による予想です");
     expect(text("p-3")).toContain("春に南から北へ、秋に北から南へ");
     expect(text("p-7")).toContain("日本の夜の0時");
     expect(text("p-11")).toBe("発表された中では、2026年の春分が3月20日の23時46分。あと14分で、3月21日でした。");
