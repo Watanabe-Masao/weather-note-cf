@@ -268,7 +268,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-01": [F.tenpo.from, 5, F.tenpo.to, 24, 24],
   "hi-03": [6, F.tenpo.meiji6],
   "hi-05": [F.yokoMonth],
-  "hi-06": [F.solstice.year, 12, 22, 5, 50, F.solsticeNext.year, 11, 42],
+  "hi-06": [F.solstice.year, 12, 22, 5, 50],
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
@@ -285,22 +285,6 @@ describe("計算の判定（全地点 × 確かめる年）", () => {
   it("2026 年の冬至の日時は、アプリの暦要項と同じ（N2）", () => {
     const r = rows.find((x) => x.year === F.solstice.year)!;
     expect(r.c.solstice).toMatchObject({ date: F.solstice.date, at: F.solstice.at, source: "naoj" });
-  });
-});
-
-describe("四つの時期の図と、次の年の冬至", () => {
-  it("折り返しの帯の端は、全地点・全部の年のいちばん早い日といちばん遅い日", () => {
-    const ends = (f: (r: Row) => string) => {
-      const d = rows.map(f).sort((a, b) => mdKey(a) - mdKey(b));
-      return { from: d[0]!.slice(5), to: d.at(-1)!.slice(5) };
-    };
-    expect(ends((r) => r.c.setTurn.date)).toEqual(F.setTurn.all);
-    expect(ends((r) => r.c.riseTurn.date)).toEqual(F.riseTurn.all);
-  });
-  it("次の年の冬至は、アプリの暦要項と同じで、前の年と同じ月日（本文の「同じ日」）", () => {
-    const r = rows.find((x) => x.year === F.solsticeNext.year)!;
-    expect(r.c.solstice).toMatchObject({ date: F.solsticeNext.date, at: F.solsticeNext.at, source: "naoj" });
-    expect(F.solsticeNext.date.slice(5)).toBe(F.solstice.date.slice(5));
   });
 });
 
@@ -450,11 +434,11 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     for (const t of textsOf()) for (const m of t.replace(/[①②③④]/g, "").match(/\d+(?:\.\d+)?/g) ?? []) if (!allowed.has(Number(m))) unknown.push(`${m}（${t.slice(0, 24)}…）`);
     expect(unknown).toEqual([]);
   });
-  it("本文（前書き〜くらし）は 2,800 字以内（読者レビューのつなぎの分で 2,600 から 2,700、1/2 の見直しで範囲と熱の出入りを足して 2,800）、季節は 400 字ほどまで（S37）", () => {
+  it("本文（前書き〜くらし）は 2,700 字以内（読者レビューのつなぎの分で 2,600 から広げた）、季節は 400 字ほどまで（S37）", () => {
     const len = (ss: Sentence[]) => ss.map((s) => s.text).join("").length;
     const secS = (id: string) => TOJI.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []));
     const body = len(TOJI.intro.flat()) + TOJI.sections.reduce((n, s) => n + len(secS(s.id)), 0);
-    expect(body).toBeLessThanOrEqual(2800);
+    expect(body).toBeLessThanOrEqual(2700);
     expect(len(secS("season"))).toBeLessThanOrEqual(420);
     expect(len([...TOJI.notes])).toBeLessThanOrEqual(500);
   });

@@ -109,7 +109,7 @@ const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: number; k?:
 /** 節の扉の図。figcaption の文は図の言いたいことを 1 行で（本文の言い換えで、本文より先へ言わない）。 */
 export const THEME_DOOR: Record<Theme, { fig: ReactNode; caption: string }> = {
   科学: {
-    caption: "日付を動かすと、冬至まで、昼の弧は縮みながら遅い方へずれ、夕方の端が先に折り返す（日本の中ほどで計算し、動きを大きく描いた模式図）",
+    caption: "日付を動かすと、昼の弧は縮みながら遅い方へずれ、夕方の端が先に折り返す（日本の中ほどで計算し、動きを大きく描いた模式図）",
     fig: <DayArcDoor />,
   },
   こよみ: {
@@ -242,24 +242,23 @@ const pill = (x1: number, x2: number, y: number, h: number) => {
 
 /**
  * くらしの節の「四つの時期」：夕方の折り返し（南・北）・冬至・朝の折り返し（北・南）・寒さの底（平年値）を、横の暦（11 月半ば〜2 月半ば）の上に。
- * 折り返しの帯の端は、全地点・全部の年のいちばん早い日といちばん遅い日（setTurn.all・riseTurn.all）。南と北のあいだの地点の日も帯の中に入る。寒さの帯は normals.bottom の from/to。冬至の縦の線は TOJI_FACTS の冬至の日。日付の字は図に書かない（模式図）。
+ * 帯の端は TOJI_FACTS の言葉の範囲（setTurn・riseTurn・normals.bottom の from/to）。冬至の縦の線は TOJI_FACTS の冬至の日。日付の字は図に書かない（本文の言葉の範囲を描く模式図）。
  */
 export function TurnsFigure() {
   const X0 = 14, W = 312, SPAN = 92, START = 14; // 11/15 から 92 日
   const day = W / SPAN;
   const x = (md: string) => X0 + (fromNov1(md) - START) * day;
   const band = (r: { from: string; to: string }, y: number) => pill(x(r.from), x(r.to) + day, y, 8);
-  const left = (r: { from: string }) => x(r.from) + 4;
-  const right = (r: { to: string }) => x(r.to) + day - 4;
+  const mid = (r: { from: string; to: string }) => (x(r.from) + x(r.to) + day) / 2;
   const sol = x(F.solstice.date.slice(5)) + day / 2;
   const { setTurn: st, riseTurn: rt } = F;
   const cold = F.normals.bottom;
   const months: [string, string][] = [["12-01", "12月"], ["01-01", "1月"], ["02-01", "2月"]];
   return (
     <svg
-      viewBox="0 -4 340 176"
+      viewBox="0 0 340 172"
       role="img"
-      aria-label={`模式図：夕方の折り返しは冬至より前、南の${st.south.words}ごろから北の${st.north.words}ごろまで。朝の折り返しは冬至より後、北の${rt.north.words}ごろから南の${rt.south.words}ごろまで。寒さの底は平年値で${cold.words}。`}
+      aria-label={`模式図：夕方の折り返しは冬至より前、南で${st.south.words}ごろ、北で${st.north.words}ごろ。朝の折り返しは冬至より後、北で${rt.north.words}ごろ、南で${rt.south.words}ごろ。寒さの底は平年値で${cold.words}。`}
     >
       <line className="rd-dr-mid" x1={sol} y1="12" x2={sol} y2="150" />
       <T x={sol} y={8} k="rd-dt-key">
@@ -268,21 +267,23 @@ export function TurnsFigure() {
       <T x={X0} y={28} k="rd-dt-strong" a="start">
         夕方の折り返し
       </T>
-      <path className="rd-dr-pill-key" d={band(st.all, 36)} />
-      <T x={left(st.all)} y={58} k="rd-dt-faint">
+      <path className="rd-dr-pill-key" d={band(st.south, 36)} />
+      <path className="rd-dr-pill-key" d={band(st.north, 36)} />
+      <T x={mid(st.south)} y={58} k="rd-dt-faint">
         南
       </T>
-      <T x={right(st.all)} y={58} k="rd-dt-faint">
+      <T x={mid(st.north)} y={58} k="rd-dt-faint">
         北
       </T>
       <T x={sol + 10} y={78} k="rd-dt-strong" a="start">
         朝の折り返し
       </T>
-      <path className="rd-dr-pill-sub" d={band(rt.all, 86)} />
-      <T x={left(rt.all)} y={108} k="rd-dt-faint">
+      <path className="rd-dr-pill-sub" d={band(rt.north, 86)} />
+      <path className="rd-dr-pill-sub" d={band(rt.south, 86)} />
+      <T x={mid(rt.north)} y={108} k="rd-dt-faint">
         北
       </T>
-      <T x={right(rt.all)} y={108} k="rd-dt-faint">
+      <T x={mid(rt.south)} y={108} k="rd-dt-faint">
         南
       </T>
       <T x={x(cold.to) + day} y={126} k="rd-dt-strong" a="end">
@@ -307,5 +308,5 @@ export function TurnsFigure() {
 
 /** 本文の中の図（記事データの k: "fig"）。caption は図の言いたいことの 1 行（本文より先へ言わない）。 */
 export const ARTICLE_FIG: Record<"turns", { fig: ReactNode; caption: string }> = {
-  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる。帯は南から北までの地点の日の広がり（模式図）" },
+  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる。帯は本文の言葉が指す範囲（模式図）" },
 };

@@ -126,7 +126,7 @@ export function DayArcDoor() {
   const rRef = mean(s.days.map((d) => d.rise));
   const sRef = mean(s.days.map((d) => d.set));
   const xR = (t: number) => 82 + (t - rRef) * K;
-  const xS = (t: number) => 244 + (t - sRef) * K;
+  const xS = (t: number) => 250 + (t - sRef) * K;
   const H = 92;
   const yOf = (k: number) => 114 + (112 * k) / (n - 1);
   const d = s.days[i]!;
@@ -190,7 +190,7 @@ export function DayArcDoor() {
           夕方の折り返し
         </T>
         <circle className="rd-dr-ring" cx={fr(s.riseTurn)} cy={yOf(s.riseTurn)} r="3" />
-        <T x={fr(s.riseTurn) - 7} y={yOf(s.riseTurn) + 3} k="rd-dt-faint" a="end">
+        <T x={fr(s.riseTurn) + 6} y={yOf(s.riseTurn) + 3} k="rd-dt-faint" a="start">
           朝の折り返し
         </T>
         <line className="rd-dr-now" x1="14" y1={yOf(i)} x2="306" y2={yOf(i)} />
@@ -220,7 +220,7 @@ export const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: numb
 );
 
 export function SeasonDoor() {
-  const x0 = 20, x1 = 300, span = 150; // 11/1〜3/31（はじめの日を 0 と数える）
+  const x0 = 20, x1 = 300, span = 151; // 11/1〜3/31
   const xOf = (d: number) => x0 + ((x1 - x0) * d) / span;
   const light = fromNov1(F.solstice.date.slice(5));
   const cold = [fromNov1(F.normals.bottom.from), fromNov1(F.normals.bottom.to)] as const;
@@ -258,7 +258,7 @@ export function SeasonDoor() {
         ))}
         <path className="rd-dr-main" d={path(yL)} />
         <path className="rd-dr-sub" d={path(yC)} />
-        <T x={xOf(light) - 5} y={94} k="rd-dt-key" a="end">
+        <T x={xOf(light)} y={94} k="rd-dt-key">
           冬至
         </T>
         <T x={xOf(coldMid)} y={24}>
