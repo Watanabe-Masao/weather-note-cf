@@ -104,7 +104,7 @@ describe("立春の読みもの：平年の気温（7 つの町）", () => {
     for (const { n, s } of towns) expect(s.list.slice(s.back).every((x) => x.t >= s.list[s.ritto]!.t), n.town).toBe(true);
     // 補足が言う「次の立冬のころまで」：写しは 5 月 31 日まで、6 月 1 日〜11 月 7 日はいちばん低い値で見る
     for (const { s } of towns) expect(s.list.at(-1)!.date.slice(5)).toBe("05-31");
-    for (const { n, s } of towns) expect(RISSHUN_REST_MIN[n.town], n.town).toBeGreaterThanOrEqual(s.list[s.ritto]!.t);
+    for (const { n, s } of towns) expect(RISSHUN_REST_MIN[n.town], n.town).toBe(s.list[s.ritto]!.t); // いちばん低いのが立冬の日そのもの。小さくても大きくても落ちる
     expect(Object.keys(RISSHUN_REST_MIN).sort()).toEqual(towns.map(({ n }) => n.town).sort());
     expect(RISSHUN.notes.find((n) => n.id === "no-03")!.text).toContain("次の立冬のころまで下回らない最初の日");
   });
