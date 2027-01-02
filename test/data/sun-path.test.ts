@@ -6,6 +6,7 @@ import { expect, it } from "vitest";
 import { NAOJ_SOLAR_TERMS, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarAltitude, solarNoon } from "../../shared/sunTimes";
 import { TiltedEarthFig } from "../../src/reading/geshiFigs";
+import { RISSHUN_READING } from "../../src/reading/RisshunSheet";
 import { northOf, placeName, sideWords, SunPathFig } from "../../src/reading/sunPath";
 
 it("24 の節気の場所で、赤道の線からの北・南は、その日の真昼の太陽の高さから出した値と合う（0.3 度まで）", () => {
@@ -37,6 +38,19 @@ it("描いた絵の向き：空の輪も、横に開いた線も、夏至は上�
   expect([at(flat, "夏至").x > at(flat, "春分").x, at(flat, "冬至").x < at(flat, "春分").x]).toEqual([true, true]);
   const suns = [...html.matchAll(/<circle class="rd-dr-sun" cx="([\d.]+)" cy="([\d.]+)"/g)].map((m) => Number(m[1]));
   expect(suns).toHaveLength(2); // 上と下に 1 つずつ
+});
+it("立春の図：はじめは 315 度の立春で、冬至と春分のちょうど間（両どなりまで 45 度ずつ）。記事では、その文のすぐあとに出る", () => {
+  const html = draw(RISSHUN_READING.figs.sunPath!.fig as Parameters<typeof draw>[0]);
+  expect(html).toContain("いまの場所は立春、315度");
+  const flat = (w: string) => Number([...html.matchAll(new RegExp(`<text[^>]*?x="([\\d.]+)"[^>]*>${w}<`, "g"))].at(-1)![1]);
+  const [toji, own, shunbun] = ["冬至", "立春", "春分"].map(flat) as [number, number, number];
+  expect(own - toji).toBeCloseTo(shunbun - own, 3);
+  expect(own).toBeGreaterThan(toji);
+  expect(html.match(/>45度</g)).toHaveLength(2);
+  const blocks = RISSHUN_READING.a.sections.find((s) => s.id === "koyomi")!.blocks;
+  const at = blocks.findIndex((b) => b.k === "fig" && b.fig === "sunPath");
+  const before = blocks[at - 1]!;
+  expect(before.k === "p" && before.s.map((x) => x.text).join("")).toContain("立春は、冬至と春分のちょうど間");
 });
 it("傾いた地球の絵：夏至は北の端が日の側、冬至は反対。昼の側は日の側、夜の側はその反対", () => {
   const html = draw(createElement(TiltedEarthFig));
