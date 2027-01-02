@@ -19,6 +19,8 @@ export const deepness = (v: number) => ((v - PALE) / (DEEP - PALE)) * 100;
 const blue = (v: number) => ({ "--rd-sora-mix": `${deepness(v)}%`, "--rd-sora-deep": SKY_BLUES.deep, "--rd-sora-pale": SKY_BLUES.pale }) as CSSProperties;
 /** 前の月との差がこれより小さければ「同じくらい」、いちばん濃い月との差なら「濃いころ」（記録の最後の桁の 1 目盛り）。 */
 const SAME = 0.15;
+/** 「淡いころ」の上の端：本文の「春から夏にかけて、淡いまま」の三月から八月（いちばん濃い三月が 3.0）。 */
+const PALE_TOP = 3.0;
 
 export function BlueYear() {
   const [i, setI] = useState(AUGUST);
@@ -53,9 +55,9 @@ export function BlueYear() {
       <Says
         date={`${m}月`}
         cells={[
-          ["青の濃さ（0〜14）", formatNumber(v, 1)],
+          ["青の濃さ", formatNumber(v, 1)],
           ["前の月とくらべて", prev === null ? "はじめの月" : Math.abs(v - prev) < SAME ? "同じくらい" : v > prev ? "濃い" : "淡い"],
-          ["一年の中で", v === DEEP ? "いちばん濃い" : DEEP - v < SAME ? "濃いころ" : v === PALE ? "いちばん淡い" : "あいだ"],
+          ["一年の中で", v === DEEP ? "いちばん濃い" : DEEP - v < SAME ? "濃いころ" : v === PALE ? "いちばん淡い" : v <= PALE_TOP ? "淡いころ" : "あいだ"],
         ]}
       />
     </div>

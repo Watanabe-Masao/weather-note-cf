@@ -38,6 +38,7 @@ export const STORIES = [
   { ja: "秋分", key: "SHUBUN", file: "src/reading/shubun.ts", sheet: "ShubunSheet", body: "西へのびるあの道で、垣根の杭の影が、道をまっすぐ横切るとき。" },
   { ja: "立冬", key: "RITTOU", file: "src/reading/rittou.ts", sheet: "RittouSheet", body: "春の名のつく月に、火を入れていました。" },
   { ja: "季節の空", key: "SORA", file: "src/reading/sora.ts", sheet: "SoraSheet", body: "窓の形に切り取った空が、四枚あります。" },
+  { ja: "共通ページ", key: "MONOSASHI", file: "src/reading/monosashi.ts", sheet: "MonosashiSheet", body: "公園に、時計の柱が立っています。" },
 ];
 
 /** その話の印と目印。入口は節気の扉（SekkiLightPart）。本文の目印が記事に無ければ null（文を直したら、ここも直す）。 */

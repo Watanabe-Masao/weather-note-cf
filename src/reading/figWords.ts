@@ -40,3 +40,12 @@ export const shiftWords = (gap: number) => (Math.abs(gap) < 1 ? "差は1分未�
 export const percentWord = (p: number) => `${Math.round(p)}％`;
 /** 蒸気圧の平年値（hPa、小数 1 桁）の字。 */
 export const vaporWord = (v: number) => `${formatNumber(v, 1)}hPa`;
+/** 太陽の高さなど、角度の字。丸めるのはここだけ。 */
+export const angleWord = (v: number, digits = 0) => `${formatNumber(v, digits)}度`;
+/** 昼の長さの目盛りの字。 */
+export const hoursTick = (h: number) => `${h}時間`;
+/** 昔の空とのちがいの字（＋・− つき）。丸めて 0 なら「同じ」。 */
+export const signedWords = (v: number, digits: number, unit: string) => {
+  const w = formatNumber(Math.abs(v), digits);
+  return Number(w) === 0 ? "同じ" : `${v > 0 ? "＋" : "−"}${w}${unit}`;
+};

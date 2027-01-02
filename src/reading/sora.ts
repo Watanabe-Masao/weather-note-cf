@@ -1,7 +1,6 @@
-// 空の読みもの「季節の空」（下書き）の記事データ。文は原稿の第 9 版（2027-01-02）。節気の話ではないので、節気の扉・印・背景は持たない。
+// 空の読みもの「季節の空」（下書き）の記事データ。文は原稿の第 10 版（2027-01-02）。節気の話ではないので、節気の扉・印・背景は持たない。
 // 公開の OK はまだ。本番に出さない守りは冬至と同じ形（./catalog.ts の頭、scripts/reading-drafts.mjs）。
 // 文の番号はこちらで付けた（原稿に番号は無い）。原稿の 1 行を 1 文とし（資料の範囲がちがう mo-4・mo-5 だけは 2 つに分けた）、段落の中の改行は、次の文の頭の \n で持つ。
-// 「影の、長さ」の終わりの行き先のうち、「季節の、ものさし」四章へは、その画面が入るときに足す。
 import { SORA_TITLE } from "./catalog";
 import { keep, type Sentence, type Support } from "./toji";
 
@@ -10,7 +9,7 @@ const say = (id: string, text: string): Sentence => ({ id, text, kind: "説明" 
 const feel = (id: string, text: string): Sentence => ({ id, text, kind: "受け取り" });
 const doc = (id: string, text: string, ...ids: string[]): Sentence => ({ id, text, kind: "資料", voice: "事実", support: ids.map((x): Support => ({ type: "資料", id: x, role: "考え方", gist: text.trim() })) });
 const calc = (id: string, text: string, check: string): Sentence => ({ id, text, kind: "計算", voice: "事実", support: [{ type: "計算", id: check, role: "値" }] });
-export type SoraBlock = { k: "p"; s: readonly Sentence[] } | { k: "fig"; fig: "blueYear" | "vaporFall" } | { k: "four"; named: boolean } | { k: "link"; link: "shubun" };
+export type SoraBlock = { k: "p"; s: readonly Sentence[] } | { k: "fig"; fig: "blueYear" | "vaporFall" } | { k: "four"; named: boolean } | { k: "go" };
 const p = (...s: Sentence[]): SoraBlock => ({ k: "p", s: s.map((x) => ({ ...x, text: keep(x.text) })) });
 
 export const SORA = {
@@ -57,7 +56,7 @@ export const SORA = {
       blocks: [
         p(say("ka-1", "地面が見えていれば、手がかりがもう一つ増えます。"), calc("ka-2", "\n夏の真昼の影は短く、冬の真昼の影は長くなります。空だけの四枚には、その影がありません。", "short_shadow")),
         p(calc("ka-3", "もっとも、同じ町なら、春分のころと秋分のころの真昼の影は、同じくらいの長さです。", "same_shadow"), say("ka-4", "\n太陽の高さだけでは、春と秋を見分けられません。"), say("ka-5", "\n手がかりは、光の通ってくる空気のほうにもあります。")),
-        { k: "link", link: "shubun" },
+        { k: "go" },
       ],
     },
     {
@@ -100,7 +99,7 @@ export const SORA = {
         p(say("mo-1", "はじめの四枚に、戻ります。")),
         { k: "four", named: true },
         p(say("mo-2", "積み重なる雲は、夏を思って。灰色の空は、日本海の側の冬を思って。"), say("mo-3", "\n少し白い青は、春を。濃い青に小さな雲の並ぶ一枚は、秋を思って選びました。")),
-        p(doc("mo-4", "けれど、少し白い青は、夏にもあります。濃い青は、冬にも。", "S6"), say("mo-5", "入道雲も、夏だけの雲ではありません。"), say("mo-6", "\n空は、季節の名前を書いてはくれません。")),
+        p(doc("mo-4", "けれど、少し白い青は、夏にもあります。濃い青は、冬にも。", "S6"), doc("mo-5", "入道雲も、夏だけの雲ではありません。", "S16"), say("mo-6", "\n空は、季節の名前を書いてはくれません。")),
         p(say("mo-7", "雲のかたちと、青の濃さ。そして、その前に、どんな空を見ていたか。")),
         p(feel("mo-8", "窓の空が、いつもより少し遠く見えたら。"), feel("mo-9", "\n夏から帰ってくる、途中なのかもしれません。")),
       ],
@@ -137,6 +136,7 @@ export const SORA = {
     { id: "S13", name: "杜審言「贈蘇味道」（維基文庫）", url: "https://zh.wikisource.org/wiki/贈蘇味道" },
     { id: "S14", name: "科学技術振興機構 Science Portal China「秋高馬肥」", url: "https://spap.jst.go.jp/china/enjoy/kotowaza/kotowaza_011.html" },
     { id: "S15", name: "吉本直弘・内薗利佳「雲の観察について小学校教員を支援する基礎資料の作成―タイムラプスカメラを用いた秋季の観測に基づいて―」『地学教育』72巻1号（2019年）", url: "https://doi.org/10.18904/chigakukyoiku.72.1_1" },
+    { id: "S16", name: "気象庁「雷検知数の季節的特徴」", url: "https://www.jma.go.jp/jma/kishou/know/toppuu/thunder1-3.html" },
     { id: "N5", name: "Weather Note の計算（このアプリの地点、2025〜2027 年）", url: null },
   ] as readonly { id: string; name: string; url: string | null }[],
 };
