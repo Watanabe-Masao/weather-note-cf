@@ -1047,6 +1047,11 @@
   "n": 3,
   "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
  },
+ "src/reading/playFigs.tsx#playAt:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの図の再生が、始めてからの時間でどの目盛りまで進んだか（整数の番号）。test/data/play-speed.test.ts が見る。気象の値ではない"
+ },
  "src/reading/playFigs.tsx#arcSeries:Math.round": {
   "kind": "other",
   "n": 1,

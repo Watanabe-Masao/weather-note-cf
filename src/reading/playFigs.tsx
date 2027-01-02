@@ -20,7 +20,7 @@ export const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date
  */
 export const PLAY_MS = 24_000;
 /** 描き直しの間の下限（ミリ秒）。きざみの細かい図は、1 回で何目盛りか進めて、全体の時間をそろえる。 */
-const FRAME_MS = 48;
+const FRAME_MS = 64;
 /** 再生を始めてから ms たったときの目盛り。 */
 export const playAt = (from: number, count: number, ms: number) => Math.min(count - 1, from + Math.floor((ms * (count - 1)) / PLAY_MS + 1e-6));
 
