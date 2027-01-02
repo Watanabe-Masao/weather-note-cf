@@ -1,0 +1,17 @@
+/* 季節の空（SoraSheet・soraFigs）。節気の話ではないので、節の頭は漢数字の短冊だけ、地の空の色は移さない。 */
+.rd-door-mini .rd-so-sky { fill: color-mix(in oklab, var(--rd-sora-deep) var(--rd-sora-mix), var(--rd-sora-pale)); stroke: none; transition: fill var(--motion-enter) var(--ease-standard); }
+.rd-so-vapor { transition: y var(--motion-enter) var(--ease-standard), height var(--motion-enter) var(--ease-standard); }
+.rd-sora .rd-section > p { white-space: pre-line; } /* 段落の中の改行は、原稿の行のまま */
+.rd-sora .rd-section:not(.rd-sora-after) h3 { flex-direction: row; align-items: stretch; gap: var(--space-6); }
+.rd-sora .rd-tz { min-height: 0; justify-content: center; }
+.rd-sora .rd-tz-title { font-weight: var(--weight-bold); }
+.rd-sora .rd-sora-after { margin-top: calc(var(--space-9) * 2); }
+.rd-sora .rd-sora-title { margin-top: var(--space-9); }
+.rd-sora .rd-sora-title, .rd-sora .rd-meta { text-align: center; }
+.rd-so .rd-scrub-says { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 1fr; text-align: center; } /* 升が 2 つの図もある */
+.rd-four { margin: 0 0 var(--space-8); }
+.rd-four ul { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-5); margin: 0; padding: 0; list-style: none; }
+.rd-four img { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--radius-sm); }
+.rd-four span { display: block; margin-top: var(--space-2); text-align: center; font-size: var(--size-sm); color: var(--ink-secondary); }
+.rd-four figcaption { margin-top: var(--space-3); text-align: right; font-size: var(--size-xs); color: var(--ink-tertiary); }
+@media (prefers-reduced-motion: reduce) { .rd-door-mini .rd-so-sky, .rd-so-vapor { transition: none; } }

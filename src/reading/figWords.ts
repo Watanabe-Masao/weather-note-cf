@@ -36,3 +36,7 @@ export const clockWords = (min: number) => {
 };
 /** くらべる日との時刻の差（分）。丸める前の差で、1 分に届かなければそう言う。 */
 export const shiftWords = (gap: number) => (Math.abs(gap) < 1 ? "差は1分未満" : `${Math.round(Math.abs(gap))}分${gap < 0 ? "早い" : "遅い"}`);
+/** 割合（100 でぜんぶ）を、整数の字に。 */
+export const percentWord = (p: number) => `${Math.round(p)}％`;
+/** 蒸気圧の平年値（hPa、小数 1 桁）の字。 */
+export const vaporWord = (v: number) => `${formatNumber(v, 1)}hPa`;

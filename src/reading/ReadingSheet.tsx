@@ -447,7 +447,7 @@ export function refsInParagraph(s: readonly Sentence[]): Map<string, string[]> {
 }
 
 /** 段落。文がどれも情景の段落は、左に細い線を引いて一段淡く（情景と事実の文を見分ける）。節の頭の問いは rd-ask。 */
-function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources; className?: string }) {
+export function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources; className?: string }) {
   const refs = refsInParagraph(s);
   const scene = s.every((x) => x.kind === "情景");
   const cls = [className, scene ? "rd-scene" : undefined].filter(Boolean).join(" ");
@@ -461,7 +461,7 @@ function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources
 }
 
 /** 文：印は文の最後の字と組にして、印だけが行頭に落ちないようにする（U04）。 */
-function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
+export function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
   if (!refs.length) return <span data-s={s.id}>{s.text}</span>;
   // 終わりの句点（と閉じかっこ）だけが次の行の頭に落ちないよう、その前の 1 字から印までを 1 つに保つ
   const at = s.text.search(/[^、。？」』）\u200b][、。？」』）\u200b]*$/);

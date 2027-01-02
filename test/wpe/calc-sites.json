@@ -209,6 +209,16 @@
     "cls": "draw",
     "why": "読みものの春分の図 2 の、昼の長さが十二時間にいちばん近い日（輪の印の場所）。丸める前の長さで選ぶ。気象の値は変えない"
   },
+  "src/reading/soraFigs.tsx#(top):Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの季節の空の図 1 の、色を割り振る両端（空の青の記録の、いちばん濃い月と淡い月）を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/soraFigs.tsx#(top):Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの季節の空の図 1 の、色を割り振る両端（空の青の記録の、いちばん濃い月と淡い月）を選ぶ。札や記事の判定には使わない"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"
