@@ -149,10 +149,10 @@ it("シート：節 8 つ、図は青・水蒸気の順、四枚の空は初め�
   expect(four.map((e) => [...e.querySelectorAll("li span")].map((x) => x.textContent!.replaceAll("\u200b", "")))).toEqual([[], FOUR.map((x) => x.name)]);
   for (const e of four) expect([...e.querySelectorAll("img")].map((i) => [i.getAttribute("src")!.match(/sora-(\w+)/)![1], i.alt])).toEqual([["cumulus", "上へ積み重なる白い雲"], ["overcast", "空をふさぐ灰色の雲"], ["pale", "少し白い青い空"], ["deep", "青い空に並ぶ小さな雲"]]);
   expect(four[1]!.closest("section")).toBe(f.all(".rd-sora section")[7]);
-  expect([f.all(".rd-q").length, f.all(".rd-fold").length, f.all(".rd-sources a").length]).toEqual([4, 2, 14]);
+  expect([f.all(".rd-q").length, f.all(".rd-fold").length, f.all(".rd-sources a").length]).toEqual([4, 2, 15]);
   // 印：本文は段落ごとにまとめた番号、補足は文ごと。押す所の名前に番号が出る
   const marks = (q: string) => f.all(q).map((e) => e.getAttribute("aria-label")!.replace("出典 ", ""));
-  expect(marks(".rd-sora > .rd-section .rd-ref")).toEqual(["S1、S2", "S1", "S1", "S1", "S4", "S5", "S6", "S3、S6", "N5", "N5", "S7", "S8、S9", "S10", "S8", "S11", "S3", "S8", "S6、S10", "S12", "S13", "S14", "S6"]);
+  expect(marks(".rd-sora > .rd-section .rd-ref")).toEqual(["S1、S2", "S1", "S1", "S1", "S1、S15", "S4", "S5", "S6", "S3、S6", "N5", "N5", "S7", "S8、S9", "S10", "S8", "S11", "S3", "S8", "S6、S10", "S12", "S13", "S14", "S6"]);
   expect(marks(".rd-fold .rd-ref")).toEqual(["S3", "S1", "S10", "S6", "S8、S9、S11", "S12、S13、S14"]);
   expect(f.all(".rd-go button").map((b) => b.getAttribute("aria-haspopup"))).toEqual(["dialog"]);
   // 段落の中の行は、原稿の改行のまま（空白の行や、行の頭の空きを作らない）
