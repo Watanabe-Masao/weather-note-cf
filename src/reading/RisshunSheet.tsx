@@ -4,12 +4,14 @@ import mame from "./art/risshun-mame.webp";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { RISSHUN } from "./risshun";
 import { SunReturnFig, WarmReturnFig } from "./risshunFigs";
+import { SUN_PATH_CAPTION, SunPathFig } from "./sunPath";
 import "./risshun.css";
 
 export const RISSHUN_READING: Reading = {
   a: RISSHUN,
   art: { "risshun-mame": mame },
   figs: {
+    sunPath: { fig: <SunPathFig term="risshun" />, caption: SUN_PATH_CAPTION },
     sunReturn: { fig: <SunReturnFig />, caption: "日付を動かすと、日は奥の壁まで進み、同じ所へ戻ってくる。角度は、東経 135 度・北緯 35 度の真昼（模式図）" },
     warmReturn: { fig: <WarmReturnFig />, caption: "昼の長さは計算、気温は日平均の平年値。この冬の観測ではありません" },
   },

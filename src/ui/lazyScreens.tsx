@@ -141,6 +141,8 @@ export const RittouSheet = import.meta.env.DEV ? suspended("空の読みもの",
 /** 季節の空（下書き）。 */
 export const SoraSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/SoraSheet").then((m) => m.SoraSheet)) : null;
 export const MonosashiSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/MonosashiSheet").then((m) => m.MonosashiSheet)) : null;
+// 暦の豆知識「春分の日と秋分の日は、どう決まる？」：下書き（EQUINOX_DAYS_PUBLISHED）。
+export const EquinoxDaysSheet = import.meta.env.DEV ? suspended("暦の豆知識", () => import("../reading/EquinoxDaysSheet").then((m) => m.EquinoxDaysSheet)) : null;
 // 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
 export const KoyomiSheet = suspended("暦", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);

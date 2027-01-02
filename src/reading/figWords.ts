@@ -49,3 +49,5 @@ export const signedWords = (v: number, digits: number, unit: string) => {
   const w = formatNumber(Math.abs(v), digits);
   return Number(w) === 0 ? "同じ" : `${v > 0 ? "＋" : "−"}${w}${unit}`;
 };
+/** 「およそ 6 時間」：時間の差の大きさ（時間）を、整数に丸めて言う。 */
+export const aboutHours = (hours: number) => `およそ${Math.round(Math.abs(hours))}時間`;

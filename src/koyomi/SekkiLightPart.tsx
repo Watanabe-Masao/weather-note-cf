@@ -2,6 +2,7 @@
 // 段の名前（情景・発見）は画面に出さない。冬至だけは、仕組みを受け持つ公開中の読みものへの入口を置く。
 import { useState } from "react";
 import { GESHI_TITLE, MONOSASHI_TITLE, RIKKA_TITLE, RISSHU_TITLE, RISSHUN_TITLE, RITTOU_TITLE, SHUBUN_TITLE, SHUNBUN_TITLE, SORA_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
+import { EquinoxGo } from "../reading/EquinoxGo";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
 import { GeshiSheet, MonosashiSheet, ReadingSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "../ui/lazyScreens";
@@ -79,6 +80,12 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
             <b>{draft.title}</b>
             <ChevronIcon dir="right" />
           </Button>
+        </section>
+      )}
+      {/* 暦の豆知識（下書き）：読みものを開かない人にも届くように、春分と秋分の扉に置く */}
+      {import.meta.env.DEV && (term === "春分" || term === "秋分") && (
+        <section className="koyomi-sekki-link" aria-label="暦の豆知識へ">
+          <EquinoxGo />
         </section>
       )}
       {reading && term === "冬至" && <ReadingSheet onClose={() => setReading(false)} />}

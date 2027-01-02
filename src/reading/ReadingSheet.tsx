@@ -34,6 +34,8 @@ export interface Reading {
   arcs: DoorArcs;
   /** 計算の補足の終わりに置く表（補足の文が表を指す話だけ。本文には表を置かない）。 */
   tables?: ReactNode;
+  /** 本文の途中に置く、ほかのページへの 1 行。 */
+  links?: Readonly<Record<string, ReactNode>>;
 }
 // 道は 0–320 × 0–132 の模式の中。地平線 y=112。冬至の道は低く短く、夏至の道は高く長い。
 const TOJI_READING: Reading = {
@@ -415,6 +417,8 @@ function BlockOf({ b, reading, sources, className }: { b: Block; reading: Readin
           <span>{b.text}</span>
         </h4>
       );
+    case "link":
+      return reading.links?.[b.link];
     case "caption":
       return <p className="rd-note">{b.text}</p>;
     case "band":

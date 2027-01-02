@@ -1002,6 +1002,16 @@
   "n": 2,
   "why": "読みものの読み進んだ量（0–1、--rd-p）と、いまの節の読んだ割合（%、--rd-f）の桁。気象の値ではない"
  },
+ "src/reading/equinoxYears.tsx#equinoxYears:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、丸めた分を時と分に分ける割り算。気象の値ではない"
+ },
+ "src/reading/equinoxYears.tsx#nearestMinute:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、計算した瞬間を表示の分に 1 回だけ丸める（暦要項と同じ四捨五入）。日付は丸める前から取る。test/data/equinox-days.test.ts が見る。気象の値ではない"
+ },
  "src/reading/figWords.ts#dayLength:Math.round": {
   "kind": "other",
   "n": 1,
@@ -1047,6 +1057,11 @@
   "n": 1,
   "why": "読みものの季節の空の図 2 の、八月を 100 とした蒸気圧の割合。丸める前の割合を、字にするときに 1 回だけ整数に丸める"
  },
+ "src/reading/figWords.ts#aboutHours:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、年ごとの瞬間の差（時間）。字にするときの 1 回だけ。test/data/equinox-days.test.ts が見る。気象の値ではない"
+ },
  "src/reading/geshiFigs.tsx#idx:Math.round": {
   "kind": "other",
   "n": 1,
@@ -1091,11 +1106,6 @@
   "kind": "other",
   "n": 2,
   "why": "共通ページの棒の影の長さ（センチ・メートル）の表示。気象の値ではない"
- },
- "src/reading/monoFigs.tsx#shadowWords:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "共通ページの棒の影の、メートルとセンチに分ける割り算。気象の値ではない"
  },
  "src/reading/monoSky.ts#indexOf:Math.round": {
   "kind": "other",
