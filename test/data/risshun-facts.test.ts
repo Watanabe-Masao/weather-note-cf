@@ -74,6 +74,12 @@ describe("立春の読みもの：平年の気温（7 つの町）", () => {
   });
   it("7 つの町、11 月 1 日〜5 月 31 日の 212 日がそろう", () => {
     expect(towns).toHaveLength(7);
+    // そろっているか：町は重ならず、地点の番号は地点の表にあり、写しは 11 月 1 日から 5 月 31 日まで
+    expect(new Set(towns.map(({ n }) => n.town)).size).toBe(7);
+    expect(new Set(towns.map(({ n }) => n.blockNo)).size).toBe(7);
+    expect(towns.filter(({ n }) => !(stationList as { blockNo: string }[]).some((x) => x.blockNo === n.blockNo))).toEqual([]);
+    expect(new Set(towns.map(({ n }) => n.t.join(","))).size).toBe(7);
+    for (const { s } of towns) expect([s.list[0]!.date.slice(5), s.list.at(-1)!.date.slice(5)]).toEqual(["11-01", "05-31"]);
     for (const { n, s } of towns) {
       expect(n.t, n.town).toHaveLength(212);
       expect(s.list.every((x) => Number.isInteger(x.t) && Number.isFinite(x.len)), n.town).toBe(true);
