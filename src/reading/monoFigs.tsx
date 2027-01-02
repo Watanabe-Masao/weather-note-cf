@@ -142,8 +142,8 @@ export function NoonSplitFig() {
   const x = (k: number) => X0 + ((X1 - X0) * k) / (DAYS - 1);
   const y = (v: number) => TOP + ((BOTTOM - TOP) * (16 - v)) / 34;
   const d = s[i]!;
-  /** 選んだ線は太い差し色。ほかは細く、傾きの分だけ点線で見分ける。 */
-  const lineOf = (k: PartKey) => (k === key ? "rd-dr-main" : k === "tilt" ? "rd-mo-thin rd-mo-dash" : "rd-mo-thin");
+  /** 選んだ線は太い差し色。ほかは細く、足したものは実線、二つの分は刻みのちがう破線で見分ける。 */
+  const lineOf = (k: PartKey) => (k === key ? "rd-dr-main" : k === "noon" ? "rd-mo-thin" : `rd-mo-thin ${k === "tilt" ? "rd-mo-dash" : "rd-mo-dash-long"}`);
   return (
     <div className="rd-play">
       <Picks label="見る線を選ぶ" items={PARTS.map(([w]) => w)} on={part} set={setPart} />

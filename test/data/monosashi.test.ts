@@ -266,6 +266,10 @@ it("真昼の一年：三本の線は足すと合い、選んだ線の上に丸�
   const near = (w: string, n: number) => Math.abs(num(f.text(w), "x") - sum[n]![0]);
   expect(near("いちばん遅い", 41)).toBeLessThan(20);
   expect(near("いちばん早い", 306)).toBeLessThan(20);
+  for (const w of ["速さの分", "傾きの分", "足したもの"]) { // どれを選んでも、三本は見分けがつく
+    f.pick(w);
+    expect(new Set(f.all("path[data-part]").map((e) => e.getAttribute("class"))).size, w).toBe(3);
+  }
   expect(f.all("line[data-legend]").map((e) => [e.getAttribute("data-legend"), e.getAttribute("class")])).toEqual(["noon", "speed", "tilt"].map((k) => [k, f.one(`path[data-part=${k}]`).getAttribute("class")]));
   expect(new Set(f.all("line[data-legend]").map((e) => e.getAttribute("class"))).size).toBe(3);
   expect(f.one(".rd-scrub-date").textContent).toBe("2月11日");
