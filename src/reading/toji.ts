@@ -201,6 +201,12 @@ const NORMAL_STATIONS = Object.keys(F.normals.stations).join("・");
 const NORMAL_NORTH = "網走";
 const NORMAL_SOUTH = "石垣島";
 const NORMAL_COUNT = Object.keys(F.normals.stations).length;
+/** 町の数の漢数字（ほかの話の「七つの町」と同じ言い方）。町の数が替わって表に無ければ、組み立てで止まる。 */
+const NORMAL_COUNT_JA = (() => {
+  const ja = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"][NORMAL_COUNT];
+  if (!ja) throw new Error(`平年値の町の数 ${NORMAL_COUNT} を漢数字にできない`);
+  return ja;
+})();
 const M1_BOTTOM = gist("M1", "範囲", `日平均気温の日ごとの平年値がいちばん低い日（${NORMAL_STATIONS}、1・2 月の表）`);
 
 const ARTICLE: Article = {
@@ -359,7 +365,7 @@ const ARTICLE: Article = {
               support: [gist("H1", "定義", "二十四節気"), gist("N9", "定義", "節気と中気")],
             },
             { id: "ko-06", text: `今の冬至は、地球から見た太陽の位置（視黄経）が ${F.eclipticDeg} 度になる瞬間です。`, kind: "資料", voice: "事実", support: [gist("N9", "定義", "冬至：太陽黄経 270°")] },
-            say("ko-07", "日本標準時でその瞬間を含む日が、冬至の日です。"),
+            say("ko-07", "日本時間でその瞬間を含む日が、冬至の日です。"),
           ],
         },
         {
@@ -419,7 +425,7 @@ const ARTICLE: Article = {
               voice: "事実",
               support: [src("N8", "日付", "前年2月の最初の官報に掲載するようになりました"), gist("N2", "値", `令和${SOLSTICE.year - 2018}年 暦要項（国立天文台 暦計算室）`)],
             },
-            { id: "hi-06", text: `${F.solstice.year} 年の冬至は、${md(F.solstice.date)}の ${at(F.solstice.at)}（日本標準時）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", SOLSTICE.quote)] },
+            { id: "hi-06", text: `${F.solstice.year} 年の冬至は、${md(F.solstice.date)}の ${at(F.solstice.at)}（日本時間）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", SOLSTICE.quote)] },
           ],
         },
       ],
@@ -443,7 +449,7 @@ const ARTICLE: Article = {
           s: [
             {
               id: "se-01",
-              text: `それなのに、${NORMAL_NORTH}から${NORMAL_SOUTH}まで ${NORMAL_COUNT} つの地点の平年値を見ると、日平均気温がいちばん低いのは ${F.normals.bottom.words}です。`,
+              text: `それなのに、${NORMAL_NORTH}から${NORMAL_SOUTH}まで${NORMAL_COUNT_JA}つの町の平年値を見ると、日平均気温がいちばん低いのは ${F.normals.bottom.words}です。`,
               kind: "資料",
               voice: "事実",
               support: [M1_BOTTOM],
