@@ -1,9 +1,10 @@
-// 空の読みもの「季節の、ものさし」（8 話と季節の空をつなぐ共通ページ、下書き）のシート。節気の話ではないので、節気の扉・テーマの印・地の空の色の移りは置かない（季節の空と同じ）。
-// 章ごとに、本文・図・要の一文・「この見方で読む話」。話への行き先は、その画面で開ける話だけを出す（下書きの話は、本番では出ない）。
+// 空の読みもの「季節の、ものさし」（8 話と季節の空をつなぐ共通ページ）のシート。節気の話ではないので、節気の扉・テーマの印・地の空の色の移りは置かない（季節の空と同じ）。
+// 章ごとに、本文・図・要の一文・「この見方で読む話」。話への行き先は、章ごとの原稿のとおり。
 import { useEffect, useRef, useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { GeshiSheet, ReadingSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "../ui/lazyScreens";
+import { ReadingSheet } from "../ui/lazyScreens";
+import { GeshiSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "./screens";
 import { ModalSheet } from "../ui/ModalSheet";
 import pole from "./art/monosashi-hashira.webp";
 import { GESHI_TITLE, MONOSASHI_MINUTES, RIKKA_TITLE, RISSHU_TITLE, RISSHUN_TITLE, RITTOU_TITLE, SHUBUN_TITLE, SHUNBUN_TITLE, SORA_TITLE, TOJI_TITLE } from "./catalog";
@@ -15,7 +16,7 @@ import "./mono.css";
 const NUM = ["一", "二", "三", "四", "五", "六", "七", "八", "九", "十"] as const;
 const SOURCES = new Map(MONOSASHI.sources.map((s) => [s.id, s]));
 
-/** 行き先の話：節気の名・題・シート（開けない話は null）。 */
+/** 行き先の話：節気の名・題・シート。 */
 const STORIES = {
   toji: { ja: "冬至", title: TOJI_TITLE, Sheet: ReadingSheet },
   risshun: { ja: "立春", title: RISSHUN_TITLE, Sheet: RisshunSheet },
@@ -30,14 +31,12 @@ const STORIES = {
 
 function Go({ head, to }: { head: string; to: readonly StoryId[] }) {
   const [open, setOpen] = useState<StoryId | null>(null);
-  const ready = to.filter((id) => STORIES[id].Sheet);
-  if (!ready.length) return null;
   const Sheet = open && STORIES[open].Sheet;
   return (
     <>
       <p className="rd-mono-go-head">{head}</p>
       <div className="rd-go">
-        {ready.map((id) => (
+        {to.map((id) => (
           <Button key={id} kind="quiet" aria-haspopup="dialog" onClick={() => setOpen(id)}>
             <small>{STORIES[id].ja}</small>
             <b>

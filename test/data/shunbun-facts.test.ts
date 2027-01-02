@@ -1,4 +1,4 @@
-// 空の読みもの「春分」（第 3 話、下書き）の文の事実を、計算と平年値で照らす（冬至の toji-facts・立春の risshun-facts と同じ考え）。
+// 空の読みもの「春分」（第 3 話）の文の事実を、計算と平年値で照らす（冬至の toji-facts・立春の risshun-facts と同じ考え）。
 // 文の言葉（「数分」「一分半から三分」「二日から五日ほど前」など）が指す範囲をここに置き、全部の地点・2025〜2027 年で成り立つことを見る。
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";

@@ -39,26 +39,32 @@ describe("下書きの記事を本番に出さない見張り", () => {
     expect(checkDist(dist({ "client/assets/ReadingSheet-a.js": all }), true, markers)).toEqual([]);
     expect(checkDist(dist({ "client/assets/index.js": "x" }), true, markers)).toHaveLength(4);
   });
-  it.each(STORIES as { ja: string; file: string; art: string; entryFile?: string }[])("$ja の回：今は下書きで、印と 5 つの目印（絵のファイルも）が読める。dist に 1 つでもあれば落とす", (story) => {
+  it.each(STORIES as { ja: string; file: string; art: string; entryFile?: string }[])("$ja の回：公開中で、印と 5 つの目印（絵のファイルも）が読める。client に 1 つでも無ければ落とし、下書きに戻したら 1 つでもあれば落とす", (story) => {
     const r = storyOf(story, readFileSync("src/reading/catalog.ts", "utf8"), readFileSync(story.file, "utf8"), readFileSync(story.entryFile ?? "src/koyomi/SekkiLightPart.tsx", "utf8"));
-    expect(r.published).toBe(false);
+    expect(r.published).toBe(true);
     expect(Object.keys(r.markers)).toHaveLength(5);
     expect(existsSync(`src/reading/art/${story.art}.webp`)).toBe(true);
-    expect(checkDist(dist({ [`client/assets/${story.art}-abc.webp`]: "x" }), r.published, r.markers)).toHaveLength(1);
+    expect(checkDist(dist({ [`client/assets/${story.art}-abc.webp`]: "x" }), false, r.markers)).toHaveLength(1);
     for (const v of Object.values(r.markers) as (string | null)[]) {
       expect(v).toBeTruthy();
-      expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), r.published, r.markers)).toHaveLength(1);
+      expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), false, r.markers)).toHaveLength(1);
     }
-    expect(checkDist(dist({ "client/assets/x.js": "x" }), r.published, r.markers)).toEqual([]);
+    expect(checkDist(dist({ "client/assets/x.js": "x" }), false, r.markers)).toEqual([]);
+    const all = Object.values(r.markers).map((v) => `"${v}"`);
+    expect(checkDist(dist({ "client/assets/x.js": all.join() }), true, r.markers)).toEqual([]);
+    for (let i = 0; i < all.length; i++) expect(checkDist(dist({ "client/assets/x.js": all.filter((_, k) => k !== i).join() }), true, r.markers)).toHaveLength(1);
   });
-  it("春分の日と秋分の日の 1 枚：今は下書きで、印と 4 つの目印が読める。dist に 1 つでもあれば落とす", () => {
+  it("春分の日と秋分の日の 1 枚：公開中で、印と 4 つの目印が読める。client に 1 つでも無ければ落とし、下書きに戻したら 1 つでもあれば落とす", () => {
     const [catalog, article, entry] = ["catalog.ts", "equinoxDays.ts", "EquinoxGo.tsx"].map((f) => readFileSync(`src/reading/${f}`, "utf8"));
     const r = equinoxDaysOf(catalog, article, entry);
-    expect(r.published).toBe(false);
+    expect(r.published).toBe(true);
     for (const v of Object.values(r.markers) as (string | null)[]) {
       expect(v).toBeTruthy();
-      expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), r.published, r.markers)).toHaveLength(1);
+      expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), false, r.markers)).toHaveLength(1);
     }
+    const all = Object.values(r.markers).map((v) => `"${v}"`);
+    expect(checkDist(dist({ "client/assets/x.js": all.join() }), true, r.markers)).toEqual([]);
+    for (let i = 0; i < all.length; i++) expect(checkDist(dist({ "client/assets/x.js": all.filter((_, k) => k !== i).join() }), true, r.markers)).toHaveLength(1);
   });
   it("catalog.ts の公開の印は、どれも見張りが見ている（話を足したときの足し忘れ）", () => {
     const keys = [...readFileSync("src/reading/catalog.ts", "utf8").matchAll(/export const (\w+)_PUBLISHED/g)].map((m) => m[1]);

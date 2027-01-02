@@ -4,7 +4,7 @@
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import {
   GESHI_MINUTES, GESHI_TITLE, RIKKA_MINUTES, RIKKA_TITLE, RISSHU_MINUTES, RISSHU_TITLE, RISSHUN_MINUTES, RISSHUN_TITLE, RITTOU_MINUTES, RITTOU_TITLE,
-  SHUBUN_MINUTES, SHUBUN_TITLE, SHUNBUN_MINUTES, SHUNBUN_TITLE, TOJI_MINUTES, TOJI_PUBLISHED, TOJI_TITLE,
+  SHUBUN_MINUTES, SHUBUN_TITLE, SHUNBUN_MINUTES, SHUNBUN_TITLE, TOJI_MINUTES, TOJI_TITLE,
 } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
@@ -13,25 +13,23 @@ import { SEKKI_LIGHT } from "./sekkiLight";
 const ART_FILES = import.meta.glob<string>("./art/sekki-*.webp", { eager: true, import: "default" });
 
 type Read = { title: string; minutes: number };
-/** 下書きの読みもの。本番の build では題ごと消える（SekkiLightPart.tsx の DRAFTS と同じ。scripts/reading-drafts.mjs が見張る）。公開するときは、その話を readOf へ移す。 */
-const DRAFTS = import.meta.env.DEV
-  ? new Map<string, Read>([
-      ["立春", { title: RISSHUN_TITLE, minutes: RISSHUN_MINUTES }],
-      ["春分", { title: SHUNBUN_TITLE, minutes: SHUNBUN_MINUTES }],
-      ["立夏", { title: RIKKA_TITLE, minutes: RIKKA_MINUTES }],
-      ["夏至", { title: GESHI_TITLE, minutes: GESHI_MINUTES }],
-      ["立秋", { title: RISSHU_TITLE, minutes: RISSHU_MINUTES }],
-      ["秋分", { title: SHUBUN_TITLE, minutes: SHUBUN_MINUTES }],
-      ["立冬", { title: RITTOU_TITLE, minutes: RITTOU_MINUTES }],
-    ])
-  : null;
-const readOf = (term: string): Read | undefined => (term === "冬至" && TOJI_PUBLISHED ? { title: TOJI_TITLE, minutes: TOJI_MINUTES } : DRAFTS?.get(term));
+/** 読みものがある 8 つの節気の、題と分（扉の入口は SekkiLightPart.tsx の READINGS）。 */
+const READS = new Map<string, Read>([
+  ["立春", { title: RISSHUN_TITLE, minutes: RISSHUN_MINUTES }],
+  ["春分", { title: SHUNBUN_TITLE, minutes: SHUNBUN_MINUTES }],
+  ["立夏", { title: RIKKA_TITLE, minutes: RIKKA_MINUTES }],
+  ["夏至", { title: GESHI_TITLE, minutes: GESHI_MINUTES }],
+  ["立秋", { title: RISSHU_TITLE, minutes: RISSHU_MINUTES }],
+  ["秋分", { title: SHUBUN_TITLE, minutes: SHUBUN_MINUTES }],
+  ["立冬", { title: RITTOU_TITLE, minutes: RITTOU_MINUTES }],
+  ["冬至", { title: TOJI_TITLE, minutes: TOJI_MINUTES }],
+]);
 
 export function SekkiRow({ term, onOpen }: { term: string; onOpen: () => void }) {
   const light = SEKKI_LIGHT[term];
   if (!light) return null;
   const main = (SOLAR_TERMS.find((t) => t.ja === term)?.lon ?? 1) % 45 === 0;
-  const read = readOf(term);
+  const read = READS.get(term);
   return (
     <Button kind="quiet" className={main ? "koyomi-sekki-row is-main" : "koyomi-sekki-row"} onClick={onOpen} aria-label={`二十四節気 ${term}の扉を開く${read ? `。読みもの「${read.title}」がある` : ""}`}>
       <img className="koyomi-sekki-row-art" src={ART_FILES[`./art/${light.art.file}.webp`]} alt="" width={960} height={640} decoding="async" />

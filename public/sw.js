@@ -7,7 +7,7 @@
 // - Built files (/assets/*): their names carry a hash and never change, so cache first. The build
 //   writes the full list into ASSETS, so every file — also the ones loaded later, such as the β
 //   fitting worker — is cached at install, and the app works offline in full.
-//   暦の挿絵（kou-*.webp・sekki-*.webp）だけは ASSETS に入れず、見た 1 枚を取っておく（vite.config.ts）。
+//   暦と読みものの挿絵（.webp。入口の小さい絵 …-thumb は除く）は ASSETS に入れず、見た 1 枚を取っておく（vite.config.ts）。
 // - Icons and the manifest: the cached copy at once, refreshed in the background.
 // - イベントの日の見出しの絵と物語の絵（/event/*）：入れたときには保存せず、読んだ1枚だけを取っておく（版つきの URL）。取っておく
 //   所はアプリの版と分ける（ART）：版は 1 日に何度も出るので、版ごとの控えに入れると、2 回出ただけで読んだ絵が消えた。

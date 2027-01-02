@@ -1,15 +1,14 @@
-// ほかの読みものへの 1 行（下書き。開発の画面だけ）。話の終わりから共通ページへ、夏至と秋分の途中から季節の空へ（1/2 渡辺さん、札で「暦のページと話の終わりの両方」）。
-// 公開中の冬至のシートからは lazyScreens の MonosashiGo で遅れて読む（絵と題を本番の build に残さない。scripts/reading-drafts.mjs が見張る）。
+// ほかの読みものへの 1 行。話の終わりから共通ページへ、夏至と秋分の途中から季節の空へ（1/2 渡辺さん、札で「暦のページと話の終わりの両方」）。
+// 公開中の冬至のシートからは screens.tsx の MonosashiGo で遅れて読む（冬至の塊に、ほかの読みものの入口を入れない）。
 import { type ComponentType, useState } from "react";
-import { MonosashiSheet, SoraSheet } from "../ui/lazyScreens";
-import pole from "./art/monosashi-hashira.webp";
-import cumulus from "./art/sora-cumulus.webp";
+import { MonosashiSheet, SoraSheet } from "./screens";
+import pole from "./art/monosashi-thumb.webp";
+import cumulus from "./art/sora-thumb.webp";
 import { MONOSASHI_MINUTES, MONOSASHI_TITLE, SORA_MINUTES, SORA_TITLE } from "./catalog";
 import { ReadEntry } from "./ReadEntry";
 
-function Go({ lead, title, minutes, art, end = false, Sheet }: { lead: string; title: string; minutes: number; art: string; end?: boolean; Sheet: ComponentType<{ onClose: () => void }> | null }) {
+function Go({ lead, title, minutes, art, end = false, Sheet }: { lead: string; title: string; minutes: number; art: string; end?: boolean; Sheet: ComponentType<{ onClose: () => void }> }) {
   const [open, setOpen] = useState(false);
-  if (!Sheet) return null;
   return (
     <div className={end ? "rd-read rd-read-end" : "rd-read"}>
       <ReadEntry kicker={lead} title={title} minutes={minutes} art={art} onClick={() => setOpen(true)} />

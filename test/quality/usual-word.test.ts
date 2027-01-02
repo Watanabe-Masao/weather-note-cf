@@ -15,7 +15,7 @@ const OWNER = "shared/usual.ts";
 /** 別の意味の「ふつう」。why を書く。 */
 const EXCEPT: Record<string, string> = {
   "shared/fullMoonNames.ts": "満月の物語の文。副詞の「ふつう（は）」で、天気の物差しの言葉ではない",
-  "src/reading/monosashi.ts": "共通ページの補足「均時差の数は、ふつう正負が反対」（下書き）。副詞で、天気の物差しの言葉ではない",
+  "src/reading/monosashi.ts": "共通ページの補足「均時差の数は、ふつう正負が反対」。副詞で、天気の物差しの言葉ではない",
 };
 
 function files(dir: string): string[] {

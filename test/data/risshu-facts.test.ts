@@ -1,4 +1,4 @@
-// 空の読みもの「立秋」（第 6 話、下書き）の文の事実を、計算と平年値で照らす（geshi-facts ほかと同じ考え）。
+// 空の読みもの「立秋」（第 6 話）の文の事実を、計算と平年値で照らす（geshi-facts ほかと同じ考え）。
 // 文の言葉（「三分の一ほど」「八割ほど」「三秒も縮みません」など）が指す範囲をここに置き、全地点・2025〜2027 年で成り立つことを見る。
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
@@ -73,7 +73,8 @@ describe("立秋の読みもの：空の計算", () => {
     const t = termOf(2027, "立秋");
     const n = [t.date.slice(5, 7), t.date.slice(8, 10), t.at.slice(0, 2), t.at.slice(3, 5)].map(Number);
     expect(text("ko-5")).toBe(`2027年の立秋は、${n[0]}月${n[1]}日の${n[2]}時${n[3]}分（日本時間）です。`);
-    expect(text("ta-x5")).toBe(`2027年は、昔の七月七日にあたる日が、立秋と同じ${n[0]}月${n[1]}日になります。`);
+    expect(text("ta-x5")).toBe("立秋の日と重なる年もあります。");
+    expect(t.date).toBe("2027-08-08"); // 国立天文台「伝統的七夕」の表の 2027 年 8 月 8 日と同じ日（重なる年の例）
     const list = termsOfYear(2027)!.map((x) => x.ja), i = list.indexOf("立秋");
     expect([list.slice(i - 2, i), list[i + 1]]).toEqual([["小暑", "大暑"], "処暑"]);
     expect(text("ku-x8")).toBe(`次の節気は、${list[i + 1]}です。`);

@@ -1,5 +1,4 @@
-// 空の読みもの「立冬」（第 8 話、下書き）のシート。冬至と同じ読みもののシートに、立冬の記事・図・絵・扉を渡す。
-// 下書きの間は、開発の画面だけで読める（使う所の import.meta.env.DEV。./catalog.ts の頭）。
+// 空の読みもの「立冬」（第 8 話）のシート。冬至と同じ読みもののシートに、立冬の記事・図・絵・扉を渡す。
 import kotatsu from "./art/rittou-kotatsu.webp";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { RITTOU } from "./rittou";

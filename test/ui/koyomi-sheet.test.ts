@@ -10,6 +10,14 @@ const KoyomiSheet = (await import(/* @vite-ignore */ `../../src/koyomi/${"Koyomi
 const SekkiAskPart = (await import(/* @vite-ignore */ `../../src/koyomi/${"SekkiAskPart"}.tsx`)).SekkiAskPart as ComponentType<{ term: string; today: string }>;
 const { termsOfYear } = await import("../../src/koyomi/koyomiNow");
 const { KoyomiPlace } = await import("../../src/koyomi/koyomiPlace");
+const C = await import("../../src/reading/catalog");
+// 読みものがある 8 つの節気の日と、その話の題・分
+const READ_DAYS: [string, string, string, number][] = [
+  ["2027-02-04", "立春", C.RISSHUN_TITLE, C.RISSHUN_MINUTES], ["2027-03-21", "春分", C.SHUNBUN_TITLE, C.SHUNBUN_MINUTES],
+  ["2027-05-06", "立夏", C.RIKKA_TITLE, C.RIKKA_MINUTES], ["2027-06-21", "夏至", C.GESHI_TITLE, C.GESHI_MINUTES],
+  ["2027-08-08", "立秋", C.RISSHU_TITLE, C.RISSHU_MINUTES], ["2027-09-23", "秋分", C.SHUBUN_TITLE, C.SHUBUN_MINUTES],
+  ["2027-11-08", "立冬", C.RITTOU_TITLE, C.RITTOU_MINUTES], ["2026-12-22", "冬至", C.TOJI_TITLE, C.TOJI_MINUTES],
+];
 const noop = () => {};
 const at = (today: string) => ({ today, station: "47893", placeName: "高知", onClose: noop });
 const note = (body: HTMLElement) => body.querySelector(".float-note")?.textContent ?? "";
@@ -85,20 +93,17 @@ describe("暦のページ", () => {
     expect(t).toMatch(/二十四節気は、何を刻む？\s*太陽の一年の通り道を、24 に分けた節目です/);
     expect(t).toMatch(/七十二候の糸\s*一年の 72 の候を、9 本の糸でたどる/);
   });
-  it("読みものの行：開発の画面では、並びの 3 行だけ（冬至は 1 回だけ）", async () => {
-    const read = (body: HTMLElement) => [...body.querySelectorAll(".nw-read-kicker")].map((r) => r.textContent!.replaceAll("\u200b", "")).join("／");
-    await vi.waitFor(() => expect(renderPart(KoyomiSheet, at("2026-12-22"), undefined, read)).toBe("いまの季節の話　冬至／季節の空／八つの話をつなぐページ"), { timeout: 15000 });
-  });
-  it("読みものの行：本番は冬至の 1 行だけで、下書きの季節の空と共通ページの題は出ない（開発の画面の並びは test/data/reading-entries.test.ts）", async () => {
+  it("読みものの行：本番でも、並びの 3 行だけ（冬至は 1 回だけ。押した先は test/data/reading-entries.test.ts）", async () => {
     vi.stubEnv("DEV", false);
     vi.resetModules();
     try {
       const Live = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
-      const t = renderPart(Live, at("2026-12-21"), undefined, (body) => [...body.querySelectorAll(".nw-read")].map((r) => r.textContent).join("／")).replaceAll("\u200b", "");
-      expect(t.replace(/\s/g, "")).toMatch(/^空の読みもの冬至冬至の前から、夕暮れが遅くなり始めるのはなぜ？約7分の読みもの›$/);
+      const read = (body: HTMLElement) => [...body.querySelectorAll(".nw-read-kicker")].map((r) => r.textContent!.replaceAll("\u200b", "")).join("／");
+      await vi.waitFor(() => expect(renderPart(Live, at("2026-12-22"), undefined, read)).toBe("いまの季節の話　冬至／季節の空／八つの話をつなぐページ"), { timeout: 15000 });
       const row = (d: string) => renderPart(Live, at(d), undefined, (body) => body.querySelector(".koyomi-sekki-row")?.textContent ?? "").replace(/[\s\u200b]/g, "");
-      expect(row("2027-02-04")).toBe("二十四節気立春畳の上のひだまり"); // 下書きの読みものの題は本番の節気の行にも出ない
-      expect(row("2026-12-22")).toContain("約7分の読みもの");
+      // 本番でも、8 つの節気の行に、その話の題と分が出る（想定する故障：表から 1 話が抜ける・題を取り違える）
+      for (const [d, term, title, minutes] of READ_DAYS) expect(row(d), term).toMatch(new RegExp(`^二十四節気${term}.+${title}約${minutes}分の読みもの$`));
+      expect(row("2027-01-20")).not.toContain("読みもの"); // 読みものが無い節気（大寒）
     } finally {
       vi.unstubAllEnvs();
       vi.resetModules();

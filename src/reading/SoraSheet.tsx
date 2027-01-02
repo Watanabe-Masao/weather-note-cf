@@ -1,9 +1,9 @@
-// 空の読みもの「季節の空」（下書き）のシート。節気の話ではないので、節気の扉（名前・太陽の道）・テーマの印・目次・地の空の色の移りは置かない。
+// 空の読みもの「季節の空」のシート。節気の話ではないので、節気の扉（名前・太陽の道）・テーマの印・目次・地の空の色の移りは置かない。
 // 段落・出典の印・図・問い・補足・出典は、節気の読みものと同じ部品と同じ形。
 import { useState } from "react";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { MonosashiSheet, ShubunSheet } from "../ui/lazyScreens";
+import { MonosashiSheet, ShubunSheet } from "./screens";
 import { ModalSheet } from "../ui/ModalSheet";
 import cumulus from "./art/sora-cumulus.webp";
 import deep from "./art/sora-deep.webp";
@@ -31,29 +31,24 @@ export const SORA_FIGS = {
   vaporFall: { fig: <VaporFall />, caption: "高知の地上の平年値（1991〜2020年）。地上の蒸気圧を、箱の高さで表した模式図。空の上までの全部の量ではありません。青の記録とは、町も年もちがいます" },
 } as const;
 
-/** 共通ページの四章と、秋分の読みものへの行き先。その画面で開けない話は出さない。 */
+/** 共通ページの四章と、秋分の読みものへの行き先。 */
 function ShadowGo() {
   const [open, setOpen] = useState<"mono" | "shubun" | null>(null);
   const close = () => setOpen(null);
-  if (!MonosashiSheet && !ShubunSheet) return null;
   return (
     <div className="rd-go">
-      {MonosashiSheet && (
-        <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("mono")}>
-          <small>影の長さの一年は</small>
-          <b>{`「${MONOSASHI_TITLE}」四章へ`}</b>
-          <ChevronIcon dir="right" />
-        </Button>
-      )}
-      {ShubunSheet && (
-        <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("shubun")}>
-          <small>春分と秋分の、同じ昼と、ちがう暖かさは</small>
-          <b>{`秋分「${SHUBUN_TITLE}」へ`}</b>
-          <ChevronIcon dir="right" />
-        </Button>
-      )}
-      {open === "mono" && MonosashiSheet && <MonosashiSheet onClose={close} start="height" />}
-      {open === "shubun" && ShubunSheet && <ShubunSheet onClose={close} />}
+      <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("mono")}>
+        <small>影の長さの一年は</small>
+        <b>{`「${MONOSASHI_TITLE}」四章へ`}</b>
+        <ChevronIcon dir="right" />
+      </Button>
+      <Button kind="quiet" aria-haspopup="dialog" onClick={() => setOpen("shubun")}>
+        <small>春分と秋分の、同じ昼と、ちがう暖かさは</small>
+        <b>{`秋分「${SHUBUN_TITLE}」へ`}</b>
+        <ChevronIcon dir="right" />
+      </Button>
+      {open === "mono" && <MonosashiSheet onClose={close} start="height" />}
+      {open === "shubun" && <ShubunSheet onClose={close} />}
     </div>
   );
 }

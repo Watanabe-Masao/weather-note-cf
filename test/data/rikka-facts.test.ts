@@ -1,5 +1,6 @@
-// 空の読みもの「立夏」（第 4 話、下書き）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts と同じ考え）。
+// 空の読みもの「立夏」（第 4 話）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts と同じ考え）。
 // 文の言葉（「二、三日あと」「七度ほど」「ひと月半ほど」など）が指す範囲をここに置き、全部の地点・2025〜2027 年で成り立つことを見る。
+import { solarTermOf } from "../../shared/solarTerms";
 import { AstroTime, SearchMoonPhase } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";
@@ -98,10 +99,14 @@ describe("立夏の読みもの：空の計算", () => {
     const n = [t.date.slice(5, 7), t.date.slice(8, 10), t.at.slice(0, 2), t.at.slice(3, 5)].map(Number);
     expect(text("ko-2")).toContain(`2027年の立夏は、${n[0]}月${n[1]}日の${n[2]}時${n[3]}分`);
     const h88 = addDays(termOf(2027, "立春").date, 87);
-    expect(text("bu-3")).toBe(`2027年は${Number(h88.slice(5, 7))}月${Number(h88.slice(8))}日で、立夏の${KAN[days(h88, D.rikka)]}日前です。`);
+    // 年を言わない文：暦要項のある年と、計算で先の年（2024〜2035 年）の全部で合う
+    const span = Array.from({ length: 12 }, (_, i) => 2024 + i).map((y) => ({ h88: addDays(solarTermOf(y, "risshun")!.date!, 87), rikka: solarTermOf(y, "rikka")!.date! }));
+    const before = [...new Set(span.map((x) => days(x.h88, x.rikka)))].sort();
+    expect(text("bu-3")).toBe(`五月の初めで、立夏の${before.map((n) => `${KAN[n]}日`).join("か")}前にあたります。`);
+    expect(span.every((x) => /-05-0[1-3]$/.test(x.h88))).toBe(true);
+    expect([...new Set(span.map((x) => days(`${x.rikka.slice(0, 4)}-05-05`, x.rikka)))].sort()).toEqual([0, 1]);
     expect(text("no-04")).toContain(`2027年は${days(D.rikka, D.risshu)}日`);
-    expect(days("2027-05-05", D.rikka)).toBe(1);
-    expect(text("ku-10")).toContain("2027年の五月五日は、立夏の前の日です");
+    expect(text("ku-10")).toContain("五月五日は、立夏の日か、その前の日です");
   });
   it("昔の暦の日付：朔から数えた四月一日と五月五日（2027 年。夏至をふくむ月が五月）", () => {
     const newMoon = (from: string) => new Date(SearchMoonPhase(0, new AstroTime(new Date(`${from}T00:00:00+09:00`)), 40)!.date.getTime() + 9 * 3600_000).toISOString().slice(0, 10);

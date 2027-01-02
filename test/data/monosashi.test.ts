@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-// 共通ページ「季節の、ものさし」（下書き）の、文・図・シート。期待値は、図の計算（src/reading/monoSky.ts）を通さずに、shared の天文の計算か、ここに別に書いた式から出す。
+// 共通ページ「季節の、ものさし」の、文・図・シート。期待値は、図の計算（src/reading/monoSky.ts）を通さずに、shared の天文の計算か、ここに別に書いた式から出す。
 import { act, createElement, type FunctionComponent } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
