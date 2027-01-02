@@ -11,3 +11,7 @@
 .nw-read-title { font-size: var(--size-sm); font-weight: var(--weight-bold); color: var(--ink-primary); line-height: 1.5; }
 .nw-read-meta { font-size: var(--size-xs); color: var(--ink-tertiary); }
 .nw-read-go { flex: none; font-size: var(--size-lg); color: var(--ink-tertiary); }
+/* 絵つきの 1 行を、話の中・話の終わりに置くとき（ReadingGo.tsx）。話の終わりでは、上の問いの下の線と重ねない */
+.rd-read { margin: var(--space-4) 0 var(--space-8); padding-bottom: var(--space-5); border-bottom: var(--stroke-hair) solid var(--line-soft); }
+.rd-read-end { margin-top: 0; }
+.rd-read-end .nw-read { margin-top: 0; border-top: 0; }

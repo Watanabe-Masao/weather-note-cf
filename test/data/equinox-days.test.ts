@@ -57,16 +57,18 @@ describe("年ごとの瞬間", () => {
     expect(text("p-7")).toContain("日本の夜の0時");
     expect(text("p-11")).toBe("発表された中では、2026年の春分が3月20日の23時46分。あと14分で、3月21日でした。");
   });
-  it("0 時にいちばん近い年（p-9b・p-11）：計算の年では 2041 年の秋分の 0 時 27 分、発表された年では 2026 年の春分。秒まで見て比べる", () => {
+  it("0 時にいちばん近い年（p-9b・p-11）：計算の年では 2041 年と 2045 年の秋分（27 分ほどあとと前）、発表された年では 2026 年の春分。秒まで見て比べる", () => {
     const near = [...spring.map((r) => ({ ...r, id: "shunbun" as const })), ...autumn.map((r) => ({ ...r, id: "shubun" as const }))].map((r) => {
       const min = r.official ? r.h * 60 + r.m : ((SOLAR_TERM_SOURCES.compute(r.year, r.id)! / 60_000 + 540) % 1440);
       return { key: `${r.year} ${r.id}`, official: r.official, at: momentWords(r), d: Math.min(min, 1440 - min) };
     }).sort((a, b) => a.d - b.d);
     expect(near.find((x) => x.official)!.key).toBe("2026 shunbun");
-    const first = near.find((x) => !x.official)!;
-    expect([first.key, first.at]).toEqual(["2041 shubun", "0時27分ごろ"]);
-    expect(first.d).toBeGreaterThan(20); // 「考えにくい年ばかり」：いまの計算と暦要項の差（最大 1 分）よりずっと遠い
-    expect(text("p-9b")).toContain("2041年の秋分。0時27分ごろです");
+    const [first, second, third] = near.filter((x) => !x.official);
+    expect([first!.key, first!.at, second!.key, second!.at]).toEqual(["2041 shubun", "0時27分ごろ", "2045 shubun", "23時33分ごろ"]);
+    expect([Math.round(first!.d), Math.round(second!.d)]).toEqual([27, 27]);
+    expect(third!.d - second!.d).toBeGreaterThan(5); // 2 つだけを挙げてよい：3 番めははっきり遠い
+    expect(first!.d).toBeGreaterThan(20); // 「考えにくい年ばかり」：いまの計算と暦要項の差（最大 1 分）よりずっと遠い
+    expect(text("p-9b")).toContain("2041年と2045年の秋分。0時の27分ほどあとと、27分ほど前です。");
   });
   it("描いた図：0 時の線の左に前の日、右に次の日の字。線は日本の夜の 0 時と書く。塗った点は発表された年", () => {
     const svg = renderToStaticMarkup(createElement(EquinoxYearsFig));

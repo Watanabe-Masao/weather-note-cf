@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 // 暦のページ（src/koyomi/KoyomiSheet.tsx・KoyomiRing.tsx、12/21）を描いて確かめる。決まりは docs/koyomi.md。
 // 芯は知る楽しさ：上に今日の問いと一年の輪、奥（もっと知る）に物差し・ます・節気。暦の季節には「暦の上では」を付け、気温の数は出さない。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { act, createElement, type ComponentType } from "react";
 import { renderPart } from "../support/renderPart";
 
@@ -66,7 +66,18 @@ describe("暦のページ", () => {
     expect(t).not.toContain("この日は、暦と気象で何の季節？");
     expect(t).toMatch(/二十四節気は、何を刻む？\s*太陽の一年の通り道を、24 に分けた節目です/);
     expect(t).toMatch(/七十二候の糸\s*一年の 72 の候を、9 本の糸でたどる/);
-    expect(t).toContain("空の読みもの");
+  });
+  it("読みものの行：本番は冬至の 1 行だけで、下書きの季節の空と共通ページの題は出ない（開発の画面の並びは test/data/reading-entries.test.ts）", async () => {
+    vi.stubEnv("DEV", false);
+    vi.resetModules();
+    try {
+      const Live = (await import(/* @vite-ignore */ `../../src/koyomi/${"KoyomiSheet"}.tsx`)).KoyomiSheet as never;
+      const t = renderPart(Live, at("2026-12-21"), undefined, (body) => [...body.querySelectorAll(".nw-read")].map((r) => r.textContent).join("／")).replaceAll("\u200b", "");
+      expect(t.replace(/\s/g, "")).toMatch(/^空の読みもの冬至冬至の前から、夕暮れが遅くなり始めるのはなぜ？約7分の読みもの›$/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
   });
   it("帯の下にはいつも、なぞった日の 2 つの季節（はじめは今日）。2/10 なら一言・同じ粒の 2 つの季節・立春の意味・初春の読み違えの注意", () => {
     const day = (body: HTMLElement) => body.querySelector(".koyomi-band-day")?.textContent ?? "";

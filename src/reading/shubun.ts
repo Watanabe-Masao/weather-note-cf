@@ -2,7 +2,7 @@
 // 公開の OK はまだ。本番に出さない守りは冬至と同じ形（./catalog.ts の頭、scripts/reading-drafts.mjs）。
 // 決まりは ./toji.ts の頭と同じ：1 文ごとに kind と support、情景・説明・受け取りの文は印なし。文の番号は原稿の番号（番号の無い文は x、同じ番号の 2 つめは b）。
 // 年が替わると合わなくなる文：ko-3（秋分の日時）、ju-4（十五夜の日）、ju-10（その時季の暑さ）、補足の no-07（満月の日）。
-// 終わりの行き先（季節の空「空が、高くなるころ」）は、行き先が公開されるまで入れない。
+// 終わりの行き先（季節の空「空が、高くなるころ」）は、行き先が公開されるまで本番に出さない（シートごと下書き）。
 import { SHUBUN_MINUTES, SHUBUN_TITLE } from "./catalog";
 import { keep, type Article, type Block, type Sentence, type Support } from "./toji";
 
@@ -110,6 +110,7 @@ const ARTICLE: Article = {
         p(both("hi-x4", "春の彼岸も、春分の日をまん中にした七日間。昼の長さは、同じくらいです。", "same_length", "R14")),
         p(say("hi-x5", "けれど、空気はちがいます。"), both("hi-2", "平年の気温でくらべると、秋分の日は春分の日より、七つの町で六度から十六度ほど高いのです。", "warmer_autumn", "R16"), both("hi-3", "秋分の日の暖かさは、六月と同じくらい。春分の日は、十一月の末から十二月の初めと同じくらいです。", "warm_like", "R16")),
         p(say("hi-4", "同じくらいの長さの昼が、秋は夏の名残の中に、春は冬の名残の中にあります。")),
+        { k: "link", link: "sora" },
       ],
     },
     {

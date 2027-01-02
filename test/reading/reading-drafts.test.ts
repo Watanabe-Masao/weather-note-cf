@@ -39,8 +39,8 @@ describe("下書きの記事を本番に出さない見張り", () => {
     expect(checkDist(dist({ "client/assets/ReadingSheet-a.js": all }), true, markers)).toEqual([]);
     expect(checkDist(dist({ "client/assets/index.js": "x" }), true, markers)).toHaveLength(4);
   });
-  it.each(STORIES as { ja: string; file: string }[])("$ja の回：今は下書きで、印と 4 つの目印が読める。dist に 1 つでもあれば落とす", (story) => {
-    const r = storyOf(story, readFileSync("src/reading/catalog.ts", "utf8"), readFileSync(story.file, "utf8"), readFileSync("src/koyomi/SekkiLightPart.tsx", "utf8"));
+  it.each(STORIES as { ja: string; file: string; entryFile?: string }[])("$ja の回：今は下書きで、印と 4 つの目印が読める。dist に 1 つでもあれば落とす", (story) => {
+    const r = storyOf(story, readFileSync("src/reading/catalog.ts", "utf8"), readFileSync(story.file, "utf8"), readFileSync(story.entryFile ?? "src/koyomi/SekkiLightPart.tsx", "utf8"));
     expect(r.published).toBe(false);
     for (const v of Object.values(r.markers) as (string | null)[]) {
       expect(v).toBeTruthy();
