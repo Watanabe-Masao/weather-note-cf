@@ -317,5 +317,5 @@ export function TurnsFigure() {
 
 /** 本文の中の図（記事データの k: "fig"）。caption は図の言いたいことの 1 行（本文より先へ言わない）。 */
 export const ARTICLE_FIG: Record<"turns", { fig: ReactNode; caption: string }> = {
-  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる。帯は南から北までの地点の日の広がり（模式図）" },
+  turns: { fig: <TurnsFigure />, caption: "折り返す日は、別々にやってくる。折り返しの帯は、南から北までの地点の日の広がり（模式図）" },
 };

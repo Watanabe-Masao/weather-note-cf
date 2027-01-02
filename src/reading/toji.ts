@@ -133,7 +133,7 @@ export type Block =
   | { k: "verse"; s: Sentence }
   /**
    * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
-   * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
+   * 折り返しの帯の端は全地点・確かめる年の計算のいちばん早い日と遅い日（TOJI_FACTS の setTurn.all・riseTurn.all）、寒さの帯は平年値の言葉の範囲（normals.bottom）。図の字は本文にある言葉だけ。数字も出典の印も持たない。
    */
   | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" | "ninetyWindow" | "twoNineties" | "twoBands" | "tiltedEarth" | "bandsApart" | "sunPath" | "stickShadow" | "halfWay" | "heatTop" | "bandShift" | "noonYear" | "twoEnds" | "returnOrder" };
 
@@ -311,7 +311,7 @@ const ARTICLE: Article = {
           s: [
             { id: "sc-18", text: `${day(F.midEarly.md)}ごろ、中心のずれは 1 日に ${F.midEarly.sec} 秒ほどで、冬至に向けて速くなっていきます。`, kind: "計算", support: [calc("mid_speed_early", "値"), calc("mid_speed_grows", "向き")] },
             { id: "sc-19", text: "一方で縮み方は冬至に近づくほど小さくなり、その半分と中心のずれが釣り合うころに、夕方が折り返します。", kind: "計算", support: [calc("daylight_shrink_slows", "向き"), calc("set_turn_is_balance", "値")] },
-            spec("sc-29", "冬至のころ、今日のページの「日の長さ」の札に「ごろ」と出る日が、あなたの地点でこれがほぼ釣り合うころです。", "入口の札の起点は夕方の折り返し"),
+            spec("sc-29", "今日のページの「日の長さ」の札に、冬至より前の日が「ごろ」と出ていたら、それが、あなたの地点でこれがほぼ釣り合うころです。", "入口の札の起点は夕方の折り返し"),
           ],
         },
         { k: "h3", text: "北と南で日が違うわけ" },
@@ -567,7 +567,7 @@ const ARTICLE: Article = {
     { id: "no-02", text: "光が大気で曲がる分を、大気差といいます。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "大気差")] },
     spec("no-09", "ここでの計算は水平な地平線を仮定し、大気差を一定の値として含め、山や建物による遮りと雲は入れていません。", "計算は水平な地平線"),
     { id: "no-03", text: "日の出の前と日の入りのあとにも、空が明るい時間（薄明）があります。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "薄明")] },
-    { id: "no-10", text: `「四つの時期」の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。科学の扉の図は、${F.solstice.year} 年の冬を日本の中ほどで計算しています。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
+    { id: "no-10", text: `くらしの節の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。科学の節の動かす図は、${F.solstice.year} 年の冬を日本の中ほどで計算しています。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
     { id: "no-05", text: `帯の中心と南中の違いは、夕方の折り返しから朝の折り返しまでの間、${F.midNoon.words}です。`, kind: "計算", support: [calc("mid_near_noon", "値")] },
     {
       id: "no-06",

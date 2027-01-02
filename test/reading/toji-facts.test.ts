@@ -461,7 +461,7 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
   const walk = (v: unknown): void => {
     if (typeof v === "number") allowed.add(v);
     else if (typeof v === "string") for (const m of v.match(/\d+(?:\.\d+)?/g) ?? []) allowed.add(Number(m));
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (k !== "turnBandScope") walk(x); // 図の帯の対象（地点の数・目印）は本文に出る数ではない
   };
   walk(F);
   it("知らない数が無い（①〜④ の図の番号は除く）", () => {
@@ -477,8 +477,8 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     over: [
       { id: "li-02", chars: 8, why: "四つの時期の図と合わせて「〜から〜まで」に（1/2 の見直し 段 1）" },
       { id: "in-04・sc-30・li-03", chars: 13, why: "「日本では」2 か所と「平年の」（言える範囲。段 2）" },
-      { id: "sc-29", chars: 17, why: "「入口の札」を札の名前に（どこから開いても分かる。段 3）" },
-      { id: "se-12", chars: 41, why: "冬至のあとも寒さが深まるわけ（熱の出入り。段 4）" },
+      { id: "sc-29", chars: 25, why: "「入口の札」を札の名前に。冬至より前の日、と指す先を 1 つに（どこから・いつ開いても合う。段 3）" },
+      { id: "se-12", chars: 40, why: "冬至のあとも寒さが深まるわけ（熱の出入り。段 4）" },
     ],
   };
   it("本文（前書き〜くらし）は目安 2,700 字。こえた分は文ごとのわけを書いてあり、2,800 字で止まる。季節は 400 字ほどまで（S37）", () => {
