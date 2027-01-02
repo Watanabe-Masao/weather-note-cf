@@ -111,6 +111,8 @@ describe("秋分の読みもの：空の計算", () => {
       ["ko-x2", "春分から秋分までは、およそ百八十六日"], ["ko-2", "およそ百七十九日"], ["ko-x3", "夏の側の半周を、七日あまり長く"], ["sc-3b", "十五分ほど早い時刻に"], ["hi-x4", "同じくらい"], ["hi-2", "秋分の日は春分の日より、七つの町で六度から十六度ほど高い"],
       ["hi-3", "秋分の日の暖かさは、六月と同じくらい。春分の日は、十一月の末から十二月の初めと同じくらい"], ["ku-2", "一日に一分から二分ほどずつ早まって"], ["ku-3", "いちばん速く早まるのは、秋分の少し前"], ["ku-4", "真昼も、早い方へ"], ["ku-5", "夕方が延びていく歩みは、これよりゆっくり"],
       ["ku-6", "十一月の初めまで、早い方へ"], ["in-4b", "十五分ほど遅れて"],
+      // 資料の数（計算では出ない物）
+      ["re-2", "京都は十六分、長崎は四十分ほど引く。函館は四分ほど足す"], ["sh-1", "昭和二十三年（一九四八年）"], ["no-07", "2027年の満月は9月16日の朝"],
     ];
     expect(has.filter(([id, w]) => !text(id).includes(w))).toEqual([]);
     expect(SHUBUN.title).toBe("同じ昼の、ちがう時刻");
@@ -167,7 +169,7 @@ describe("秋分の読みもの：図と表", () => {
       expect(within(((num(was[k]!, "x1") - num(now[k]!, "x1")) * WINDOW_MIN) / num(w, "width"), 14.5, 16.5), String(k)).toBe(true);
       expect(num(now[k]!, "x1") > num(w, "x") && num(was[k]!, "x1") < num(w, "x") + num(w, "width"), String(k)).toBe(true);
     });
-    expect(svg).toContain("昼の長さは12時間8分、昼は春分よりは同じくらい、夕方は春分よりは15分早い");
+    expect(svg).toContain("昼の長さは12時間8分、春分とくらべた昼は同じくらい、くらべた夕方は15分早い");
   });
   it("描いた図 2：上が遅い、下が早い。春分は線の上の側、秋分は下の側で、傾きの線はどちらでも平均を横切る。金の線は春分から、動かした日まで", () => {
     const svg = renderToStaticMarkup(createElement(NoonYearFig));
@@ -182,7 +184,7 @@ describe("秋分の読みもの：図と表", () => {
     const rings = tags(svg, "rd-dr-ring rd-dr-ring-key rd-dr-ring-fill", "circle");
     expect(rings.map((c) => [num(c, "cx"), num(c, "cy")])).toEqual([SP, AU].map((k) => year![k]!.map((v) => expect.closeTo(v, 0))));
     expect(tags(svg, "rd-dr-before", "line").map((x) => num(x, "x1"))).toEqual(NOON_MARKS.map(([, k]) => expect.closeTo(year![k]![0], 0)));
-    expect([">7分遅い<", ">7分早い<", ">春分より15分早い<"].filter((w) => !svg.includes(w))).toEqual([]);
+    expect([">7.3分遅い<", ">7.4分早い<", ">春分より15分早い<"].filter((w) => !svg.includes(w))).toEqual([]);
     expect(NOON_MARKS.map(([w, k]) => [w, addDays("2027-01-01", k)])).toEqual([["春分", D.shunbun], ["夏至", D.geshi], ["秋分", D.shubun], ["冬至", D.toji]]);
   });
   it("図 2 の 0 は「一年の平均」：1 秒より近い。升の字は、丸めて 0 になる値を「0.1分未満」と言う", () => {

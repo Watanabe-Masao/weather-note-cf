@@ -49,8 +49,7 @@ export function BandShiftFig() {
   const xOf = (m: number) => X0 + ((X1 - X0) * (m - 180)) / 1020;
   const len = c[2] - c[0], gap = len - (a[2] - a[0]);
   const name = i === 0 ? "春分" : i === summer ? "夏至" : i === last ? "秋分" : "";
-  const same = (w: string) => (i === 0 ? "春分の日" : w);
-  return (
+    return (
     <div className="rd-play">
       <div className="rd-picks" role="group" aria-label="町を選ぶ">
         {YEAR_NORMALS.map((x) => (
@@ -89,12 +88,12 @@ export function BandShiftFig() {
               {ticks.map((m) => (
                 <line key={m} className="rd-dr-base" x1={px(m)} y1={WY + WH - 7} x2={px(m)} y2={WY + WH} />
               ))}
-              <line className="rd-dr-before" x1={px(a[k]!)} y1={WY + 20} x2={px(a[k]!)} y2={WY + WH - 9} />
+              <line className="rd-dr-before" x1={px(a[k]!)} y1={WY + 20} x2={px(a[k]!)} y2={WY + WH - (out > 0 ? 28 : 9)} />
               <T x={px(a[k]!)} y={WY + 14} k="rd-dt-faint">
                 春分
               </T>
               {out ? (
-                <T x={out < 0 ? x + 5 : x + W - 5} y={WY + 40} k="rd-dt-key" a={out < 0 ? "start" : "end"}>
+                <T x={out < 0 ? x + 5 : x + W - 5} y={WY + WH - 13} k="rd-dt-key" a={out < 0 ? "start" : "end"}>
                   {out < 0 ? "← 窓の外" : "窓の外 →"}
                 </T>
               ) : (
@@ -104,7 +103,7 @@ export function BandShiftFig() {
                 {clockWords(c[k]!)}
               </T>
               <T x={x + W / 2} y={WY + WH + 35}>
-                {same(shiftWords(c[k]! - a[k]!))}
+                {i === 0 ? "春分の日" : shiftWords(c[k]! - a[k]!)}
               </T>
             </g>
           );
@@ -115,8 +114,8 @@ export function BandShiftFig() {
         date={`${town}、${md(s[i]!.date)}${name && `、${name}`}`}
         cells={[
           ["昼の長さ", dayLength(len - 720)],
-          ["昼は春分より", same(lengthWords(gap))],
-          ["夕方は春分より", same(shiftWords(c[2] - a[2]))],
+          ["春分とくらべた昼", i === 0 ? "同じ" : lengthWords(gap)],
+          ["くらべた夕方", i === 0 ? "同じ" : shiftWords(c[2] - a[2])],
         ]}
       />
     </div>
@@ -204,10 +203,10 @@ export function NoonYearFig() {
           <circle key={k} className="rd-dr-ring rd-dr-ring-key rd-dr-ring-fill" cx={xOf(k)} cy={yOf(s[k]!.noon)} r="5" />
         ))}
         <T x={xOf(SP) + 8} y={yOf(s[SP]!.noon) - 8} k="rd-dt-key" a="start">
-          {shiftWords(s[SP]!.noon)}
+          {offWords(s[SP]!.noon)}
         </T>
         <T x={xOf(AU) - 8} y={yOf(s[AU]!.noon) + 18} k="rd-dt-key" a="end">
-          {shiftWords(s[AU]!.noon)}
+          {offWords(s[AU]!.noon)}
         </T>
         <line className="rd-dr-now" x1={xOf(i)} y1="36" x2={xOf(i)} y2={BOTTOM} />
         <circle className="rd-dr-sun" cx={xOf(i)} cy={yOf(d.noon)} r="4.5" />
@@ -228,7 +227,7 @@ export function NoonYearFig() {
           ["進む速さの分", offWords(d.speed)],
           ["自転軸の傾きの分", offWords(d.tilt)],
         ]}
-        more={`真昼は、${against}。`}
+        more={i === SP ? "" : `真昼は、${against}。`}
       />
     </div>
   );

@@ -11,7 +11,7 @@ export const SHUBUN_READING: Reading = {
   a: SHUBUN,
   art: { "shubun-kage": kage },
   figs: {
-    bandShift: { fig: <BandShiftFig />, caption: "2027 年の計算で、観測ではありません。下の 3 つの窓は、朝・真昼・夕方を大きくしたもので、ひと目盛りが 15 分です。昼の長さは、春分との差が 1 分半より小さいとき「同じくらい」と出します" },
+    bandShift: { fig: <BandShiftFig />, caption: "2027 年の計算で、観測ではありません。下の 3 つの窓は、朝・真昼・夕方を大きくしたもので、ひと目盛りが 15 分です。昼の長さは、春分との差が 1 分半より小さいとき「同じくらい」と出します。差は、丸める前の時刻でくらべています" },
     noonYear: { fig: <NoonYearFig />, caption: "2027 年の計算で、観測ではありません。太い線が、実際の真昼の時刻です（一年の平均より、上が遅い、下が早い）。細い 2 本は、真昼を動かす二つの分で、足すと太い線とほとんど同じになります（丸める前の値で、差は 3 秒まで）。どの町でも同じ形です" },
     sunPath: { fig: <SunPathFig term="shubun" />, caption: SUN_PATH_CAPTION },
   },
