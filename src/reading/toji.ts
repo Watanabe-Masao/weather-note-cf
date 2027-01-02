@@ -111,7 +111,7 @@ export type Block =
   | { k: "band"; label: string; band: Band; speech: string }
   | { k: "caption"; text: string }
   /** ほかのページへの 1 行（ReadingSheet の links に引く鍵）。 */
-  | { k: "link"; link: "equinoxDays" }
+  | { k: "link"; link: "equinoxDays" | "sora" }
   /**
    * 挿絵（情景の絵。史料・写真・説明の図ではない）。art は ReadingSheet が絵の URL に引く鍵、alt は読み上げの文、
    * credit は絵の下に「挿絵」と並べて出す作った人。数字も出典の印も持たない（試験が照らす）。

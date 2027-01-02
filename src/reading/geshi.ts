@@ -1,7 +1,7 @@
 // 空の読みもの「夏至」（第 5 話、下書き）の記事データ。文は原稿の第 10 版（2027-01-02）。1/2 16:47 渡辺さん「立春から順に入れる」の 4 本め。
 // 公開の OK はまだ。本番に出さない守りは冬至と同じ形（./catalog.ts の頭、scripts/reading-drafts.mjs）。
 // 決まりは ./toji.ts の頭と同じ：1 文ごとに kind と support、情景・説明・受け取りの文は印なし。文の番号は原稿の番号（番号の無い文は x、同じ番号の 2 つめからは b・c）。
-// 終わりの行き先（季節の空「空が、高くなるころ」）は、行き先が公開されるまで入れない。
+// 終わりの行き先（季節の空「空が、高くなるころ」）は、行き先が公開されるまで本番に出さない（シートごと下書き）。
 import { GESHI_MINUTES, GESHI_TITLE } from "./catalog";
 import { keep, type Article, type Block, type Sentence, type Support } from "./toji";
 
@@ -123,6 +123,7 @@ const ARTICLE: Article = {
         p(calc("in-1b", "夏至のころ、札幌の日は、朝の四時前に昇ります。", "sapporo_dawn"), calc("ku-5", "冬至のころには、夕方の四時すぎに沈みます。", "sapporo_dusk")),
         { k: "lead", s: { id: "kl-x4", text: "長い昼は、そのころ、南の町にあります。", kind: "受け取り" } },
         p(say("kl-x5", "次の節気は、小暑です。")),
+        { k: "link", link: "sora" },
       ],
     },
   ],
