@@ -1137,6 +1137,51 @@
   "n": 2,
   "why": "読みものの立春の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
  },
+ "src/reading/shubunFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#clockWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、太陽の時刻（0 時からの分）を表示の分に丸める。天文の計算で、気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#clockWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、丸めた分を時と分に分ける割り算。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#shiftWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、時刻の差（分）の表示。1 分未満の判定は丸める前の差でする。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#lengthWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、昼の長さの差（分）の表示。「同じくらい」の判定は丸める前の差でする。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#BandShiftFig:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの秋分の図 1 の、窓の中の 15 分ごとの目盛りのはじめ。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#noonParts:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図 2 の、角度の差を 1 周の中に戻す割り算。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの秋分の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#shubunTable:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の補足の表の、時刻の差（分）の表示。丸める前の時刻の差から 1 回だけ。気象の値ではない"
+ },
  "src/reading/shunbunFigs.tsx#stepOf:Math.round": {
   "kind": "geom",
   "n": 1,
