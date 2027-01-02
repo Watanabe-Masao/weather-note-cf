@@ -136,7 +136,7 @@ it("一〜六章・八章の数は、計算と合う（本文の字も、補足�
   // 六章
   const step = (n: number) => Math.abs(len(day(n + 1)) - len(day(n))) * 60;
   says("k6-6", "一日に二分ほどずつ", "数秒しか変わりません");
-  says("h-7", "春分のころ約 2 分、秋分のころ約 2 分", "3 秒未満", "20 秒ほど");
+  says("h-7", "春分のころ約 2 分、秋分のころ約 2 分", "次の日までは 3 秒未満", "一日に変わる長さは 20 秒ほど");
   for (const n of [HARU, AKI]) expect(Math.round(step(n) / 60)).toBe(2);
   for (const n of [NATSU, FUYU]) {
     expect(step(n)).toBeLessThan(3);
@@ -184,13 +184,13 @@ it("九章の数は、傾きの式から出る（本文の字も、補足の字�
   expect(MONOSASHI.questions.find((q) => q.id === "q3")!.a).toContain("〇・一度あまり");
 });
 
-it("七章：七つの町で、寒さの底と暑さの頂は、ひと月ほどから五十日あまりあと", () => {
+it("七章：七つの町で、寒さの底と暑さの頂は、ひと月前後から五十日ほどあと", () => {
   const lag = (sign: 1 | -1, from: number) => YEAR_NORMALS.flatMap(({ t }) => {
     const top = Math.max(...t.map((v) => v * sign));
     return t.flatMap((v, n) => (v * sign === top ? [(n - from + 365) % 365] : []));
   });
   const [hot, cold] = [lag(1, NATSU), lag(-1, FUYU)];
-  says("k7-6", "ひと月ほどから、五十日あまりあと");
+  says("k7-6", "ひと月前後から、五十日ほどあと");
   expect(MONOSASHI.questions.find((q) => q.id === "q2")!.a).toContain("ひと月ほどから、五十日あまりあと");
   says("h-8", `夏至の ${Math.min(...hot)}〜${Math.max(...hot)} 日あと`, `冬至の ${Math.min(...cold)}〜${Math.max(...cold)} 日あと`);
   expect([Math.min(...hot, ...cold), Math.max(...hot, ...cold)]).toEqual([28, 52]);
