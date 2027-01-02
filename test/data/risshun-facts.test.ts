@@ -8,7 +8,7 @@ import { addDays } from "../../src/reading/playFigs";
 import { RISSHUN, RISSHUN_DAYS as D } from "../../src/reading/risshun";
 import { noonSeries, warmSeries } from "../../src/reading/risshunFigs";
 import { RISSHUN_READING } from "../../src/reading/RisshunSheet";
-import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
+import { RISSHUN_NORMALS, RISSHUN_REST_MIN } from "../../src/reading/risshunNormals";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 
 const termDate = (y: number, ja: string) => termsOfYear(y)!.find((t) => t.ja === ja)!.date;
@@ -102,9 +102,11 @@ describe("立春の読みもの：平年の気温（7 つの町）", () => {
     expect(back[0]! >= "2027-04-11" && back[0]! <= "2027-04-20", back[0]).toBe(true);
     expect(back.at(-1)! >= "2027-05-01" && back.at(-1)! <= "2027-05-10", back.at(-1)).toBe(true);
     for (const { n, s } of towns) expect(s.list.slice(s.back).every((x) => x.t >= s.list[s.ritto]!.t), n.town).toBe(true);
-    // 補足が言う「五月末まで」は、この試験が見ている範囲（写しの終わり）と同じ
+    // 補足が言う「次の立冬のころまで」：写しは 5 月 31 日まで、6 月 1 日〜11 月 7 日はいちばん低い値で見る
     for (const { s } of towns) expect(s.list.at(-1)!.date.slice(5)).toBe("05-31");
-    expect(RISSHUN.notes.find((n) => n.id === "no-03")!.text).toContain("五月末まで下回らない日");
+    for (const { n, s } of towns) expect(RISSHUN_REST_MIN[n.town], n.town).toBeGreaterThanOrEqual(s.list[s.ritto]!.t);
+    expect(Object.keys(RISSHUN_REST_MIN).sort()).toEqual(towns.map(({ n }) => n.town).sort());
+    expect(RISSHUN.notes.find((n) => n.id === "no-03")!.text).toContain("次の立冬のころまで下回らない最初の日");
   });
   it("東京・大阪・高知は、桜の満開の平年日（補足の日）にまだ届いていない", () => {
     const note = RISSHUN.notes.find((x) => x.id === "no-04")!.text;
