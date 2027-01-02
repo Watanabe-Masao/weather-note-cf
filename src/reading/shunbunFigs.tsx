@@ -115,7 +115,7 @@ export function LastSliverFig() {
       <Says
         date="春分の日の夕方"
         cells={[
-          ["日の入りから", w.when],
+          ["日の入り", w.when],
           ["見えている太陽", w.seen],
           ["空気が無ければ", w.real],
         ]}
@@ -222,7 +222,7 @@ export function TwelveHoursFig() {
         cells={[
           ["昼の長さ", dayLength(d.now)],
           ["十二時間との差", gapWords(d.now)],
-          ["まん中で数えると", dayLength(d.mid)],
+          ["まん中・空気なし", dayLength(d.mid)],
         ]}
       />
     </div>

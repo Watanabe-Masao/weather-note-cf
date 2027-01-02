@@ -45,7 +45,7 @@ export function Scrub({ count, value, set, label, ticks, name, unit = "日付", 
         min={0}
         max={count - 1}
         step={1}
-        ticks={ticks}
+        ticks={[...new Set(ticks)]} // 2 つの印が同じ日に重なる町がある（春分の図 2 の稚内・札幌）
         thumbs={[
           {
             value,
