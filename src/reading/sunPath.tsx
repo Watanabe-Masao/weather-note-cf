@@ -136,4 +136,4 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
   );
 }
 /** 図の下の言葉。どの話も同じ。 */
-export const SUN_PATH_CAPTION = "地球から見た、太陽の一年の通り道の模式図です。下は、上の通り道を横に開いた線。春分を 0 度として、一年で 360 度をひとまわりします";
+export const SUN_PATH_CAPTION = "地球から見た、太陽の一年の通り道の模式図です。下は、上の通り道を横に開いた図。まっすぐな線は、地球の赤道を空まで広げた線です。春分を 0 度として、一年で 360 度をひとまわりします";

@@ -71,7 +71,7 @@ const SKY: Record<string, (y: number) => boolean> = {
     return near.every((d) => noonHeight(d, at) <= noonHeight(g, at)) && noonHeight(addDays(g, -90), at) < noonHeight(g, at) && noonHeight(addDays(g, 90), at) < noonHeight(g, at);
   }),
   noon_order: (y) => order(termOf(y, "夏至").date, (at) => noonHeight(termOf(y, "夏至").date, at), -1) && all.every((x) => x.at.lat > 23.44),
-  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない（冬至の「奥の壁まで」は冬至の話の和室の場面で、部屋の奥行きはここでは見ていない）
+  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない
   window_foot: (y) => all.every(({ at }) => { const r = (t: string) => 1 / Math.tan((noonHeight(termOf(y, t).date, at) * Math.PI) / 180); return r("冬至") > 1 && r("夏至") < 0.41; }),
   north_longer: (y) => order(termOf(y, "夏至").date, (at) => len(termOf(y, "夏至").date, at), 1) && order(termOf(y, "冬至").date, (at) => len(termOf(y, "冬至").date, at), -1),
   // 北緯 67 度：夏至の日、太陽がいちばん低い真夜中にも、日の出の高さ（−0.833 度）より上

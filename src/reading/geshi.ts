@@ -74,7 +74,7 @@ const ARTICLE: Article = {
       blocks: [
         p(doc("ko-1", "夏至は、太陽が一年の通り道の、いちばん北へ来るときです。", "R1"), calc("ko-2", "真昼の太陽は、一年でいちばん高く昇ります。", "noon_highest"), calc("ko-3", "日本では、南の町ほど高く昇ります。", "noon_order")),
         { k: "fig", fig: "sunPath" },
-        p(calc("ko-4", "冬至のころ、和室の奥の壁まで届いていた日は、夏至の真昼、南の窓のすぐ下に落ちるだけです。", "window_foot")),
+        p(calc("ko-4", "冬至のころ、和室の奥まで届いていた日は、夏至の真昼、南の窓のすぐ下に落ちるだけです。", "window_foot")),
         { k: "art", art: "geshi-madogiwa", alt: "和室の、夏至のころの真昼。窓の外に青葉とあじさい。窓から入る日は、窓ぎわの畳に細く落ちている", credit: "ChatGPT（AI 生成）" },
         p(doc("ko-5", "2027 年の夏至は、6 月 21 日の 23 時 11 分（日本時間）。", "R1"), calc("ko-x1", "この年の夏至は、夜のうちに訪れます。", "night_moment"), calc("ko-x2", "昼は、このころを境に、少しずつ短くなっていきます。", "longest_day")),
       ],
