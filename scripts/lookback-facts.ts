@@ -311,9 +311,9 @@ function eveLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
   return `前の日は${c.v.toFixed(1)}${unit}${c.place ? `で、${SEASON_WHERE}の中では${spreadWord(c.item, c.place.step)}` : ""}。位置は前の日との比べではないので、前の日より大きく変わっても同じ側になることがある`;
 }
 const USUAL_TEMP_WHY: Record<Extract<UsualTempClaim, { kind: "none" }>["why"], string> = {
-  noValue: "その日の値が無い", target: "一日の値ではない", quality: "資料不足の値", guarantee: "観測でも予報でもない値", valueKind: "値の種類が合わない", noScale: "最近5年の表が無い地点", inTable: "表を作った期間の中の日（自分や後の日が混ざる）",
+  noValue: "その日の値が無い", target: "一日の値ではない", quality: "資料不足の値", guarantee: "観測でも予報でもない値", valueKind: "値の種類が合わない", noScale: "最近5年の表が無い地点", inTable: "表を作った期間の終わりまでの日（自分や後の日が表に混ざる）",
 };
-const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の中の日（自分や後の日が混ざる）" } as const;
+const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の終わりまでの日（自分や後の日が表に混ざる）" } as const;
 
 /** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
 function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {

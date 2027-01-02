@@ -51,7 +51,7 @@ describe("主張：今日の値を物差しに置く", () => {
   it("UT1b 物差しを作った期間（2021-11〜2026-10）の日は言わない。次の日からは言う", () => {
     for (const k of ["max", "min"] as const) {
       const at = (date: string) => usualTempClaimOf(date, claimOf(k, 14, { date }));
-      for (const date of ["2021-11-01", "2026-01-06", "2026-10-31"]) expect(at(date), date).toEqual({ kind: "none", why: "inTable" });
+      for (const date of ["2019-05-05", "2021-11-01", "2026-01-06", "2026-10-31"]) expect(at(date), date).toEqual({ kind: "none", why: "inTable" });
       expect(at("2026-11-01")).toMatchObject({ kind: "ok" });
     }
   });
