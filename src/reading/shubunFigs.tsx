@@ -7,19 +7,12 @@ import { formatNumber } from "../../shared/numbers";
 import { solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import { RADIUS } from "../design/tokens";
 import { Chip } from "../ui/kit";
-import { dayLength } from "./figWords";
+import { clockWords, dayLength, shiftWords } from "./figWords";
 import { addDays, md, Says, Scrub, Table, T } from "./playFigs";
 import { SHUBUN_DAYS as D } from "./shubun";
 import { YEAR_NORMALS } from "./yearNormals";
 
 const span = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000);
-/** 0 時からの分を、時刻の字に。丸めるのはここだけ。 */
-export const clockWords = (min: number) => {
-  const m = Math.round(min);
-  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
-};
-/** 春分とくらべた時刻の差。丸める前の差で、1 分に届かなければそう言う。 */
-export const shiftWords = (gap: number) => (Math.abs(gap) < 1 ? "差は1分未満" : `${Math.round(Math.abs(gap))}分${gap < 0 ? "早い" : "遅い"}`);
 /** 春分とくらべた昼の長さ。1 分半より小さい差は「同じくらい」。 */
 export const lengthWords = (gap: number) => (Math.abs(gap) < 1.5 ? "同じくらい" : `${Math.round(Math.abs(gap))}分${gap < 0 ? "短い" : "長い"}`);
 

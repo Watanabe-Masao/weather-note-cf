@@ -256,6 +256,7 @@
 .rd-dr-ray { stroke: var(--season-light); stroke-width: var(--stroke-focus); }
 .rd-door-mini .rd-dr-shade { fill: color-mix(in oklch, var(--ink-tertiary) 14%, transparent); stroke: none; }
 .rd-door-mini .rd-dr-zone { fill: color-mix(in oklch, var(--ink-tertiary) 14%, transparent); stroke: none; }
+.rd-door-mini .rd-dr-wash { fill: color-mix(in oklch, var(--season-light) 16%, transparent); stroke: none; } /* 差し色の薄い面（昼の側・入っている量） */
 .rd-dr-clock circle, .rd-dr-clock path, .rd-dr-hand { stroke: var(--ink-secondary); stroke-width: var(--stroke-select); }
 .rd-dr-clock-key circle, .rd-dr-clock-key path, .rd-dr-clock-key .rd-dr-hand { stroke: var(--season-light); }
 .rd-dr-hand { stroke-width: var(--stroke-focus); }

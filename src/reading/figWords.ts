@@ -28,3 +28,11 @@ export const heatGap = (gap: number) => (gap === 0 ? "同じ" : `${degWords(Math
 export const noonHeight = (date: string, at: { lat: number; lon: number }) => solarAltitude(date, solarNoon(date, at.lon), at.lat, at.lon);
 /** 全体のうちの割合と、その元の数の字（2 行）。割合は丸める前の数から。 */
 export const shareWords = (part: number, all: number, unit: string) => `${Math.round((100 * part) / all)}%\n（${Math.round(part)}／${Math.round(all)}${unit}）`;
+
+/** 0 時からの分を、時刻の字に。丸めるのはここだけ。 */
+export const clockWords = (min: number) => {
+  const m = Math.round(min);
+  return `${Math.floor(m / 60)}:${String(m % 60).padStart(2, "0")}`;
+};
+/** くらべる日との時刻の差（分）。丸める前の差で、1 分に届かなければそう言う。 */
+export const shiftWords = (gap: number) => (Math.abs(gap) < 1 ? "差は1分未満" : `${Math.round(Math.abs(gap))}分${gap < 0 ? "早い" : "遅い"}`);
