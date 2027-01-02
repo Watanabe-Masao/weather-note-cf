@@ -190,7 +190,7 @@ export const shadowWords = (m: number | null) => {
   const cm = Math.round(m * 100);
   if (cm >= 10_000) return "100メートル以上";
   if (cm >= 1000) return `約${Math.round(m)}メートル`;
-  return cm < 100 ? `${cm}センチ` : `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}`;
+  return cm < 100 ? `${cm}センチ` : `${cm / 100}メートル`; // 「1.05メートル」。「1メートル5センチ」は、幅 320 の升で字の途中から折れる
 };
 export const heightWords = (a: number) => (a <= 0 ? "地平線の下" : a < 1 ? "1度未満" : angleWord(a));
 /** 絵に描く影の長さの終わり（メートル）。これより長い影は途中で止める。 */
@@ -241,7 +241,7 @@ export function SunDayFig() {
       </svg>
       <Scrub count={TIMES} value={t} set={setT} label={(k) => clockWords(FROM + k * STEP)} ticks={[6, 12, 18].map((h) => (h * 60 - FROM) / STEP)} name="一日" unit="時刻" />
       <DayScrub i={i} set={setI} name="一年" />
-      <Says date={`高知、${dayName(i)}、${clockWords(min)}`} cells={[["太陽の高さ", heightWords(a)], ["1メートルの棒の影", shadowWords(shade)], ["この日の空の真昼", clockWords(noon)]]} />
+      <Says date={`高知、${dayName(i)}、${clockWords(min)}`} cells={[["太陽の高さ", heightWords(a)], ["棒の影", shadowWords(shade)], ["この日の空の真昼", clockWords(noon)]]} />
     </div>
   );
 }

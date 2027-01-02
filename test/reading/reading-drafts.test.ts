@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error 型の無い .mjs
-import { checkDist, markersOf, publishedOf, STORIES, storyOf } from "../../scripts/reading-drafts.mjs";
+import { checkDist, equinoxDaysOf, markersOf, publishedOf, STORIES, storyOf } from "../../scripts/reading-drafts.mjs";
 
 const markers = markersOf(readFileSync("src/reading/toji.ts", "utf8"), readFileSync("src/ui/todayAnswer/NearWords.tsx", "utf8"), readFileSync("src/reading/catalog.ts", "utf8"));
 function dist(files: Record<string, string>) {
@@ -48,8 +48,17 @@ describe("下書きの記事を本番に出さない見張り", () => {
     }
     expect(checkDist(dist({ "client/assets/x.js": "x" }), r.published, r.markers)).toEqual([]);
   });
+  it("春分の日と秋分の日の 1 枚：今は下書きで、印と 4 つの目印が読める。dist に 1 つでもあれば落とす", () => {
+    const [catalog, article, entry] = ["catalog.ts", "equinoxDays.ts", "EquinoxGo.tsx"].map((f) => readFileSync(`src/reading/${f}`, "utf8"));
+    const r = equinoxDaysOf(catalog, article, entry);
+    expect(r.published).toBe(false);
+    for (const v of Object.values(r.markers) as (string | null)[]) {
+      expect(v).toBeTruthy();
+      expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), r.published, r.markers)).toHaveLength(1);
+    }
+  });
   it("catalog.ts の公開の印は、どれも見張りが見ている（話を足したときの足し忘れ）", () => {
     const keys = [...readFileSync("src/reading/catalog.ts", "utf8").matchAll(/export const (\w+)_PUBLISHED/g)].map((m) => m[1]);
-    expect(keys.sort()).toEqual(["TOJI", ...(STORIES as { key: string }[]).map((s) => s.key)].sort());
+    expect(keys.sort()).toEqual(["TOJI", "EQUINOX_DAYS", ...(STORIES as { key: string }[]).map((s) => s.key)].sort());
   });
 });

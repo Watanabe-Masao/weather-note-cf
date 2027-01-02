@@ -55,6 +55,20 @@ export function storyOf({ ja, key, sheet, body }, catalog, article, entry) {
   };
 }
 
+/** 暦の豆知識の 1 枚（節気の話ではない）。入口の字は EquinoxGo のはじめの値。 */
+export function equinoxDaysOf(catalog, article, entry) {
+  const m = catalog.match(/export const EQUINOX_DAYS_PUBLISHED = (true|false);/);
+  return {
+    published: m ? m[1] === "true" : null,
+    markers: {
+      題: catalog.match(/export const EQUINOX_DAYS_TITLE = "([^"]+)";/)?.[1] ?? null,
+      本文: article.match(/"(瞬間が、日本の夜の 0 時のどちら側に来るか。[^"]*)"/)?.[1] ?? null,
+      入口の字: entry.match(/lead = "([^"]+)"/)?.[1] ?? null,
+      塊の名前: "EquinoxDaysSheet",
+    },
+  };
+}
+
 /** 字のままと、\u の書き方の両方で探す（build が字を書き換えても見落とさない）。 */
 const forms = (s) => [s, [...s].map((c) => (c.charCodeAt(0) > 0x7e ? `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}` : c)).join("")];
 
@@ -90,6 +104,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const stories = [
     ["冬至", { published: publishedOf(catalog), markers: markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), catalog) }],
     ...STORIES.map((x) => [x.ja, storyOf(x, catalog, src(x.file), src("src/koyomi/SekkiLightPart.tsx"))]),
+    ["春分の日と秋分の日", equinoxDaysOf(catalog, src("src/reading/equinoxDays.ts"), src("src/reading/EquinoxGo.tsx"))],
   ];
   let bad = false;
   for (const [name, { published, markers }] of stories) {

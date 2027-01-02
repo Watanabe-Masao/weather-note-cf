@@ -308,7 +308,7 @@ it("棒の影：高さと影は計算と合い、長い影は途中で止めて�
       expect(f.texts().includes("まだ先へ →")).toBe(s > 4);
       expect(f.cells()[0]).toBe(a < 1 ? "1度未満" : `${Math.round(a)}度`);
       const cm = Math.round(s * 100);
-      expect(f.cells()[1]).toBe(cm >= 1000 ? `約${Math.round(s)}メートル` : cm >= 100 ? `${Math.floor(cm / 100)}メートル${cm % 100 ? `${cm % 100}センチ` : ""}` : `${cm}センチ`);
+      expect(f.cells()[1]).toBe(cm >= 1000 ? `約${Math.round(s)}メートル` : cm >= 100 ? `${cm / 100}メートル` : `${cm}センチ`);
       expect(f.cells()[2]).toBe(hm(noon(day(n))));
       const y = scale(num(f.text("0度"), "y"), 0, num(f.text("60"), "y"), 60);
       expect(num(f.one("circle.rd-dr-sun"), "cy") + 4).toBeCloseTo(y(a), 3);

@@ -69,3 +69,7 @@ export const SORA_MINUTES = 5;
 export const MONOSASHI_PUBLISHED = false;
 export const MONOSASHI_TITLE = "季節の、ものさし";
 export const MONOSASHI_MINUTES = 12;
+
+/** 暦の豆知識「春分の日と秋分の日は、どう決まる？」（独立の 1 枚）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const EQUINOX_DAYS_PUBLISHED = false;
+export const EQUINOX_DAYS_TITLE = "春分の日と秋分の日は、どう決まる？";
