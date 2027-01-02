@@ -4,6 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { SKY_BLUES } from "../design/tokens";
 import { formatNumber } from "../../shared/numbers";
 import { percentWord, vaporWord } from "./figWords";
+import { Chip } from "../ui/kit";
 import { Says, Scrub, T } from "./playFigs";
 
 /** 宇都宮、1931 年 6 月から 1932 年 5 月（月、色見本の番号。0〜14、大きいほど青が濃い）。資料は sora.ts の S6。 */
@@ -71,6 +72,14 @@ export function VaporFall() {
   const K = 5;
   return (
     <div className="rd-play rd-so">
+      {/* 4 か月だけなので、再生（端から端まで 24 秒）は置かず、月を押して見くらべる */}
+      <div className="rd-picks" role="group" aria-label="月を選ぶ">
+        {VAPOR.map(([mm], k) => (
+          <Chip key={mm} size="sm" on={k === i} onClick={() => setI(k)}>
+            {`${mm}月`}
+          </Chip>
+        ))}
+      </div>
       <svg viewBox="0 0 320 194" role="img" aria-label="地上の蒸気圧。八月を十とすると、九月は八、十月は六、十一月は四ほどに減る">
         <rect className="rd-dr-wash rd-so-vapor" x="90" width="140" y={B - v * K} height={v * K} />
         <path className="rd-dr-tick" d={`M90 ${B - 160}V${B}H230V${B - 160}`} />
@@ -83,7 +92,6 @@ export function VaporFall() {
         <T x={82} y={B - VAPOR[0][1] * K + 4} a="end" k="rd-dt-faint">多い</T>
         <T x={82} y={B} a="end" k="rd-dt-faint">0</T>
       </svg>
-      <Scrub count={VAPOR.length} value={i} set={setI} label={(k) => `${VAPOR[k]![0]}月`} ticks={VAPOR.map((_, k) => k)} name="八月から十一月" unit="月" />
       <Says date={`${m}月`} cells={[["地上の水蒸気（蒸気圧）", vaporWord(v)], ["8月を100％とした割合", percentWord((v / VAPOR[0][1]) * 100)]]} />
     </div>
   );

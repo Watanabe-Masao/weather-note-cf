@@ -29,6 +29,7 @@ function open(Fig: FunctionComponent) {
     one: (q: string) => document.body.querySelector(q)!,
     text: (w: string) => all("svg text").find((t) => t.textContent === w)!,
     cells: () => all(".rd-scrub-says b").map((c) => c.textContent),
+    pick: (w: string) => act(() => (all(".rd-picks button").find((b) => b.textContent === w) as HTMLButtonElement).click()),
     to: (i: number) => act(() => {
       const e = host.querySelector<HTMLInputElement>("input[type=range]")!;
       Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(e, String(i));
@@ -117,8 +118,11 @@ it("図 2：箱の高さと線は蒸気圧に比例し、割合は八月を 100 
   const f = open(VaporFall);
   const base = num(f.text("0"), "y");
   const full = num(f.one(".rd-so-vapor"), "height");
+  expect(f.all(".rd-picks button").map((b) => b.textContent)).toEqual(["8月", "9月", "10月", "11月"]);
+  expect(f.all("input[type=range]")).toHaveLength(0);
   AIR.forEach(([m, v], k) => {
-    f.to(k);
+    f.pick(`${m}月`);
+    expect(f.all(".rd-picks button[aria-pressed=true]").map((b) => b.textContent)).toEqual([`${m}月`]);
     expect(f.cells()).toEqual([`${v.toFixed(1)}hPa`, `${[100, 82, 56, 40][k]}％`]);
     const box = f.one(".rd-so-vapor");
     expect(num(box, "height") / full).toBeCloseTo(v / AIR[0][1], 5);
