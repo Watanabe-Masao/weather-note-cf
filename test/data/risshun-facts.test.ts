@@ -22,6 +22,19 @@ const noonAlt = (d: string, at: { lat: number; lon: number }) => solarAltitude(d
 type Case = { at: { lat: number; lon: number }; a: string; dec: string; b: string };
 // 間の日（立冬と冬至、冬至と立春のまん中あたり）
 const between = (x: string, y: string) => addDays(x, Math.round((Date.parse(y) - Date.parse(x)) / 86400000 / 2));
+const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
+const range = (a: string, b: string) => Array.from({ length: days(a, b) + 1 }, (_, i) => addDays(a, i));
+const sun = (d: string, at: { lat: number; lon: number }) => ({ noon: solarNoon(d, at.lon), ...solarTimes(d, at.lat, at.lon) });
+/** 立春 − 立冬（分）：真昼・日の出・日の入り */
+const later = ({ at, a, b }: Case) => (["noon", "rise", "set"] as const).map((k) => sun(b, at)[k] - sun(a, at)[k]);
+/** 冬至の日から次の日までの、真昼の遅れ（秒） */
+const drift = ({ at, dec }: Case) => (solarNoon(addDays(dec, 1), at.lon) - solarNoon(dec, at.lon)) * 60;
+/** 真昼が一年（前の年の 7 月から）でいちばん遅い日 */
+const latestNoon = ({ at, b }: Case) =>
+  range(`${Number(b.slice(0, 4)) - 1}-07-01`, `${b.slice(0, 4)}-06-30`).reduce((p, d) => (solarNoon(d, at.lon) > solarNoon(p, at.lon) ? d : p));
+/** 立春のあと、日の出が立冬の時刻へ戻る最初の日 */
+const riseBack = ({ at, a, b }: Case) => range(b, addDays(b, 90)).find((d) => sun(d, at).rise <= sun(a, at).rise)!;
+
 /** 計算の文（src/reading/risshun.ts）の判定。名前は文の支えの id と同じ */
 const PREDICATES: Record<string, (c: Case) => boolean> = {
   daylight_same: ({ at, a, b }) => Math.abs(len(a, at) - len(b, at)) <= 1,
@@ -33,6 +46,26 @@ const PREDICATES: Record<string, (c: Case) => boolean> = {
       return v[0]! > v[1]! && v[1]! > v[2]! && v[2]! < v[3]! && v[3]! < v[4]!;
     }),
   next_day: ({ at, a, b }) => [len(a, at) - len(addDays(a, 1), at), len(addDays(b, 1), at) - len(b, at)].every((m) => m >= 1 && m <= 3),
+  // 三十分ほど：真昼も日の出も日の入りも
+  half_hour_later: (c) => later(c).every((m) => m >= 29 && m <= 32),
+  // 立冬から立春まで、真昼は 1 日も早まらない。冬至のころは 1 日に 30 秒ほど
+  noon_drifts_later: (c) => {
+    const v = range(c.a, c.b).map((d) => solarNoon(d, c.at.lon));
+    return v.every((x, i) => i === 0 || x > v[i - 1]!) && Math.abs(drift(c) - 30) <= 1;
+  },
+  // 一週間ほどあと（6〜8 日）にいちばん遅く、そこからひと月は毎日早まる
+  noon_turns_after: (c) => {
+    const top = latestNoon(c);
+    const v = range(top, addDays(top, 30)).map((d) => solarNoon(d, c.at.lon));
+    return days(c.b, top) >= 6 && days(c.b, top) <= 8 && v.every((x, i) => i === 0 || x < v[i - 1]!);
+  },
+  // 日の出は立春の前にいちばん遅くなり、立春ではもう早まっている。立冬の時刻へ戻るのは二月の末（21 日〜）から三月の半ば（〜20 日）
+  sunrise_returns: (c) => {
+    const rise = (d: string) => sun(d, c.at).rise;
+    const last = range(c.a, addDays(c.b, 30)).reduce((p, d) => (rise(d) > rise(p) ? d : p));
+    const back = riseBack(c).slice(5);
+    return last < c.b && rise(addDays(c.b, 1)) < rise(c.b) && back >= "02-21" && back <= "03-20";
+  },
 };
 
 describe("立春の読みもの：空の計算", () => {
@@ -45,7 +78,7 @@ describe("立春の読みもの：空の計算", () => {
   it("くらべる日は暦要項の表と同じ", () => {
     expect([termDate(2026, "立冬"), termDate(2026, "冬至"), termDate(2027, "立春")]).toEqual([D.ritto, D.toji, D.risshun]);
   });
-  it("全部の地点・2025〜2027 年：計算の文の判定（昼の差は 1 分以内、真昼の高さは同じくらいで冬至はそれより低い、冬至で折り返す、翌日は 1〜3 分ほど）と、日の出・日の入りが 30 分ほどあと", () => {
+  it("全部の地点・2025〜2027 年：計算の文の判定（昼の差は 1 分以内、真昼の高さは同じくらいで冬至はそれより低い、冬至で折り返す、翌日は 1〜3 分ほど、真昼の遅れと日の出の戻り）", () => {
     const bad: string[] = [];
     expect(all.filter((s) => !s.at)).toEqual([]);
     expect(RISSHUN.notes.find((n) => n.id === "no-01")!.text).toMatch(new RegExp(`${all.length}\\s地点`));
@@ -53,10 +86,28 @@ describe("立春の読みもの：空の計算", () => {
       for (const y of [2025, 2026, 2027]) {
         const c: Case = { at: at!, a: termDate(y - 1, "立冬"), dec: termDate(y - 1, "冬至"), b: termDate(y, "立春") };
         for (const [id, ok] of Object.entries(PREDICATES)) if (!ok(c)) bad.push(`${id} ${name} ${y}`);
-        const t = (d: string) => solarTimes(d, c.at.lat, c.at.lon);
-        if (![t(c.b).rise - t(c.a).rise, t(c.b).set - t(c.a).set].every((m) => m >= 29 && m <= 32)) bad.push(`30 分 ${name} ${y}`);
       }
     expect(bad).toEqual([]);
+  });
+  it("補足 no-02 の数（30〜31 分、約 30 秒、2 月 11 日ごろ、21〜39 日あと）は、全部の地点・年の計算の端と同じ", () => {
+    const cases = all.flatMap(({ at }) => [2025, 2026, 2027].map((y): Case => ({ at: at!, a: termDate(y - 1, "立冬"), dec: termDate(y - 1, "冬至"), b: termDate(y, "立春") })));
+    const note = RISSHUN.notes.find((n) => n.id === "no-02")!.text.replace(/\s/g, "");
+    const ends = (v: number[]) => `${Math.round(Math.min(...v))}〜${Math.round(Math.max(...v))}`;
+    expect(note).toContain(`どれも立春のほうが${ends(cases.flatMap(later))}分遅く`);
+    expect(new Set(cases.map((c) => Math.round(drift(c))))).toEqual(new Set([Number(note.match(/約(\d+)秒/)![1])]));
+    const tops = cases.map((c) => latestNoon(c).slice(5));
+    const [m, d] = note.match(/いちばん遅い日は(\d+)月(\d+)日ごろ/)!.slice(1).map(Number);
+    for (const t of new Set(tops)) expect(Math.abs(days(`2027-0${m}-${d}`, `2027-${t}`)), t).toBeLessThanOrEqual(1);
+    expect(note).toContain(`立春の${ends(cases.map((c) => days(c.b, riseBack(c))))}日あと`);
+  });
+  it("2027 年の八十八夜・二百十日は立春を 1 日目に数えた日、二月の最初の午の日は十二支の順と同じ", () => {
+    const note = (id: string) => RISSHUN.notes.find((n) => n.id === id)!.text.replace(/\s/g, "");
+    const md = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8, 10))}日`;
+    expect(note("no-05")).toContain(`2027年は${md(addDays(D.risshun, 87))}と${md(addDays(D.risshun, 209))}`);
+    // 十二支：ユリウス通日 + 1 を 12 で割った余り（0 が子、6 が午）。2000-01-01（通日 2451545）は戊午の日
+    const branch = (d: string) => (2451545 + days("2000-01-01", d) + 1) % 12;
+    expect(branch("2000-01-01")).toBe(6);
+    expect(note("no-07")).toContain(`2027年は${md(range("2027-02-01", "2027-02-28").find((d) => branch(d) === 6)!)}`);
   });
   it("計算の文の判定は、どれも試験にある。試験の判定は、どれも本文で使う", () => {
     const used = new Set(
@@ -138,9 +189,9 @@ describe("立春の読みもの：図と台帳", () => {
     expect(blocks.flatMap((x) => (x.k === "fig" ? [x.fig] : [])).filter((f) => !(f in RISSHUN_READING.figs))).toEqual([]);
     expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !RISSHUN_READING.art[f])).toEqual([]);
   });
-  it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 500 字まで", () => {
+  it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 800 字まで（冬至の 500 字から広げた：足した 3 つの段の数と出どころの分。たたんだ中に置く）", () => {
     const text = [...sentencesOf(RISSHUN).map((s) => s.text), ...RISSHUN.questions.flatMap((q) => [q.q, q.a])];
     expect(text.filter((t) => /今日|明日|昨日|きょう|あした|きのう/.test(t))).toEqual([]);
-    expect(RISSHUN.notes.reduce((n, x) => n + x.text.length, 0)).toBeLessThanOrEqual(500);
+    expect(RISSHUN.notes.reduce((n, x) => n + x.text.length, 0)).toBeLessThanOrEqual(800);
   });
 });

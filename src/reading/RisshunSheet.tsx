@@ -1,6 +1,6 @@
 // 空の読みもの「立春」（第 2 話、下書き）のシート。冬至と同じ読みもののシートに、立春の記事・図・絵・扉を渡す。
 // 下書きの間は、開発の画面だけで読める（使う所の import.meta.env.DEV。./catalog.ts の頭）。
-import mame from "../koyomi/art/sekki-risshun.webp"; // 場所を見るための仮の絵（扉の絵）。豆の挿絵が届いたら差し替える
+import mame from "./art/risshun-mame.webp";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { RISSHUN } from "./risshun";
 import { SunReturnFig, WarmReturnFig } from "./risshunFigs";
