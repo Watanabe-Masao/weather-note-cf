@@ -14,6 +14,8 @@
 .lb-sky.cloud { fill: var(--ink-tertiary); }
 .lb-sky.rain { fill: var(--data-rain); }
 .lb-sky.snow { fill: var(--data-snow); }
+/* みぞれ＝雨と雪が混ざった物：雪の色を、雨の色で囲む。 */
+.lb-sky.sleet { fill: var(--data-snow); stroke: var(--data-rain); stroke-width: var(--stroke-select); }
 .lb-sky.thunder { fill: var(--status-warning); }
 .lb-sky.none { fill: none; stroke: var(--line-soft); stroke-dasharray: 2 2; stroke-width: var(--stroke-hair); }
 .lb-temp { fill: none; stroke: var(--data-hot); stroke-width: var(--stroke-focus); stroke-linejoin: round; stroke-linecap: round; }
@@ -34,6 +36,7 @@
 .lb-key i.lb-sky.cloud { background: var(--ink-tertiary); }
 .lb-key i.lb-sky.rain { background: var(--data-rain); }
 .lb-key i.lb-sky.snow { background: var(--data-snow); }
+.lb-key i.lb-sky.sleet { background: var(--data-snow); box-shadow: inset 0 0 0 var(--stroke-select) var(--data-rain); }
 .lb-key i.lb-sky.thunder { background: var(--status-warning); }
 
 .lb-sheet .lb-head { margin: var(--space-1) 0 var(--space-3); font-size: var(--size-lg); line-height: 1.4; font-weight: var(--weight-bold); color: var(--ink-primary); }

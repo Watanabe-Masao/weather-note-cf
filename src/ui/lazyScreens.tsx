@@ -126,6 +126,23 @@ export const SoramameStopNote = suspended("実測の止まり", () => import("./
 export const ReadingSheet = suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet));
 // 第 2 話「立春」：下書き。公開するときに DEV の条件を外す（src/reading/catalog.ts の RISSHUN_PUBLISHED と一緒に）。
 export const RisshunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RisshunSheet").then((m) => m.RisshunSheet)) : null;
+// 第 3 話「春分」：下書き（SHUNBUN_PUBLISHED）。
+export const ShunbunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ShunbunSheet").then((m) => m.ShunbunSheet)) : null;
+// 第 4 話「立夏」：下書き（RIKKA_PUBLISHED）。
+export const RikkaSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RikkaSheet").then((m) => m.RikkaSheet)) : null;
+// 第 5 話「夏至」：下書き（GESHI_PUBLISHED）。
+export const GeshiSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/GeshiSheet").then((m) => m.GeshiSheet)) : null;
+// 第 6 話「立秋」：下書き（RISSHU_PUBLISHED）。
+export const RisshuSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RisshuSheet").then((m) => m.RisshuSheet)) : null;
+// 第 7 話「秋分」：下書き（SHUBUN_PUBLISHED）。
+export const ShubunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ShubunSheet").then((m) => m.ShubunSheet)) : null;
+// 第 8 話「立冬」：下書き（RITTOU_PUBLISHED）。
+export const RittouSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RittouSheet").then((m) => m.RittouSheet)) : null;
+/** 季節の空（下書き）。 */
+export const SoraSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/SoraSheet").then((m) => m.SoraSheet)) : null;
+export const MonosashiSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/MonosashiSheet").then((m) => m.MonosashiSheet)) : null;
+// 暦の豆知識「春分の日と秋分の日は、どう決まる？」：下書き（EQUINOX_DAYS_PUBLISHED）。
+export const EquinoxDaysSheet = import.meta.env.DEV ? suspended("暦の豆知識", () => import("../reading/EquinoxDaysSheet").then((m) => m.EquinoxDaysSheet)) : null;
 // 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
 export const KoyomiSheet = suspended("暦", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);

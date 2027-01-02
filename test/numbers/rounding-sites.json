@@ -1002,10 +1002,125 @@
   "n": 2,
   "why": "読みものの読み進んだ量（0–1、--rd-p）と、いまの節の読んだ割合（%、--rd-f）の桁。気象の値ではない"
  },
+ "src/reading/equinoxYears.tsx#equinoxYears:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、丸めた分を時と分に分ける割り算。気象の値ではない"
+ },
+ "src/reading/equinoxYears.tsx#nearestMinute:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、計算した瞬間を表示の分に 1 回だけ丸める（暦要項と同じ四捨五入）。日付は丸める前から取る。test/data/equinox-days.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/figWords.ts#dayLength:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の昼の長さ（分）。丸める前の長さを分に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
+ },
+ "src/reading/figWords.ts#dayLength:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の昼の長さを、時間と分に分ける。気象の値ではない"
+ },
+ "src/reading/figWords.ts#sizeWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の、長さの差（十二時間との差、九十日の合計の差、立夏と立秋の差。秒）。丸める前の差を秒に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
+ },
+ "src/reading/figWords.ts#sizeWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
+ },
+ "src/reading/figWords.ts#shareWords:Math.round": {
+  "kind": "other",
+  "n": 3,
+  "why": "読みものの立秋の図 1 の升（過ぎた日数・縮んだ昼の割合と、その元の数）。丸める前の数から、字にするときの 1 回だけ。test/data/risshu-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/figWords.ts#clockWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分・立冬の図の、太陽の時刻（0 時からの分）を表示の分に丸める。天文の計算で、気象の値ではない"
+ },
+ "src/reading/figWords.ts#clockWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分・立冬の図の、丸めた分を時と分に分ける割り算。気象の値ではない"
+ },
+ "src/reading/figWords.ts#shiftWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分・立冬の図の、時刻の差（分）の表示。1 分未満の判定は丸める前の差でする。気象の値ではない"
+ },
+ "src/reading/figWords.ts#percentWord:Math.round": {
+  "kind": "ratio",
+  "n": 1,
+  "why": "読みものの季節の空の図 2 の、八月を 100 とした蒸気圧の割合。丸める前の割合を、字にするときに 1 回だけ整数に丸める"
+ },
+ "src/reading/figWords.ts#aboutHours:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "暦の豆知識の図の、年ごとの瞬間の差（時間）。字にするときの 1 回だけ。test/data/equinox-days.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/geshiFigs.tsx#idx:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の図の、日付を一年の何日目かに直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/geshiFigs.tsx#min:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の帯の図の、端と長さの差（分）。丸める前どうしを引いたあと、字にするときの 1 回だけ。test/data/geshi-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/geshiFigs.tsx#geshiTables:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の補足の表の、真昼の太陽の高さ（約 n 度）。test/data/geshi-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/geshiStickFig.tsx#at:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの夏至の棒の影の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,
   "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#line:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "共通ページの図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#YearBandFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "共通ページの一年の帯の、昼の面の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#pushWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "共通ページの真昼の図の、次の日までの働き（秒）の表示。気象の値ではない"
+ },
+ "src/reading/monoFigs.tsx#shadowWords:Math.round": {
+  "kind": "other",
+  "n": 2,
+  "why": "共通ページの棒の影の長さ（センチ・メートル）の表示。気象の値ではない"
+ },
+ "src/reading/monoSky.ts#indexOf:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "共通ページの図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/noonParts.ts#noonParts:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "秋分の図 2 と共通ページ三章の図の、角度の差を 1 周の中に戻す割り算。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#playAt:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの図の再生が、始めてからの時間でどの目盛りまで進んだか（整数の番号）。test/data/play-speed.test.ts が見る。気象の値ではない"
  },
  "src/reading/playFigs.tsx#arcSeries:Math.round": {
   "kind": "other",
@@ -1026,6 +1141,41 @@
   "kind": "geom",
   "n": 2,
   "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#idx:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立夏の図の、日付を一年の何日目かに直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#curve:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立夏の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#rikkaTables:toFixed": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立夏の補足の表の、真昼の太陽の高さ（度、0.1 度）。test/data/rikka-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立秋の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#HalfWayFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 1 の、輪の線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#upright:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、縦の線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/reading/risshunFigs.tsx#SunReturnFig:toFixed": {
   "kind": "geom",
@@ -1051,6 +1201,81 @@
   "kind": "geom",
   "n": 2,
   "why": "読みものの立春の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rittouFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立冬の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/rittouFigs.tsx#edge:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立冬の図の、図 1 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rittouFigs.tsx#TwoEndsFig:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの立冬の図の、図 1 の、時刻の目盛りを 30 分ごとに置く。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#lengthWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の図の、昼の長さの差（分）の表示。「同じくらい」の判定は丸める前の差でする。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#BandShiftFig:Math.ceil": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの秋分の図 1 の、窓の中の 15 分ごとの目盛りのはじめ。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの秋分の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/shubunFigs.tsx#shubunTable:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの秋分の補足の表の、時刻の差（分）の表示。丸める前の時刻の差から 1 回だけ。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#stepOf:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの春分の図 1 の、目印の時刻をスライダーのきざみ（0.01 分）へ寄せる。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの春分の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#placeName:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、場所（度）を手前の節気の場所（15 度ごと）へ寄せる。名前を選ぶためで、数は出さない。test/data/sun-path.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#sideWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#line:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの通り道の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#SunPathFig:Math.ceil": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、線に置く印の初めの場所（45 度ごと）。置き場所だけで、数は出さない。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#SunPathFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの通り道の図の、線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",

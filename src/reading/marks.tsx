@@ -3,7 +3,7 @@
 // 図は本文と資料で言えることだけを描く。数（年・角度・月・日付）は記事の TOJI_FACTS から読み、図の中に数を直書きしない。
 // 線の太さ・字の大きさ・色は reading.css のクラスで決める（ここでは形だけ。デザインシステムの段に沿わせる）。
 import type { ReactNode } from "react";
-import { TOJI_FACTS as F, type Section } from "./toji";
+import { TOJI_FACTS as F, type Article, type Section } from "./toji";
 import { DayArcDoor, fromNov1, SeasonDoor } from "./playFigs";
 
 export { fromNov1 };
@@ -59,6 +59,16 @@ export const THEME_ICON: Record<Theme, ReactNode> = {
     </Icon>
   ),
 };
+
+/** 季節の節の印：雪の結晶は冬の話（冬至・立冬）だけ。ほかの季節の話は、どの季節にも寄らない、四つに分けた輪。 */
+const FOUR_SEASONS = (
+  <Icon>
+    <circle cx="12" cy="12" r="8" />
+    <path d="M12 4v16M4 12h16" />
+    <circle className="rd-ic-fill" cx="12" cy="4" r="1.6" />
+  </Icon>
+);
+export const themeIcon = (theme: Theme, season: Article["season"]): ReactNode => (theme === "季節" && season !== "winter" ? FOUR_SEASONS : THEME_ICON[theme]);
 
 /** 項目（本文の小見出し）の印。鍵は小見出しの字そのまま（字を変えたら、ここも変える。試験が照らす）。 */
 export const HEADING_ICON: Record<string, ReactNode> = {

@@ -1,0 +1,25 @@
+/* 共通ページ「季節の、ものさし」（MonosashiSheet・monoFigs）。節の頭は漢数字の短冊だけ、地の空の色は移さない（季節の空と同じ）。 */
+.rd-mono .rd-section > p, .rd-mono-p { white-space: pre-line; } /* 段落の中の改行は、原稿の行のまま */
+.rd-mono .rd-section:not(.rd-mono-after) h3 { flex-direction: row; align-items: stretch; gap: var(--space-6); }
+.rd-mono .rd-tz { min-height: 0; justify-content: center; }
+.rd-mono .rd-tz-title { font-weight: var(--weight-bold); }
+.rd-mono .rd-mono-after { margin-top: calc(var(--space-9) * 2); }
+.rd-mono .rd-mono-title { margin-top: var(--space-9); }
+.rd-mono .rd-mono-title, .rd-mono .rd-meta { text-align: center; }
+.rd-mono > .rd-meta { margin-bottom: var(--space-8) !important; }
+.rd-mono .rd-toc ol::before { display: none; }
+.rd-mono .rd-toc .rd-num { flex: none; width: 1.6em; text-align: center; }
+.rd-mono-go-head { margin: var(--space-6) 0 0 !important; font-size: var(--size-xs); color: var(--ink-tertiary); }
+.rd-mono .rd-go { margin-top: var(--space-3); }
+.rd-mono-note { margin: var(--space-4) 0; }
+/* 図 */
+.rd-door-mini .rd-mo-band { stroke-width: var(--space-5); stroke-linecap: butt; }
+.rd-door-mini .rd-mo-band-sub { stroke: var(--ink-tertiary); }
+.rd-mo-thin { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.rd-mo-dash { stroke-dasharray: 3 4; }
+.rd-mo-dash-long { stroke-dasharray: 9 4; }
+.rd-mo-year { stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
+.rd-door-mini .rd-mo-old { stroke-width: var(--stroke-select); }
+.rd-mo-shadow { stroke: var(--ink-tertiary); stroke-width: var(--space-3); stroke-linecap: butt; }
+.rd-mo-stick { stroke: var(--ink-primary); stroke-width: var(--stroke-focus); }
+.rd-door-mini .rd-mo-window { fill: none; }

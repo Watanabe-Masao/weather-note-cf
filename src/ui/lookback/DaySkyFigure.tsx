@@ -1,7 +1,7 @@
 // 一日の空（きのうの振り返り、docs/lookback.md 3 章・9 章）：1 時間ごとの天気の帯、気温の線、日差しの強さ（日射量）、雨。
 // 伝えることは「空がどう移り変わったか」。数は、1 時間ごとの記録のいちばん高い値・低い値と、日差しと雨のいちばん大きい値だけ。
 // 日差しの棒は、どの日も同じ目盛り（上の端が 1,000W/㎡）：日どうしを見比べられる。色は CSS の項目の色（lookback.css）。
-import type { LookbackArticle, LookbackSky } from "../../../shared/lookback";
+import { LOOKBACK_SKIES, type LookbackArticle, type LookbackForecast, type LookbackSky } from "../../../shared/lookback";
 import { formatNumber } from "../../../shared/numbers";
 import { tickWidth } from "../figures/figures";
 import { midWithin, wordBox, wordsAt } from "../figures/scale";
@@ -153,8 +153,8 @@ export function DaySkyFigure({ day, compact = false }: { day: LookbackArticle["d
 }
 
 /** 帯の色の説明（その日に出た天気だけ）。full のときは、夜の晴れと、0.5mm に届かない雨の印も。 */
-export function SkyKey({ day, full = false }: { day: LookbackArticle["day"]; full?: boolean }) {
-  const seen = (["clear", "cloud", "rain", "snow", "thunder"] as const).filter((s) => day.sky.includes(s));
+export function SkyKey({ day, fc, full = false }: { day: LookbackArticle["day"]; /** 予報の帯も並べる図では、予報にだけ出た天気も説明する。 */ fc?: LookbackForecast; full?: boolean }) {
+  const seen = LOOKBACK_SKIES.filter((s) => day.sky.includes(s) || fc?.three.some((t) => t.as === s));
   const night = full && day.sky.some((s, i) => s === "clear" && (i < 6 || i >= 18));
   return (
     <span className="lb-key">

@@ -120,18 +120,22 @@ export type Block =
   | { k: "h3"; text: string }
   | { k: "band"; label: string; band: Band; speech: string }
   | { k: "caption"; text: string }
+  /** ほかのページへの 1 行（ReadingSheet の links に引く鍵）。 */
+  | { k: "link"; link: "equinoxDays" }
   /**
    * 挿絵（情景の絵。史料・写真・説明の図ではない）。art は ReadingSheet が絵の URL に引く鍵、alt は読み上げの文、
    * credit は絵の下に「挿絵」と並べて出す作った人。数字も出典の印も持たない（試験が照らす）。
    */
-  | { k: "art"; art: "toji-culture" | "risshun-mame"; alt: string; credit: string }
+  | { k: "art"; art: "toji-culture" | "risshun-mame" | "shunbun-botamochi" | "rikka-yunomi" | "geshi-madogiwa" | "risshu-fuurin" | "shubun-kage" | "rittou-kotatsu"; alt: string; credit: string }
   /** 節の締めの一文（受け取り）。画面では余白の中に置く「ひと息」の一文。 */
   | { k: "lead"; s: Sentence }
+  /** 歌。行は文の \n で分ける。字は底本のまま（直さない）。 */
+  | { k: "verse"; s: Sentence }
   /**
    * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
    * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
    */
-  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" };
+  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" | "ninetyWindow" | "twoNineties" | "twoBands" | "tiltedEarth" | "bandsApart" | "sunPath" | "stickShadow" | "halfWay" | "heatTop" | "bandShift" | "noonYear" | "twoEnds" | "returnOrder" };
 
 export interface Section {
   id: string;
@@ -155,7 +159,7 @@ export interface Article {
   /** 節気の読み（扉の小さな字）。 */
   kana: string;
   /** 節気の ID（shared/solarTerms.ts）。扉の「前後の節気」を読む。 */
-  termId: "toji" | "risshun";
+  termId: "toji" | "risshun" | "shunbun" | "rikka" | "geshi" | "risshu" | "shubun" | "rittou";
   /** 季節の差し色（tokens の --season-*）。 */
   season: "spring" | "summer" | "autumn" | "winter";
   title: string;
@@ -164,7 +168,7 @@ export interface Article {
   intro: readonly Sentence[][];
   sections: readonly Section[];
   questions: readonly Question[];
-  /** 計算の補足（たたむ、500 字まで、S35）。 */
+  /** 計算の補足（たたむ、500 字まで、S35。立春・春分・立夏・夏至は足した段の出どころの分で 800 字まで、test/data/ の …-facts）。 */
   notes: readonly Sentence[];
   sources: readonly { id: string; name: string; url: string | null }[];
 }
@@ -617,5 +621,5 @@ export const TOJI: Article = {
 
 /** 台帳の全部の文（前書き・本文・補足）。問いと図の字は別に持つ。 */
 export function sentencesOf(a: Article = TOJI): Sentence[] {
-  return [...a.intro.flat(), ...a.sections.flatMap((s) => s.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []))), ...a.notes];
+  return [...a.intro.flat(), ...a.sections.flatMap((s) => s.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" || b.k === "verse" ? [b.s] : []))), ...a.notes];
 }

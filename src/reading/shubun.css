@@ -1,0 +1,5 @@
+/* 秋分の図（shubunFigs）：一日の帯。一年の真昼の線（太い）と、それを動かす二つの分（細い）。 */
+.rd-door-mini .rd-band-now { stroke-width: var(--space-5); stroke-linecap: butt; }
+.rd-door-mini .rd-band-before { fill: none; }
+.rd-dr-year { stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
+.rd-dr-thin { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }

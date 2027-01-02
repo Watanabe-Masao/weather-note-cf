@@ -26,19 +26,28 @@ const elsOfOp = (id: string): Element[] => {
 
 // ── 画面につながっているか（12/23）：アプリの入口と、サーバーで決める札の出口から import をたどって届くファイル（読み込みを後にする import("…") も含む）。
 const APP_ENTRY = resolve(ROOT, "src/main.tsx");
-const fileOf = (from: string, spec: string): string | null => {
-  const base = resolve(dirname(from), spec);
+/** 同じ問いの答えを覚える。表は行ごとに全部のファイルをたどるので、そのつど読むと CI で 16〜31 秒かかり、30 秒の限りを越えた（2027-01-02）。走る間にファイルは変わらない。 */
+const once = <T>(f: (key: string) => T) => {
+  const kept = new Map<string, T>();
+  return (key: string): T => {
+    if (!kept.has(key)) kept.set(key, f(key));
+    return kept.get(key)!;
+  };
+};
+const textOf = once((file) => readFileSync(file, "utf8"));
+const fileAt = once((base): string | null => {
   for (const p of [base, `${base}.ts`, `${base}.tsx`, resolve(base, "index.ts"), resolve(base, "index.tsx")]) if (existsSync(p) && statSync(p).isFile()) return p;
   return null;
-};
-const importsOf = (file: string): { spec: string; names: string[] }[] => {
-  const t = readFileSync(file, "utf8");
+});
+const fileOf = (from: string, spec: string): string | null => fileAt(resolve(dirname(from), spec));
+const importsOf = once((file): { spec: string; names: string[] }[] => {
+  const t = textOf(file);
   const out: { spec: string; names: string[] }[] = [];
   for (const m of t.matchAll(/import\s+(?:type\s+)?(?:\{([^}]*)\}|[\w*\s,]+)?\s*(?:from\s*)?"(\.[^"]+)"/g)) out.push({ spec: m[2]!, names: (m[1] ?? "").split(",").map((x) => x.replace(/^\s*type\s+/, "").split(/\s+as\s+/)[0]!.trim()).filter(Boolean) });
   for (const m of t.matchAll(/export\s+(?:type\s+)?\{([^}]*)\}\s*from\s*"(\.[^"]+)"/g)) out.push({ spec: m[2]!, names: m[1]!.split(",").map((x) => x.replace(/^\s*type\s+/, "").split(/\s+as\s+/)[0]!.trim()).filter(Boolean) });
   for (const m of t.matchAll(/import\(\s*"(\.[^"]+)"\s*\)/g)) out.push({ spec: m[1]!, names: [] });
   return out;
-};
+});
 /** サーバーで決める札の出口（worker/src/cardDoor.ts）。札の文は画面に出るので、ここから使う型も「画面にある」と数える。 */
 const CARD_ENTRY = resolve(ROOT, "worker/src/cardDoor.ts");
 /** サーバーで計算した答えの出口（worker/src/answers/）。画面が /api/feel-today で受け取って描くので、ここから使う型も「画面にある」と数える（12/29）。 */
@@ -63,7 +72,7 @@ const WPE_DIR = resolve(ROOT, "shared/wpe");
 const screenOfOp = (id: string): string[] => {
   const ids = MEANINGS.filter((m) => m.op.startsWith(`${id}@`)).map((m) => `"${m.id}"`);
   const names = OP_ENTRIES[id] ?? [];
-  return [...REACH].filter((f) => !f.startsWith(WPE_DIR) && (importsOf(f).some((i) => i.names.some((n) => names.includes(n))) || ids.some((x) => readFileSync(f, "utf8").includes(x)))).map(rel).sort();
+  return [...REACH].filter((f) => !f.startsWith(WPE_DIR) && (importsOf(f).some((i) => i.names.some((n) => names.includes(n))) || ids.some((x) => textOf(f).includes(x)))).map(rel).sort();
 };
 /** WPE の外の場所を画面が使うファイル：届くファイルのうち、その名前をその場所から import するもの。場所が src にあり届くなら、その場所も。 */
 const screenOfOutside = (at: string): string[] => {

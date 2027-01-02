@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 import { LOOKBACK_LIMITS, type LookbackArticle, type LookbackPosGraph, readLookbackArticle } from "../../shared/lookback";
 import { tickWidth } from "../../src/ui/figures/figures";
 import { pairAt } from "../../src/ui/figures/scale";
-import { DaySkyFigure } from "../../src/ui/lookback/DaySkyFigure";
+import { DaySkyFigure, SkyKey } from "../../src/ui/lookback/DaySkyFigure";
 import { PosFig } from "../../src/ui/lookback/PosFig";
 import { ForecastAxisFig, PrevFig } from "../../src/ui/lookback/SideFigs";
 
@@ -58,6 +58,22 @@ describe("記事の面の図の字の置き場", () => {
   });
   it.each(Object.entries(made.variants))("位置の図：%s", (_, graph) => {
     expect(bad(pos(graph))).toEqual([]);
+  });
+  it("図の中の数：数えた物（回・日）は整数、測った値と端数のある平均は小数 1 桁", () => {
+    const text = (v: number, unit: string) => renderToStaticMarkup(pos({ kind: "series", unit, s: [{ d: "1/5", v: 11 }, { d: "1/6", v }], marks: [1] }));
+    expect(text(24, "回")).toContain("1/6 24回");
+    expect(text(4.9, "日")).toContain("1/6 4.9日");
+    expect(text(13, "℃")).toContain("1/6 13.0℃");
+    expect(text(9, "時間")).toContain("1/6 9.0時間");
+  });
+  it("一日の空の帯：みぞれは雪と分けて、名前も印も「みぞれ」", () => {
+    const day = { ...made.article.day, sky: made.article.day.sky.map((_, i) => (i === 20 ? ("sleet" as const) : ("clear" as const))) };
+    const html = renderToStaticMarkup(createElement(DaySkyFigure, { day })) + renderToStaticMarkup(createElement(SkyKey, { day }));
+    expect(html).toContain("21時 みぞれ");
+    expect(html).toContain('class="lb-sky sleet"');
+    expect(html).not.toContain("雪");
+    const fc = { ...made.article.forecast!, three: [{ h: 0, sky: "みぞれ", wind: "", as: "sleet" as const }] };
+    expect(renderToStaticMarkup(createElement(SkyKey, { day: made.article.day, fc }))).toContain("みぞれ");
   });
   it("位置の図：この日が幅のどこにあっても（端・すぐ外・まん中）", () => {
     const out: string[] = [];

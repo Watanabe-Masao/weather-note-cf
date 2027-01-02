@@ -5,7 +5,7 @@ import { createElement, type ReactElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, it, vi } from "vitest";
 import type { WeatherRow } from "../../shared/types";
-import { FlowFigure, RangeFigure } from "../../src/ui/figures/figures";
+import { FlowFigure, RangeFigure, tickWidth } from "../../src/ui/figures/figures";
 import { clearTexts, ruled } from "../../src/ui/figures/scale";
 import { axisOf } from "../../src/ui/todayAnswer/tiles";
 import { renderPart } from "../support/renderPart";
@@ -39,6 +39,14 @@ it("日ごとの気圧の札：一日の動きが 0.1hPa でも 40hPa でも、�
     if (n !== 2 || gap < ROOM) out.push(`${lo}〜+${w}：${n} つ、間 ${gap}`);
   }
   expect(out).toEqual([]);
+});
+
+it("日ごとの気圧の札：4 桁の数字の左が、図の外に出ない（2026-01-01〜09 で「1020」の左が 2px 切れた）", () => {
+  for (const [lo, hi] of [[985, 992], [1008.2, 1014.6], [1020, 1024]] as const) {
+    const ends = [...pressure(lo, hi).matchAll(/data-ytick="[^"]*">.*?<text[^>]* x="([^"]+)"[^>]*>([^<]*)</g)].map((m) => Number(m[1]) - tickWidth(m[2]!));
+    expect(ends.length).toBe(2);
+    expect(Math.min(...ends)).toBeGreaterThanOrEqual(0);
+  }
 });
 
 it("今日の気温の流れと、前後 3 日の幅：寒暖差がいくつでも重ならない", () => {

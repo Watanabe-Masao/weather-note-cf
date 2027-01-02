@@ -5,7 +5,7 @@
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
+import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, themeIcon } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
@@ -32,6 +32,10 @@ export interface Reading {
   figs: Readonly<Record<string, { fig: ReactNode; caption: string }>>;
   heads?: Readonly<Record<Section["theme"], { fig: ReactNode; caption: string }>>;
   arcs: DoorArcs;
+  /** 計算の補足の終わりに置く表（補足の文が表を指す話だけ。本文には表を置かない）。 */
+  tables?: ReactNode;
+  /** 本文の途中に置く、ほかのページへの 1 行。 */
+  links?: Readonly<Record<string, ReactNode>>;
 }
 // 道は 0–320 × 0–132 の模式の中。地平線 y=112。冬至の道は低く短く、夏至の道は高く長い。
 const TOJI_READING: Reading = {
@@ -171,7 +175,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
           {a.sections.map((s, i) => (
             <li key={s.id}>
               <Button kind="quiet" className="rd-toc-item" onClick={() => jump(s.id)}>
-                <span className="rd-ic">{THEME_ICON[s.theme]}</span>
+                <span className="rd-ic">{themeIcon(s.theme, a.season)}</span>
                 <span className="rd-theme">
                   <span className="rd-num">{NUM[i]}</span>
                   {s.theme}
@@ -198,7 +202,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
                   <span key={j}>{c}</span>
                 ))}
               </span>
-              <span className="rd-ic">{THEME_ICON[s.theme]}</span>
+              <span className="rd-ic">{themeIcon(s.theme, a.season)}</span>
             </span>
             <span className="sr-only">{s.theme}　</span>
             <SectionTitle title={s.title} />
@@ -243,6 +247,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
               </li>
             ))}
           </ul>
+          {reading.tables}
         </details>
         <details className="rd-fold">
           <summary>出典</summary>
@@ -325,7 +330,7 @@ function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
         <Phrases text={a.title} lines />
       </h2>
       <p className="rd-meta">
-        {a.themes}　約 {a.minutes} 分
+        {a.themes}　<span className="rd-tail">約 {a.minutes} 分</span>
       </p>
     </header>
   );
@@ -337,7 +342,7 @@ function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
  * 読点・句点が行末に来た塊だけ半字詰める（行末の空きで中央が右へずれて見える）。行の途中の読点は詰めない（「,」のように見える）。
  * 行末かどうかは画面で測る（次の塊が下の行にあるか）。lines では文の中の句点・？のあとで改行する（ひと息の一文・題）。
  */
-function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boolean }) {
+export function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
@@ -348,8 +353,19 @@ function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boole
       for (const k of kids) delete k.dataset.end;
       kids.forEach((k, i) => {
         const next = kids[i + 1];
-        if (/[、。]$/.test(k.textContent ?? "") && (!next || next.offsetTop > k.offsetTop)) k.dataset.end = "";
+        if (!/[、。]$/.test(k.textContent ?? "") || (next && next.offsetTop <= k.offsetTop)) return;
+        k.dataset.end = "";
       });
+      // 詰めた半字ぶんで折れ方が変わり、行の途中になった塊は戻す（戻すとまた変わることがあるので、落ち着くまで）
+      for (let changed = true; changed; ) {
+        changed = false;
+        kids.forEach((k, i) => {
+          const next = kids[i + 1];
+          if (k.dataset.end == null || !next || next.offsetTop > k.offsetTop) return;
+          delete k.dataset.end;
+          changed = true;
+        });
+      }
     };
     mark();
     if (typeof ResizeObserver === "undefined") return;
@@ -388,6 +404,12 @@ function BlockOf({ b, reading, sources, className }: { b: Block; reading: Readin
       return (
         <p className="rd-lead">{refsOf(b.s).length ? <S s={b.s} sources={sources} /> : <Phrases text={b.s.text} id={b.s.id} lines />}</p>
       );
+    case "verse":
+      return (
+        <p className="rd-verse">
+          <S s={b.s} sources={sources} />
+        </p>
+      );
     case "h3":
       return (
         <h4>
@@ -395,6 +417,8 @@ function BlockOf({ b, reading, sources, className }: { b: Block; reading: Readin
           <span>{b.text}</span>
         </h4>
       );
+    case "link":
+      return reading.links?.[b.link];
     case "caption":
       return <p className="rd-note">{b.text}</p>;
     case "band":
@@ -427,7 +451,7 @@ export function refsInParagraph(s: readonly Sentence[]): Map<string, string[]> {
 }
 
 /** 段落。文がどれも情景の段落は、左に細い線を引いて一段淡く（情景と事実の文を見分ける）。節の頭の問いは rd-ask。 */
-function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources; className?: string }) {
+export function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources; className?: string }) {
   const refs = refsInParagraph(s);
   const scene = s.every((x) => x.kind === "情景");
   const cls = [className, scene ? "rd-scene" : undefined].filter(Boolean).join(" ");
@@ -441,10 +465,12 @@ function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources
 }
 
 /** 文：印は文の最後の字と組にして、印だけが行頭に落ちないようにする（U04）。 */
-function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
+export function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
   if (!refs.length) return <span data-s={s.id}>{s.text}</span>;
-  const head = s.text.slice(0, -1);
-  const tail = s.text.slice(-1);
+  // 終わりの句点（と閉じかっこ）だけが次の行の頭に落ちないよう、その前の 1 字から印までを 1 つに保つ
+  const at = s.text.search(/[^、。？」』）\u200b][、。？」』）\u200b]*$/);
+  const head = s.text.slice(0, at);
+  const tail = s.text.slice(at);
   return (
     <span data-s={s.id}>
       {head}

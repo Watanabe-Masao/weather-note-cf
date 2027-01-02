@@ -124,6 +124,26 @@
     "n": 1,
     "cls": "weather"
   },
+  "src/reading/monoFigs.tsx#NoonSplitFig:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの真昼の図の、いちばん遅い日・早い日の印を置く所を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/monoFigs.tsx#NoonSplitFig:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの真昼の図の、いちばん遅い日・早い日の印を置く所を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/monoSky.ts#peakOf:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの図の、平年の気温がいちばん高い（低い）日の帯を置く所を選ぶ。値は平年値の写しのまま。札や記事の判定には使わない"
+  },
+  "src/reading/monoSky.ts#tiltOf:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "共通ページの年を動かす図の、自転軸の傾きの式の項を足す。気象の値ではない"
+  },
   "src/reading/playFigs.tsx#DayArcDoor.mean:Math.max": {
     "n": 1,
     "cls": "draw",
@@ -144,6 +164,36 @@
     "cls": "draw",
     "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
   },
+  "src/reading/rikkaFigs.tsx#curve:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の図の線を、図の高さに合わせる目盛り。気象の値は変えない"
+  },
+  "src/reading/rikkaFigs.tsx#curve:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の図の線を、図の高さに合わせる目盛り。気象の値は変えない"
+  },
+  "src/reading/rikkaFigs.tsx#ninetySums:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の昼の長さ・平年の気温の九十日の合計の、いちばん大きい物を選ぶ（図と表の説明のための計算。札や記事の判定には使わない）"
+  },
+  "src/reading/risshuFigs.tsx#HeatTopFig.scale:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立秋の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
+  },
+  "src/reading/risshuFigs.tsx#HeatTopFig.scale:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立秋の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
+  },
+  "src/reading/risshuFigs.tsx#heatSeries:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立秋の図 2 と補足の表の、平年の気温が一年でいちばん高い値を選ぶ（図と表の説明のための計算。札や記事の判定には使わない）"
+  },
   "src/reading/risshunFigs.tsx#WarmReturnFig.scale:Math.max": {
     "n": 1,
     "cls": "draw",
@@ -153,6 +203,41 @@
     "n": 1,
     "cls": "draw",
     "why": "読みものの立春の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
+  },
+  "src/reading/rittouFigs.tsx#TwoEndsFig.range:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1（日の出・日の入りの線を、左右の窓の幅に合わせる）。気象の値は変えない"
+  },
+  "src/reading/rittouFigs.tsx#TwoEndsFig.range:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1（日の出・日の入りの線を、左右の窓の幅に合わせる）。気象の値は変えない"
+  },
+  "src/reading/rittouFigs.tsx#edgeSeries:reduce": {
+    "n": 2,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1 と補足の表の、日の入りがいちばん早い日・日の出がいちばん遅い日を選ぶ（天文の計算。札や記事の判定には使わない）"
+  },
+  "src/reading/rittouFigs.tsx#warmBack:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の補足の表の、平年の気温が一年でいちばん低い値を選ぶ（表の説明のための計算。札や記事の判定には使わない）"
+  },
+  "src/reading/shunbunFigs.tsx#twelveSeries:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの春分の図 2 の、昼の長さが十二時間にいちばん近い日（輪の印の場所）。丸める前の長さで選ぶ。気象の値は変えない"
+  },
+  "src/reading/soraFigs.tsx#(top):Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの季節の空の図 1 の、色を割り振る両端（空の青の記録の、いちばん濃い月と淡い月）を選ぶ。札や記事の判定には使わない"
+  },
+  "src/reading/soraFigs.tsx#(top):Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの季節の空の図 1 の、色を割り振る両端（空の青の記録の、いちばん濃い月と淡い月）を選ぶ。札や記事の判定には使わない"
   },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
@@ -437,6 +522,11 @@
   "src/ui/chart/useChartRoom.ts#useChartRoom.measure:Math.max": {
     "n": 1,
     "cls": "draw"
+  },
+  "src/ui/figures/figures.tsx#yLeft:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "縦のものさしの左の幅を、目盛りの字の幅の見積もりに合わせて決める（描画）"
   },
   "src/ui/figures/heat.tsx#HeatBars:Math.max": {
     "n": 1,

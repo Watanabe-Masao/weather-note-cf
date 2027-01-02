@@ -23,7 +23,11 @@ img.event-pic { object-fit: contain; }
 /* 四角い絵が無い種類：帯の絵の左（天体と主役）を四角く切り出す。文字は見せない。 */
 .event-pic.crop { overflow: hidden; border-radius: var(--radius-lg); }
 .event-pic.crop img, .event-pic.crop svg { display: block; height: 100%; width: auto; max-width: none; margin-left: -15%; }
-.event-glow { position: absolute; inset: -25%; border-radius: 50%; background: radial-gradient(circle at 56% 40%, var(--ev-glow) 0, transparent 38%); opacity: 0.35; mix-blend-mode: screen; pointer-events: none; animation: ev-pulse 2.7s ease-in-out infinite; }
+/* 月の光の場所（--glow-at）は、四角い絵の月の中心。光の箱は絵の 1.5 倍なので、（25 ＋ 絵の中の %）÷ 1.5。ふつうは月が左 59%・上 35% あたり。
+   月の場所が違う絵は、下の行で教える。端に寄った絵は、光が箱の丸い縁で切れないよう小さくする（e2e/event.py が絵の月と比べる）。 */
+.event-glow { position: absolute; inset: -25%; border-radius: 50%; background: radial-gradient(circle at var(--glow-at, 56% 40%), var(--ev-glow) 0, transparent var(--glow-size, 38%)); opacity: 0.35; mix-blend-mode: screen; pointer-events: none; animation: ev-pulse 2.7s ease-in-out infinite; }
+.event-stage-pic:has(> [src^="/event/wolf-icon"]) { --glow-at: 32% 32%; --glow-size: 25%; }
+.event-stage-pic:has(> [src^="/event/snow-icon"]) { --glow-at: 49% 32%; }
 .event-stage-text { display: grid; gap: var(--space-1); animation: ev-fade 900ms var(--ease-standard) 350ms both; }
 .event-stage-text small { font-size: var(--size-xs); letter-spacing: 0.12em; color: var(--ink-secondary); }
 .event-stage-text b { font-size: var(--size-xl); font-weight: var(--weight-bold); line-height: 1.15; letter-spacing: 0.04em; text-shadow: 0 0 var(--space-6) var(--ev-glow); text-wrap: balance; }

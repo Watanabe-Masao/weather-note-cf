@@ -28,4 +28,48 @@ export const TOJI_ENTRY_STAGES: readonly SolsticeStage[] = ["before", "day", "af
 export const RISSHUN_PUBLISHED = false;
 /** 記事の題と読む目安の分（入口と記事の両方がここを読む）。 */
 export const RISSHUN_TITLE = "同じ長さの、ちがう昼";
-export const RISSHUN_MINUTES = 4;
+export const RISSHUN_MINUTES = 6;
+
+/** 春分の回（第 3 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SHUNBUN_PUBLISHED = false;
+export const SHUNBUN_TITLE = "最後のひとかけらまで、昼";
+export const SHUNBUN_MINUTES = 6;
+
+/** 立夏の回（第 4 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RIKKA_PUBLISHED = false;
+export const RIKKA_TITLE = "いちばん長い、九十日";
+export const RIKKA_MINUTES = 6;
+
+/** 夏至の回（第 5 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const GESHI_PUBLISHED = false;
+export const GESHI_TITLE = "朝のほうへ、長い昼";
+export const GESHI_MINUTES = 6;
+
+/** 立秋の回（第 6 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RISSHU_PUBLISHED = false;
+export const RISSHU_TITLE = "半分来て、まだ三分の一";
+export const RISSHU_MINUTES = 6;
+
+/** 秋分の回（第 7 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SHUBUN_PUBLISHED = false;
+export const SHUBUN_TITLE = "同じ昼の、ちがう時刻";
+export const SHUBUN_MINUTES = 7;
+
+/** 立冬の回（第 8 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RITTOU_PUBLISHED = false;
+export const RITTOU_TITLE = "先に暮れて、先に戻る";
+export const RITTOU_MINUTES = 6;
+
+/** 季節の空（節気の話ではない 1 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SORA_PUBLISHED = false;
+export const SORA_TITLE = "空が、高くなるころ";
+export const SORA_MINUTES = 5;
+
+/** 共通ページ（8 話と季節の空をつなぐ）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。題は仮。 */
+export const MONOSASHI_PUBLISHED = false;
+export const MONOSASHI_TITLE = "季節の、ものさし";
+export const MONOSASHI_MINUTES = 12;
+
+/** 暦の豆知識「春分の日と秋分の日は、どう決まる？」（独立の 1 枚）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const EQUINOX_DAYS_PUBLISHED = false;
+export const EQUINOX_DAYS_TITLE = "春分の日と秋分の日は、どう決まる？";

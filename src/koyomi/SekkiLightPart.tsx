@@ -1,18 +1,40 @@
 // 節気の扉の「昼の光の一瞬」：挿絵 → 見出し → 情景 → 発見 → 次へ渡す一行（文は sekkiLight.ts、決まりは docs/koyomi.md 3e）。
 // 段の名前（情景・発見）は画面に出さない。冬至だけは、仕組みを受け持つ公開中の読みものへの入口を置く。
 import { useState } from "react";
-import { RISSHUN_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
+import { GESHI_TITLE, MONOSASHI_TITLE, RIKKA_TITLE, RISSHU_TITLE, RISSHUN_TITLE, RITTOU_TITLE, SHUBUN_TITLE, SHUNBUN_TITLE, SORA_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
+import { EquinoxGo } from "../reading/EquinoxGo";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { ReadingSheet, RisshunSheet } from "../ui/lazyScreens";
+import { GeshiSheet, MonosashiSheet, ReadingSheet, RikkaSheet, RisshuSheet, RisshunSheet, RittouSheet, ShubunSheet, ShunbunSheet, SoraSheet } from "../ui/lazyScreens";
 import type { SekkiLight } from "./sekkiLight";
 import { BookText } from "./BookText";
 import { Colophon } from "./Colophon";
 
 const ART_FILES = import.meta.glob<string>("./art/sekki-*.webp", { eager: true, import: "default" });
 
+/**
+ * 下書きの読みものの入口（節気の名 → 入口の字・題・シート）。本番の build では、この字と題ごと消える（src/reading/catalog.ts の …_PUBLISHED、scripts/reading-drafts.mjs が見張る）。
+ * 公開するときは、その話をここから外し、冬至と同じ形で条件の外に置く。
+ */
+const DRAFTS = import.meta.env.DEV
+  ? new Map([
+      ["立春", { kicker: "空の読みもの　立春", title: RISSHUN_TITLE, Sheet: RisshunSheet }],
+      ["春分", { kicker: "空の読みもの　春分", title: SHUNBUN_TITLE, Sheet: ShunbunSheet }],
+      ["立夏", { kicker: "空の読みもの　立夏", title: RIKKA_TITLE, Sheet: RikkaSheet }],
+      ["夏至", { kicker: "空の読みもの　夏至", title: GESHI_TITLE, Sheet: GeshiSheet }],
+      ["立秋", { kicker: "空の読みもの　立秋", title: RISSHU_TITLE, Sheet: RisshuSheet }],
+      ["秋分", { kicker: "空の読みもの　秋分", title: SHUBUN_TITLE, Sheet: ShubunSheet }],
+      ["立冬", { kicker: "空の読みもの　立冬", title: RITTOU_TITLE, Sheet: RittouSheet }],
+      // 節気の話ではない 1 話。入口の場所はまだ決まっていないので、下書きの間だけ、秋の空の話に近い寒露の扉に仮に置く
+      ["寒露", { kicker: "空の読みもの　季節の空", title: SORA_TITLE, Sheet: SoraSheet }],
+      // 8 話をつなぐ共通ページ。入口の場所はまだ決まっていないので、下書きの間だけ、読みものの無い雨水の扉に仮に置く
+      ["雨水", { kicker: "空の読みもの　共通ページ", title: MONOSASHI_TITLE, Sheet: MonosashiSheet }],
+    ])
+  : null;
+
 export function SekkiLightPart({ term, light }: { term: string; light: SekkiLight }) {
   const [reading, setReading] = useState(false);
+  const draft = DRAFTS?.get(term);
   return (
     <>
       <figure className="koyomi-story-art">
@@ -50,18 +72,24 @@ export function SekkiLightPart({ term, light }: { term: string; light: SekkiLigh
           </Button>
         </section>
       )}
-      {/* 立春の回は下書き：開発の画面だけに入口を出す（src/reading/catalog.ts の RISSHUN_PUBLISHED） */}
-      {import.meta.env.DEV && term === "立春" && (
+      {/* 下書きの回：開発の画面だけに入口を出す */}
+      {draft && (
         <section className="koyomi-sekki-link" aria-label="読みものへ">
           <Button kind="quiet" aria-haspopup="dialog" onClick={() => setReading(true)}>
-            <small>空の読みもの　立春</small>
-            <b>{RISSHUN_TITLE}</b>
+            <small>{draft.kicker}</small>
+            <b>{draft.title}</b>
             <ChevronIcon dir="right" />
           </Button>
         </section>
       )}
+      {/* 暦の豆知識（下書き）：読みものを開かない人にも届くように、春分と秋分の扉に置く */}
+      {import.meta.env.DEV && (term === "春分" || term === "秋分") && (
+        <section className="koyomi-sekki-link" aria-label="暦の豆知識へ">
+          <EquinoxGo />
+        </section>
+      )}
       {reading && term === "冬至" && <ReadingSheet onClose={() => setReading(false)} />}
-      {reading && term === "立春" && RisshunSheet && <RisshunSheet onClose={() => setReading(false)} />}
+      {reading && draft?.Sheet && <draft.Sheet onClose={() => setReading(false)} />}
     </>
   );
 }

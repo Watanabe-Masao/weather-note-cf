@@ -3,8 +3,8 @@
 // 画面はこの形だけを読む（記事の置き場の形は知らない）。文は記事のまま出し、アプリの側では作らない・直さない。
 // 数と図の元（4 つの数・1 時間ごとの記録・前の日の予報）は、送る道具が材料から移す。書く役は書かない。
 
-/** 1 時間ごとの天気（気象庁の時別値の天気の欄をまとめた 5 つ）。null はその時刻の記録が無い。 */
-export const LOOKBACK_SKIES = ["clear", "cloud", "rain", "snow", "thunder"] as const;
+/** 1 時間ごとの天気（気象庁の時別値の天気の欄をまとめた 6 つ。みぞれは雨と雪が混ざった物なので、雪と分ける）。null はその時刻の記録が無い。 */
+export const LOOKBACK_SKIES = ["clear", "cloud", "rain", "sleet", "snow", "thunder"] as const;
 export type LookbackSky = (typeof LOOKBACK_SKIES)[number];
 
 type Hours<T> = (T | null)[];
@@ -57,7 +57,7 @@ export interface LookbackForecast {
   sameMax: number | null;
   sameMin: number | null;
   /** 3 時間ごとの予報（h＝始まりの時刻、天気と風向は発表の言葉。temp＝その時刻の気温の予報、高知）。 */
-  /** as＝予報の天気の言葉を、帯の 5 つの色にまとめた物（送る道具が決める。読めない言葉には付かない）。 */
+  /** as＝予報の天気の言葉を、帯の色にまとめた物（送る道具が決める。読めない言葉には付かない）。 */
   three: { h: number; sky: string; wind: string; temp?: number; as?: LookbackSky }[];
   /** 支える図「予報と記録を同じ軸に」を出す（図の役が選んだ日だけ。数は three と day から描く）。 */
   axis?: true;

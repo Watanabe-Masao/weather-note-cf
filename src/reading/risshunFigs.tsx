@@ -3,8 +3,8 @@
 //   2 戻る昼、戻らない気温：昼の長さは立春で立冬の高さに戻り、平年の気温はそこから 2〜3 か月かかる。
 import { useMemo, useState } from "react";
 import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
-import { formatNumber } from "../../shared/numbers";
 import { Chip } from "../ui/kit";
+import { deg1 } from "./figWords";
 import { addDays, ARC_MODEL, md, Says, Scrub, T } from "./playFigs";
 import { RISSHUN_DAYS as D } from "./risshun";
 import { RISSHUN_NORMALS } from "./risshunNormals";
@@ -115,8 +115,6 @@ const hm = (min: number) => {
   const m = Math.round(min);
   return `${Math.floor(m / 60)}時間${m % 60}分`;
 };
-/** 平年値（0.1℃ を 1 とした整数）を、小数 1 桁の字に。 */
-const deg1 = (t: number) => formatNumber(t / 10, 1).replace("-", "−");
 
 export function warmSeries(town: (typeof RISSHUN_NORMALS)[number]) {
   const at = stationLatLon(town.blockNo)!;
@@ -127,8 +125,9 @@ export function warmSeries(town: (typeof RISSHUN_NORMALS)[number]) {
   const idx = (d: string) => list.findIndex((x) => x.date === d);
   const ritto = idx(D.ritto);
   const risshun = idx(D.risshun);
-  /** 立春のあと、立冬の日の平年値以上に初めてなる日。 */
-  const back = list.findIndex((x, k) => k > risshun && x.t >= list[ritto]!.t);
+  /** 立春のあと、立冬の日の平年値に届き、そのあと下回らない、最初の日（6 月から次の立冬までは RISSHUN_REST_MIN を試験で見る）。
+   *  届いたあとでもう一度下回る町があっても、最後に下回った日の次の日を返す。 */
+  const back = list.findLastIndex((x, k) => k > risshun && x.t < list[ritto]!.t) + 1;
   return { list, ritto, risshun, back };
 }
 

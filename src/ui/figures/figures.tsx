@@ -127,8 +127,9 @@ export function Ruler({ g, start, mid: wanted, end, midX }: { g: { x0: number; x
   );
 }
 
-/** 縦のものさしを出すか（s は字を出さない）と、そのときの左の幅。 */
-export const yLeft = (size: FigureSize, ticks?: readonly number[]) => (ticks?.length && size !== "s" ? FIGURE.yAxis.width : FIGURE.pad);
+/** 縦のものさしを出すか（s は字を出さない）と、そのときの左の幅。ふだんは決まった幅で、4 桁の気圧（「1020」）のように字が入りきらないときだけ、字に合わせて広げる。 */
+export const yLeft = (size: FigureSize, ticks?: readonly number[], format: (v: number) => string = String) =>
+  ticks?.length && size !== "s" ? Math.max(FIGURE.yAxis.width, ...ticks.map((v) => tickWidth(format(v)) + FIGURE.yAxis.gap)) : FIGURE.pad;
 
 /**
  * 縦のものさし（12/19 渡辺さん「物差しを入れて欲しい」）：目盛りの高さに細い点線を引き、左に数を書く。目盛りの値は呼ぶ側が渡す
@@ -330,7 +331,7 @@ export function AmountBars({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="amount-bars" left={yLeft(size, ticks)}>
+    <Frame size={size} label={label} kind="amount-bars" left={yLeft(size, ticks, format)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -385,7 +386,7 @@ export function ShareRing({ size = "s", color, share: part, compare = null, chil
 
 export function RangeFigure({ size = "m", color, scale, days, ticks, format, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 縦のものさしの目盛りと、その書き方。 */ ticks?: readonly number[]; format?: (v: number) => string; /** 日ごとの下と上。on＝この日（項目の色）。null は値が無い。 */ days: ({ lo: number; hi: number; on?: boolean } | null)[]; start?: string; end?: string; label: string }) {
   return (
-    <Frame size={size} label={label} kind="range" left={yLeft(size, ticks)}>
+    <Frame size={size} label={label} kind="range" left={yLeft(size, ticks, format)}>
       {(g) => {
         const n = days.length || 1;
         const step = (g.x1 - g.x0) / n;
@@ -448,7 +449,7 @@ export function FlowFigure({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="flow" left={yLeft(size, ticks)}>
+    <Frame size={size} label={label} kind="flow" left={yLeft(size, ticks, format)}>
       {(g) => {
         const n = Math.max(2, points.length);
         const xOf = (i: number) => r2(g.x0 + (i / (n - 1)) * (g.x1 - g.x0));
@@ -496,7 +497,7 @@ export function FlowFigure({
 
 export function RankFigure({ size = "m", color, scale, values, on, ticks, format, start, end, label }: { size?: FigureSize; color: string; scale: FigureScale; /** 縦のものさしの目盛りと、その書き方。 */ ticks?: readonly number[]; format?: (v: number) => string; /** 並べた順の値（並べるのは呼ぶ側）。 */ values: number[]; /** この日の番号（0 から）。 */ on: number | null; start?: string; end?: string; label: string }) {
   return (
-    <Frame size={size} label={label} kind="rank" left={yLeft(size, ticks)}>
+    <Frame size={size} label={label} kind="rank" left={yLeft(size, ticks, format)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;

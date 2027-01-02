@@ -9,12 +9,12 @@ import { FactCard } from "../figures/FactCard";
 import { tickWidth } from "../figures/figures";
 import { midWithin, wordBox, wordsAt } from "../figures/scale";
 import { LookbackTable } from "./FindFig";
+import { figNumber } from "./figNumber";
 import { LOOKBACK_WORDS as W } from "./words";
 
 type Series = Extract<LookbackPosGraph, { kind: "series" }>;
 type Rank = Extract<LookbackPosGraph, { kind: "rank" }>;
 type Ruler = Extract<LookbackPosGraph, { kind: "ruler" }>;
-const f1 = (v: number) => formatNumber(v, 1);
 const PW = 320;
 const PAD = 8;
 /** 順位の図の、この日の棒の太さの下限。 */
@@ -30,7 +30,7 @@ function markGroups(g: Series): { ids: number[]; text: string }[] {
   }
   return groups.map((ids) => {
     const ps = ids.map((i) => g.s[i]!);
-    const lo = f1(Math.min(...ps.map((p) => p.v))), hi = f1(Math.max(...ps.map((p) => p.v)));
+    const lo = figNumber(Math.min(...ps.map((p) => p.v)), g.unit), hi = figNumber(Math.max(...ps.map((p) => p.v)), g.unit);
     const days = ps.length > 1 ? `${ps[0]!.d}〜${ps[ps.length - 1]!.d}` : ps[0]!.d;
     return { ids, text: `${days} ${lo === hi ? hi : `${lo}〜${hi}`}${g.unit}` };
   });
@@ -106,7 +106,7 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
   const thin = bw - gap < ME;
   const h = (v: number) => Math.max(2, ((H - T - B) * Math.min(v, top)) / top);
   const over = all.findIndex((v) => v > top);
-  const here = `${W.posHere} ${f1(g.v)}${g.unit}`;
+  const here = `${W.posHere} ${figNumber(g.v, g.unit)}${g.unit}`;
   // この日の字は棒の右。右に入りきらない（少ない方の端の）日は、棒の上に右端でそろえる。
   const hx = PAD / 2 + bw * (g.at + 1) + 3;
   const inside = hx + tickWidth(here) <= PW;
@@ -120,7 +120,7 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
       {thin && !inside && <line className="lb-pos-lead" x1={meX} x2={meX} y1={H - B - h(g.v) - 2} y2={hereY + 4} />}
       {over >= 0 && (
         <text className="lb-axis" x={PAD / 2 + bw * (over + 1) + 2} y={T - 10}>
-          {`${f1(all[over]!)}${g.unit}（${W.posOver}）`}
+          {`${figNumber(all[over]!, g.unit)}${g.unit}（${W.posOver}）`}
         </text>
       )}
       <text className="lb-num rain" x={inside ? hx : PW} y={hereY} textAnchor={inside ? "start" : "end"}>
@@ -140,7 +140,7 @@ function RankGraph({ g, label }: { g: Rank; label: string }) {
 function RulerGraph({ g, label }: { g: Ruler; label: string }) {
   const L = 14;
   const x = (v: number) => L + ((PW - L * 2) * (v - g.axis[0])) / (g.axis[1] - g.axis[0]);
-  const band = `${W.posBand} ${f1(g.band[0])}〜${f1(g.band[1])}${g.unit}`, here = `${W.posHere} ${f1(g.v)}${g.unit}`;
+  const band = `${W.posBand} ${figNumber(g.band[0], g.unit)}〜${figNumber(g.band[1], g.unit)}${g.unit}`, here = `${W.posHere} ${figNumber(g.v, g.unit)}${g.unit}`;
   const bandX = midWithin((x(g.band[0]) + x(g.band[1])) / 2, tickWidth(band), 0, PW), hereX = midWithin(x(g.v), tickWidth(here), 0, PW);
   // 2 つの字が横に並ばないときは、帯の字を 1 段上に（この日の字は、点のすぐ上のまま）。
   const lift = Math.abs(bandX - hereX) < (tickWidth(band) + tickWidth(here)) / 2 + 4 ? 15 : 0;
