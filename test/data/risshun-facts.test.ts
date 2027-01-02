@@ -36,6 +36,12 @@ const PREDICATES: Record<string, (c: Case) => boolean> = {
 };
 
 describe("立春の読みもの：空の計算", () => {
+  it("本文が言う立春の日時は、アプリの暦要項の写しと同じ", () => {
+    const t = termsOfYear(2027)!.find((x) => x.ja === "立春")!;
+    const [m, d, hh, mm] = [t.date.slice(5, 7), t.date.slice(8, 10), t.at.slice(0, 2), t.at.slice(3, 5)].map(Number);
+    const text = sentencesOf(RISSHUN).find((x) => x.id === "ko-05")!.text.replace(/\s/g, "");
+    expect(text).toContain(`2027年の立春は、${m}月${d}日の${hh}時${mm}分`);
+  });
   it("くらべる日は暦要項の表と同じ", () => {
     expect([termDate(2026, "立冬"), termDate(2026, "冬至"), termDate(2027, "立春")]).toEqual([D.ritto, D.toji, D.risshun]);
   });
