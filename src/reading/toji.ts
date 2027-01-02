@@ -448,6 +448,13 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "se-04", text: "陸や海は太陽の熱をたくわえ、ゆっくりとしか冷めません。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "land and oceans absorb heat and release it slowly")] },
+            {
+              id: "se-12",
+              text: "昼が長くなり始めても、手放す熱が受け取る熱より多いあいだは、寒さが深まります。",
+              kind: "資料",
+              voice: "事実",
+              support: [src("S2", "考え方", "This is caused by the temperature responding to the balance of incoming and outgoing radiation.")],
+            },
             { id: "se-05", text: "主にそのため、気温は日差しより遅れてついてくるのです。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "primarily（気温が日差しより遅れる主なわけ）")] },
           ],
         },
@@ -579,6 +586,7 @@ const ARTICLE: Article = {
     { id: "M1", name: `気象庁「過去の気象データ検索」。地点を選び「平年値（日ごとの値）」の 1・2 月の表（${NORMAL_STATIONS}）`, url: "https://www.data.jma.go.jp/stats/etrn/index.php" },
     { id: "M2", name: "気象庁「2020 年平年値 解説」", url: "https://www.data.jma.go.jp/stats/mdrr/normal/2020/doc/kaisetsu.pdf" },
     { id: "S1", name: "Inside Science（米国物理学協会）「Solstice, Shmolstice: Why the Coldest Days Are Still to Come」", url: "https://www.aip.org/inside-science/solstice-shmolstice-why-the-coldest-days-are-still-to-come" },
+    { id: "S2", name: "College of DuPage 気象の学習ページ「Variability of incoming solar radiation: What causes the seasons?」", url: "https://weather.cod.edu/sirvatka/seasons.html" },
     { id: "F1", name: "農林水産省「行事食について」", url: "https://www.maff.go.jp/j/syokuiku/kodomo_navi/learn/event.html" },
     { id: "F2", name: "農林水産省 北海道農政事務所「冬の行事と料理」（北海道の食ごよみ）", url: "https://www.maff.go.jp/hokkaido/suishin/shokuiku/huyu_gyoji.html" },
     { id: "F4", name: "コトバンク「一陽来復」（デジタル大辞泉・精選版 日本国語大辞典）", url: "https://kotobank.jp/word/%E4%B8%80%E9%99%BD%E6%9D%A5%E5%BE%A9-433829" },
