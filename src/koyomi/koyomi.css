@@ -143,17 +143,29 @@
 .koyomi-door-ask .koyomi-ask-a { margin-top: var(--space-5); }
 .koyomi-door-ask .koyomi-ask-a small { display: block; margin-top: var(--space-3); font-size: var(--size-xs); color: var(--ink-tertiary); }
 .koyomi-ring-today { fill: var(--surface-overlay); stroke: var(--ink-primary); stroke-width: var(--stroke-select); }
-.koyomi-ring-side { position: absolute; top: 50%; left: 31%; transform: translate(-50%, -50%); display: grid; justify-items: center; font-size: var(--size-xs); line-height: 1.2; color: var(--ink-tertiary); pointer-events: none; }
+/* 44%：真ん中より少し上。50% だと、長い読みの候（390 の幅で 72 のうち 17、320 で 43）で読みの行と重なる（1/2 に 72 候 × 幅 320・360・390・430 で 0 を確かめた） */
+.koyomi-ring-side { position: absolute; top: 44%; left: 31%; transform: translate(-50%, -50%); display: grid; justify-items: center; font-size: var(--size-xs); line-height: 1.2; color: var(--ink-tertiary); pointer-events: none; }
 .koyomi-ring-side i { font-style: normal; }
 .koyomi-ring-side.is-grow { color: var(--season-light); }
 .koyomi-ring-side:not(.is-grow) { left: 69%; }
+/* いまの節気の行（SekkiRow.tsx）：輪の下、候の行の上。四角い挿絵で候の丸と見分け、二至二分・四立は絵を大きくする。 */
+.btn.quiet.koyomi-sekki-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; margin: var(--space-7) 0 0; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
+.koyomi-sekki-row-art { flex: none; width: 20%; height: auto; aspect-ratio: 1; border-radius: var(--radius-md); object-fit: cover; background: var(--surface-inset); }
+.is-main > .koyomi-sekki-row-art { width: 32%; aspect-ratio: 4 / 3; }
+.koyomi-sekki-row-text { flex: 1; display: grid; gap: var(--space-1); min-width: 0; }
+.koyomi-sekki-row-text small, .koyomi-sekki-row-text span { font-size: var(--size-xs); font-weight: var(--weight-regular); color: var(--ink-tertiary); }
+.koyomi-sekki-row-text span { color: var(--ink-secondary); }
+.koyomi-sekki-row-text .koyomi-sekki-row-read { display: grid; margin-top: var(--space-2); color: var(--ink-primary); }
+.koyomi-sekki-row-text b { font-size: var(--size-xl); font-weight: var(--weight-bold); letter-spacing: 0.06em; line-height: 1.2; }
+.koyomi-sekki-row.btn svg { flex: none; color: var(--ink-tertiary); }
+.btn.quiet.koyomi-sekki-row:active:not(:disabled) { background: var(--surface-inset); }
 /* 候の話の入口（KouStory.tsx KouRow）：輪の下の押せる行。小さな丸い挿絵・節気と候と始まる日・名前と読み・›。緑は使わない。 */
-.btn.quiet.koyomi-kou-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; min-height: calc(var(--tap-min) + var(--space-7)); margin: var(--space-7) 0 0; padding: var(--space-6) var(--space-7) var(--space-6) var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
-.koyomi-kou-row-art { flex: none; width: 56px; height: 56px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
+.btn.quiet.koyomi-kou-row { display: flex; align-items: center; gap: var(--space-6); width: 100%; height: auto; min-height: var(--tap-min); margin: var(--space-5) 0 0; padding: var(--space-4) var(--space-7) var(--space-4) var(--space-6); border: var(--stroke-hair) solid var(--line-soft); border-radius: var(--radius-lg); background: var(--surface-raised); color: var(--ink-primary); text-align: left; white-space: normal; }
+.koyomi-kou-row-art { flex: none; width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background: var(--surface-inset); }
 .koyomi-kou-row-text { flex: 1; display: grid; gap: var(--space-1); min-width: 0; }
 .koyomi-kou-row-text small, .koyomi-kou-row-text span, .koyomi-story-next small { font-weight: var(--weight-regular); }
 .koyomi-kou-row-text small { font-size: var(--size-xs); color: var(--ink-tertiary); font-variant-numeric: tabular-nums; }
-.koyomi-kou-row-text b { font-size: var(--size-xl); font-weight: var(--weight-bold); letter-spacing: 0.06em; line-height: 1.2; }
+.koyomi-kou-row-text b { font-size: var(--size-md); font-weight: var(--weight-bold); letter-spacing: 0.06em; line-height: 1.2; }
 .koyomi-kou-row-text span { font-size: var(--size-xs); color: var(--ink-secondary); }
 .koyomi-kou-row.btn svg { flex: none; color: var(--ink-tertiary); }
 /* 候の話（KouStory）：読みもののページ。上に 72 候の目盛り、題は縦に積む、挿絵と文は同じ左右の余白、段の間は広く。 */
