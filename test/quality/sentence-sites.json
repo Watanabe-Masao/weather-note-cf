@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 60,
+ "max": 61,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -292,15 +292,20 @@
    "when": "記事の面の決まった一行を主張へ移すとき",
    "why": "一日の最高・最低が 1 時間ごとの記録の端から離れた日の一行（値は材料から移した 2 つをそのまま言う）、図の注、予報の引用の見出し（発表の日時）"
   },
+  "src/reading/figWords.ts": {
+   "area": "画面の文",
+   "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/shunbun-facts.test.ts と rikka-facts.test.ts が平年値と計算で見る）",
+   "why": "読みものの図の、昼の長さ（N時間N分）と差（N分N秒）の言葉。下書きで、本番の画面にはまだ出ない"
+  },
+  "src/reading/rikkaFigs.tsx": {
+   "area": "画面の文",
+   "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/rikka-facts.test.ts が平年値と計算で見る）",
+   "why": "立夏の読みものの図 2 と補足の表の読み取り（平年の気温 N℃、立秋が N℃高い）。下書きで、本番の画面にはまだ出ない"
+  },
   "src/reading/risshunFigs.tsx": {
    "area": "画面の文",
    "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/risshun-facts.test.ts が平年値と計算で見る）",
    "why": "立春の読みものの図 2 の読み取り（平年の気温 N℃、立冬より N℃低い）。下書きで、本番の画面にはまだ出ない"
-  },
-  "src/reading/shunbunFigs.tsx": {
-   "area": "画面の文",
-   "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの言葉と数は test/data/shunbun-facts.test.ts が計算で見る）",
-   "why": "春分の読みものの図 1・図 2 の読み取り（日の入りの N分前、昼の長さ N時間N分、十二時間との差 N分N秒）。下書きで、本番の画面にはまだ出ない"
   }
  }
 }

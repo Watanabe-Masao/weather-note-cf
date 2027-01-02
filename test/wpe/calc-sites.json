@@ -144,6 +144,21 @@
     "cls": "draw",
     "why": "読みものの科学の扉の模式図（日の出・日の入りの天文の計算から、図の基準と折り返しの日を描く）。気象の値ではない"
   },
+  "src/reading/rikkaFigs.tsx#curve:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の図の線を、図の高さに合わせる目盛り。気象の値は変えない"
+  },
+  "src/reading/rikkaFigs.tsx#curve:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の図の線を、図の高さに合わせる目盛り。気象の値は変えない"
+  },
+  "src/reading/rikkaFigs.tsx#ninetySums:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立夏の昼の長さ・平年の気温の九十日の合計の、いちばん大きい物を選ぶ（図と表の説明のための計算。札や記事の判定には使わない）"
+  },
   "src/reading/risshunFigs.tsx#WarmReturnFig.scale:Math.max": {
     "n": 1,
     "cls": "draw",

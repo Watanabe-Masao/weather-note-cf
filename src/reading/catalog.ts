@@ -34,3 +34,8 @@ export const RISSHUN_MINUTES = 6;
 export const SHUNBUN_PUBLISHED = false;
 export const SHUNBUN_TITLE = "最後のひとかけらまで、昼";
 export const SHUNBUN_MINUTES = 6;
+
+/** 立夏の回（第 4 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RIKKA_PUBLISHED = false;
+export const RIKKA_TITLE = "いちばん長い、九十日";
+export const RIKKA_MINUTES = 6;

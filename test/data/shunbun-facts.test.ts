@@ -7,7 +7,8 @@ import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { addDays } from "../../src/reading/playFigs";
 import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
 import { SHUNBUN, SHUNBUN_DAYS as D } from "../../src/reading/shunbun";
-import { dayLength, gapWords, LIFT, SHUNBUN_TOWNS, SINK, SLIVER, SLIVER_MARKS, sliverAt, sliverWords, SUN_R, twelveSeries } from "../../src/reading/shunbunFigs";
+import { dayLength, gapWords } from "../../src/reading/figWords";
+import { LIFT, SHUNBUN_TOWNS, SINK, SLIVER, SLIVER_MARKS, sliverAt, sliverWords, SUN_R, twelveSeries } from "../../src/reading/shunbunFigs";
 import { SHUNBUN_READING } from "../../src/reading/ShunbunSheet";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 
