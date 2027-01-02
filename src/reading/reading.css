@@ -111,7 +111,7 @@
 .rd h4 { display: flex; align-items: center; gap: var(--space-5); margin: var(--space-9) 0 var(--space-4); font-size: var(--size-lg); font-weight: var(--weight-bold); line-height: 1.5; }
 
 /* 出典の印：文の終わりの小さな字。押すと吹き出し。読む面では目立たせない。 */
-.rd-tail { white-space: nowrap; }
+.rd-tail { white-space: nowrap; } /* 文の終わりの 1 字・句点・出典の印、扉の「約 n 分」を、行の境で分けない */
 .rd .btn.rd-ref { position: relative; display: inline; min-height: 0; margin: 0; padding: 0 var(--space-2); border: none; background: none; font: inherit; line-height: inherit; color: var(--ink-tertiary); vertical-align: baseline; cursor: pointer; }
 /* 押せる範囲は 44px（字の大きさは変えない）。 */
 .rd .btn.rd-ref::after { content: ""; position: absolute; left: 50%; top: 50%; width: var(--tap-min); height: var(--tap-min); transform: translate(-50%, -50%); }

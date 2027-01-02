@@ -328,7 +328,7 @@ function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
         <Phrases text={a.title} lines />
       </h2>
       <p className="rd-meta">
-        {a.themes}　約 {a.minutes} 分
+        {a.themes}　<span className="rd-tail">約 {a.minutes} 分</span>
       </p>
     </header>
   );
@@ -351,8 +351,19 @@ function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boole
       for (const k of kids) delete k.dataset.end;
       kids.forEach((k, i) => {
         const next = kids[i + 1];
-        if (/[、。]$/.test(k.textContent ?? "") && (!next || next.offsetTop > k.offsetTop)) k.dataset.end = "";
+        if (!/[、。]$/.test(k.textContent ?? "") || (next && next.offsetTop <= k.offsetTop)) return;
+        k.dataset.end = "";
       });
+      // 詰めた半字ぶんで折れ方が変わり、行の途中になった塊は戻す（戻すとまた変わることがあるので、落ち着くまで）
+      for (let changed = true; changed; ) {
+        changed = false;
+        kids.forEach((k, i) => {
+          const next = kids[i + 1];
+          if (k.dataset.end == null || !next || next.offsetTop > k.offsetTop) return;
+          delete k.dataset.end;
+          changed = true;
+        });
+      }
     };
     mark();
     if (typeof ResizeObserver === "undefined") return;
@@ -452,8 +463,10 @@ function P({ s, sources, className }: { s: readonly Sentence[]; sources: Sources
 /** 文：印は文の最後の字と組にして、印だけが行頭に落ちないようにする（U04）。 */
 function S({ s, refs = refsOf(s), sources }: { s: Sentence; refs?: readonly string[]; sources: Sources }) {
   if (!refs.length) return <span data-s={s.id}>{s.text}</span>;
-  const head = s.text.slice(0, -1);
-  const tail = s.text.slice(-1);
+  // 終わりの句点（と閉じかっこ）だけが次の行の頭に落ちないよう、その前の 1 字から印までを 1 つに保つ
+  const at = s.text.search(/[^、。？」』）\u200b][、。？」』）\u200b]*$/);
+  const head = s.text.slice(0, at);
+  const tail = s.text.slice(at);
   return (
     <span data-s={s.id}>
       {head}
