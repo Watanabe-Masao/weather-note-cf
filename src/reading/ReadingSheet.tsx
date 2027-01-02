@@ -340,7 +340,7 @@ function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
  * 読点・句点が行末に来た塊だけ半字詰める（行末の空きで中央が右へずれて見える）。行の途中の読点は詰めない（「,」のように見える）。
  * 行末かどうかは画面で測る（次の塊が下の行にあるか）。lines では文の中の句点・？のあとで改行する（ひと息の一文・題）。
  */
-function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boolean }) {
+export function Phrases({ text, id, lines }: { text: string; id?: string; lines?: boolean }) {
   const ref = useRef<HTMLSpanElement>(null);
   useLayoutEffect(() => {
     const el = ref.current;
