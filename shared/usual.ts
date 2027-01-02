@@ -29,6 +29,9 @@ export interface UsualScale {
   period: string;
 }
 
+/** 物差しを作った期間の最後の月（"2026-10"）。 */
+export const usualTableEnd = (s: UsualScale): string => s.period.slice(-7);
+
 /** 値をその日の物差しに置いた答え：段・段の名前・物差し。 */
 export interface UsualAnswer {
   v: number;

@@ -21,7 +21,7 @@ import { dewMeanOf } from "../shared/dewMean";
 import { type CountClaim, shareOf, shareStateOf } from "../shared/claims/share";
 import { type SkyFlowClaim, type SkyForm, skyFlowOf } from "../shared/claims/skyFlow";
 import { type EdgeItem, edgeHoursOf, edgeTimeOf, type EdgeTimeClaim, type RainMarksClaim, rainMarksOf, type SunMarksClaim, sunMarksOf, tenNumber, type TenRow, tenRowOf, type TenSpan, WIND_RUN_MIN, type WindRunsClaim, windRunsOf, type WindSide } from "../shared/claims/tenMinutes";
-import { usualTempClaimOf } from "../shared/claims/usualTemp";
+import { type UsualTempClaim, usualTempClaimOf } from "../shared/claims/usualTemp";
 import { addDays, daysBetween } from "../shared/dates";
 import { DAY_KIND_NAME, DAY_KINDS, dayKindsOf, tallyKinds } from "../shared/dayKinds";
 import { isFixedDay } from "../shared/fixed";
@@ -310,7 +310,10 @@ function eveLine(c: Extract<SeasonSpreadClaim, { kind: "ok" }>): string {
   const { unit } = SPREAD_NAME[c.item];
   return `前の日は${c.v.toFixed(1)}${unit}${c.place ? `で、${SEASON_WHERE}の中では${spreadWord(c.item, c.place.step)}` : ""}。位置は前の日との比べではないので、前の日より大きく変わっても同じ側になることがある`;
 }
-const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の中の日（自分や後の日が混ざる）" } as const;
+const USUAL_TEMP_WHY: Record<Extract<UsualTempClaim, { kind: "none" }>["why"], string> = {
+  noValue: "その日の値が無い", target: "一日の値ではない", quality: "資料不足の値", guarantee: "観測でも予報でもない値", valueKind: "値の種類が合わない", noScale: "最近5年の表が無い地点", inTable: "表を作った期間の終わりまでの日（自分や後の日が表に混ざる）",
+};
+const RAIN_RANGE_WHY = { station: "最近5年の表が無い地点", noValue: "その日の雨の量が無い", inTable: "表を作った期間の終わりまでの日（自分や後の日が表に混ざる）" } as const;
 
 /** この月のここまでの、10mm以上の雨の日の割合と、いちばん多かった天気。月の初めの日は、期間がその日だけなので文にしない。 */
 function monthSharesOf(station: string, date: string, days: readonly AggDay[], now: string): Fact[] {
@@ -448,7 +451,7 @@ export function factsOf(x: FactsInput): Fact[] {
     for (const k of ["max", "min"] as const) {
       const c = usualTempClaimOf(date, dayValueClaim(row, station, k));
       const of = `${k === "max" ? "最高" : "最低"}気温の、この時季の中の段`;
-      out.push(c.kind === "ok" ? { type: "usualOf", of, ok: true, claim: { side: c.side, ...c.answer }, ...saidOf(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, { ...c, weight: usualWeightOf(c) }, { baseDate: date })) } : { type: "usualOf", of, ok: false, why: c.why });
+      out.push(c.kind === "ok" ? { type: "usualOf", of, ok: true, claim: { side: c.side, ...c.answer }, ...saidOf(sayOneOf(USUAL_TEMP_MAIN, USUAL_TEMP_BY_ID, { ...c, weight: usualWeightOf(c) }, { baseDate: date })) } : { type: "usualOf", of, ok: false, why: USUAL_TEMP_WHY[c.why] });
     }
     const rr = rainRangeOf({ station, date, v: typeof row.rain === "number" ? row.rain : null });
     const rrHead = { type: "rainRangeOf", of: "雨の、最近5年の前後30日（年ごとの同じ月日の前後）の中の位置" };

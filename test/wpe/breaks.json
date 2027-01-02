@@ -1452,6 +1452,17 @@
       "expect": "SP4"
     },
     {
+      "id": "UT-1",
+      "kind": "気温の物差しを作った期間の日（自分や後の日が混ざる）にも言う",
+      "file": "shared/claims/usualTemp.ts",
+      "from": "if (today.slice(0, 7) <= usualTableEnd(answer.scale)) return { kind: \"none\", why: \"inTable\" };",
+      "to": "",
+      "tests": [
+        "test/words/usual-temp.test.ts"
+      ],
+      "expect": "UT1b"
+    },
+    {
       "id": "SP-3",
       "kind": "露点の欠けた時刻を除いて平均する",
       "file": "shared/dewMean.ts",
