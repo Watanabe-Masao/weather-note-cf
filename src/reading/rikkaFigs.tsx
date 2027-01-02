@@ -4,7 +4,7 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import { Chip } from "../ui/kit";
-import { dayLength, deg1, gapWords } from "./figWords";
+import { dayLength, deg1, sizeWords } from "./figWords";
 import { addDays, md, Says, Scrub, T } from "./playFigs";
 import { RIKKA_DAYS as D } from "./rikka";
 import { YEAR_NORMALS } from "./yearNormals";
@@ -97,7 +97,7 @@ const NEAR = 10;
 export function windowWords(s: ReturnType<typeof lightYear>, i: number): string {
   const best = s.best[0]!;
   if (i === best) return "ここが、いちばん長い九十日";
-  return Math.abs(i - best) <= NEAR ? `いちばん長い所より、合計で${gapWords(s.sums[best]! - s.sums[i]!).slice(1)}短い` : "";
+  return Math.abs(i - best) <= NEAR ? `いちばん長い所より、合計で${sizeWords(s.sums[best]! - s.sums[i]!)}短い` : "";
 }
 
 export function NinetyWindowFig() {
@@ -120,7 +120,7 @@ export function NinetyWindowFig() {
         <path className="rd-dr-main" d={c.d} />
         <Axis y={BASE} />
       </svg>
-      <Scrub count={WINDOW_COUNT} value={i} set={setI} label={(k) => md(dateOf(k))} ticks={[AT.rikka]} name="九十日の窓" unit="始まりの日" per={2} />
+      <Scrub count={WINDOW_COUNT} value={i} set={setI} label={(k) => md(dateOf(k))} ticks={[AT.rikka]} name="九十日の窓" unit="始まりの日" />
       <Says
         date={`九十日の窓${words && `、${words}`}`}
         cells={[
@@ -164,7 +164,7 @@ const Table = ({ head, rows, children }: { head: readonly string[]; rows: readon
 export function compareWords(len: readonly number[], t: readonly number[]) {
   const light = len[AT.rikka]! - len[AT.risshu]!;
   const row = (name: string, i: number) => [`${name}（${slash(i)}）`, dayLength(len[i]! - 720), `${deg1(t[i]!)}℃`];
-  return [row("立夏", AT.rikka), row("立秋", AT.risshu), ["ちがい", `立${light > 0 ? "夏" : "秋"}が${gapWords(Math.abs(light)).slice(1)}長い`, `立秋が${deg1(t[AT.risshu]! - t[AT.rikka]!)}℃高い`]];
+  return [row("立夏", AT.rikka), row("立秋", AT.risshu), ["ちがい", `立${light > 0 ? "夏" : "秋"}が${sizeWords(light)}長い`, `立秋が${deg1(t[AT.risshu]! - t[AT.rikka]!)}℃高い`]];
 }
 
 /** その日が、昼の長い九十日・暑い九十日のどちらの中か。 */

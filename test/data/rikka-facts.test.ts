@@ -1,5 +1,6 @@
 // 空の読みもの「立夏」（第 4 話、下書き）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts と同じ考え）。
 // 文の言葉（「二、三日あと」「七度ほど」「ひと月半ほど」など）が指す範囲をここに置き、全部の地点・2025〜2027 年で成り立つことを見る。
+import { AstroTime, SearchMoonPhase } from "astronomy-engine";
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";
 import { solarTimes, stationLatLon } from "../../shared/sunTimes";
@@ -7,6 +8,7 @@ import { sekkiAskOf } from "../../src/koyomi/koyomiAsk";
 import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { addDays } from "../../src/reading/playFigs";
 import { RIKKA, RIKKA_DAYS as D } from "../../src/reading/rikka";
+import { sizeWords } from "../../src/reading/figWords";
 import { AT, compareWords, heatYear, insideWords, lightYear, noonHeight, rikkaTables, SPAN, windowWords, WINDOW_COUNT, YEAR_DAYS } from "../../src/reading/rikkaFigs";
 import { RIKKA_READING } from "../../src/reading/RikkaSheet";
 import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
@@ -19,7 +21,7 @@ const YEARS = [2025, 2026, 2027];
 const termOf = (y: number, ja: string) => termsOfYear(y)!.find((t) => t.ja === ja)!;
 const all = (stationList as { blockNo: string; name: string }[]).map((s) => ({ name: s.name, at: stationLatLon(s.blockNo)! }));
 const days = (a: string, b: string) => Math.round((Date.parse(b) - Date.parse(a)) / 86400000);
-const text = (id: string) => sentencesOf(RIKKA).find((x) => x.id === id)!.text.replace(/\s/g, "");
+const text = (id: string) => sentencesOf(RIKKA).find((x) => x.id === id)!.text.replace(/[\s\u200b]/g, "");
 const KAN = "〇一二三四五六七八九十";
 
 /** 1 地点 1 年ぶん。昼の長さは 1/1 から、次の年の 3/30 まで。 */
@@ -97,8 +99,20 @@ describe("立夏の読みもの：空の計算", () => {
     expect(text("ko-2")).toContain(`2027年の立夏は、${n[0]}月${n[1]}日の${n[2]}時${n[3]}分`);
     const h88 = addDays(termOf(2027, "立春").date, 87);
     expect(text("bu-3")).toBe(`2027年は${Number(h88.slice(5, 7))}月${Number(h88.slice(8))}日で、立夏の${KAN[days(h88, D.rikka)]}日前です。`);
-    expect(days(D.rikka, D.risshu)).toBe(94); // 補足「2027 年は 94 日」
-    expect(days("2027-05-05", D.rikka)).toBe(1); // 「五月五日は、立夏の前の日」
+    expect(text("no-04")).toContain(`2027年は${days(D.rikka, D.risshu)}日`);
+    expect(days("2027-05-05", D.rikka)).toBe(1);
+    expect(text("ku-10")).toContain("2027年の五月五日は、立夏の前の日です");
+  });
+  it("昔の暦の日付：朔から数えた四月一日と五月五日（2027 年。夏至をふくむ月が五月）", () => {
+    const newMoon = (from: string) => new Date(SearchMoonPhase(0, new AstroTime(new Date(`${from}T00:00:00+09:00`)), 40)!.date.getTime() + 9 * 3600_000).toISOString().slice(0, 10);
+    const [april, may] = [newMoon("2027-04-25"), newMoon("2027-05-20")];
+    expect(may < D.geshi && newMoon(addDays(may, 5)) > D.geshi).toBe(true);
+    const say = (d: string) => `${Number(d.slice(5, 7))}月${Number(d.slice(8))}日`;
+    const tango = say(addDays(may, 4));
+    expect(text("ku-7")).toContain(`2027年なら、${tango}にあたります`);
+    expect(april).toBe(D.rikka);
+    expect(text("no-07")).toContain(`昔の暦の四月一日が${say(april)}（立夏と同じ日）、五月五日が${tango}です`);
+    expect(text("ku-9")).toContain("六月九日をはさむ十日ほど"); // 6/5〜14
   });
   it("全部の地点・2025〜2027 年：計算の文の判定", () => {
     expect(text("no-01")).toContain(`${all.length}地点の2025〜2027年`);
@@ -112,6 +126,7 @@ describe("立夏の読みもの：空の計算", () => {
     expect(RIKKA.questions[0]!.a).toContain("立夏の二、三日あとに始まり、立秋の二、三日前に終わります");
     expect(text("sc-2")).toContain("三分の二ほど");
     expect(text("sc-7")).toContain("七度ほど低い");
+    expect(text("no-02")).toContain(`立夏と立秋の昼の差は、${Math.round(Math.max(...cases.map((c) => Math.abs(c.len[c.i("立夏")]! - c.len[c.i("立秋")]!))))}分ほどまで`);
   });
   it("計算の文の判定は、どれも試験にある。試験の判定は、どれも本文で使う", () => {
     const used = new Set(sentencesOf(RIKKA).flatMap((x) => (x.support ?? []).flatMap((u) => (u.type === "計算" ? [u.id] : []))));
@@ -132,7 +147,12 @@ describe("立夏の読みもの：平年値", () => {
   it("7 つの町：平年値の文の判定", () => {
     expect(heat.flatMap((h) => Object.entries(HEAT).flatMap(([id, ok]) => (ok(h) ? [] : [`${id} ${h.town}`])))).toEqual([]);
     expect(text("ki-3")).toContain("東京や大阪では、十度ほど");
-    expect(text("ku-9")).toContain("四度ほど高く");
+    expect(text("ki-3")).toContain("七つの町のどこでも立秋のほうが高く");
+    expect(text("ki-5")).toContain("昼の長い九十日がまん中まで来たころ、暑さの九十日が始まります");
+    expect(text("ki-6")).toContain("暑さの九十日は、まだ半ばです");
+    expect(text("no-05")).toContain(`${heat.filter((h) => h.best.length > 1).map((h) => h.town).join("と")}は、合計の同じ九十日が二つあり`);
+    expect(text("ku-9")).toContain(`${Object.keys(SUN.sun).join("や").replace("や高知", "、高知")}では`);
+    expect(text("ku-9")).toMatch(/四度ほど高く、日の照る時間は、一日に一時間あまり短く/);
     const [q1, q2] = [text("ki-1"), RIKKA.questions[1]!.a];
     expect([q1.includes("六月の半ばすぎから下旬、終わりは九月の半ばから下旬"), q2.includes("六月の半ばすぎから下旬"), text("ki-2").includes("ひと月半ほどあと")]).toEqual([true, true, true]);
     expect(Object.keys(SUN.sun)).toEqual(["東京", "大阪", "高知"]);
@@ -185,6 +205,7 @@ describe("立夏の読みもの：図", () => {
     expect(w.flatMap((x, i) => (x ? [i] : []))).toEqual(Array.from({ length: 21 }, (_, k) => b - 10 + k));
     expect(w[b - 1]).toBe("いちばん長い所より、合計で1分54秒短い");
     expect(w.filter((x) => x.includes("合計で0秒"))).toEqual([]);
+    expect(sizeWords(0.001)).toBe("0秒"); // 0 秒に丸まる差が、上の言葉になること
     expect(addDays("2027-01-01", WINDOW_COUNT - 1)).toBe("2027-10-03");
   });
   it("図 2：立夏と立秋のちがいは、丸める前どうしの差。どちらの九十日の中かの言葉", () => {
@@ -210,6 +231,9 @@ describe("立夏の読みもの：台帳と画面", () => {
     expect(blocks.flatMap((x) => (x.k === "fig" ? [x.fig] : [])).sort()).toEqual(Object.keys(RIKKA_READING.figs).sort());
     expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !RIKKA_READING.art[f])).toEqual([]);
     expect([text("no-05").includes("表にのせました"), !!RIKKA_READING.tables]).toEqual([true, true]);
+  });
+  it("地の空の色が移る 4 つの節（ReadingSheet の SKY_AT）が、順にそろう。欠けると色に段がつく", () => {
+    expect(RIKKA.sections.map((x) => x.id).filter((x) => ["science", "season", "culture", "life"].includes(x))).toEqual(["science", "season", "culture", "life"]);
   });
   it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 800 字まで", () => {
     const words = [...sentencesOf(RIKKA).map((s) => s.text), ...RIKKA.questions.flatMap((q) => [q.q, q.a])];

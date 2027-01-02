@@ -1005,22 +1005,22 @@
  "src/reading/figWords.ts#dayLength:Math.round": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの春分の図 2 の昼の長さ（分）。丸める前の長さを分に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
+  "why": "読みものの春分・立夏の図の昼の長さ（分）。丸める前の長さを分に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
  },
  "src/reading/figWords.ts#dayLength:Math.floor": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの春分の図 2 の昼の長さを、時間と分に分ける。気象の値ではない"
+  "why": "読みものの春分・立夏の図の昼の長さを、時間と分に分ける。気象の値ではない"
  },
- "src/reading/figWords.ts#gapWords:Math.round": {
+ "src/reading/figWords.ts#sizeWords:Math.round": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの春分の図 2 の、十二時間との差（秒）。丸める前の差を秒に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
+  "why": "読みものの春分・立夏の図の、長さの差（十二時間との差、九十日の合計の差、立夏と立秋の差。秒）。丸める前の差を秒に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
  },
- "src/reading/figWords.ts#gapWords:Math.floor": {
+ "src/reading/figWords.ts#sizeWords:Math.floor": {
   "kind": "other",
   "n": 1,
-  "why": "読みものの春分の図 2 の、十二時間との差を分と秒に分ける。気象の値ではない"
+  "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
  },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",

@@ -71,7 +71,7 @@ const ARTICLE: Article = {
       ],
     },
     {
-      id: "history",
+      id: "culture", // 原稿の札は「歴史・文化」。シートの地の空の色は science・season・culture・life の位置で移る（ReadingSheet の SKY_AT）
       theme: "歴史",
       title: "夏も、近づく",
       blocks: [
@@ -100,7 +100,7 @@ const ARTICLE: Article = {
         p(doc("ku-10", "菖蒲の湯には、いまは、立夏のころに入ります。2027 年の五月五日は、立夏の前の日です。", "R1")),
         p(say("ku-x7", "衣がえは、日付のほうが動きました。"), say("ku-x8", "端午は、日付が残り、まわりの季節が入れかわりました。")),
         p(scene("ku-x9", "立夏のころ、木の下の影は、うすい緑です。"), calc("sc-6c", "八月、昼が同じくらいの長さへ戻るころ、同じ木の下に、また影が落ちます。", "same_length")),
-        { k: "lead", s: both("ki-6", "そこで、光の夏は終わります。暑さの九十日は、まだ半ばです。", "hot_half", "R6") },
+        { k: "lead", s: both("ki-6", "そこで、\u200b光の夏は終わります。\u200b暑さの九十日は、\u200bまだ半ばです。", "hot_half", "R6") },
         p(say("ku-x10", "次の節気は、小満です。")),
       ],
     },

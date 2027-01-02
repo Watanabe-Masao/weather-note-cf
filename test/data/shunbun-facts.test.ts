@@ -202,6 +202,16 @@ describe("春分の読みもの：台帳と画面", () => {
     const i = blocks.findIndex((x) => x.k === "fig" && x.fig === "lastSliver");
     expect(blocks[i + 1]).toEqual({ k: "caption", text: "太陽は、沈むときでも、直接見つめないでください。" });
   });
+  it("祝日の段：年・祭りの名・資料と法律の言葉は、内閣府の頁のまま（1/2 に原稿の担当が原文から写した）", () => {
+    for (const [id, words] of [
+      ["bu-02", "国立天文台が、前の年の二月に官報で"],
+      ["bu-03", "昭和23年（1948年）"],
+      ["bu-03", "「春季皇霊祭（しゅんきこうれいさい）」"],
+      ["bu-04", "「自然のあらゆる生命が若々しく盛り上がる時」"],
+      ["bu-05", "「自然をたたえ、生物をいつくしむ」日"],
+      ["bu-06", "「祖先をうやまい、なくなった人々をしのぶ」日"],
+    ] as const) expect(text(id), id).toContain(words);
+  });
   it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 800 字まで", () => {
     const words = [...sentencesOf(SHUNBUN).map((s) => s.text), ...SHUNBUN.questions.flatMap((q) => [q.q, q.a])];
     expect(words.filter((t) => /今日|明日|昨日|きょう|あした|きのう/.test(t))).toEqual([]);
