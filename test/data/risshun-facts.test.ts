@@ -74,6 +74,12 @@ describe("立春の読みもの：平年の気温（7 つの町）", () => {
   });
   it("7 つの町、11 月 1 日〜5 月 31 日の 212 日がそろう", () => {
     expect(towns).toHaveLength(7);
+    // そろっているか：町は重ならず、地点の番号は地点の表にあり、写しは 11 月 1 日から 5 月 31 日まで
+    expect(new Set(towns.map(({ n }) => n.town)).size).toBe(7);
+    expect(new Set(towns.map(({ n }) => n.blockNo)).size).toBe(7);
+    expect(towns.filter(({ n }) => !(stationList as { blockNo: string }[]).some((x) => x.blockNo === n.blockNo))).toEqual([]);
+    expect(new Set(towns.map(({ n }) => n.t.join(","))).size).toBe(7);
+    for (const { s } of towns) expect([s.list[0]!.date.slice(5), s.list.at(-1)!.date.slice(5)]).toEqual(["11-01", "05-31"]);
     for (const { n, s } of towns) {
       expect(n.t, n.town).toHaveLength(212);
       expect(s.list.every((x) => Number.isInteger(x.t) && Number.isFinite(x.len)), n.town).toBe(true);
@@ -90,6 +96,9 @@ describe("立春の読みもの：平年の気温（7 つの町）", () => {
     expect(back[0]! >= "2027-04-11" && back[0]! <= "2027-04-20", back[0]).toBe(true);
     expect(back.at(-1)! >= "2027-05-01" && back.at(-1)! <= "2027-05-10", back.at(-1)).toBe(true);
     for (const { n, s } of towns) expect(s.list.slice(s.back).every((x) => x.t >= s.list[s.ritto]!.t), n.town).toBe(true);
+    // 補足が言う「五月末まで」は、この試験が見ている範囲（写しの終わり）と同じ
+    for (const { s } of towns) expect(s.list.at(-1)!.date.slice(5)).toBe("05-31");
+    expect(RISSHUN.notes.find((n) => n.id === "no-03")!.text).toContain("五月末まで下回らない日");
   });
   it("東京・大阪・高知は、桜の満開の平年日（補足の日）にまだ届いていない", () => {
     const note = RISSHUN.notes.find((x) => x.id === "no-04")!.text;
