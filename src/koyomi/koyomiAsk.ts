@@ -14,8 +14,8 @@ import { solarTimes } from "../../shared/sunTimes";
 import { termsOfYear } from "./koyomiNow";
 
 /** 輪の下に出す根拠の形。rise・set＝その時刻、len＝昼の長さ（節気の日と比べる）、pair＝北と南の町の昼の長さ、
- *  span＝昼の長い 90 日、shrink＝夏至から縮んだ昼、dusk＝日の入りと外の明るさが残る時刻、words＝言葉だけの答え（数は無い）。 */
-export type AskBasis = "rise" | "set" | "len" | "pair" | "span" | "shrink" | "dusk" | "words";
+ *  span＝昼の長い 90 日、shrink＝夏至から縮んだ昼、dusk＝日の入りと外の明るさが残る時刻、both＝日の出と日の入り、words＝言葉だけの答え（数は無い）。 */
+export type AskBasis = "rise" | "set" | "len" | "pair" | "span" | "shrink" | "dusk" | "both" | "words";
 
 export type KoyomiAsk = {
   kind: "turn" | "speed" | "sekki";
@@ -28,8 +28,6 @@ export type KoyomiAsk = {
   ref?: { name: string; date: string };
   /** 輪に細い金の弧で示す期間（立夏の 90 日）。 */
   span?: [string, string];
-  /** 小満：日の入りと、市民薄明の終わり（太陽の中心が −6°、分）。 */
-  dusk?: { set: number; end: number };
   /** 立秋：夏至から立秋までに縮んだ分と、秋分までに縮む分（分、丸め前）。 */
   shrink?: { done: number; all: number };
 };
@@ -222,11 +220,11 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
       if (!t) return null;
       return {
         kind: "sekki",
-        basis: "set",
+        basis: "both",
         date: t,
         ref: { name: "大寒", date: now.date },
         q: "冬至から大寒まで、大きく動くのは朝と夕方のどちら？",
-        a: `夕方です。日の入りは ${Math.round(sun(now.date).set - sun(t).set)} 分ほど遅くなります。日の出は、まだあまり動きません。`,
+        a: `夕方です。日の入りは ${Math.round(sun(now.date).set) - Math.round(sun(t).set)} 分ほど遅くなります。日の出は、その三分の一も動きません。`,
       };
     }
     case "啓蟄":
@@ -236,9 +234,8 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
       return {
         kind: "sekki",
         basis: "dusk",
-        dusk: { set: e.set, end: e.dusk },
         q: "日が沈んだあと、外の明るさはどれくらい残る？",
-        a: `晴れていれば、${Math.round(e.dusk - e.set)} 分ほど。春分のころより、少し長く残ります。`,
+        a: `晴れていれば、${Math.round(e.dusk) - Math.round(e.set)} 分ほど。春分のころより、少し長く残ります。`,
       };
     }
     case "芒種":
@@ -249,7 +246,7 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
       if (!s) return null;
       const at = now.ja === "芒種" ? extreme(s, w, "rise", "min") : extreme(s, w, "set", now.ja === "小暑" ? "max" : "min");
       const q = now.ja === "芒種" ? "一年でいちばん早い朝は、夏至の日？" : now.ja === "小暑" ? "一年でいちばん遅い夕暮れは、夏至の日？" : "一年でいちばん早い夕暮れは、冬至の日？";
-      return { kind: "sekki", basis: now.ja === "芒種" ? "rise" : "set", date: at, q, a: `いいえ。${md(at)} ごろ、${sol}${now.ja === "小暑" ? "のあとに" : "より前に"}来ます。` };
+      return { kind: "sekki", basis: now.ja === "芒種" ? "rise" : "set", date: at, q, a: `いいえ。${md(at)} ごろ、${sol}${now.ja === "小暑" ? "のあと" : "より前"}です。` };
     }
     case "寒露": {
       const s = dateOf(y, "秋分");
@@ -260,7 +257,7 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
         date: s,
         ref: { name: "寒露", date: now.date },
         q: "秋分から寒露まで、日の入りは何分早くなる？",
-        a: `${Math.round(sun(s).set - sun(now.date).set)} 分ほどです。半月で、それだけ夕方が早くなります。`,
+        a: `${Math.round(sun(s).set) - Math.round(sun(now.date).set)} 分ほどです。半月で、それだけ夕方が早くなります。`,
       };
     }
   }
@@ -271,37 +268,20 @@ export function sekkiAskOf(today: string, w: Where): KoyomiAsk | null {
 export function koyomiAskOf(today: string, w: Where, placeName: string): KoyomiAsk {
   const sekki = sekkiAskOf(today, w);
   if (sekki) return sekki;
-  const y = +today.slice(0, 4);
-  const sol = [y - 1, y, y + 1]
-    .flatMap((yy) => termsOfYear(yy) ?? [])
-    .filter((t) => t.ja === "冬至" || t.ja === "夏至")
-    .map((t) => ({ ja: t.ja as "冬至" | "夏至", date: t.date }))
-    .find((t) => Math.abs(calendarDays(today, t.date)) <= 30);
-  if (!sol) return SPEED;
-  const before = today < sol.date;
-  const winter = sol.ja === "冬至";
-  // 冬至の前：日の入りがいちばん早い日は過ぎた？／冬至の後：日の出はまだ遅くなる？（夏至は朝と夕が入れ替わる）
-  const edge = winter === before ? "set" : "rise";
-  const most = winter === before ? (winter ? "min" : "max") : winter ? "max" : "min";
-  const at = extreme(sol.date, w, edge, most);
-  const where = placeName ? `${placeName}で` : "";
-  if (before && at <= today) {
-    const q = winter ? `${sol.ja}はまだなのに、夕方はもう延び始めている？` : `${sol.ja}はまだなのに、朝はもう遅くなり始めている？`;
-    const a = `${where}日の${edge === "set" ? "入り" : "出"}がいちばん${most === "min" ? "早かった" : "遅かった"}のは ${md(at)} ごろ。${sol.ja}より前に、もう向きが変わっています。`;
-    return { kind: "turn", q, a, date: at, basis: edge };
-  }
-  // 至点の当日と至点の節気の間は、上の節気の問いが出るので、ここに来るのは次の節気（小寒・小暑）に入ってから
-  if (!before && at >= today) {
-    const q = winter ? `${sol.ja}を過ぎたのに、朝はまだ遅くなる？` : `${sol.ja}を過ぎたのに、夕方はまだ延びる？`;
-    const a = `${where}日の${edge === "set" ? "入り" : "出"}がいちばん${most === "min" ? "早くなる" : "遅くなる"}のは ${md(at)} ごろ。${sol.ja}のあとも、しばらく続きます。`;
-    return { kind: "turn", q, a, date: at, basis: edge };
+  // ここに来るのは、暦要項の表に無い年だけ。前の年の表に冬至があれば、冬至のあとの 30 日で、日の出がまだ遅くなる間はその問い
+  const sol = termsOfYear(+today.slice(0, 4) - 1)?.find((t) => t.ja === "冬至")?.date;
+  if (!sol || calendarDays(sol, today) > 30) return SPEED;
+  const at = extreme(sol, w, "rise", "max");
+  if (at >= today) {
+    const where = placeName ? `${placeName}で` : "";
+    return { kind: "turn", q: "冬至を過ぎたのに、朝はまだ遅くなる？", a: `${where}日の出がいちばん遅くなるのは ${md(at)} ごろ。冬至のあとも、しばらく続きます。`, date: at, basis: "rise" };
   }
   return SPEED;
 }
 
 /** 扉の中の答えの下の小さな注（SekkiAskPart.tsx）。文はここに置き、組み立てのときに文節で区切る（phraseBreaks.ts）。 */
 export function doorAskNote(ask: KoyomiAsk, term: string, placeName: string, during: boolean): string {
-  if (ask.basis === "words") return "くわしい話は、この上にあります。";
+  if (ask.basis === "words") return "くわしい話は、上の話の続きにあります。";
   const place = placeName && ask.basis !== "pair" && ask.kind !== "speed" ? `${placeName}で数えています。` : "";
   if (ask.basis === "dusk") return place;
   return place + (during ? "暦のトップの輪で、太陽を動かして確かめられます。" : `${term}のあいだは、暦のトップの輪で確かめられます。`);

@@ -9,7 +9,7 @@
 import type { CSSProperties, PointerEvent, ReactNode } from "react";
 import { useMemo, useRef, useState } from "react";
 import { addDays } from "../../shared/dates";
-import { clockOf, latLonOf, type Where } from "../../shared/dayParts";
+import { dayEdges, clockOf, latLonOf, type Where } from "../../shared/dayParts";
 import { koyomiSeasonOf } from "../../shared/koyomiSeason";
 import { calendarDays, SOLAR_TERMS } from "../../shared/solarTerms";
 import { solarTimes } from "../../shared/sunTimes";
@@ -139,11 +139,13 @@ export function KoyomiRing({ today, station, placeName }: { today: string; stati
   // 答えを言ってしまう数（北と南・縮んだ分・90 日）は、確かめるを押してから出す。
   const edge = ask.basis === "set" ? "set" : "rise";
   const edgeName = edge === "rise" ? "日の出" : "日の入り";
-  const edgeAt = (d: string) => clockOf(Math.round(solarTimes(d, latLonOf(station).lat, latLonOf(station).lon)[edge]));
+  const edgeAt = (d: string, e: "rise" | "set" = edge) => clockOf(Math.round(solarTimes(d, latLonOf(station).lat, latLonOf(station).lon)[e]));
   const evidence: ReactNode[] = stays(ask)
-    ? open && ask.dusk
-      ? [`日の入り ${clockOf(Math.round(ask.dusk.set))}　明るさが残るのは ${clockOf(Math.round(ask.dusk.end))} ごろまで`]
+    ? open && ask.basis === "dusk"
+      ? [`日の入り ${edgeAt(day, "set")}　明るさが残るのは ${clockOf(Math.round(dayEdges(day, station).dusk))} ごろまで`] // 輪の真ん中の日の時刻
       : []
+    : ask.basis === "both" && ask.ref
+      ? (["rise", "set"] as const).map((e) => `${e === "rise" ? "日の出" : "日の入り"} ${edgeAt(day, e)}（${ask.ref!.name}の日は ${edgeAt(ask.ref!.date, e)}）`)
     : ask.basis === "len" && ask.ref
       ? [<>{ask.ref.name}の日の昼 <Hm min={dayLen(ask.ref.date, station)} /></>]
       : ask.basis === "pair"

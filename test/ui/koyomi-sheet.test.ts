@@ -30,7 +30,7 @@ describe("暦のページ", () => {
   it("問いを押すと答え（その地点の日の入りがいちばん早い日）。冬至のあとは朝の問い", () => {
     const t = renderPart(KoyomiSheet, at("2026-12-21"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click());
     // 答えは一文ごとに行を送る（言葉の途中や 1 語だけの行で折らない。12/24 実機の立春の扉）
-    expect(t).toMatch(/いいえ。\s*12\/5 ごろ、冬至より前に来ます。/);
+    expect(t).toMatch(/いいえ。\s*12\/5 ごろ、冬至より前です。/);
     expect(t).toMatch(/12\/5（土）\s*16 日前/); // 太陽がその日へ動く
     expect(t).toContain("今日へ戻す"); // 答えの横に戻す（見直し 2）
     expect(t).toMatch(/日の入り \d+:\d\d（今日は \d+:\d\d）/); // 根拠の時刻を 2 つ（見直し 3）
@@ -45,9 +45,11 @@ describe("暦のページ", () => {
     expect(opened).toMatch(/そうとは限りません。[\s\S]*答えを閉じる/);
     expect(opened).not.toMatch(/今日へ戻す|日後|日の出 \d/);
     // 小満：残る明るさの時刻は、押してから
-    const dusk = (b?: (body: HTMLElement) => void) => renderPart(KoyomiSheet, at("2026-05-25"), b);
+    const dusk = (b?: (body: HTMLElement) => void) => renderPart(KoyomiSheet, at("2026-06-05"), b);
     expect(dusk()).not.toContain("明るさが残るのは");
-    expect(dusk((body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click())).toMatch(/28 分ほど。[\s\S]*日の入り 19:0\d\s明るさが残るのは 19:3\d ごろまで/);
+    expect(dusk((body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click())).toMatch(/28 分ほど。[\s\S]*日の入り 19:13\s明るさが残るのは 19:42 ごろまで/); // その日（6/5）の時刻。節気の日（5/21）の 19:03 ではない
+    // 大寒：朝と夕方の両方の時刻を並べる
+    expect(renderPart(KoyomiSheet, at("2027-01-20"), (body) => (body.querySelector(".koyomi-ask-go") as HTMLElement).click())).toMatch(/日の出 \d+:\d\d（大寒の日は \d+:\d\d）\s*日の入り \d+:\d\d（大寒の日は \d+:\d\d）/);
   });
   it("輪の節気の弧は、どの節気の日も一周しない（節気の瞬間が午後の日は、太陽がまだ目盛りの手前）", () => {
     const d = (today: string) => renderPart(KoyomiSheet, at(today), undefined, (b) => b.querySelector(".koyomi-ring-now")?.getAttribute("d") ?? "");
@@ -207,7 +209,7 @@ describe("暦のページ", () => {
     expect(g).not.toContain("高知で数えています");
     // 水と空気の問いは、扉の上の話へつなぐ（地点も輪も言わない）
     const s = renderPart(Door, at2("小寒", "2026-12-23"), go);
-    expect(s).toMatch(/そうとは限りません。[\s\S]*くわしい話は、この上にあります。/);
+    expect(s).toMatch(/そうとは限りません。[\s\S]*くわしい話は、上の話の続きにあります。/);
     expect(s).not.toMatch(/高知|輪/);
   });
 });

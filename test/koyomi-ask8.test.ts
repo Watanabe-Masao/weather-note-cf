@@ -37,9 +37,7 @@ describe("節気ごとの今日の問い（二至二分・四立の 8 つ）", (
       for (const t of termsOfYear(y)!) {
         const a = sekkiAskOf(t.date, "47893");
         expect(termNow(t.date)?.ja, t.date).toBe(t.ja);
-        if (!EIGHT.includes(t.ja)) {
-          continue;
-        }
+        if (!EIGHT.includes(t.ja)) continue;
         if (t.ja !== "立夏") expect(a?.q, t.date).toContain(t.ja); // 立夏は「一年でいちばん昼の長い 90 日間」で問う
         expect(a?.q).not.toContain("今日"); // 日がたつと答えがずれるので、節気の名で言う
         const next = termsOfYear(y)!.concat(termsOfYear(y + 1) ?? []).find((n) => n.date > t.date);

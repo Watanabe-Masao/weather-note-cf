@@ -949,7 +949,7 @@
  },
  "src/koyomi/KoyomiRing.tsx#KoyomiRing:Math.round": {
   "kind": "time",
-  "n": 5,
+  "n": 4,
   "why": "昼の長さの前の日との差を秒に、立秋の問いの夏至から縮んだ昼を分に、小満の問いの日の入りと外の明るさが残る時刻を分に丸める（日の出入りの計算の時間）"
  },
  "src/koyomi/KoyomiRing.tsx#move:Math.round": {
@@ -969,8 +969,8 @@
  },
  "src/koyomi/koyomiAsk.ts#sekkiAskOf:Math.round": {
   "kind": "time",
-  "n": 4,
-  "why": "秋分・大寒・寒露の問いの日の入りの差と、小満の問いの日の入りから薄明の終わりまで（分の小数）を分にそろえて言う（日の出入りの計算の時間）"
+  "n": 7,
+  "why": "秋分の問いの日の入りの差（分の小数）を分にそろえる。大寒・寒露の日の入りの差と、小満の日の入りから薄明の終わりまでは、画面に並べる時刻と合うよう、時刻を先に分へ丸めてから引く（日の出入りの計算の時間）"
  },
  "src/lineHeat.ts#heatLevel:Math.floor": {
   "kind": "geom",

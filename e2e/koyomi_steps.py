@@ -23,6 +23,11 @@ def koyomi_book(pg, calm, settle, check, W):
     pg.locator(".koyomi-line").first.click(); calm()
     settle(lambda: pg.locator(".koyomi-kou-row").count() > 0, 10)
     snap("ring")
+    # 1/2：候の行の上に、いまの節気の行。横へはみ出さず、候の行と重ならない
+    sk = pg.evaluate("""() => { const a = document.querySelector('.koyomi-sekki-row'), b = document.querySelector('.koyomi-kou-row'); if (!a || !b) return null;
+      const r = a.getBoundingClientRect(), k = b.getBoundingClientRect(); const t = a.querySelector('.koyomi-sekki-row-text').getBoundingClientRect();
+      return { gap: Math.round(k.top - r.bottom), over: a.scrollWidth - a.clientWidth, inside: t.right <= r.right && t.bottom <= r.bottom, w: Math.round(r.width) }; }""")
+    check("KY15 節気の行は候の行の上で、重ならず、はみ出さない", sk is not None and sk["gap"] >= 4 and sk["over"] <= 1 and sk["inside"], json.dumps(sk))
     # 12/22 暦のページ UI の見直しで見つかった、指定の負け（.btn.quiet の緑・.msheet h3 の灰と小ささ）
     st = pg.evaluate("""() => { const c = (s, k) => { const e = document.querySelector(s); return e ? getComputedStyle(e)[k] : null; };
       const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink-primary').trim();
