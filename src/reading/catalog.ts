@@ -44,3 +44,8 @@ export const RIKKA_MINUTES = 6;
 export const GESHI_PUBLISHED = false;
 export const GESHI_TITLE = "朝のほうへ、長い昼";
 export const GESHI_MINUTES = 6;
+
+/** 立秋の回（第 6 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RISSHU_PUBLISHED = false;
+export const RISSHU_TITLE = "半分来て、まだ三分の一";
+export const RISSHU_MINUTES = 6;

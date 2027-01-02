@@ -1,10 +1,10 @@
 // 節気の扉の「昼の光の一瞬」：挿絵 → 見出し → 情景 → 発見 → 次へ渡す一行（文は sekkiLight.ts、決まりは docs/koyomi.md 3e）。
 // 段の名前（情景・発見）は画面に出さない。冬至だけは、仕組みを受け持つ公開中の読みものへの入口を置く。
 import { useState } from "react";
-import { GESHI_TITLE, RIKKA_TITLE, RISSHUN_TITLE, SHUNBUN_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
+import { GESHI_TITLE, RIKKA_TITLE, RISSHU_TITLE, RISSHUN_TITLE, SHUNBUN_TITLE, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button } from "../ui/kit";
-import { GeshiSheet, ReadingSheet, RikkaSheet, RisshunSheet, ShunbunSheet } from "../ui/lazyScreens";
+import { GeshiSheet, ReadingSheet, RikkaSheet, RisshuSheet, RisshunSheet, ShunbunSheet } from "../ui/lazyScreens";
 import type { SekkiLight } from "./sekkiLight";
 import { BookText } from "./BookText";
 import { Colophon } from "./Colophon";
@@ -21,6 +21,7 @@ const DRAFTS = import.meta.env.DEV
       ["春分", { kicker: "空の読みもの　春分", title: SHUNBUN_TITLE, Sheet: ShunbunSheet }],
       ["立夏", { kicker: "空の読みもの　立夏", title: RIKKA_TITLE, Sheet: RikkaSheet }],
       ["夏至", { kicker: "空の読みもの　夏至", title: GESHI_TITLE, Sheet: GeshiSheet }],
+      ["立秋", { kicker: "空の読みもの　立秋", title: RISSHU_TITLE, Sheet: RisshuSheet }],
     ])
   : null;
 

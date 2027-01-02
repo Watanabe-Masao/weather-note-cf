@@ -20,5 +20,11 @@ export const gapWords = (gap: number) => {
 };
 /** 平年値（0.1℃ を 1 とした整数）を、小数 1 桁の字に。 */
 export const deg1 = (t: number) => formatNumber(t / 10, 1).replace("-", "−");
+/** 平年の気温の字。 */
+export const degWords = (t: number) => `${deg1(t)}℃`;
+/** 2 つの日の平年の気温の差の字（0.1℃ を 1 とした整数の差）。 */
+export const heatGap = (gap: number) => (gap === 0 ? "同じ" : `${degWords(Math.abs(gap))}${gap < 0 ? "低い" : "高い"}`);
 /** 真昼の太陽の高さ（度、太陽のまん中、空気のぶんは入れない）。 */
 export const noonHeight = (date: string, at: { lat: number; lon: number }) => solarAltitude(date, solarNoon(date, at.lon), at.lat, at.lon);
+/** 全体のうちの割合と、その元の数の字（2 行）。割合は丸める前の数から。 */
+export const shareWords = (part: number, all: number, unit: string) => `${Math.round((100 * part) / all)}%\n（${Math.round(part)}／${Math.round(all)}${unit}）`;

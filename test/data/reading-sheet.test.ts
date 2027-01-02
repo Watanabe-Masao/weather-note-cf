@@ -55,7 +55,9 @@ describe("読み物のシート", () => {
       const refs = want.get(x.id) ?? refsOf(x);
       const t = x.text.replace(/"/g, "&quot;");
       const mark = `<button type="button" class="btn quiet rd-ref" aria-label="出典 ${refs.join("、")}" aria-expanded="false"><span class="rd-ref-mark" aria-hidden="true"></span></button>`;
-      const shown = refs.length ? `<span data-s="${x.id}">${t.slice(0, -1)}<span class="rd-tail">${t.slice(-1)}${mark}</span></span>` : `<span data-s="${x.id}">${t}</span>`;
+      // 印と組にするのは、句点とその前の 1 字（句点だけが次の行の頭に落ちない）。閉じかっこで終わる文は、かっこの前の字から
+      const keep = /[」』）]。$/.test(t) ? 3 : 2;
+      const shown = refs.length ? `<span data-s="${x.id}">${t.slice(0, -keep)}<span class="rd-tail">${t.slice(-keep)}${mark}</span></span>` : `<span data-s="${x.id}">${t}</span>`;
       expect(html, x.id).toContain(shown);
     }
   });

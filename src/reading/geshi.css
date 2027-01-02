@@ -11,3 +11,6 @@
 .rd-gs .rd-scrub-says b { white-space: pre-line; text-align: center; }
 .rd-gs-say span { display: block; }
 .rd .rd-gs-say { margin: 0; text-align: center; font-size: var(--size-sm); }
+.rd-gs-stick { stroke: var(--ink-primary); stroke-width: var(--space-1); }
+.rd-door-mini .rd-gs-shadow { stroke: var(--ink-tertiary); stroke-width: var(--space-2); stroke-linecap: butt; }
+.rd-door-mini .rd-gs-part { fill: currentColor; stroke: none; }

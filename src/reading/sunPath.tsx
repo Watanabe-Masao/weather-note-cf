@@ -102,7 +102,8 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
         <path className="rd-dr-main" d={Array.from({ length: 121 }, (_, k) => `${k ? "L" : "M"}${xOf(first + k * 3).toFixed(1)} ${yOf(first + k * 3).toFixed(1)}`).join("")} />
         {between && [-45, 0, 45].map((d) => <line key={d} className="rd-dr-before" x1={xOf(own.lon + d)} y1={yOf(own.lon + d)} x2={xOf(own.lon + d)} y2={SPAN + (SPAN > MID ? 15 : 0)} />)}
         {marks.map((d) => {
-          const up = turn(d) < 180; // 春分から秋分の手前までは、名前を線の上に
+          // 春分から秋分の手前までは、名前を線の上に。測る帯があるときの春分・秋分は、帯の反対の側に
+          const up = between && d % 180 === 0 ? SPAN > MID : turn(d) < 180;
           return (
             <g key={d}>
               <circle className="rd-dr-ring rd-dr-ring-fill" cx={xOf(d)} cy={yOf(d)} r="3" />
@@ -123,7 +124,7 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
           ))}
         <circle className="rd-dr-sun" cx={xOf(lon)} cy={yOf(lon)} r="6" />
       </svg>
-      <Scrub count={361} value={i} set={setI} label={(k) => `${turn(first + k)}度`} ticks={[180]} name="太陽の通り道" unit="場所" per={2} />
+      <Scrub count={361} value={i} set={setI} label={(k) => `${turn(first + k)}度`} ticks={[180]} name="太陽の通り道" unit="場所" />
       <Says
         date={words}
         cells={[
@@ -136,4 +137,4 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
   );
 }
 /** 図の下の言葉。どの話も同じ。 */
-export const SUN_PATH_CAPTION = "地球から見た、太陽の一年の通り道の模式図です。下は、上の通り道を横に開いた線。春分を 0 度として、一年で 360 度をひとまわりします";
+export const SUN_PATH_CAPTION = "地球から見た、太陽の一年の通り道の模式図です。下は、上の通り道を横に開いた図。まっすぐな線は、地球の赤道を空まで広げた線です。春分を 0 度として、一年で 360 度をひとまわりします";

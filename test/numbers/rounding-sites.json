@@ -1022,6 +1022,11 @@
   "n": 1,
   "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
  },
+ "src/reading/figWords.ts#shareWords:Math.round": {
+  "kind": "other",
+  "n": 3,
+  "why": "読みものの立秋の図 1 の升（過ぎた日数・縮んだ昼の割合と、その元の数）。丸める前の数から、字にするときの 1 回だけ。test/data/risshu-facts.test.ts が見る。気象の値ではない"
+ },
  "src/reading/geshiFigs.tsx#idx:Math.round": {
   "kind": "other",
   "n": 1,
@@ -1037,10 +1042,20 @@
   "n": 1,
   "why": "読みものの夏至の補足の表の、真昼の太陽の高さ（約 n 度）。test/data/geshi-facts.test.ts が見る。気象の値ではない"
  },
+ "src/reading/geshiStickFig.tsx#at:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの夏至の棒の影の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,
   "why": "読みものの暦の模式図の帯（SVG の d）の座標の桁。気象の値ではない"
+ },
+ "src/reading/playFigs.tsx#playAt:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの図の再生が、始めてからの時間でどの目盛りまで進んだか（整数の番号）。test/data/play-speed.test.ts が見る。気象の値ではない"
  },
  "src/reading/playFigs.tsx#arcSeries:Math.round": {
   "kind": "other",
@@ -1076,6 +1091,26 @@
   "kind": "other",
   "n": 1,
   "why": "読みものの立夏の補足の表の、真昼の太陽の高さ（度、0.1 度）。test/data/rikka-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#span:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立秋の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#HalfWayFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 1 の、輪の線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/risshuFigs.tsx#upright:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立秋の図 2 の、縦の線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/reading/risshunFigs.tsx#SunReturnFig:toFixed": {
   "kind": "geom",

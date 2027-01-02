@@ -197,7 +197,7 @@ export function TwoNinetiesFig() {
         <circle className="rd-dr-sun" cx={xOf(i)} cy={a.y(i)} r="4.5" />
         <circle className="rd-dr-sun" cx={xOf(i)} cy={b.y(i)} r="4.5" />
       </svg>
-      <Scrub count={YEAR_DAYS} value={i} set={setI} label={(k) => md(dateOf(k))} ticks={TERMS.map(([, k]) => k)} name="昼と気温" per={2} />
+      <Scrub count={YEAR_DAYS} value={i} set={setI} label={(k) => md(dateOf(k))} ticks={TERMS.map(([, k]) => k)} name="昼と気温" />
       <Says
         date={`${town}、${md(dateOf(i))}`}
         cells={[

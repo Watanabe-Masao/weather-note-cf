@@ -1,5 +1,7 @@
 // 空の読みもの「夏至」（第 5 話、下書き）の文の事実を、計算と平年値で照らす（risshun-facts・shunbun-facts・rikka-facts と同じ考え）。
 // 文の言葉（「95 分ほど」「朝四時前」「ひと月あまり」など）が指す範囲をここに置き、2025〜2027 年で成り立つことを見る。
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import stationList from "../../shared/stations.json";
 import { altitudeCrossing, solarAltitude, solarTimes, stationLatLon } from "../../shared/sunTimes";
@@ -9,6 +11,7 @@ import { noonHeight } from "../../src/reading/figWords";
 import { GESHI, GESHI_DAYS as D } from "../../src/reading/geshi";
 import { bandWords, bandYear, geshiTables, HOURS, TERMS, viewOf, VIEWS, YEAR_DAYS } from "../../src/reading/geshiFigs";
 import { GESHI_READING } from "../../src/reading/GeshiSheet";
+import { PART_DEG, PARTS, ringWords, StickFig, stickScene } from "../../src/reading/geshiStickFig";
 import { addDays } from "../../src/reading/playFigs";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 import { YEAR_NORMALS } from "../../src/reading/yearNormals";
@@ -71,7 +74,7 @@ const SKY: Record<string, (y: number) => boolean> = {
     return near.every((d) => noonHeight(d, at) <= noonHeight(g, at)) && noonHeight(addDays(g, -90), at) < noonHeight(g, at) && noonHeight(addDays(g, 90), at) < noonHeight(g, at);
   }),
   noon_order: (y) => order(termOf(y, "夏至").date, (at) => noonHeight(termOf(y, "夏至").date, at), -1) && all.every((x) => x.at.lat > 23.44),
-  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない（冬至の「奥の壁まで」は冬至の話の和室の場面で、部屋の奥行きはここでは見ていない）
+  // 高さ 1 の窓から日の届く奥行き。冬至は窓の高さより奥、夏至は半分に届かない
   window_foot: (y) => all.every(({ at }) => { const r = (t: string) => 1 / Math.tan((noonHeight(termOf(y, t).date, at) * Math.PI) / 180); return r("冬至") > 1 && r("夏至") < 0.41; }),
   north_longer: (y) => order(termOf(y, "夏至").date, (at) => len(termOf(y, "夏至").date, at), 1) && order(termOf(y, "冬至").date, (at) => len(termOf(y, "冬至").date, at), -1),
   // 北緯 67 度：夏至の日、太陽がいちばん低い真夜中にも、日の出の高さ（−0.833 度）より上
@@ -192,6 +195,43 @@ describe("夏至の読みもの：図と表", () => {
       geshi: [["札幌", "3:55", "19:18", "15時間22分", "約70度"], ["那覇", "5:37", "19:24", "13時間47分", "約87度"], ["石垣島", "5:56", "19:34", "13時間39分", "約89度"]],
       toji: [["札幌", "7:03", "16:03", "9時間0分"], ["那覇", "7:13", "17:42", "10時間30分"], ["石垣島", "7:23", "18:01", "10時間38分"]],
     });
+  });
+});
+
+describe("夏至の読みもの：棒の影の図", () => {
+  const len = (p: { x: number; y: number }, q: { x: number; y: number }) => Math.hypot(p.x - q.x, p.y - q.y);
+  const corner = (o: { x: number; y: number }, p: { x: number; y: number }, q: { x: number; y: number }) => (Math.acos(((p.x - o.x) * (q.x - o.x) + (p.y - o.y) * (q.y - o.y)) / (len(o, p) * len(o, q))) * 180) / Math.PI;
+  it("上の絵：棒と日差し（真下）の間の角は、地球のまん中で二つの町を分ける角と同じ。影は北（シエネと反対）へのび、先は地面の上", () => {
+    const { center, foot, tip, shade } = stickScene();
+    expect(corner(tip, foot, shade)).toBeCloseTo(corner(center, foot, { x: center.x, y: 0 }), 6);
+    expect(shade.x).toBe(tip.x);
+    expect(len(center, shade)).toBeCloseTo(len(center, foot), 6);
+    expect([shade.x < foot.x, foot.x < center.x, tip.y < foot.y]).toEqual([true, true, true]);
+  });
+  it("下の輪：五十本でひとまわり。本文の「五十分の一」「五十倍」と同じ", () => {
+    expect([PARTS, PART_DEG]).toEqual([50, 7.2]);
+    expect([1, 25, 50].map((n) => ringWords(n).map(([, w]) => w))).toEqual([["1本ぶん", "7.2度", "50分の1"], ["25本ぶん", "180度", "50分の25"], ["50本ぶん", "360度", "ひとまわり"]]);
+    expect([text("hi-x4").includes("円の五十分の一ほど傾いて"), text("hi-x6").includes("道のりの五十倍ほどが、地球のひとまわり")]).toEqual([true, true]);
+    const svg = renderToStaticMarkup(createElement(StickFig));
+    expect(svg.match(/class="rd-dr-base"/g)!.length).toBe(50);
+    // 並べた数だけくさびがあり、つながって、左回りに n 番目の目盛りで終わる
+    for (const n of [1, 25, 50]) {
+      const at = renderToStaticMarkup(createElement(StickFig, { first: n }));
+      const wedges = [...at.matchAll(/class="rd-gs-part[^"]*" d="M(\S+) (\S+)L(\S+) (\S+)A(\S+) \S+ 0 0 0 (\S+) (\S+)Z"/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number, number, number, number]);
+      expect(wedges.length).toBe(n);
+      expect(wedges.slice(1).every((w, k) => w[2] === wedges[k]![5] && w[3] === wedges[k]![6])).toBe(true);
+      const [cx, cy, , , r, x, y] = wedges.at(-1)!;
+      const turn = (2 * Math.PI * n) / 50;
+      expect([x, y]).toEqual([expect.closeTo(cx - r * Math.sin(turn), 0), expect.closeTo(cy - r * Math.cos(turn), 0)]);
+    }
+  });
+  it("描いた 2 つの角の弧は、棒と日差しの間・まん中の 2 本の線の間にある", () => {
+    const { center, foot, tip, shade } = stickScene();
+    const svg = renderToStaticMarkup(createElement(StickFig));
+    const bows = [...svg.matchAll(/class="rd-dr-main" d="M(\S+) (\S+?)A(\S+) \S+ 0 0 0 (\S+) (\S+?)"/g)].slice(0, 2).map((m) => m.slice(1).map(Number) as [number, number, number, number, number]);
+    const on = (o: { x: number; y: number }, p: { x: number; y: number }, r: number) => [expect.closeTo(o.x + ((p.x - o.x) * r) / len(o, p), 0), expect.closeTo(o.y + ((p.y - o.y) * r) / len(o, p), 0)];
+    expect(bows[0]!.filter((_, k) => k !== 2)).toEqual([...on(tip, shade, bows[0]![2]), ...on(tip, foot, bows[0]![2])]);
+    expect(bows[1]!.filter((_, k) => k !== 2)).toEqual([...on(center, { x: center.x, y: 0 }, bows[1]![2]), ...on(center, foot, bows[1]![2])]);
   });
 });
 
