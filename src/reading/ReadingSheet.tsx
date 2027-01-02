@@ -4,7 +4,7 @@
 //   「暦の一枚をめくる」読みもの。季節の差し色（tokens の --season-*）は 1 本だけ、題の下の線・節の印・模式図の帯の 3 か所に。
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Fragment, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, themeIcon } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
@@ -162,14 +162,16 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
     el?.focus({ preventScroll: true });
   };
   const sources = new Map(a.sources.map((s) => [s.id, s]));
+  // 読み上げの名を指す id は、開いたシートごとに分ける：話を重ねて開くと節の id（science など）まで同じで、上の話が下の話の題で読まれる（1/3）。
+  const uid = useId();
   return (
-    <article className="rd" ref={body} aria-labelledby="rd-title" data-season={a.season}>
-      <Door a={a} arcs={reading.arcs} />
+    <article className="rd" ref={body} aria-labelledby={`${uid}-title`} data-season={a.season}>
+      <Door a={a} arcs={reading.arcs} titleId={`${uid}-title`} />
       {a.intro.map((p, i) => (
         <P key={p[0]!.id} s={p} sources={sources} className={i === a.intro.length - 1 ? "rd-ask" : undefined} />
       ))}
-      <nav className="rd-toc" aria-labelledby="rd-toc-head">
-        <p className="rd-toc-head" id="rd-toc-head">
+      <nav className="rd-toc" aria-labelledby={`${uid}-toc`}>
+        <p className="rd-toc-head" id={`${uid}-toc`}>
           目次
         </p>
         <ol>
@@ -192,10 +194,10 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
         </ol>
       </nav>
       {a.sections.map((s, n) => (
-        <section key={s.id} className="rd-section" data-section={s.id} tabIndex={-1} aria-labelledby={`rd-${s.id}`}>
+        <section key={s.id} className="rd-section" data-section={s.id} tabIndex={-1} aria-labelledby={`${uid}-${s.id}`}>
           <div className="rd-sep" aria-hidden />
           {/* 節の頭は暦の一枚：左に縦の短冊（漢数字・テーマ・印）、右に題。読み上げは「テーマ 題」のまま。 */}
-          <h3 id={`rd-${s.id}`}>
+          <h3 id={`${uid}-${s.id}`}>
             <span className="rd-tz" aria-hidden>
               <b>{NUM[n]}</b>
               <span className="rd-tz-v">
@@ -221,8 +223,8 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
           ))}
         </section>
       ))}
-      <section className="rd-section rd-after" aria-labelledby="rd-q">
-        <h3 id="rd-q">
+      <section className="rd-section rd-after" aria-labelledby={`${uid}-q`}>
+        <h3 id={`${uid}-q`}>
           <span className="rd-theme">読み終えたら</span>
           ひとこと、ふり返り
         </h3>
@@ -280,7 +282,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
  * 模式：地平線の上に、冬至の低い日の道（差し色の金）と、くらべの夏至の高い道（細い点線）。開いたとき、小さな日が低い道を
  * 朝の端から夕方の端の手前までゆっくり動いて止まる（記事の主題＝夕方の端）。動きを減らす設定では、止まった姿だけ。
  */
-function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
+function Door({ a, arcs, titleId }: { a: Article; arcs: DoorArcs; titleId: string }) {
   const i = SOLAR_TERMS.findIndex((t) => t.id === a.termId);
   const prev = SOLAR_TERMS[(i + SOLAR_TERMS.length - 1) % SOLAR_TERMS.length]!.ja;
   const next = SOLAR_TERMS[(i + 1) % SOLAR_TERMS.length]!.ja;
@@ -329,7 +331,7 @@ function Door({ a, arcs }: { a: Article; arcs: DoorArcs }) {
         </svg>
         <figcaption>模式図</figcaption>
       </figure>
-      <h2 className="rd-title" id="rd-title">
+      <h2 className="rd-title" id={titleId}>
         <Phrases text={a.title} lines />
       </h2>
       <p className="rd-meta">
