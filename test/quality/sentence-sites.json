@@ -1,6 +1,6 @@
 {
  "about": "文の登録の見張り（test/quality/sentences.test.ts）。数と単位（単位の表 src/design/format.ts DIGITS の単位、と単位が変数の形）を文に埋める所のうち、まだ登録していない所。area は どこに出る文か、when は いつ登録するか。増やさない（max）。登録したら一覧から外し、max も下げる。",
- "max": 59,
+ "max": 60,
  "sites": {
   "shared/forecastChanges.ts": {
    "area": "画面の文",
@@ -296,6 +296,11 @@
    "area": "画面の文",
    "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/risshun-facts.test.ts が平年値と計算で見る）",
    "why": "立春の読みものの図 2 の読み取り（平年の気温 N℃、立冬より N℃低い）。下書きで、本番の画面にはまだ出ない"
+  },
+  "src/reading/shunbunFigs.tsx": {
+   "area": "画面の文",
+   "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの言葉と数は test/data/shunbun-facts.test.ts が計算で見る）",
+   "why": "春分の読みものの図 1・図 2 の読み取り（日の入りの N分前、昼の長さ N時間N分、十二時間との差 N分N秒）。下書きで、本番の画面にはまだ出ない"
   }
  }
 }

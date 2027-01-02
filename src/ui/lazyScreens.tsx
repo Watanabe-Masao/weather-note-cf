@@ -126,6 +126,8 @@ export const SoramameStopNote = suspended("実測の止まり", () => import("./
 export const ReadingSheet = suspended("空の読みもの", () => import("../reading/ReadingSheet").then((m) => m.ReadingSheet));
 // 第 2 話「立春」：下書き。公開するときに DEV の条件を外す（src/reading/catalog.ts の RISSHUN_PUBLISHED と一緒に）。
 export const RisshunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RisshunSheet").then((m) => m.RisshunSheet)) : null;
+// 第 3 話「春分」：下書き（SHUNBUN_PUBLISHED）。
+export const ShunbunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ShunbunSheet").then((m) => m.ShunbunSheet)) : null;
 // 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
 export const KoyomiSheet = suspended("暦", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);

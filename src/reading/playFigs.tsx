@@ -17,8 +17,8 @@ export const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date
 /** 再生の 1 日ぶんの間（ミリ秒）。3 か月をおよそ 6 秒で。 */
 const PLAY_STEP_MS = 64;
 
-/** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。 */
-export function Scrub({ count, value, set, label, ticks, name }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string }) {
+/** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。日付でない物を動かす図は unit に名前、per に再生の 1 回で進む数を渡す。 */
+export function Scrub({ count, value, set, label, ticks, name, unit = "日付", per = 1 }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string; unit?: string; per?: number }) {
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     if (!playing) return;
@@ -26,9 +26,9 @@ export function Scrub({ count, value, set, label, ticks, name }: { count: number
       setPlaying(false);
       return;
     }
-    const id = setTimeout(() => set(value + 1), PLAY_STEP_MS);
+    const id = setTimeout(() => set(Math.min(count - 1, value + per)), PLAY_STEP_MS);
     return () => clearTimeout(id);
-  }, [playing, value, count, set]);
+  }, [playing, value, count, set, per]);
   const toggle = () => {
     if (!playing && value >= count - 1) set(0);
     setPlaying(!playing);
@@ -49,7 +49,7 @@ export function Scrub({ count, value, set, label, ticks, name }: { count: number
         thumbs={[
           {
             value,
-            label: `${name}の日付`,
+            label: `${name}の${unit}`,
             valueText: label(value),
             onChange: (v) => {
               setPlaying(false);

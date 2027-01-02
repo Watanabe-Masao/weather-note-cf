@@ -154,6 +154,11 @@
     "cls": "draw",
     "why": "読みものの立春の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
   },
+  "src/reading/shunbunFigs.tsx#twelveSeries:reduce": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの春分の図 2 の、昼の長さが十二時間にいちばん近い日（輪の印の場所）。丸める前の長さで選ぶ。気象の値は変えない"
+  },
   "src/startupTiming.ts#markFirstView:reduce": {
     "n": 1,
     "cls": "weather"

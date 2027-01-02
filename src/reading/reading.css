@@ -289,7 +289,7 @@
 }
 
 /* 句読点で区切った塊（Phrases）：塊の途中では折り返さない。 */
-.rd-phrases > span { display: inline-block; }
+.rd-phrases > span { display: inline-block; overflow-wrap: anywhere; } /* 1 行に入らない長い塊だけ、塊の中で折る（幅 320 で外へ出ないように） */
 /* 行末に来た読点・句点の塊（Phrases が測って data-end を付ける）は、箱の外で半字ぶん詰める（字の無い空きで中央揃えが右へずれて見えるため）。
    箱の中で詰めると箱の幅が足りなくなり、塊の中で折れる。行の途中では詰めない（「,」のように見える）。 */
 .rd-phrases > [data-end] { margin-right: -0.5em; }

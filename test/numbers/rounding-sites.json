@@ -1052,6 +1052,36 @@
   "n": 2,
   "why": "読みものの立春の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
  },
+ "src/reading/shunbunFigs.tsx#stepOf:Math.round": {
+  "kind": "geom",
+  "n": 1,
+  "why": "読みものの春分の図 1 の、目印の時刻をスライダーのきざみ（0.01 分）へ寄せる。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#dayLength:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分の図 2 の昼の長さ（分）。丸める前の長さを分に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#dayLength:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分の図 2 の昼の長さを、時間と分に分ける。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#gapWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分の図 2 の、十二時間との差（秒）。丸める前の差を秒に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#gapWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分の図 2 の、十二時間との差を分と秒に分ける。気象の値ではない"
+ },
+ "src/reading/shunbunFigs.tsx#path:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの春分の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",
   "n": 1,
