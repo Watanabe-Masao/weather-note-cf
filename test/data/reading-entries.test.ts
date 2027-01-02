@@ -62,7 +62,7 @@ it("暦のページが使う、遅れて読む入口からも、同じ並びが�
     await act(async () => {});
     expect(rows().map((r) => r[0])).toEqual(["いまの季節の話　冬至", "季節の空", "八つの話をつなぐページ"]);
   }, { timeout: 15000 });
-}, 20000);
+});
 
 /** i 番めの行を押し、その行の題の話が開くのを待つ。 */
 async function press(i: number) {
