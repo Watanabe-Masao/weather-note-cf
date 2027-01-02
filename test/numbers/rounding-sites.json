@@ -1022,6 +1022,11 @@
   "n": 1,
   "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
  },
+ "src/reading/figWords.ts#shareWords:Math.round": {
+  "kind": "other",
+  "n": 3,
+  "why": "読みものの立秋の図 1 の升（過ぎた日数・縮んだ昼の割合と、その元の数）。丸める前の数から、字にするときの 1 回だけ。test/data/risshu-facts.test.ts が見る。気象の値ではない"
+ },
  "src/reading/geshiFigs.tsx#idx:Math.round": {
   "kind": "other",
   "n": 1,
@@ -1091,11 +1096,6 @@
   "kind": "other",
   "n": 1,
   "why": "読みものの立秋の図の、日付のあいだの日数に直す割り算の端数。気象の値ではない"
- },
- "src/reading/risshuFigs.tsx#halfWords:Math.round": {
-  "kind": "other",
-  "n": 4,
-  "why": "読みものの立秋の図 1 の升（過ぎた日数・縮んだ昼の割合と、縮んだ分）。丸める前の差から、字にするときの 1 回だけ。test/data/risshu-facts.test.ts が見る。気象の値ではない"
  },
  "src/reading/risshuFigs.tsx#HalfWayFig:toFixed": {
   "kind": "geom",

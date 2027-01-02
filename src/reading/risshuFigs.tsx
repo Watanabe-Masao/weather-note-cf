@@ -5,7 +5,7 @@ import { useMemo, useState } from "react";
 import { solarTimes, stationLatLon } from "../../shared/sunTimes";
 import { RADIUS } from "../design/tokens";
 import { Chip } from "../ui/kit";
-import { dayLength, deg1, sizeWords } from "./figWords";
+import { dayLength, degWords, heatGap, shareWords, sizeWords } from "./figWords";
 import { addDays, ARC_MODEL, md, Says, Scrub, Table, T } from "./playFigs";
 import { RISSHU_DAYS as D } from "./risshu";
 import { YEAR_NORMALS } from "./yearNormals";
@@ -28,8 +28,8 @@ export function halfWords(s: ReturnType<typeof halfSeries>, i: number) {
   const cut = s.len[i]! - s.len[i + 1]!;
   const size = sizeWords(cut);
   return [
-    ["過ぎた日数", `${Math.round((100 * i) / s.n)}%\n（${i}／${s.n}日）`],
-    ["縮んだ昼", `${Math.round((100 * done) / s.all)}%\n（${Math.round(done)}／${Math.round(s.all)}分）`],
+    ["過ぎた日数", shareWords(i, s.n, "日")],
+    ["縮んだ昼", shareWords(done, s.all, "分")],
     ["一日に縮む長さ", `次の日まで\n${size === "0秒" ? "1秒未満" : size}`],
   ] as const;
 }
@@ -111,8 +111,6 @@ export function heatSeries(town: (typeof YEAR_NORMALS)[number]) {
   const max = Math.max(...town.t);
   return { list, max, top: [town.t.indexOf(max), town.t.lastIndexOf(max)] as const, back: town.t.findIndex((t, k) => k > at(D.risshu) && t <= town.t[at(D.geshi)]!) };
 }
-/** 「夏至の日とくらべた気温」の字。 */
-export const heatGap = (gap: number) => (gap === 0 ? "同じ" : `${deg1(Math.abs(gap))}℃${gap < 0 ? "低い" : "高い"}`);
 
 export function HeatTopFig() {
   const [town, setTown] = useState("高知");
@@ -173,7 +171,7 @@ export function HeatTopFig() {
         date={`${town}、${md(d.date)}${mark ? `、${mark}` : ""}`}
         cells={[
           ["昼の長さ", dayLength(d.len - 720)],
-          ["平年の気温", `${deg1(d.t)}℃`],
+          ["平年の気温", degWords(d.t)],
           ["夏至の日より", heatGap(d.t - s.list[MARKS[0][1]]!.t)],
         ]}
       />
@@ -186,8 +184,8 @@ export function risshuTables() {
   const slash = (k: number) => addDays("2027-01-01", k).slice(5).replace("-", "/").replace(/0(\d)/g, "$1");
   const rows = YEAR_NORMALS.map((x) => ({ ...x, s: heatSeries(x) }));
   return {
-    days: rows.map(({ town, t }) => [town, ...[D.geshi, D.risshu, D.shubun].map((d) => `${deg1(t[at(d)]!)}℃`)]),
-    top: rows.map(({ town, s }) => [town, `${deg1(s.max)}℃`, `${slash(s.top[0])}〜${slash(s.top[1])}`, slash(s.back)]),
+    days: rows.map(({ town, t }) => [town, ...[D.geshi, D.risshu, D.shubun].map((d) => degWords(t[at(d)]!))]),
+    top: rows.map(({ town, s }) => [town, degWords(s.max), `${slash(s.top[0])}〜${slash(s.top[1])}`, slash(s.back)]),
   };
 }
 export function RisshuTables() {
