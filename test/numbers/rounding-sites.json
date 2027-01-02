@@ -1022,6 +1022,21 @@
   "n": 1,
   "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
  },
+ "src/reading/geshiFigs.tsx#idx:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の図の、日付を一年の何日目かに直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/geshiFigs.tsx#min:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の帯の図の、端と長さの差（分）。丸める前どうしを引いたあと、字にするときの 1 回だけ。test/data/geshi-facts.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/geshiFigs.tsx#geshiTables:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの夏至の補足の表の、真昼の太陽の高さ（約 n 度）。test/data/geshi-facts.test.ts が見る。気象の値ではない"
+ },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,
@@ -1096,6 +1111,31 @@
   "kind": "geom",
   "n": 2,
   "why": "読みものの春分の図 2 の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#placeName:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#sideWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#line:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの通り道の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#SunPathFig:Math.ceil": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの通り道の図の、赤道の線から北・南への角度（度）。字にするときの 1 回だけ。test/data/sun-path.test.ts が見る。気象の値ではない"
+ },
+ "src/reading/sunPath.tsx#SunPathFig:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの通り道の図の、線の座標（SVG の d）の桁。気象の値ではない"
  },
  "src/research/analysis.ts#quantile:Math.floor": {
   "kind": "other",

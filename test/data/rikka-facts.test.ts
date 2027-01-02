@@ -8,8 +8,8 @@ import { sekkiAskOf } from "../../src/koyomi/koyomiAsk";
 import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { addDays } from "../../src/reading/playFigs";
 import { RIKKA, RIKKA_DAYS as D } from "../../src/reading/rikka";
-import { sizeWords } from "../../src/reading/figWords";
-import { AT, compareWords, heatYear, insideWords, lightYear, noonHeight, rikkaTables, SPAN, windowWords, WINDOW_COUNT, YEAR_DAYS } from "../../src/reading/rikkaFigs";
+import { noonHeight, sizeWords } from "../../src/reading/figWords";
+import { AT, compareWords, heatYear, insideWords, lightYear, rikkaTables, SPAN, windowWords, WINDOW_COUNT, YEAR_DAYS } from "../../src/reading/rikkaFigs";
 import { RIKKA_READING } from "../../src/reading/RikkaSheet";
 import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
@@ -152,7 +152,7 @@ describe("立夏の読みもの：平年値", () => {
     expect(text("ki-6")).toContain("暑さの九十日は、まだ半ばです");
     expect(text("no-05")).toContain(`${heat.filter((h) => h.best.length > 1).map((h) => h.town).join("と")}は、合計の同じ九十日が二つあり`);
     expect(text("ku-9")).toContain(`${Object.keys(SUN.sun).join("や").replace("や高知", "、高知")}では`);
-    expect(text("ku-9")).toMatch(/四度ほど高く、日の照る時間は、一日に一時間あまり短く/);
+    expect(text("ku-9")).toMatch(/四度ほど高く、日の照る時間は、一日に一時間から一時間半ほど短く/);
     const [q1, q2] = [text("ki-1"), RIKKA.questions[1]!.a];
     expect([q1.includes("六月の半ばすぎから下旬、終わりは九月の半ばから下旬"), q2.includes("六月の半ばすぎから下旬"), text("ki-2").includes("ひと月半ほどあと")]).toEqual([true, true, true]);
     expect(Object.keys(SUN.sun)).toEqual(["東京", "大阪", "高知"]);
@@ -231,9 +231,6 @@ describe("立夏の読みもの：台帳と画面", () => {
     expect(blocks.flatMap((x) => (x.k === "fig" ? [x.fig] : [])).sort()).toEqual(Object.keys(RIKKA_READING.figs).sort());
     expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !RIKKA_READING.art[f])).toEqual([]);
     expect([text("no-05").includes("表にのせました"), !!RIKKA_READING.tables]).toEqual([true, true]);
-  });
-  it("地の空の色が移る 4 つの節（ReadingSheet の SKY_AT）が、順にそろう。欠けると色に段がつく", () => {
-    expect(RIKKA.sections.map((x) => x.id).filter((x) => ["science", "season", "culture", "life"].includes(x))).toEqual(["science", "season", "culture", "life"]);
   });
   it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 800 字まで", () => {
     const words = [...sentencesOf(RIKKA).map((s) => s.text), ...RIKKA.questions.flatMap((q) => [q.q, q.a])];

@@ -84,6 +84,34 @@ export function Says({ date, cells }: { date: string; cells: readonly (readonly 
   );
 }
 
+/** 読みものの小さな表（図の下の比べ、補足の町ごとの値）。はじめの列が行の名前。children は表の下の注。 */
+export const Table = ({ head, rows, children }: { head: readonly string[]; rows: readonly (readonly string[])[]; children?: ReactNode }) => (
+  <>
+    <table className="rd-table">
+      <thead>
+        <tr>
+          {head.map((h, k) => (
+            <th key={k} scope="col">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, ...cells]) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            {cells.map((x, k) => (
+              <td key={k}>{x}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {children}
+  </>
+);
+
 // ---- 科学の扉：昼の弧が縮みながら遅い方へずれ、夕方の端が先に折り返す ----
 
 /** 図の計算に使う所：日本の中ほどの緯度、日本標準時の子午線（経度による南中のずれが無い所）。地点の名前・時刻は出さない。 */

@@ -4,12 +4,14 @@ import botamochi from "./art/shunbun-botamochi.webp";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { SHUNBUN } from "./shunbun";
 import { LastSliverFig, TwelveHoursFig } from "./shunbunFigs";
+import { SUN_PATH_CAPTION, SunPathFig } from "./sunPath";
 import "./shunbun.css";
 
 export const SHUNBUN_READING: Reading = {
   a: SHUNBUN,
   art: { "shunbun-botamochi": botamochi },
   figs: {
+    sunPath: { fig: <SunPathFig term="shunbun" />, caption: SUN_PATH_CAPTION },
     lastSliver: { fig: <LastSliverFig />, caption: "春分の日の夕方、西の空の模式図。浮き上がる幅は、一定に描いています。実際は高さで変わり、太陽は少しつぶれて見えます。沈む速さは、高知の計算です" },
     twelveHours: { fig: <TwelveHoursFig />, caption: "2027 年の計算で、観測ではありません。縦は、昼の長さと十二時間との差（分）。輪の印は、日ごとの値で、十二時間にいちばん近い日です" },
   },

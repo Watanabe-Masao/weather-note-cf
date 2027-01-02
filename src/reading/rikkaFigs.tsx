@@ -1,11 +1,11 @@
 // 立夏の読みもの：触って動かす 2 つの図と、補足の表。どれも同じ計算（ninetySums・lightYear・heatYear）の結果を受け取り、図や表の中で数え直さない。
 //   1 九十日の窓：一年の昼の長さの山の上を、幅 90 日の窓が動く。いちばん長い九十日を、自分で探す。
 //   2 光の九十日、暑さの九十日：同じ日付の上下に、昼の長さと平年の気温。それぞれのいちばん大きい 90 日に帯を引く。
-import { useMemo, useState, type ReactNode } from "react";
-import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
+import { useMemo, useState } from "react";
+import { solarTimes, stationLatLon } from "../../shared/sunTimes";
 import { Chip } from "../ui/kit";
-import { dayLength, deg1, sizeWords } from "./figWords";
-import { addDays, md, Says, Scrub, T } from "./playFigs";
+import { dayLength, deg1, noonHeight, sizeWords } from "./figWords";
+import { addDays, md, Says, Scrub, T, Table } from "./playFigs";
 import { RIKKA_DAYS as D } from "./rikka";
 import { YEAR_NORMALS } from "./yearNormals";
 
@@ -42,8 +42,6 @@ export function lightYear(at: { lat: number; lon: number }) {
 export function heatYear(t: readonly number[]) {
   return { t, ...ninetySums((i) => t[i % YEAR_DAYS]!), back: t.findIndex((x, i) => i > AT.risshu && x <= t[AT.rikka]!) };
 }
-/** 真昼の太陽の高さ（度、太陽のまん中、空気のぶんは入れない）。 */
-export const noonHeight = (date: string, at: { lat: number; lon: number }) => solarAltitude(date, solarNoon(date, at.lon), at.lat, at.lon);
 
 const X0 = 12, X1 = 308;
 const xOf = (i: number) => X0 + ((X1 - X0) * i) / (YEAR_DAYS - 1);
@@ -133,33 +131,6 @@ export function NinetyWindowFig() {
   );
 }
 
-const Table = ({ head, rows, children }: { head: readonly string[]; rows: readonly (readonly string[])[]; children?: ReactNode }) => (
-  <>
-    <table className="rd-rk-table">
-      <thead>
-        <tr>
-          {head.map((h, k) => (
-            <th key={k} scope="col">
-              {h}
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([name, ...cells]) => (
-          <tr key={name}>
-            <th scope="row">{name}</th>
-            {cells.map((x, k) => (
-              <td key={k}>{x}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
-    {children}
-  </>
-);
-
 /** 立夏と立秋の比べ。差は丸める前どうしを引いてから丸める。 */
 export function compareWords(len: readonly number[], t: readonly number[]) {
   const light = len[AT.rikka]! - len[AT.risshu]!;
@@ -187,7 +158,7 @@ export function TwoNinetiesFig() {
   const mid = (from: number) => (xOf(from) + xOf(from + SPAN - 1)) / 2;
   return (
     <div className="rd-play rd-rk">
-      <div className="rd-rk-picks" role="group" aria-label="町を選ぶ">
+      <div className="rd-picks" role="group" aria-label="町を選ぶ">
         {YEAR_NORMALS.map((x) => (
           <Chip key={x.town} on={x.town === town} onClick={() => setTown(x.town)}>
             {x.town}
@@ -236,7 +207,7 @@ export function TwoNinetiesFig() {
         ]}
       />
       <Table head={["", "昼の長さ", "平年の気温"]} rows={compareWords(s.light.len, s.heat.t)}>
-        {s.heat.best.length > 1 && <p className="rd-rk-tie">{`暑い90日は、同じ合計になる期間が ${s.heat.best.length} つあるため、始まりが早いほうを表示しています。`}</p>}
+        {s.heat.best.length > 1 && <p className="rd-table-note">{`暑い90日は、同じ合計になる期間が ${s.heat.best.length} つあるため、始まりが早いほうを表示しています。`}</p>}
       </Table>
     </div>
   );
@@ -255,7 +226,7 @@ export function rikkaTables() {
 export function RikkaTables() {
   const s = useMemo(rikkaTables, []);
   return (
-    <div className="rd-rk-tables">
+    <div className="rd-tables">
       <Table head={["町", "立夏", "立秋", "暑い90日", "戻る日"]} rows={s.heat}>
         <p>{`気象庁、日平均気温の日ごとの平年値。立夏（${slash(AT.rikka)}）と立秋（${slash(AT.risshu)}）は 2027 年の日付。暑い 90 日の同じ合計のもう一つは、${s.ties.join("、")}。「戻る日」は、立秋のあと初めて 5 月 6 日の値以下になり、そのあと、次の年の 5 月 6 日まで上回らない日。昼のいちばん長い 90 日は、2027 年はどの町も 5/8〜8/5。`}</p>
       </Table>

@@ -1,0 +1,13 @@
+/* 夏至の図（geshiFigs）：札幌は季節の光の色、那覇は墨の色。分けて見る帯（じっさいには無い形）はうすく描く。 */
+.rd-door-mini .rd-gs-s { fill: var(--season-light); stroke: none; }
+.rd-door-mini .rd-gs-n { fill: var(--ink-secondary); stroke: none; }
+.rd-door-mini .rd-gs-thin { fill: currentColor; stroke: none; }
+.rd-door-mini .rd-gs-edge { fill: none; stroke: var(--season-light); stroke-width: var(--stroke-select); }
+.rd-door-mini .rd-gs-day { fill: currentColor; stroke: none; }
+.rd-gs-line-s { stroke: var(--season-light); stroke-width: var(--stroke-focus); }
+.rd-gs-line-n { stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
+.rd-door-mini .rd-gs-ring { stroke-width: var(--space-3); stroke-linecap: butt; }
+.rd-gs-night { stroke: var(--line-soft); }
+.rd-gs .rd-scrub-says b { white-space: pre-line; text-align: center; }
+.rd-gs-say span { display: block; }
+.rd .rd-gs-say { margin: 0; text-align: center; font-size: var(--size-sm); }
