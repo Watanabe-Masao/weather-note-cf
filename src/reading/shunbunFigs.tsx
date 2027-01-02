@@ -105,7 +105,7 @@ export function LastSliverFig() {
           空気が無いときの太陽
         </T>
       </svg>
-      <Scrub count={SLIVER.count} value={i} set={setI} label={(k) => sliverWords(minuteOf(k)).when} ticks={SLIVER_MARKS.map((m) => m.at)} name="日の入り" unit="時刻" per={5} />
+      <Scrub count={SLIVER.count} value={i} set={setI} label={(k) => sliverWords(minuteOf(k)).when} ticks={SLIVER_MARKS.map((m) => m.at)} name="日の入り" unit="時刻" />
       <div className="rd-sb-picks" role="group" aria-label="目印の時刻へ動かす">
         {SLIVER_MARKS.map((m) => (
           <Chip key={m.name} size="sm" on={m.at === i} onClick={() => setI(m.at)}>

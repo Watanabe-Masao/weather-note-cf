@@ -14,29 +14,40 @@ export function addDays(date: string, n: number): string {
 }
 export const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date.slice(8, 10))}日`;
 
-/** 再生の 1 日ぶんの間（ミリ秒）。3 か月をおよそ 6 秒で。 */
-const PLAY_STEP_MS = 64;
+/**
+ * 再生の速さの決まり（2027-01-02 渡辺さん「全部のスライダーに共通で、再生スピードを規格化」「速い」）：
+ * どの図も、つまみが左の端から右の端まで同じ時間で動く。図ごとの速さは持たない。途中から押したときは、残りのぶんだけ。
+ */
+export const PLAY_MS = 24_000;
+/** 描き直しの間の下限（ミリ秒）。きざみの細かい図は、1 回で何目盛りか進めて、全体の時間をそろえる。 */
+const FRAME_MS = 48;
+/** 再生を始めてから ms たったときの目盛り。 */
+export const playAt = (from: number, count: number, ms: number) => Math.min(count - 1, from + Math.floor((ms * (count - 1)) / PLAY_MS + 1e-6));
 
-/** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。日付でない物を動かす図は unit に名前、per に再生の 1 回で進む数を渡す。 */
-export function Scrub({ count, value, set, label, ticks, name, unit = "日付", per = 1 }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string; unit?: string; per?: number }) {
+/** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。日付でない物を動かす図は unit に名前を渡す。再生の速さは PLAY_MS だけで決まる。 */
+export function Scrub({ count, value, set, label, ticks, name, unit = "日付" }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string; unit?: string }) {
   const [playing, setPlaying] = useState(false);
   const due = useRef(value); // 再生が次に見せるはずの所。図の側の札でほかの所へ動かされたら、そこで止める
+  const start = useRef({ at: 0, from: 0 }); // 再生を始めた時刻と目盛り
   useEffect(() => {
     if (!playing) return;
     if (value >= count - 1 || value !== due.current) {
       setPlaying(false);
       return;
     }
+    const { at, from } = start.current;
+    const next = at + ((value + 1 - from) * PLAY_MS) / (count - 1);
     const id = setTimeout(() => {
-      due.current = Math.min(count - 1, value + per);
+      due.current = Math.max(value + 1, playAt(from, count, performance.now() - at));
       set(due.current);
-    }, PLAY_STEP_MS);
+    }, Math.max(FRAME_MS, next - performance.now()));
     return () => clearTimeout(id);
-  }, [playing, value, count, set, per]);
+  }, [playing, value, count, set]);
   const toggle = () => {
     const from = value >= count - 1 ? 0 : value;
     if (!playing) {
       due.current = from;
+      start.current = { at: performance.now(), from };
       if (from !== value) set(from);
     }
     setPlaying(!playing);

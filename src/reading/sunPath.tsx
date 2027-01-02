@@ -124,7 +124,7 @@ export function SunPathFig({ term }: { term: SolarTermId }) {
           ))}
         <circle className="rd-dr-sun" cx={xOf(lon)} cy={yOf(lon)} r="6" />
       </svg>
-      <Scrub count={361} value={i} set={setI} label={(k) => `${turn(first + k)}度`} ticks={[180]} name="太陽の通り道" unit="場所" per={2} />
+      <Scrub count={361} value={i} set={setI} label={(k) => `${turn(first + k)}度`} ticks={[180]} name="太陽の通り道" unit="場所" />
       <Says
         date={words}
         cells={[

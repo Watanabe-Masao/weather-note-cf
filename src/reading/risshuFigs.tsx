@@ -168,7 +168,7 @@ export function HeatTopFig() {
         <circle className="rd-dr-sun" cx={xOf(i)} cy={yL(i)} r="4.5" />
         <circle className="rd-dr-sun" cx={xOf(i)} cy={yT(i)} r="4.5" />
       </svg>
-      <Scrub count={n} value={i} set={setI} label={(k) => md(s.list[k]!.date)} ticks={MARKS.map(([, k]) => k)} name="昼と気温" per={2} />
+      <Scrub count={n} value={i} set={setI} label={(k) => md(s.list[k]!.date)} ticks={MARKS.map(([, k]) => k)} name="昼と気温" />
       <Says
         date={`${town}、${md(d.date)}${mark ? `、${mark}` : ""}`}
         cells={[
