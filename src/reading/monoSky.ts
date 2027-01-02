@@ -25,7 +25,7 @@ export const yearDays = (at: Spot) =>
     return { date, rise, set, noon: solarNoon(date, at.lon), len: set - rise };
   });
 
-/** 太陽の半径と、地平線の近くで空気が浮き上がらせる幅（度）。足すと、こよみの 0.833 度になる。 */
+/** 太陽の半径と、地平線の近くで空気が浮き上がらせる幅（度）。足すと、アプリの日の出・日の入り（shared/sunTimes.ts）の 0.833 度になる。 */
 export const SUN_R = 16 / 60;
 export const LIFT = 0.833 - SUN_R;
 export type Count = { edge: boolean; air: boolean };

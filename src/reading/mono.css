@@ -16,6 +16,7 @@
 .rd-door-mini .rd-mo-band { stroke-width: var(--space-5); stroke-linecap: butt; }
 .rd-door-mini .rd-mo-band-sub { stroke: var(--ink-tertiary); }
 .rd-mo-thin { stroke: var(--ink-tertiary); stroke-width: var(--stroke-select); }
+.rd-mo-dash { stroke-dasharray: 3 4; }
 .rd-mo-year { stroke: var(--ink-secondary); stroke-width: var(--stroke-focus); }
 .rd-door-mini .rd-mo-old { stroke-width: var(--stroke-select); }
 .rd-mo-shadow { stroke: var(--ink-tertiary); stroke-width: var(--space-3); stroke-linecap: butt; }

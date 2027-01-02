@@ -77,7 +77,7 @@ const EDGES = ["上の縁で数える", "まん中で数える"] as const;
 const AIRS = ["空気がある", "空気が無い"] as const;
 
 /** 太陽のまん中が、地平線の何度下か。 */
-const depthWords = (d: number) => (d === 0 ? "地平線の上" : `${angleWord(d, 2)}下`);
+const depthWords = (d: number) => (d === 0 ? "地平線に重なる" : `${angleWord(d, 2)}下`);
 
 export function HorizonFig() {
   const [edge, setEdge] = useState<string>(EDGES[0]);
@@ -110,7 +110,7 @@ export function HorizonFig() {
         <circle className="rd-dr-sun" cx={X} cy={c.edge ? seen - r : seen} r="3.5" />
         <T x={X + r + 8} y={c.edge ? H + 16 : H - 7} k="rd-dt-key" a="start">見えている太陽</T>
       </svg>
-      <Says date={`高知、春分の日。${edge}、${air}とき`} cells={[["ほんとうの太陽は", depthWords(-setAltitude(c))], ["春分の日の昼", dayLength(len - 720)], ["昼の延び", more < 0.05 ? "なし" : `${formatNumber(more, 1)}分`]]} />
+      <Says date={`高知、春分の日。${edge}、${air}とき`} cells={[["ほんとうの太陽", depthWords(-setAltitude(c))], ["春分の日の昼", dayLength(len - 720)], ["昼の延び", more < 0.05 ? "なし" : `${formatNumber(more, 1)}分`]]} />
     </div>
   );
 }
@@ -126,7 +126,7 @@ export const slipWords = (v: number) => (Math.abs(v) < 0.05 ? "ほぼ0分" : `${
 /** 次の日までの働きの字。 */
 export const pushWords = (min: number) => {
   const sec = Math.round(min * 60);
-  return sec ? `${Math.abs(sec)}秒${sec > 0 ? "遅らせる" : "早める"}` : "働きなし";
+  return sec ? `${Math.abs(sec)}秒${sec > 0 ? "遅らせる" : "早める"}` : "なし";
 };
 
 export function NoonSplitFig() {
@@ -142,10 +142,12 @@ export function NoonSplitFig() {
   const x = (k: number) => X0 + ((X1 - X0) * k) / (DAYS - 1);
   const y = (v: number) => TOP + ((BOTTOM - TOP) * (16 - v)) / 34;
   const d = s[i]!;
+  /** 選んだ線は太い差し色。ほかは細く、傾きの分だけ点線で見分ける。 */
+  const lineOf = (k: PartKey) => (k === key ? "rd-dr-main" : k === "tilt" ? "rd-mo-thin rd-mo-dash" : "rd-mo-thin");
   return (
     <div className="rd-play">
       <Picks label="見る線を選ぶ" items={PARTS.map(([w]) => w)} on={part} set={setPart} />
-      <svg viewBox="0 0 320 230" role="img" aria-label="一年の空の真昼のずれ。速さの分は、一年にひと山の波。傾きの分は、ふた山の波。足したものは、二月の半ばにいちばん遅く、十一月の初めにいちばん早い">
+      <svg viewBox="0 0 320 254" role="img" aria-label="一年の空の真昼のずれ。速さの分は、一年にひと山の波。傾きの分は、ふた山の波。足したものは、二月の半ばにいちばん遅く、十一月の初めにいちばん早い">
         <T x={2} y={14} k="rd-dt-faint" a="start">↑ 遅い（分）</T>
         <T x={2} y={BOTTOM - 2} k="rd-dt-faint" a="start">↓ 早い</T>
         {[10, 0, -10].map((v) => (
@@ -156,7 +158,7 @@ export function NoonSplitFig() {
         ))}
         <MonthAxis x={x} y={BOTTOM} />
         {[...PARTS].sort(([, a], [, b]) => Number(a === key) - Number(b === key)).map(([, k]) => (
-          <path key={k} className={k === key ? "rd-dr-main" : "rd-mo-thin"} data-part={k} d={line(DAYS, x, (n) => y(s[n]![k]))} />
+          <path key={k} className={lineOf(k)} data-part={k} d={line(DAYS, x, (n) => y(s[n]![k]))} />
         ))}
         {key === "noon" && (
           <>
@@ -164,6 +166,12 @@ export function NoonSplitFig() {
             <T x={x(turns.early) - 16} y={y(s[turns.early]!.noon) + 5} k="rd-dt-key" a="end">いちばん早い</T>
           </>
         )}
+        {PARTS.map(([w, k], n) => (
+          <g key={k}>
+            <line className={lineOf(k)} data-legend={k} x1={24 + n * 104} y1="244" x2={42 + n * 104} y2="244" />
+            <T x={47 + n * 104} y={248} a="start">{w}</T>
+          </g>
+        ))}
         <line className="rd-dr-now" x1={x(i)} y1={TOP} x2={x(i)} y2={BOTTOM} />
         <circle className="rd-dr-sun" cx={x(i)} cy={y(d[key])} r="4.5" />
       </svg>
@@ -178,7 +186,7 @@ export function NoonSplitFig() {
 const FROM = 240, STEP = 5, TIMES = (1200 - FROM) / STEP + 1; // 4 時から 20 時まで、5 分きざみ
 /** 影の長さの字。 */
 export const shadowWords = (m: number | null) => {
-  if (m === null) return "影は無い";
+  if (m === null) return "なし";
   const cm = Math.round(m * 100);
   if (cm >= 10_000) return "100メートル以上";
   if (cm >= 1000) return `約${Math.round(m)}メートル`;
@@ -229,7 +237,7 @@ export function SunDayFig() {
         {shade !== null && shade > SHADOW_END && <T x={312} y={FOOT - 8} k="rd-dt-faint" a="end">まだ先へ →</T>}
         <line className="rd-mo-stick" x1={SX} y1={FOOT} x2={SX} y2={FOOT - S} />
         <T x={SX - 8} y={FOOT - S / 2} k="rd-dt-faint" a="end">1ｍ</T>
-        <T x={SX + 12} y={FOOT + 17} a="start">{shade === null ? "太陽は地平線の下" : `影　${shadowWords(shade)}`}</T>
+        <T x={SX + 12} y={FOOT + 17} a="start">{shade === null ? "太陽のまん中が、地平線の下" : `影　${shadowWords(shade)}`}</T>
       </svg>
       <Scrub count={TIMES} value={t} set={setT} label={(k) => clockWords(FROM + k * STEP)} ticks={[6, 12, 18].map((h) => (h * 60 - FROM) / STEP)} name="一日" unit="時刻" />
       <DayScrub i={i} set={setI} name="一年" />
@@ -299,7 +307,7 @@ export function DayLineFig() {
         <path className="rd-mo-year" d={line(DAYS, x, (k) => y(lens[k]!))} />
         {twin !== null && (
           <>
-            <line className="rd-dr-mid rd-dr-dash" x1={x(Math.min(i, twin))} y1={y(lens[i]!)} x2={x(Math.max(i, twin))} y2={y(lens[i]!)} />
+            <line className="rd-dr-mid rd-mo-dash" x1={x(Math.min(i, twin))} y1={y(lens[i]!)} x2={x(Math.max(i, twin))} y2={y(lens[i]!)} />
             <circle className="rd-dr-ring rd-dr-ring-key rd-dr-ring-fill" cx={x(twin)} cy={y(lens[twin]!)} r="5" />
           </>
         )}
@@ -337,7 +345,7 @@ export function LightHeatFig() {
         {[10, 15].map((h) => <g key={h}><line className="rd-dr-before" x1={X0} y1={yl(h * 60)} x2={X1} y2={yl(h * 60)} /><T x={2} y={yl(h * 60) + 4} k="rd-dt-faint" a="start">{hoursTick(h)}</T></g>)}
         {[0, 20].map((v) => <g key={v}><line className="rd-dr-before" x1={X0} y1={yt(v * 10)} x2={X1} y2={yt(v * 10)} /><T x={X0 - 5} y={yt(v * 10) + 4} k="rd-dt-faint" a="end">{angleWord(v)}</T></g>)}
         {[hot, cold].map(([a, b]) => <rect key={a} className="rd-dr-zone" x={x(a) - 1} y="126" width={x(b) - x(a) + 2} height="96" />)}
-        {(["夏至", "冬至"] as const).map((w) => <line key={w} className="rd-dr-mid rd-dr-dash" x1={x(MARK[w])} y1="22" x2={x(MARK[w])} y2="222" />)}
+        {(["夏至", "冬至"] as const).map((w) => <line key={w} className="rd-dr-mid rd-mo-dash" x1={x(MARK[w])} y1="22" x2={x(MARK[w])} y2="222" />)}
         <T x={x(MARK["夏至"])} y={15} k="rd-dt-key">夏至</T>
         <T x={x(MARK["冬至"])} y={15} k="rd-dt-key">冬至</T>
         <T x={X0 + 4} y={20} a="start">昼の長さ</T>
@@ -422,7 +430,7 @@ export function YearsFig() {
   return (
     <div className="rd-play">
       <Picks label="年を選ぶ" items={JUMPS.map(([w]) => w)} on={JUMPS.find(([, n]) => n === years)?.[0] ?? ""} set={(w) => setI(SHIFTS - JUMPS.find(([k]) => k === w)![1] / AGO_STEP)} />
-      <svg viewBox="0 0 320 288" role="img" aria-label={`今の太陽の道すじに、${agoWords(years)}の道すじを重ねた図。夏至、春分と秋分、冬至の三本は、どれもほとんど重なる。下は、夏至の真昼のあたりを大きくした図`}>
+      <svg viewBox="0 0 320 288" role="img" aria-label={`${years ? `今の太陽の道すじに、${agoWords(years)}の道すじを重ねた図。${years > AGO_SURE ? "夏至は今より少し高く、冬至は少し低い。春分と秋分は重なる" : "夏至、春分と秋分、冬至の三本は、どれもほとんど重なる"}` : "今の太陽の道すじ。夏至、春分と秋分、冬至の三本"}。下は、夏至の真昼のあたりを大きくした図`}>
         {[30, 60, 90].map((v) => (
           <g key={v}>
             <line className="rd-dr-before" x1="26" y1={y(v)} x2="312" y2={y(v)} />
@@ -452,7 +460,7 @@ export function YearsFig() {
         {years > AGO_SURE && <T x={222} y={Z.y + 82} k="rd-dt-faint" a="start">（目安）</T>}
 
       </svg>
-      <Scrub count={SHIFTS + 1} value={i} set={setI} label={(k) => (k === SHIFTS ? "今" : `${(SHIFTS - k) * AGO_STEP}年前`)} ticks={[0, SHIFTS - 20, SHIFTS - 10, SHIFTS]} name="年" unit="年" />
+      <Scrub count={SHIFTS + 1} value={i} set={setI} label={(k) => (k === SHIFTS ? "今" : `${(SHIFTS - k) * AGO_STEP}年前`)} ticks={[0, SHIFTS - 20, SHIFTS - 10, SHIFTS]} name="昔の空" unit="年" />
       <Says
         date={`高知と同じ緯度、${agoWords(years)}。今とくらべて`}
         cells={[["夏至の真昼の高さ", signedWords(g.summerHigh, 2, "度")], ["夏至の昼の長さ", signedWords(g.summerDay, 1, "分")], ["冬至の昼の長さ", signedWords(g.winterDay, 1, "分")]]}
@@ -464,15 +472,15 @@ export function YearsFig() {
 
 export const MONO_FIGS = {
   yearBand: { fig: <YearBandFig />, caption: "横が時刻、縦が日付。色の付いた所が昼です。太い帯が、その日の昼。帯の上の丸が、太陽が真南に来るころです（高知、2027年）" },
-  horizon: { fig: <HorizonFig />, caption: "日の入りとなるときの、太陽と地平線。太陽の大きさと、空気が浮き上がらせる幅は、同じ縮尺です。昼の延びは、まん中で数え、空気も無いとしたときとの差です（高知、2027年）" },
+  horizon: { fig: <HorizonFig />, caption: "日の入りとなるときの、太陽と地平線。太陽の大きさと、空気が浮き上がらせる幅は、同じ縮尺です。「ほんとうの太陽」は、太陽のまん中が地平線の何度下か。昼の延びは、まん中で数え、空気も無いとしたときとの差です（高知、2027年）" },
   noonYear: { fig: <NoonSplitFig />, caption: "真昼のずれを、二つの分と、足したものに分けて見ます。0の線は、時計の正午ではなく、一年をならした真昼です（高知では12時6分ごろ）。線が上り坂のころは遅らせるほうへ、下り坂のころは早めるほうへ働いています（2027年）" },
-  sunDay: { fig: <SunDayFig />, caption: "上の目盛りで時刻、下の目盛りで日付を動かします。影は長さだけを描き、向きは描いていません。長い影は、途中で止めています（高知、2027年）" },
+  sunDay: { fig: <SunDayFig />, caption: "上の目盛りで時刻、下の目盛りで日付を動かします。影は長さだけを描き、長い影は途中で止めています。太陽の高さは、まん中の高さで、空気が浮き上がらせる分を入れていません。日の出のすぐあとは、まん中がまだ地平線の下です（高知、2027年）" },
   beams: { fig: <BeamsFig />, caption: "同じ幅の光の束が、真昼の地面に広がる幅（高知）。束を横切る線は、三つとも同じ長さです。太陽から来る光の強さが同じとしたときの、形だけのくらべで、空気や雲は入れていません" },
   dayLine: { fig: <DayLineFig />, caption: "一章の帯の長さを、線にしたもの。塗った丸がその日、白い丸が、反対の側にある、同じくらいの長さの日です（高知、2027年）" },
   lightHeat: { fig: <LightHeatFig />, caption: "上が昼の長さ（2027年）、下が平年の気温（1991〜2020年をならした日平均気温）。縦の点線が夏至と冬至、薄い帯が、いちばん暑いころと寒いころです" },
   twoTowns: { fig: <TwoTownsFig />, caption: "高知の帯と、選んだ町の帯。帯の上の丸が空の真昼、まん中の縦の線が時計の正午です（2027年）" },
   years: {
     fig: <YearsFig />,
-    caption: "高知と同じ緯度で、同じ節気の日どうしをくらべています。下の小さな丸は、太陽の見かけの大きさ。計算しているのは、太陽と地球の動きだけで、自転軸の傾きの変化を入れています。土地の動き、海面、空気や雲、気温や天気、自転の速さの変化、太陽との距離は、入れていません。日の出と日の入りの数え方は、昔も今と同じとしています",
+    caption: "高知と同じ緯度で、同じ節気の日どうしをくらべています。下の小さな丸は、太陽の見かけの大きさ（縦の目盛りで）。計算しているのは、太陽と地球の動きだけで、自転軸の傾きの変化を入れています。土地の動き、海面、空気や雲、気温や天気、自転の速さの変化、太陽との距離は、入れていません。日の出と日の入りの数え方は、昔も今と同じとしています",
   },
 } as const satisfies Record<string, { fig: ReactNode; caption: string }>;
