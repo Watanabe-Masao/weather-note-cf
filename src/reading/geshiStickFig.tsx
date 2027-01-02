@@ -1,6 +1,6 @@
 // 夏至の読みもの〔歴史〕：エラトステネスの測り方を、止まった絵（わけ）と、動かせる輪（五十倍でひとまわり）で見せる（2027-01-02 渡辺さん「これも図で解説してほしい」）。
 //   上：平行な日差し。シエネの井戸は底まで日が届き、アレクサンドリアの棒には影ができる。棒と日差しの間の角は、地球のまん中で二つの町を分ける角と同じ（平行な線の錯角）。見やすいように、角は大きく描く。
-//   下：その角を、じっさいの大きさ（円の五十分の一）で輪に並べる。動かすのは並べた数だけ。
+//   下：その角を、伝えられている大きさ（円の五十分の一）で輪に並べる。動かすのは並べた数だけ。
 import { useState } from "react";
 import { formatNumber } from "../../shared/numbers";
 import { Says, Scrub, T } from "./playFigs";
@@ -24,18 +24,18 @@ export function stickScene() {
 }
 
 /** 下の輪：まん中・半径。上の絵と同じ向き（真上がシエネ、左回りに北へ）。 */
-const C = { x: 160, y: 332, r: 62 } as const;
+const C = { x: 132, y: 332, r: 62 } as const;
 const on = (k: number, r: number) => ({ x: C.x - r * Math.sin(rad(k * PART_DEG)), y: C.y - r * Math.cos(rad(k * PART_DEG)) });
 /** 升。角は 7.2 度ずつ。 */
 export const ringWords = (n: number) =>
   [
     ["つないだ道のり", n === PARTS ? "50本ぶん" : `${n}本ぶん`],
-    ["まん中の角", `${formatNumber(n * PART_DEG, 1)}度`],
+    ["まん中の角", `${formatNumber(n * PART_DEG, n % 5 ? 1 : 0)}度`],
     ["地球のまわりの", n === PARTS ? "ひとまわり" : `${PARTS}分の${n}`],
   ] as const;
 
-export function StickFig() {
-  const [i, setI] = useState(0);
+export function StickFig({ first = 1 }: { first?: number }) {
+  const [i, setI] = useState(first - 1);
   const n = i + 1;
   const { center, foot, tip, shade } = stickScene();
   const well = { x: E.x, y: E.y - E.r };
@@ -67,7 +67,7 @@ export function StickFig() {
         {/* 同じ大きさの 2 つの角 */}
         <path className="rd-dr-main" d={bow(tip, 26, 180, 180 + E.deg)} />
         <path className="rd-dr-main" d={bow(center, 52, 0, E.deg)} />
-        <T x={center.x - 30} y={center.y - 62} k="rd-dt-key" a="end">
+        <T x={center.x - 36} y={center.y - 62} k="rd-dt-key" a="end">
           同じ角
         </T>
         <T x={tip.x + 20} y={tip.y + 8} k="rd-dt-key" a="start">
@@ -101,10 +101,10 @@ export function StickFig() {
           棒
         </T>
         <T x={C.x + C.r + 14} y={C.y - 4} k="rd-dt-faint" a="start">
-          1本が、円の
+          道のり1本が、
         </T>
         <T x={C.x + C.r + 14} y={C.y + 11} k="rd-dt-faint" a="start">
-          五十分の一
+          円の五十分の一
         </T>
 
         {Array.from({ length: n }, (_, k) => (

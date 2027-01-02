@@ -21,6 +21,8 @@ export const md = (date: string) => `${Number(date.slice(5, 7))}月${Number(date
 export const PLAY_MS = 24_000;
 /** 描き直しの間の下限（ミリ秒）。きざみの細かい図は、1 回で何目盛りか進めて、全体の時間をそろえる。 */
 const FRAME_MS = 64;
+/** 予定よりこれだけ（描き直し 16 回ぶん、およそ 1 秒）遅れたら、画面の裏にいたとみなす。 */
+const AWAY_MS = 16 * FRAME_MS;
 /** 再生を始めてから ms たったときの目盛り。 */
 export const playAt = (from: number, count: number, ms: number) => Math.min(count - 1, from + Math.floor((ms * (count - 1)) / PLAY_MS + 1e-6));
 
@@ -37,10 +39,15 @@ export function Scrub({ count, value, set, label, ticks, name, unit = "日付" }
     }
     const { at, from } = start.current;
     const next = at + ((value + 1 - from) * PLAY_MS) / (count - 1);
+    const wait = Math.max(FRAME_MS, next - performance.now());
+    const planned = performance.now() + wait;
     const id = setTimeout(() => {
-      due.current = Math.max(value + 1, playAt(from, count, performance.now() - at));
+      // 別のアプリやタブへ移っていた間は数えない（戻ったときに、見ていないぶんを飛ばさない）
+      const away = performance.now() - planned;
+      if (away > AWAY_MS) start.current.at += away;
+      due.current = Math.max(value + 1, playAt(from, count, performance.now() - start.current.at));
       set(due.current);
-    }, Math.max(FRAME_MS, next - performance.now()));
+    }, wait);
     return () => clearTimeout(id);
   }, [playing, value, count, set]);
   const toggle = () => {

@@ -210,10 +210,28 @@ describe("夏至の読みもの：棒の影の図", () => {
   });
   it("下の輪：五十本でひとまわり。本文の「五十分の一」「五十倍」と同じ", () => {
     expect([PARTS, PART_DEG]).toEqual([50, 7.2]);
-    expect([1, 25, 50].map((n) => ringWords(n).map(([, w]) => w))).toEqual([["1本ぶん", "7.2度", "50分の1"], ["25本ぶん", "180.0度", "50分の25"], ["50本ぶん", "360.0度", "ひとまわり"]]);
+    expect([1, 25, 50].map((n) => ringWords(n).map(([, w]) => w))).toEqual([["1本ぶん", "7.2度", "50分の1"], ["25本ぶん", "180度", "50分の25"], ["50本ぶん", "360度", "ひとまわり"]]);
     expect([text("hi-x4").includes("円の五十分の一ほど傾いて"), text("hi-x6").includes("道のりの五十倍ほどが、地球のひとまわり")]).toEqual([true, true]);
     const svg = renderToStaticMarkup(createElement(StickFig));
-    expect([svg.match(/class="rd-dr-base"/g)!.length, svg.match(/rd-gs-part/g)!.length]).toEqual([50, 1]);
+    expect(svg.match(/class="rd-dr-base"/g)!.length).toBe(50);
+    // 並べた数だけくさびがあり、つながって、左回りに n 番目の目盛りで終わる
+    for (const n of [1, 25, 50]) {
+      const at = renderToStaticMarkup(createElement(StickFig, { first: n }));
+      const wedges = [...at.matchAll(/class="rd-gs-part[^"]*" d="M(\S+) (\S+)L(\S+) (\S+)A(\S+) \S+ 0 0 0 (\S+) (\S+)Z"/g)].map((m) => m.slice(1).map(Number) as [number, number, number, number, number, number, number]);
+      expect(wedges.length).toBe(n);
+      expect(wedges.slice(1).every((w, k) => w[2] === wedges[k]![5] && w[3] === wedges[k]![6])).toBe(true);
+      const [cx, cy, , , r, x, y] = wedges.at(-1)!;
+      const turn = (2 * Math.PI * n) / 50;
+      expect([x, y]).toEqual([expect.closeTo(cx - r * Math.sin(turn), 0), expect.closeTo(cy - r * Math.cos(turn), 0)]);
+    }
+  });
+  it("描いた 2 つの角の弧は、棒と日差しの間・まん中の 2 本の線の間にある", () => {
+    const { center, foot, tip, shade } = stickScene();
+    const svg = renderToStaticMarkup(createElement(StickFig));
+    const bows = [...svg.matchAll(/class="rd-dr-main" d="M(\S+) (\S+?)A(\S+) \S+ 0 0 0 (\S+) (\S+?)"/g)].slice(0, 2).map((m) => m.slice(1).map(Number) as [number, number, number, number, number]);
+    const on = (o: { x: number; y: number }, p: { x: number; y: number }, r: number) => [expect.closeTo(o.x + ((p.x - o.x) * r) / len(o, p), 0), expect.closeTo(o.y + ((p.y - o.y) * r) / len(o, p), 0)];
+    expect(bows[0]!.filter((_, k) => k !== 2)).toEqual([...on(tip, shade, bows[0]![2]), ...on(tip, foot, bows[0]![2])]);
+    expect(bows[1]!.filter((_, k) => k !== 2)).toEqual([...on(center, { x: center.x, y: 0 }, bows[1]![2]), ...on(center, foot, bows[1]![2])]);
   });
 });
 

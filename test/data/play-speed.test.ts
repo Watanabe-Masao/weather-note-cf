@@ -6,8 +6,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PLAY_MS, Scrub } from "../../src/reading/playFigs";
 
-// 使っている図の目盛りの数：年 27、道のり 50、日 95・365、時刻 1001
-const COUNTS = [27, 50, 95, 365, 1001];
+// 使っている図の目盛りの数：春分の図 2 が 20、道のり 50、冬至の扉が 92 と 152、立秋 95、一年 365、時刻 1001。27 は年
+const COUNTS = [20, 27, 50, 92, 95, 152, 365, 1001];
 let now = 0, jump = (_: number) => {};
 const box = document.createElement("div");
 let root: ReturnType<typeof createRoot> | undefined;
@@ -43,10 +43,10 @@ describe("図の再生の速さ", () => {
     show(count, 0);
     press();
     pass(PLAY_MS / 2);
-    expect(Math.abs(now / (count - 1) - 0.5)).toBeLessThan(0.03);
-    pass(PLAY_MS / 2 - 1000);
+    expect(Math.abs(now / (count - 1) - 0.5)).toBeLessThanOrEqual(1 / (count - 1) + 0.01);
+    pass(PLAY_MS / 2 - PLAY_MS / (count - 1) - 200);
     expect(now).toBeLessThan(count - 1);
-    pass(1100);
+    pass(PLAY_MS / (count - 1) + 300);
     expect([now, playing()]).toEqual([count - 1, false]);
   });
   it("途中から押すと残りのぶんだけ。右の端で押すと、はじめから", () => {
@@ -57,6 +57,28 @@ describe("図の再生の速さ", () => {
     press();
     pass(PLAY_MS / 2);
     expect(Math.abs(now - 50)).toBeLessThanOrEqual(1);
+  });
+  it("止めると動かず、もう一度押すと続きから", () => {
+    show(101, 0);
+    press();
+    pass(2500);
+    press();
+    const at = now;
+    pass(3000);
+    expect([at > 5, now, playing()]).toEqual([true, at, false]);
+    press();
+    pass(2500);
+    expect([now >= at + 9, now <= at + 11]).toEqual([true, true]);
+  });
+  it("別のアプリへ移って戻っても、いなかったぶんを飛ばさない", () => {
+    show(101, 0);
+    press();
+    pass(2500);
+    const at = now, real = performance.now.bind(performance);
+    vi.spyOn(performance, "now").mockImplementation(() => real() + 60_000);
+    pass(1000);
+    vi.restoreAllMocks();
+    expect([now > at, now <= at + 6, playing()]).toEqual([true, true, true]);
   });
   it("再生のあいだに、図の札でほかの所へ動かされたら、そこで止まる", () => {
     show(101, 0);
