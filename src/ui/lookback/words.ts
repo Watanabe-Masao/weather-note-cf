@@ -4,7 +4,7 @@ import { formatNumber } from "../../../shared/numbers";
 
 const f1 = (v: number) => formatNumber(v, 1);
 
-export const SKY_WORD: Record<LookbackSky, string> = { clear: "晴れ", cloud: "くもり", rain: "雨", snow: "雪", thunder: "雷" };
+export const SKY_WORD: Record<LookbackSky, string> = { clear: "晴れ", cloud: "くもり", rain: "雨", sleet: "みぞれ", snow: "雪", thunder: "雷" };
 
 export const LOOKBACK_WORDS = {
   /**
