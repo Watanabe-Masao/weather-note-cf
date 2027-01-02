@@ -4,7 +4,7 @@
 // 地点の数は stations.json の長さで数え、計算できない地点（kind が ok でない）があれば落とす。
 import { describe, expect, it } from "vitest";
 import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDay } from "../../shared/claims/solstice";
-import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
+import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
 import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
 import { readingTerm } from "../../src/reading/readingTerm";
@@ -166,6 +166,12 @@ const PREDICATES: Record<string, () => string[]> = {
       return { from: d[0]!.slice(5), to: d.at(-1)!.slice(5) };
     };
     const bad: string[] = [];
+    // 端が同じでも対象が替わることがある（113 → 112 地点など）。対象の地点の数・組の数・計算の条件の目印も照らす。
+    const sc = F.turnBandScope;
+    if (stations.length !== sc.stations) bad.push(`地点の数 ${stations.length}（書いてあるのは ${sc.stations}）`);
+    if (rows.length !== sc.rows || sc.rows !== sc.stations * years.length) bad.push(`組の数 ${rows.length}（書いてあるのは ${sc.rows}）`);
+    const probe = solarTimes(sc.probe.date, sc.probe.lat, sc.probe.lon).set;
+    if (Math.abs(probe - sc.probe.setMin) > 0.01) bad.push(`計算の条件の目印 ${probe.toFixed(2)} 分（書いてあるのは ${sc.probe.setMin}）`);
     const st = ends((r) => r.c.setTurn.date), rt = ends((r) => r.c.riseTurn.date);
     if (st.from !== F.setTurn.all.from || st.to !== F.setTurn.all.to) bad.push(`夕方 ${st.from}〜${st.to}`);
     if (rt.from !== F.riseTurn.all.from || rt.to !== F.riseTurn.all.to) bad.push(`朝 ${rt.from}〜${rt.to}`);
