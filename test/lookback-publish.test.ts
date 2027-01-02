@@ -110,7 +110,7 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     // 書く役が書かない物：4 つの数、一日の空の図、前の日の予報（発表の文の空きは半角 1 つに）
     expect(r.wire.nums).toEqual({ max: 23.5, min: 9.9, sun: 6.5, rain: 5, dry: false });
     expect(r.wire.day.sky.slice(0, 2)).toEqual([null, "clear"]);
-    expect(r.wire.day.sky.slice(11, 15)).toEqual(["cloud", "thunder", "snow", "rain"]);
+    expect(r.wire.day.sky.slice(11, 15)).toEqual(["cloud", "thunder", "sleet", "rain"]);
     expect(r.wire.day.temp[3]).toBeNull();
     expect(r.wire.day.trace.slice(12, 15)).toEqual([false, true, false]);
     expect(r.wire.day.rad.slice(5, 8)).toEqual([0, null, 300]);
@@ -164,8 +164,8 @@ describe("置き場の形を、画面の形へ変える（lookback-wire-lib）",
     expect(wireOf(source(), material(), "", { ...run, read: {} }).wire.by).toEqual({ write: "Claude Fable 5.2", review: "Claude Opus 5.6" });
     expect("by" in wireOf(source(), material(), "", { write: run.write }).wire).toBe(false);
   });
-  it("天気の欄の言葉を 5 つにまとめる", () => {
-    expect([skyOf("晴"), skyOf("曇"), skyOf("雨"), skyOf("雪"), skyOf("雷"), skyOf(""), skyOf(undefined), skyOf("×")]).toEqual(["clear", "cloud", "rain", "snow", "thunder", null, null, null]);
+  it("天気の欄の言葉を 6 つにまとめる", () => {
+    expect([skyOf("晴"), skyOf("曇"), skyOf("雨"), skyOf("雪"), skyOf("みぞれ"), skyOf("雷"), skyOf(""), skyOf(undefined), skyOf("×")]).toEqual(["clear", "cloud", "rain", "snow", "sleet", "thunder", null, null, null]);
   });
   it("状態の台帳から、ok の日だけを取り出す", () => {
     expect(daysInState("date,state,checked\n2026-12-07,ok,x\n2026-12-08,draft,x\n\n2026-12-09,ok,\nbad,ok,", "ok")).toEqual(["2026-12-07", "2026-12-09"]);

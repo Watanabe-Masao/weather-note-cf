@@ -4,7 +4,7 @@
 // 弱い雨は灰の濃淡、3mm 以上は雨の色（2026-12-26 渡辺さん「弱い雨の部分はグレースケールで色分けを」）。
 import type { CSSProperties } from "react";
 import type { LookbackArticle, LookbackFig } from "../../../shared/lookback";
-import { formatNumber } from "../../../shared/numbers";
+import { figNumber } from "./figNumber";
 import { LOOKBACK_WORDS as W } from "./words";
 
 type Split = Extract<LookbackFig, { kind: "split" }>;
@@ -12,7 +12,6 @@ type Points = Extract<LookbackFig, { kind: "points" }>;
 
 const share = (v: number, total: number) => (total > 0 ? Math.round((v / total) * 100) : 0);
 const widthOf = (v: number, total: number): CSSProperties => ({ ["--lb-w" as string]: `${total > 0 ? (v / total) * 100 : 0}%` });
-const f1 = (v: number) => formatNumber(v, 1);
 
 /** 1 時間の雨の段：0＝降っていない、1＝0.5mm に届かない、2＝1mm 未満、3＝3mm 未満、4＝5mm 未満、5＝5mm 以上。 */
 export function rainClass(mm: number | null, trace: boolean): number {
@@ -41,7 +40,7 @@ function Bar({ cap, parts, total, text }: { cap: string; parts: number[]; total:
 function SplitFig({ fig, day }: { fig: Split; day: LookbackArticle["day"] }) {
   const total = fig.parts.reduce((s, p) => s + p.v, 0);
   const hours = fig.parts.reduce((s, p) => s + (p.hours ?? 0), 0);
-  const amount = <Bar cap={W.splitAmount} parts={fig.parts.map((p) => p.v)} total={total} text={(i) => `${f1(fig.parts[i].v)}${fig.unit}（${share(fig.parts[i].v, total)}%）`} />;
+  const amount = <Bar cap={W.splitAmount} parts={fig.parts.map((p) => p.v)} total={total} text={(i) => `${figNumber(fig.parts[i].v, fig.unit)}${fig.unit}（${share(fig.parts[i].v, total)}%）`} />;
   const hourText = (i: number) => `${fig.parts[i].hours}時間（${share(fig.parts[i].hours ?? 0, hours)}%）`;
   // 一日を 2 つに分けた雨：時間の帯を、1 時間ごとの雨の強さのますに。
   if (fig.unit === "mm" && hours === 24 && fig.parts.length === 2) {
@@ -113,13 +112,13 @@ function PointsFig({ fig }: { fig: Points }) {
         return (
           <div key={i}>
             <div className="lb-bar-cap">{it.label}</div>
-            <svg className="lb-fig" viewBox={`0 0 ${PW} 58`} role="img" aria-label={`${it.label}：${it.fromLabel} ${f1(it.from)}${fig.unit}、${it.toLabel} ${f1(it.to)}${fig.unit}`}>
+            <svg className="lb-fig" viewBox={`0 0 ${PW} 58`} role="img" aria-label={`${it.label}：${it.fromLabel} ${figNumber(it.from, fig.unit)}${fig.unit}、${it.toLabel} ${figNumber(it.to, fig.unit)}${fig.unit}`}>
               <line className="lb-base" x1={16} x2={PW - 16} y1={30} y2={30} />
               <line className="lb-pt-span" x1={X(it.from)} x2={X(it.to)} y1={30} y2={30} />
               <circle className="lb-pt-from" cx={X(it.from)} cy={30} r={5} />
               <circle className="lb-pt-to" cx={X(it.to)} cy={30} r={6} />
-              <text className="lb-num" x={X(it.from) + dx("from")} y={16} textAnchor={anchor("from")}>{`${f1(it.from)}${fig.unit}`}</text>
-              <text className="lb-num hot" x={X(it.to) + dx("to")} y={16} textAnchor={anchor("to")}>{`${f1(it.to)}${fig.unit}`}</text>
+              <text className="lb-num" x={X(it.from) + dx("from")} y={16} textAnchor={anchor("from")}>{`${figNumber(it.from, fig.unit)}${fig.unit}`}</text>
+              <text className="lb-num hot" x={X(it.to) + dx("to")} y={16} textAnchor={anchor("to")}>{`${figNumber(it.to, fig.unit)}${fig.unit}`}</text>
               <text className="lb-axis" x={X(it.from) - dx("from") * 2} y={50} textAnchor={anchor("from")}>
                 {it.fromLabel}
               </text>

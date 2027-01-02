@@ -245,7 +245,7 @@ export function DeviationBars({
 }) {
   const hatch = useId();
   return (
-    <Frame size={size} label={label} kind="deviation" left={yLeft(size, ticks)}>
+    <Frame size={size} label={label} kind="deviation" left={yLeft(size, ticks, format)}>
       {(g) => {
         const n = values.length || 1;
         const step = (g.x1 - g.x0) / n;

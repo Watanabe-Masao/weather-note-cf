@@ -438,6 +438,11 @@
     "n": 1,
     "cls": "draw"
   },
+  "src/ui/figures/figures.tsx#yLeft:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "縦のものさしの左の幅を、目盛りの字の幅の見積もりに合わせて決める（描画）"
+  },
   "src/ui/figures/heat.tsx#HeatBars:Math.max": {
     "n": 1,
     "cls": "draw",

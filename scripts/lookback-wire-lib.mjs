@@ -7,18 +7,19 @@
 
 import { expandSketch } from "./lookback-sketch-map.mjs";
 
-/** 気象庁の時別値の「天気」の欄を、画面の 5 つにまとめる。読めない言葉・記録の無い時刻は null。 */
+/** 気象庁の時別値の「天気」の欄を、画面の 6 つにまとめる。読めない言葉・記録の無い時刻は null。 */
 export function skyOf(word) {
   if (typeof word !== "string" || word === "") return null;
   if (/雷/.test(word)) return "thunder";
-  if (/雪|みぞれ|あられ|ひょう/.test(word)) return "snow";
+  if (/みぞれ/.test(word)) return "sleet";
+  if (/雪|あられ|ひょう/.test(word)) return "snow";
   if (/雨/.test(word)) return "rain";
   if (/曇|霧|煙|砂/.test(word)) return "cloud";
   if (/晴/.test(word)) return "clear";
   return null;
 }
 
-/** 予報の天気の言葉（発表の言葉：晴れ・くもり・雨・雪 など）を、同じ 5 つに。 */
+/** 予報の天気の言葉（発表の言葉：晴れ・くもり・雨・雪 など）を、同じ 6 つに。 */
 export const fcSkyOf = (word) => skyOf(typeof word === "string" ? word.replace(/くもり/g, "曇") : word);
 
 const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
