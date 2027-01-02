@@ -1,7 +1,7 @@
 // 空の読みもの：節と項目の印、節の扉の図が、記事のどの節・どの小見出しにもそろっていること。
 // 図の数（年・角度・月・日付）は TOJI_FACTS から読む（図の中に数を直書きしない）ので、ここでは図の位置の読み方を照らす。
 import { describe, expect, it } from "vitest";
-import { fromNov1, HEADING_ICON, THEME_DOOR, THEME_ICON } from "../../src/reading/marks";
+import { fromNov1, HEADING_ICON, THEME_DOOR, THEME_ICON, themeIcon } from "../../src/reading/marks";
 import { arcSeries } from "../../src/reading/playFigs";
 import { TOJI, TOJI_FACTS as F } from "../../src/reading/toji";
 
@@ -11,6 +11,11 @@ describe("空の読みもの：節と項目の印・扉の図", () => {
       expect(THEME_ICON[s.theme], s.theme).toBeTruthy();
       expect(THEME_DOOR[s.theme]?.caption, s.theme).toBeTruthy();
     }
+  });
+  it("雪の結晶の印は冬の話だけ。公開中の冬至の印はどれも前のまま", () => {
+    for (const s of TOJI.sections) expect(themeIcon(s.theme, TOJI.season), s.theme).toBe(THEME_ICON[s.theme]);
+    for (const season of ["spring", "summer", "autumn"] as const) expect(themeIcon("季節", season), season).not.toBe(THEME_ICON.季節);
+    expect(themeIcon("文化", "spring")).toBe(THEME_ICON.文化);
   });
   it("どの小見出しにも印があり、使われない印は無い（小見出しの字を変えたら印の鍵も変える）", () => {
     const heads = TOJI.sections.flatMap((s) => s.blocks.flatMap((b) => (b.k === "h3" ? [b.text] : [])));

@@ -5,7 +5,7 @@
 //   開いた所は扉（低い冬の日の模式）。表・番号は置かず、出典は文の終わりの小さな印（押すと吹き出し）と、最後の折りたたみに。
 // 文と数は記事データ（./toji.ts）から。ここでは並べ方だけを決め、文を作らない。
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react";
-import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, THEME_ICON } from "./marks";
+import { ARTICLE_FIG, HEADING_ICON, THEME_DOOR, themeIcon } from "./marks";
 import { SOLAR_TERMS } from "../../shared/solarTerms";
 import { FloatNote } from "../ui/figures/FloatNote";
 import { Button } from "../ui/kit";
@@ -171,7 +171,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
           {a.sections.map((s, i) => (
             <li key={s.id}>
               <Button kind="quiet" className="rd-toc-item" onClick={() => jump(s.id)}>
-                <span className="rd-ic">{THEME_ICON[s.theme]}</span>
+                <span className="rd-ic">{themeIcon(s.theme, a.season)}</span>
                 <span className="rd-theme">
                   <span className="rd-num">{NUM[i]}</span>
                   {s.theme}
@@ -198,7 +198,7 @@ function ReadingBody({ reading, onSection }: { reading: Reading; onSection: (s: 
                   <span key={j}>{c}</span>
                 ))}
               </span>
-              <span className="rd-ic">{THEME_ICON[s.theme]}</span>
+              <span className="rd-ic">{themeIcon(s.theme, a.season)}</span>
             </span>
             <span className="sr-only">{s.theme}　</span>
             <SectionTitle title={s.title} />

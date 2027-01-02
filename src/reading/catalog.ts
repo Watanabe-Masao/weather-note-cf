@@ -29,3 +29,8 @@ export const RISSHUN_PUBLISHED = false;
 /** 記事の題と読む目安の分（入口と記事の両方がここを読む）。 */
 export const RISSHUN_TITLE = "同じ長さの、ちがう昼";
 export const RISSHUN_MINUTES = 6;
+
+/** 春分の回（第 3 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SHUNBUN_PUBLISHED = false;
+export const SHUNBUN_TITLE = "最後のひとかけらまで、昼";
+export const SHUNBUN_MINUTES = 6;

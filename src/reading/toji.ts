@@ -114,14 +114,14 @@ export type Block =
    * 挿絵（情景の絵。史料・写真・説明の図ではない）。art は ReadingSheet が絵の URL に引く鍵、alt は読み上げの文、
    * credit は絵の下に「挿絵」と並べて出す作った人。数字も出典の印も持たない（試験が照らす）。
    */
-  | { k: "art"; art: "toji-culture" | "risshun-mame"; alt: string; credit: string }
+  | { k: "art"; art: "toji-culture" | "risshun-mame" | "shunbun-botamochi"; alt: string; credit: string }
   /** 節の締めの一文（受け取り）。画面では余白の中に置く「ひと息」の一文。 */
   | { k: "lead"; s: Sentence }
   /**
    * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
    * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
    */
-  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" };
+  | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" };
 
 export interface Section {
   id: string;
@@ -145,7 +145,7 @@ export interface Article {
   /** 節気の読み（扉の小さな字）。 */
   kana: string;
   /** 節気の ID（shared/solarTerms.ts）。扉の「前後の節気」を読む。 */
-  termId: "toji" | "risshun";
+  termId: "toji" | "risshun" | "shunbun";
   /** 季節の差し色（tokens の --season-*）。 */
   season: "spring" | "summer" | "autumn" | "winter";
   title: string;
@@ -154,7 +154,7 @@ export interface Article {
   intro: readonly Sentence[][];
   sections: readonly Section[];
   questions: readonly Question[];
-  /** 計算の補足（たたむ、500 字まで、S35。立春は足した段の出どころの分で 800 字まで、test/data/risshun-facts.test.ts）。 */
+  /** 計算の補足（たたむ、500 字まで、S35。立春と春分は足した段の出どころの分で 800 字まで、test/data/ の risshun-facts・shunbun-facts）。 */
   notes: readonly Sentence[];
   sources: readonly { id: string; name: string; url: string | null }[];
 }

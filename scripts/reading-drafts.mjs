@@ -28,16 +28,22 @@ export function markersOf(article, near, catalog) {
   return { 題: title, 本文: body, 入口の字: entry, 塊の名前: "ReadingSheet" };
 }
 
-/** 立春の回（第 2 話）の印と目印。入口は節気の扉（SekkiLightPart）。 */
-export function risshunOf(catalog, article, entry) {
-  const m = catalog.match(/export const RISSHUN_PUBLISHED = (true|false);/);
+/** 冬至のあとの話：節気の名・定数の頭・記事のファイル・シートの塊・本文の目印（数の差し込みの無い 1 文）。話を足すときは、ここに 1 行足す。 */
+export const STORIES = [
+  { ja: "立春", key: "RISSHUN", file: "src/reading/risshun.ts", sheet: "RisshunSheet", body: "昼は、同じくらいの長さを、反対の向きに通っていきます。" },
+  { ja: "春分", key: "SHUNBUN", file: "src/reading/shunbun.ts", sheet: "ShunbunSheet", body: "空気は、朝の日を少し早く届け、夕方の日を少し引きとめています。" },
+];
+
+/** その話の印と目印。入口は節気の扉（SekkiLightPart）。本文の目印が記事に無ければ null（文を直したら、ここも直す）。 */
+export function storyOf({ ja, key, sheet, body }, catalog, article, entry) {
+  const m = catalog.match(new RegExp(`export const ${key}_PUBLISHED = (true|false);`));
   return {
     published: m ? m[1] === "true" : null,
     markers: {
-      題: catalog.match(/export const RISSHUN_TITLE = "([^"]+)";/)?.[1] ?? null,
-      本文: article.match(/"(昼は、同じくらいの長さを、反対の向きに通っていきます。)"/)?.[1] ?? null,
-      入口の字: entry.match(/<small>(空の読みもの　立春)<\/small>/)?.[1] ?? null,
-      塊の名前: "RisshunSheet",
+      題: catalog.match(new RegExp(`export const ${key}_TITLE = "([^"]+)";`))?.[1] ?? null,
+      本文: article.includes(`"${body}"`) ? body : null,
+      入口の字: entry.match(new RegExp(`"(空の読みもの　${ja})"`))?.[1] ?? null,
+      塊の名前: sheet,
     },
   };
 }
@@ -76,7 +82,7 @@ if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const catalog = src("src/reading/catalog.ts");
   const stories = [
     ["冬至", { published: publishedOf(catalog), markers: markersOf(src("src/reading/toji.ts"), src("src/ui/todayAnswer/NearWords.tsx"), catalog) }],
-    ["立春", risshunOf(catalog, src("src/reading/risshun.ts"), src("src/koyomi/SekkiLightPart.tsx"))],
+    ...STORIES.map((x) => [x.ja, storyOf(x, catalog, src(x.file), src("src/koyomi/SekkiLightPart.tsx"))]),
   ];
   let bad = false;
   for (const [name, { published, markers }] of stories) {

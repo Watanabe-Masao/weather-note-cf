@@ -1,0 +1,4 @@
+/* 春分の図（shunbunFigs）：町と、目印の時刻を選ぶ札。12 時間の線のほかの目盛りの線は薄く。 */
+.rd-sb-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
+.rd-sb .rd-band-ends > span { text-align: center; }
+.rd-door-mini .rd-sb-grid { stroke: var(--line-strong); }
