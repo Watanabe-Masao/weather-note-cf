@@ -4,8 +4,8 @@
 // toji-facts の試験（2026 年の冬に止めて数を照らす）とは、年を動かす所が違う。
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-async function at(today: string) {
-  vi.setSystemTime(new Date(`${today}T03:00:00Z`));
+async function at(today: string, utc = `${today}T03:00:00Z`) {
+  vi.setSystemTime(new Date(utc));
   vi.resetModules();
   const { TOJI, TOJI_FACTS, sentencesOf } = await import("../../src/reading/toji");
   const { arcSeries, seasonDays } = await import("../../src/reading/playFigs");
@@ -27,12 +27,16 @@ describe("冬至の読みもの：見せる冬の年は、読む日で替わる"
     expect([b.F.solstice.year, b.days[0], b.days.length, b.days.includes("2028-02-29")]).toEqual([2027, "2027-11-01", 152, true]);
     expect(b.arc.days[b.arc.solstice]!.date).toBe("2027-12-22");
   });
+  it("年の境目は日本時間の 7 月 1 日 0 時（UTC ではまだ 6 月 30 日の 15 時）", async () => {
+    expect((await at("", "2027-06-30T14:59:00Z")).F.solstice.year).toBe(2026);
+    expect((await at("", "2027-06-30T15:00:00Z")).F.solstice.year).toBe(2027);
+  });
   it("暦要項がまだ無い冬（2028 年）は、計算と断って見せ、暦要項の出典は出ている年（2027）のまま。図は 2028 年の冬", async () => {
     const c = await at("2028-07-01");
     expect(c.hi06).toMatch(/^2028年の冬至は、アプリの計算では12月21日の\d+時\d+分ごろ（日本時間）です。$/);
     expect(c.hi06Source).toMatchObject({ id: "N12" });
     expect(c.TOJI.sources.find((x) => x.id === "N2")!.url).toContain("/yoko/2027/");
-    expect(c.TOJI.sources.find((x) => x.id === "N12")!.name).toContain("2028 年の暦要項は、まだ発表されていません");
+    expect(c.TOJI.sources.find((x) => x.id === "N12")!.name).toContain("このアプリの暦の表に、2028 年の暦要項は、まだ入っていません");
     expect([c.F.solstice.year, c.days[0], c.arc.days[c.arc.solstice]!.date]).toEqual([2028, "2028-11-01", "2028-12-21"]);
   });
 });

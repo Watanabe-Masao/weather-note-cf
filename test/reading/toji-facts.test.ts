@@ -4,13 +4,13 @@
 // 地点の数は stations.json の長さで数え、計算できない地点（kind が ok でない）があれば落とす。
 import { describe, expect, it, vi } from "vitest";
 // 読みものは、読む日からその冬の年を選ぶ（src/reading/readingTerm.ts）。この試験の数（日付・時刻・図の位置）は 2026 年の冬の物なので、読む日を止める。
-// 年が替わったときの形は、下の「見せる年」の試験と test/reading/toji-years.test.ts で見る。
+// 年が替わったときの形は、下の「見せる年」の試験と test/data/toji-years.test.ts で見る。
 vi.hoisted(() => vi.setSystemTime(new Date("2027-01-02T03:00:00Z")));
 import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDay } from "../../shared/claims/solstice";
 import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
 import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, solsticeLine, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
-import { readingTerm, readingYearOf } from "../../src/reading/readingTerm";
+import { READING_YEAR_STARTS, readingTerm, readingYearOf } from "../../src/reading/readingTerm";
 import { SOLAR_TERM_SOURCES } from "../../shared/solarTerms";
 import { TOJI_ENTRY_STAGES, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
 import { readSaid } from "../../shared/said";
@@ -317,6 +317,23 @@ describe("計算の判定（全地点 × 確かめる年）", () => {
     expect(["2026-07-01", "2026-12-22", "2026-12-31", "2027-01-01", "2027-06-30"].map((d) => readingYearOf("toji", d))).toEqual([2026, 2026, 2026, 2026, 2026]);
     expect(["2026-06-30", "2027-07-01", "2028-01-15"].map((d) => readingYearOf("toji", d))).toEqual([2025, 2027, 2027]);
     expect(() => readingYearOf("risshun", "2027-01-02")).toThrow(/区切りの月が決まっていない/);
+  });
+  it("年の選び方の式は、冬至のほかの節気でも合う（区切りの月が節気の月の前でも後でも）", () => {
+    const starts = READING_YEAR_STARTS as Record<string, number>;
+    const saved = { ...starts };
+    try {
+      // 立春（2 月）を 8 月で区切る：8 月から次の年の立春、立春を過ぎた 3 月〜7 月はその年の立春。
+      starts.risshun = 8;
+      expect(["2026-07-31", "2026-08-01", "2027-01-15", "2027-03-01", "2027-07-31"].map((d) => readingYearOf("risshun", d))).toEqual([2026, 2027, 2027, 2027, 2027]);
+      // 夏至（6 月）を 1 月で区切る：その年の夏至。秋分（9 月）を 4 月で区切る：1〜3 月は前の年の秋分。
+      starts.geshi = 1;
+      starts.shubun = 4;
+      expect(["2027-01-01", "2027-12-31"].map((d) => readingYearOf("geshi", d))).toEqual([2027, 2027]);
+      expect(["2027-03-31", "2027-04-01", "2027-05-10"].map((d) => readingYearOf("shubun", d))).toEqual([2026, 2027, 2027]);
+    } finally {
+      for (const k of Object.keys(starts)) delete starts[k];
+      Object.assign(starts, saved);
+    }
   });
   it("暦要項にある年は正式な日時と、その年の出典", () => {
     expect(readingTerm("toji", "2027-01-02")).toMatchObject({

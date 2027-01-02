@@ -199,7 +199,7 @@ const src = (id: string, role: Extract<Support, { type: "資料" }>["role"], quo
 const gist = (id: string, role: Extract<Support, { type: "資料" }>["role"], g: string): Support => ({ type: "資料", id, role, gist: g });
 /** 暦要項にまだ無い年の冬至を計算で見せるときだけ足す出典（N12）。 */
 const COMPUTED_SOURCE: { id: string; name: string; url: string | null }[] =
-  SOLSTICE.kind === "computed" ? [{ id: "N12", name: `Weather Note の計算（${SOLSTICE.sourceName}）。${SOLSTICE.year} 年の暦要項は、まだ発表されていません。`, url: null }] : [];
+  SOLSTICE.kind === "computed" ? [{ id: "N12", name: `Weather Note の計算（${SOLSTICE.sourceName}）。このアプリの暦の表に、${SOLSTICE.year} 年の暦要項は、まだ入っていません。`, url: null }] : [];
 /**
  * 冬至の日時の 1 文（hi-06）。暦要項にある年は正式な日時、まだ無い年は「アプリの計算では…ごろ」と断り、日時を言えない年は文を出さない。
  */
