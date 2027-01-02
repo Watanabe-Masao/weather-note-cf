@@ -40,10 +40,10 @@ export const TOJI_FACTS = {
   midEarly: { md: "12-05", sec: 25, tolerance: 1 },
   /** 冬至の日をはさむ 2、3 日（前日→冬至の日、冬至の日→翌日）の昼の長さの変化（「数秒」）の上限（秒）。計算の最大は 4.9 秒。 */
   daylightNear: { days: "2、3 日", words: "数秒", max: 6 },
-  /** 日の入りがいちばん早い日（夕方の折り返し）：南の地点と北の地点の言葉。 */
-  setTurn: { south: { words: "11 月の終わり", from: "11-21", to: "11-30" }, north: { words: "12 月 10 日", from: "12-08", to: "12-12" } },
+  /** 日の入りがいちばん早い日（夕方の折り返し）：南の地点と北の地点の言葉。all は、全地点・確かめる年（years）の計算で、いちばん早い日といちばん遅い日（四つの時期の図の帯。試験が計算と照らす）。 */
+  setTurn: { south: { words: "11 月の終わり", from: "11-21", to: "11-30" }, north: { words: "12 月 10 日", from: "12-08", to: "12-12" }, all: { from: "11-28", to: "12-11" } },
   /** 日の出がいちばん遅い日（朝の折り返し）。 */
-  riseTurn: { north: { words: "1 月の初め", from: "01-01", to: "01-10" }, south: { words: "1 月の半ば", from: "01-11", to: "01-20" } },
+  riseTurn: { north: { words: "1 月の初め", from: "01-01", to: "01-10" }, south: { words: "1 月の半ば", from: "01-11", to: "01-20" }, all: { from: "01-02", to: "01-15" } },
   /** アプリの地点の南の端と北の端（緯度）。 */
   ends: { south: "石垣島", north: "稚内" },
   /** 中心と南中の差（「数秒ほど」）の上限（秒）：夕方の折り返しから朝の折り返しまで。計算の最大は 5.6 秒。 */
@@ -513,7 +513,7 @@ const ARTICLE: Article = {
         {
           k: "p",
           s: [
-            { id: "li-02", text: `夕方の折り返しは南で ${F.setTurn.south.words}ごろ、北で ${F.setTurn.north.words}ごろ。朝の折り返しは北で ${F.riseTurn.north.words}ごろ、南で ${F.riseTurn.south.words}ごろです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
+            { id: "li-02", text: `夕方の折り返しは、南の ${F.setTurn.south.words}ごろから北の ${F.setTurn.north.words}ごろまで。朝の折り返しは、北の ${F.riseTurn.north.words}ごろから南の ${F.riseTurn.south.words}ごろまでです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
             { id: "li-03", text: "寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
           ],
         },
@@ -546,6 +546,7 @@ const ARTICLE: Article = {
     { id: "no-02", text: "光が大気で曲がる分を、大気差といいます。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "大気差")] },
     spec("no-09", "ここでの計算は水平な地平線を仮定し、大気差を一定の値として含め、山や建物による遮りと雲は入れていません。", "計算は水平な地平線"),
     { id: "no-03", text: "日の出の前と日の入りのあとにも、空が明るい時間（薄明）があります。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "薄明")] },
+    { id: "no-10", text: `「四つの時期」の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
     { id: "no-05", text: `帯の中心と南中の違いは、夕方の折り返しから朝の折り返しまでの間、${F.midNoon.words}です。`, kind: "計算", support: [calc("mid_near_noon", "値")] },
     {
       id: "no-06",

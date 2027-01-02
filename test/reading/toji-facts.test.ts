@@ -158,6 +158,18 @@ const PREDICATES: Record<string, () => string[]> = {
     const n = rs.reduce((a, b) => (b.lat > a.lat ? b : a)).name;
     return s === F.ends.south && n === F.ends.north ? [] : [`南 ${s}・北 ${n}`];
   },
+  // 四つの時期の図の帯（no-10）：端は、全地点・確かめる年の、いちばん早い日といちばん遅い日。図が計算より狭くも広くもならない。
+  turn_band_all: () => {
+    const ends = (f: (r: Row) => string) => {
+      const d = rows.map(f).sort((x, y) => mdKey(x) - mdKey(y));
+      return { from: d[0]!.slice(5), to: d.at(-1)!.slice(5) };
+    };
+    const bad: string[] = [];
+    const st = ends((r) => r.c.setTurn.date), rt = ends((r) => r.c.riseTurn.date);
+    if (st.from !== F.setTurn.all.from || st.to !== F.setTurn.all.to) bad.push(`夕方 ${st.from}〜${st.to}`);
+    if (rt.from !== F.riseTurn.all.from || rt.to !== F.riseTurn.all.to) bad.push(`朝 ${rt.from}〜${rt.to}`);
+    return bad;
+  },
   set_turn_range: () =>
     years.flatMap((y) => {
       const d = byYear(y).map((r) => r.c.setTurn.date).sort();
@@ -272,6 +284,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
+  "no-10": [F.years.from, F.years.to],
 };
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
 
@@ -434,11 +447,11 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     for (const t of textsOf()) for (const m of t.replace(/[①②③④]/g, "").match(/\d+(?:\.\d+)?/g) ?? []) if (!allowed.has(Number(m))) unknown.push(`${m}（${t.slice(0, 24)}…）`);
     expect(unknown).toEqual([]);
   });
-  it("本文（前書き〜くらし）は 2,700 字以内（読者レビューのつなぎの分で 2,600 から広げた）、季節は 400 字ほどまで（S37）", () => {
+  it("本文（前書き〜くらし）は 2,708 字以内（読者レビューのつなぎの分で 2,600 から 2,700。1/2 の見直しの段 1 で、くらしの 1 文を「〜から〜まで」にした 8 字ぶん）、季節は 400 字ほどまで（S37）", () => {
     const len = (ss: Sentence[]) => ss.map((s) => s.text).join("").length;
     const secS = (id: string) => TOJI.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []));
     const body = len(TOJI.intro.flat()) + TOJI.sections.reduce((n, s) => n + len(secS(s.id)), 0);
-    expect(body).toBeLessThanOrEqual(2700);
+    expect(body).toBeLessThanOrEqual(2708);
     expect(len(secS("season"))).toBeLessThanOrEqual(420);
     expect(len([...TOJI.notes])).toBeLessThanOrEqual(500);
   });

@@ -2,7 +2,7 @@
 // 図の数（年・角度・月・日付）は TOJI_FACTS から読む（図の中に数を直書きしない）ので、ここでは図の位置の読み方を照らす。
 import { describe, expect, it } from "vitest";
 import { fromNov1, HEADING_ICON, THEME_DOOR, THEME_ICON } from "../../src/reading/marks";
-import { arcSeries } from "../../src/reading/playFigs";
+import { arcSeries, seasonDays } from "../../src/reading/playFigs";
 import { TOJI, TOJI_FACTS as F } from "../../src/reading/toji";
 
 describe("空の読みもの：節と項目の印・扉の図", () => {
@@ -23,6 +23,15 @@ describe("空の読みもの：節と項目の印・扉の図", () => {
     const light = fromNov1(F.solstice.date.slice(5));
     expect(light).toBeLessThan(fromNov1(F.normals.bottom.from));
     expect(fromNov1(F.normals.bottom.from)).toBeLessThan(fromNov1(F.normals.bottom.to));
+  });
+  // 確かめる対象：季節の扉のつまみが動く日の一覧。想定する故障：日数を直に書き、終わりが 4 月 1 日にはみ出す・うるう年の冬に 3 月 31 日へ届かない。
+  it("季節の扉のつまみは 11 月 1 日から 3 月 31 日まで（うるう年の冬は 2 月 29 日が入って 152 日）", () => {
+    const a = seasonDays(2026), b = seasonDays(2027);
+    expect([a[0], a.at(-1), a.length]).toEqual(["2026-11-01", "2027-03-31", 151]);
+    expect([b[0], b.at(-1), b.length]).toEqual(["2027-11-01", "2028-03-31", 152]);
+    expect(b).toContain("2028-02-29");
+    expect(a.filter((d) => d.endsWith("-01")).map((d) => a.indexOf(d))).toEqual([0, 30, 61, 92, 120]);
+    expect(seasonDays().at(-1)!.slice(5)).toBe("03-31");
   });
   it("扉の 1 行は、こよみの角度を記事の定義から読む", () => {
     expect(THEME_DOOR["こよみ"].caption).toContain(`${F.eclipticDeg}°`);

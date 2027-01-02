@@ -126,7 +126,7 @@ export function DayArcDoor() {
   const rRef = mean(s.days.map((d) => d.rise));
   const sRef = mean(s.days.map((d) => d.set));
   const xR = (t: number) => 82 + (t - rRef) * K;
-  const xS = (t: number) => 250 + (t - sRef) * K;
+  const xS = (t: number) => 244 + (t - sRef) * K;
   const H = 92;
   const yOf = (k: number) => 114 + (112 * k) / (n - 1);
   const d = s.days[i]!;
@@ -190,7 +190,7 @@ export function DayArcDoor() {
           夕方の折り返し
         </T>
         <circle className="rd-dr-ring" cx={fr(s.riseTurn)} cy={yOf(s.riseTurn)} r="3" />
-        <T x={fr(s.riseTurn) + 6} y={yOf(s.riseTurn) + 3} k="rd-dt-faint" a="start">
+        <T x={fr(s.riseTurn) - 7} y={yOf(s.riseTurn) + 3} k="rd-dt-faint" a="end">
           朝の折り返し
         </T>
         <line className="rd-dr-now" x1="14" y1={yOf(i)} x2="306" y2={yOf(i)} />
@@ -219,11 +219,25 @@ export const T = ({ x, y, k = "", a = "middle", children }: { x: number; y: numb
   </text>
 );
 
+/**
+ * 季節の扉のつまみが動く日の一覧：その冬の 11 月 1 日から 3 月 31 日まで。
+ * 日数を直に書かず、始まりと終わりの日から作る（うるう年の冬は 2 月 29 日が入って 152 日、ほかは 151 日）。
+ */
+export function seasonDays(year: number = F.solstice.year): string[] {
+  const start = `${year}-11-01`;
+  const end = `${year + 1}-03-31`;
+  const out: string[] = [];
+  for (let d = start; d <= end; d = addDays(d, 1)) out.push(d);
+  return out;
+}
+
 export function SeasonDoor() {
-  const x0 = 20, x1 = 300, span = 151; // 11/1〜3/31
+  const dates = seasonDays();
+  const x0 = 20, x1 = 300, span = dates.length - 1; // はじめの日を 0 と数える。つまみの終わりは 3 月 31 日
   const xOf = (d: number) => x0 + ((x1 - x0) * d) / span;
-  const light = fromNov1(F.solstice.date.slice(5));
-  const cold = [fromNov1(F.normals.bottom.from), fromNov1(F.normals.bottom.to)] as const;
+  const at = (mmdd: string) => dates.findIndex((d) => d.slice(5) === mmdd); // 日付の一覧の中の番号（うるう年の冬でもずれない）
+  const light = at(F.solstice.date.slice(5));
+  const cold = [at(F.normals.bottom.from), at(F.normals.bottom.to)] as const;
   const coldMid = (cold[0] + cold[1]) / 2;
   const [i, setI] = useState(light);
   // y は下ほど大きい。谷（bottom の日）が low に来て、図の端でいちばん高くても rise まで上がる形（cos の谷を図の幅でならす）。
@@ -236,9 +250,8 @@ export function SeasonDoor() {
   const yC = curve(coldMid, 88, 52);
   const path = (f: (d: number) => number) => Array.from({ length: span + 1 }, (_, d) => `${d ? "L" : "M"}${xOf(d).toFixed(1)} ${f(d).toFixed(1)}`).join("");
   const months = ["11月", "12月", "1月", "2月", "3月"];
-  const starts = [0, 30, 61, 92, 120];
-  const year = F.solstice.year;
-  const dateOf = (d: number) => md(addDays(`${year}-11-01`, d));
+  const starts = dates.flatMap((d, k) => (d.endsWith("-01") ? [k] : []));
+  const dateOf = (d: number) => md(dates[d]!);
   const cells = [
     ["昼の長さ", i === light ? "いちばん短い" : i < light ? "短く" : "長く"],
     ["寒さ（平年）", i >= cold[0] && i <= cold[1] ? "底のころ" : i < cold[0] ? "深まる" : "ゆるむ"],
@@ -258,7 +271,7 @@ export function SeasonDoor() {
         ))}
         <path className="rd-dr-main" d={path(yL)} />
         <path className="rd-dr-sub" d={path(yC)} />
-        <T x={xOf(light)} y={94} k="rd-dt-key">
+        <T x={xOf(light) - 5} y={94} k="rd-dt-key" a="end">
           冬至
         </T>
         <T x={xOf(coldMid)} y={24}>
