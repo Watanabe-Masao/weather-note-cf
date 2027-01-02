@@ -288,7 +288,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-03": [6, F.tenpo.meiji6],
   "hi-05": [F.yokoMonth],
   "hi-06": [F.solstice.year, +F.solstice.date.slice(5, 7), +F.solstice.date.slice(8, 10), +F.solstice.at.slice(0, 2), +F.solstice.at.slice(3, 5)],
-  "se-01": [7, 1, 2],
+  "se-01": [1, 2], // 町の数は漢数字（七つの町）。数は下の試験が平年値の町の数と照らす
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
   "no-10": [F.years.from, F.years.to, F.solstice.year],
@@ -375,6 +375,10 @@ describe("主張の台帳", () => {
     const nums = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
     const got = Object.fromEntries(all.filter((s) => /\d/.test(s.text)).map((s) => [s.id, nums(s.text)]));
     expect(got).toEqual(NUMBERS_BY_SENTENCE);
+  });
+  it("「七つの町」の七は、平年値の町の数と同じ", () => {
+    expect(Object.keys(F.normals.stations)).toHaveLength(7);
+    expect(all.find((x) => x.id === "se-01")!.text).toContain("七つの町の平年値");
   });
   it("程度の言葉は、意味の表（試験の側）の線の中。FACTS の線は表と同じか、より厳しい（V02）", () => {
     // 言葉が指す範囲は、FACTS と別にここで持つ。FACTS の言葉や線だけを変えても、ここで落ちる。
