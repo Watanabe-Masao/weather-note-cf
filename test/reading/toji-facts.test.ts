@@ -2,11 +2,15 @@
 // 本文の計算の文は、support に判定（述語）の名前を持つ。ここでは、その判定が「アプリの全地点 × 確かめる年のすべて」で成り立つかを見る。
 // 値の写しを手で台帳に書かない（S05）：言葉の範囲（「11 月の終わり」＝11/21〜30 など）は TOJI_FACTS にあり、計算の最小と最大がそこに入るかを照らす。
 // 地点の数は stations.json の長さで数え、計算できない地点（kind が ok でない）があれば落とす。
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
+// 読みものは、読む日からその冬の年を選ぶ（src/reading/readingTerm.ts）。この試験の数（日付・時刻・図の位置）は 2026 年の冬の物なので、読む日を止める。
+// 年が替わったときの形は、下の「見せる年」の試験と test/data/toji-years.test.ts で見る。
+vi.hoisted(() => vi.setSystemTime(new Date("2027-01-02T03:00:00Z")));
 import { STAGE_ORIGIN, shiftsOf, solsticeClaimOf, type SolsticeStage, type SunDay } from "../../shared/claims/solstice";
-import { solarAltitude, solarNoon, stationLatLon } from "../../shared/sunTimes";
+import { solarAltitude, solarNoon, solarTimes, stationLatLon } from "../../shared/sunTimes";
 import stationList from "../../shared/stations.json";
-import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
+import { TOJI, TOJI_FACTS as F, TOJI_FIXED_NUMBERS, solsticeLine, keep, refsOf, sentencesOf, type Block, type Sentence, type WordRange } from "../../src/reading/toji";
+import { READING_YEAR_STARTS, readingTerm, readingYearOf } from "../../src/reading/readingTerm";
 import { TOJI_ENTRY_STAGES, TOJI_PUBLISHED, TOJI_TITLE } from "../../src/reading/catalog";
 import { readSaid } from "../../shared/said";
 import { shiftCells, sunSaid } from "../../shared/words/solstice";
@@ -158,6 +162,24 @@ const PREDICATES: Record<string, () => string[]> = {
     const n = rs.reduce((a, b) => (b.lat > a.lat ? b : a)).name;
     return s === F.ends.south && n === F.ends.north ? [] : [`南 ${s}・北 ${n}`];
   },
+  // 四つの時期の図の帯（no-10）：端は、全地点・確かめる年の、いちばん早い日といちばん遅い日。図が計算より狭くも広くもならない。
+  turn_band_all: () => {
+    const ends = (f: (r: Row) => string) => {
+      const d = rows.map(f).sort((x, y) => mdKey(x) - mdKey(y));
+      return { from: d[0]!.slice(5), to: d.at(-1)!.slice(5) };
+    };
+    const bad: string[] = [];
+    // 端が同じでも対象が替わることがある（113 → 112 地点など）。対象の地点の数・組の数・計算の条件の目印も照らす。
+    const sc = F.turnBandScope;
+    if (stations.length !== sc.stations) bad.push(`地点の数 ${stations.length}（書いてあるのは ${sc.stations}）`);
+    if (rows.length !== sc.rows || sc.rows !== sc.stations * years.length) bad.push(`組の数 ${rows.length}（書いてあるのは ${sc.rows}）`);
+    const probe = solarTimes(sc.probe.date, sc.probe.lat, sc.probe.lon).set;
+    if (Math.abs(probe - sc.probe.setMin) > 0.01) bad.push(`計算の条件の目印 ${probe.toFixed(2)} 分（書いてあるのは ${sc.probe.setMin}）`);
+    const st = ends((r) => r.c.setTurn.date), rt = ends((r) => r.c.riseTurn.date);
+    if (st.from !== F.setTurn.all.from || st.to !== F.setTurn.all.to) bad.push(`夕方 ${st.from}〜${st.to}`);
+    if (rt.from !== F.riseTurn.all.from || rt.to !== F.riseTurn.all.to) bad.push(`朝 ${rt.from}〜${rt.to}`);
+    return bad;
+  },
   set_turn_range: () =>
     years.flatMap((y) => {
       const d = byYear(y).map((r) => r.c.setTurn.date).sort();
@@ -268,10 +290,11 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "hi-01": [F.tenpo.from, 5, F.tenpo.to, 24, 24],
   "hi-03": [6, F.tenpo.meiji6],
   "hi-05": [F.yokoMonth],
-  "hi-06": [F.solstice.year, 12, 22, 5, 50],
-  "se-01": [7, 1, 2],
+  "hi-06": [F.solstice.year, +F.solstice.date.slice(5, 7), +F.solstice.date.slice(8, 10), +F.solstice.at.slice(0, 2), +F.solstice.at.slice(3, 5)],
+  "se-01": [1, 2], // 町の数は漢数字（七つの町）。数は下の試験が平年値の町の数と照らす
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
+  "no-10": [F.years.from, F.years.to, F.solstice.year],
 };
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
 
@@ -282,9 +305,53 @@ describe("計算の判定（全地点 × 確かめる年）", () => {
   });
   for (const [name, f] of Object.entries(PREDICATES)) it(`判定 ${name}`, () => expect(f()).toEqual([]));
   for (const [name, f] of Object.entries(SPECS)) it(`アプリの仕様 ${name}`, () => expect(f()).toEqual([]));
-  it("2026 年の冬至の日時は、アプリの暦要項と同じ（N2）", () => {
+  it("本文の冬至の日時は、アプリの暦要項と同じ（N2）", () => {
     const r = rows.find((x) => x.year === F.solstice.year)!;
     expect(r.c.solstice).toMatchObject({ date: F.solstice.date, at: F.solstice.at, source: "naoj" });
+  });
+  // 確かめる対象：本文の節気の日時の取り出し口（readingTerm）と、読む日から年を選ぶ決め。
+  // 想定する故障：字で書いた日時が暦とずれる・年が替わっても前の年のまま・出典が前の年のまま・暦要項に無い年に計算の値が日時として出る・日時を言えない年に読みもの全部が開けなくなる。
+  // 期待値は暦要項の頁を開いて読んだ字（2026 年 12 月 22 日 05:50、2027 年 12 月 22 日 11:42）で、取り出し口と同じ表を通さない。
+  it("見せる年は読む日から決まる：7 月〜翌年 6 月が 1 つの冬", () => {
+    expect(["2026-07-01", "2026-12-22", "2026-12-31", "2027-01-01", "2027-06-30"].map((d) => readingYearOf("toji", d))).toEqual([2026, 2026, 2026, 2026, 2026]);
+    expect(["2026-06-30", "2027-07-01", "2028-01-15"].map((d) => readingYearOf("toji", d))).toEqual([2025, 2027, 2027]);
+    expect(() => readingYearOf("risshun", "2027-01-02")).toThrow(/区切りの月が決まっていない/);
+  });
+  it("年の選び方の式は、冬至のほかの節気でも合う（区切りの月が節気の月の前でも後でも）", () => {
+    const starts = READING_YEAR_STARTS as Record<string, number>;
+    const saved = { ...starts };
+    try {
+      // 立春（2 月）を 8 月で区切る：8 月から次の年の立春、立春を過ぎた 3 月〜7 月はその年の立春。
+      starts.risshun = 8;
+      expect(["2026-07-31", "2026-08-01", "2027-01-15", "2027-03-01", "2027-07-31"].map((d) => readingYearOf("risshun", d))).toEqual([2026, 2027, 2027, 2027, 2027]);
+      // 夏至（6 月）を 1 月で区切る：その年の夏至。秋分（9 月）を 4 月で区切る：1〜3 月は前の年の秋分。
+      starts.geshi = 1;
+      starts.shubun = 4;
+      expect(["2027-01-01", "2027-12-31"].map((d) => readingYearOf("geshi", d))).toEqual([2027, 2027]);
+      expect(["2027-03-31", "2027-04-01", "2027-05-10"].map((d) => readingYearOf("shubun", d))).toEqual([2026, 2027, 2027]);
+    } finally {
+      for (const k of Object.keys(starts)) delete starts[k];
+      Object.assign(starts, saved);
+    }
+  });
+  it("暦要項にある年は正式な日時と、その年の出典", () => {
+    expect(readingTerm("toji", "2027-01-02")).toMatchObject({
+      kind: "naoj", year: 2026, date: "2026-12-22", at: "05:50", quote: "冬至 12月22日 05:50",
+      sourceName: "国立天文台 暦計算室「令和8年（2026）暦要項 二十四節気および雑節」",
+      sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html",
+    });
+    expect(readingTerm("toji", "2027-07-01")).toMatchObject({ kind: "naoj", date: "2027-12-22", at: "11:42", sourceUrl: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2027/rekiyou272.html" });
+    expect(solsticeLine(readingTerm("toji", "2027-07-01")).map((x) => x.text.replace(/\s/g, ""))).toEqual(["2027年の冬至は、12月22日の11時42分（日本時間）です。"]);
+  });
+  it("暦要項の表に無い年は、計算で推し量らず、日時の文を出さない。図は暦要項のいちばん新しい年で描く（止まらない）", () => {
+    const t = readingTerm("toji", "2028-07-01");
+    expect(t).toMatchObject({ kind: "none", year: 2028, yoko: { year: 2027, date: "2027-12-22" } });
+    expect(solsticeLine(t)).toEqual([]);
+  });
+  it("いまの本文（この試験は読む日を 2027-01-02 に止めている）は、2026 年の冬至と令和 8 年の暦要項", () => {
+    const hi06 = all.find((x) => x.id === "hi-06")!.text;
+    expect(hi06.replace(/\s/g, "")).toBe("2026年の冬至は、12月22日の5時50分（日本時間）です。");
+    expect(TOJI.sources.find((x) => x.id === "N2")).toMatchObject({ url: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html" });
   });
 });
 
@@ -340,6 +407,10 @@ describe("主張の台帳", () => {
     const nums = (t: string) => (t.match(/\d+(?:\.\d+)?/g) ?? []).map(Number);
     const got = Object.fromEntries(all.filter((s) => /\d/.test(s.text)).map((s) => [s.id, nums(s.text)]));
     expect(got).toEqual(NUMBERS_BY_SENTENCE);
+  });
+  it("「七つの町」の七は、平年値の町の数と同じ", () => {
+    expect(Object.keys(F.normals.stations)).toHaveLength(7);
+    expect(all.find((x) => x.id === "se-01")!.text).toContain("七つの町の平年値");
   });
   it("程度の言葉は、意味の表（試験の側）の線の中。FACTS の線は表と同じか、より厳しい（V02）", () => {
     // 言葉が指す範囲は、FACTS と別にここで持つ。FACTS の言葉や線だけを変えても、ここで落ちる。
@@ -426,7 +497,7 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
   const walk = (v: unknown): void => {
     if (typeof v === "number") allowed.add(v);
     else if (typeof v === "string") for (const m of v.match(/\d+(?:\.\d+)?/g) ?? []) allowed.add(Number(m));
-    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    else if (v && typeof v === "object") for (const [k, x] of Object.entries(v)) if (k !== "turnBandScope") walk(x); // 図の帯の対象（地点の数・目印）は本文に出る数ではない
   };
   walk(F);
   it("知らない数が無い（①〜④ の図の番号は除く）", () => {
@@ -434,11 +505,24 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
     for (const t of textsOf()) for (const m of t.replace(/[①②③④]/g, "").match(/\d+(?:\.\d+)?/g) ?? []) if (!allowed.has(Number(m))) unknown.push(`${m}（${t.slice(0, 24)}…）`);
     expect(unknown).toEqual([]);
   });
-  it("本文（前書き〜くらし）は 2,700 字以内（読者レビューのつなぎの分で 2,600 から広げた）、季節は 400 字ほどまで（S37）", () => {
+  // 本文の長さ。確かめる対象：要らない文が黙って増えること（今の原稿の字数を固定するための試験ではない）。
+  // 目安（guide）は制作上の目安で、こえてよい。こえた分は、どの文で・なぜ・何字かを over に書く（書かずに増えると落ちる）。stop は、わけがあっても立ち止まる線。
+  const BODY = {
+    guide: 2700,
+    stop: 2800,
+    over: [
+      { id: "li-02", chars: 8, why: "四つの時期の図と合わせて「〜から〜まで」に（1/2 の見直し 段 1）" },
+      { id: "in-04・sc-30・li-03", chars: 13, why: "「日本では」2 か所と「平年の」（言える範囲。段 2）" },
+      { id: "sc-29", chars: 25, why: "「入口の札」を札の名前に。冬至より前の日、と指す先を 1 つに（どこから・いつ開いても合う。段 3）" },
+      { id: "se-12", chars: 40, why: "冬至のあとも寒さが深まるわけ（熱の出入り。段 4）" },
+    ],
+  };
+  it("本文（前書き〜くらし）は目安 2,700 字。こえた分は文ごとのわけを書いてあり、2,800 字で止まる。季節は 400 字ほどまで（S37）", () => {
     const len = (ss: Sentence[]) => ss.map((s) => s.text).join("").length;
     const secS = (id: string) => TOJI.sections.find((s) => s.id === id)!.blocks.flatMap((b) => (b.k === "p" ? b.s : b.k === "lead" ? [b.s] : []));
     const body = len(TOJI.intro.flat()) + TOJI.sections.reduce((n, s) => n + len(secS(s.id)), 0);
-    expect(body).toBeLessThanOrEqual(2700);
+    expect(body).toBeLessThanOrEqual(BODY.stop);
+    expect(body - BODY.guide, "目安をこえた分のわけ（BODY.over）が足りない").toBeLessThanOrEqual(BODY.over.reduce((n, o) => n + o.chars, 0));
     expect(len(secS("season"))).toBeLessThanOrEqual(420);
     expect(len([...TOJI.notes])).toBeLessThanOrEqual(500);
   });
