@@ -295,17 +295,17 @@
   "src/reading/figWords.ts": {
    "area": "画面の文",
    "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/shunbun-facts.test.ts と rikka-facts.test.ts が平年値と計算で見る）",
-   "why": "読みものの図の、昼の長さ（N時間N分）と差（N分N秒）の言葉。下書きで、本番の画面にはまだ出ない"
+   "why": "読みものの図の、昼の長さ（N時間N分）と差（N分N秒）の言葉"
   },
   "src/reading/rikkaFigs.tsx": {
    "area": "画面の文",
    "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/rikka-facts.test.ts が平年値と計算で見る）",
-   "why": "立夏の読みものの図 2 と補足の表の読み取り（平年の気温 N℃、立秋が N℃高い）。下書きで、本番の画面にはまだ出ない"
+   "why": "立夏の読みものの図 2 と補足の表の読み取り（平年の気温 N℃、立秋が N℃高い）"
   },
   "src/reading/risshunFigs.tsx": {
    "area": "画面の文",
    "when": "登録しない（読みものは層の決まりの対象外、test/layers/scope.ts。図の読み取りの数は test/data/risshun-facts.test.ts が平年値と計算で見る）",
-   "why": "立春の読みものの図 2 の読み取り（平年の気温 N℃、立冬より N℃低い）。下書きで、本番の画面にはまだ出ない"
+   "why": "立春の読みものの図 2 の読み取り（平年の気温 N℃、立冬より N℃低い）"
   }
  }
 }

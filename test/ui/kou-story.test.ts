@@ -6,6 +6,7 @@ import { flushSync } from "react-dom";
 import { renderPart } from "../support/renderPart";
 import { KOU_NOTES } from "../../src/koyomi/kouNotes";
 import { SEKKI_NOTES } from "../../src/koyomi/sekkiNotes";
+import { EQUINOX_DAYS_TITLE, GESHI_TITLE, RIKKA_TITLE, RISSHU_TITLE, RISSHUN_TITLE, RITTOU_TITLE, SHUBUN_TITLE, SHUNBUN_TITLE, TOJI_TITLE } from "../../src/reading/catalog";
 
 const { KouStory, storiesOf } = (await import(/* @vite-ignore */ `../../src/koyomi/${"KouStory"}.tsx`)) as { KouStory: never; storiesOf: (f: (name: string) => unknown) => unknown[] };
 const stories = storiesOf((name: string) => (KOU_NOTES[name] ? { name, note: KOU_NOTES[name] } : null));
@@ -58,6 +59,18 @@ describe("暦の本", () => {
     expect([geshi.art, geshi.read]).toEqual([1, 1]);
     const taisho = door("桐始結花", /大暑/);
     expect([taisho.art, taisho.read]).toEqual([1, 0]);
+  });
+  // 想定する故障：扉の入口の表から 1 話が抜ける・題を取り違える、春分と秋分の豆知識の入口が消える（読みものの側に同じ字が残るので、dist の見張りでは気づけない）
+  it("読みものがある 8 つの節気の扉に、その話の題の入口がある。豆知識の入口は春分と秋分だけ", () => {
+    const doors: [string, string, string][] = [
+      ["東風解凍", "立春", RISSHUN_TITLE], ["雀始巣", "春分", SHUNBUN_TITLE], ["蛙始鳴", "立夏", RIKKA_TITLE], ["乃東枯", "夏至", GESHI_TITLE],
+      ["涼風至", "立秋", RISSHU_TITLE], ["雷乃収声", "秋分", SHUBUN_TITLE], ["山茶始開", "立冬", RITTOU_TITLE], ["乃東生", "冬至", TOJI_TITLE],
+    ];
+    for (const [start, term, title] of doors) {
+      const got = renderPart(KouStory, { ...props, start }, (b) => click(b, ".koyomi-story-up", new RegExp(`^${term}`)), (b) =>
+        JSON.stringify(["読みものへ", "暦の豆知識へ"].map((l) => b.querySelector(`.koyomi-door [aria-label="${l}"] button`)?.textContent ?? null)));
+      expect(JSON.parse(got), term).toEqual([`空の読みもの　${term}${title}`, term === "春分" || term === "秋分" ? `暦の豆知識${EQUINOX_DAYS_TITLE}` : null]);
+    }
   });
   it("七十二候の糸：糸の頭を押すとその糸がほどけ、その糸の候だけが明るく残る。候を押すとそのページへ", () => {
     const lit = (b: HTMLElement) => [...b.querySelectorAll(".koyomi-index-kou:not([data-dim])")].map((x) => x.querySelector(".koyomi-index-name b")?.textContent).join(",");

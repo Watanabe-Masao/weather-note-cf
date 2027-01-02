@@ -2,6 +2,7 @@
 // 2027-01-03 に公開（渡辺さん「一度公開した後みます」）。
 // 決まりは ./toji.ts の頭と同じ：1 文ごとに kind と support、情景・説明・受け取りの文は印なし。文の番号は原稿の番号（番号の無い文は x、同じ番号の 2 つめは b）。
 // 年が替わると合わなくなる文：ko-2（立冬の日時）。
+// bu-3・bu-5 の辞書の引用は、2027-01-03 にコトバンクの頁（R6・R7）を読む道具で引いて合うと確かめた（人の目ではまだ）：「江戸時代には炬燵を開く日とされた」「亥の子の日に新穀で作る餅」。
 import { RITTOU_MINUTES, RITTOU_TITLE } from "./catalog";
 import { keep, type Article, type Block, type Sentence, type Support } from "./toji";
 

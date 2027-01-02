@@ -62,6 +62,9 @@ describe("下書きの記事を本番に出さない見張り", () => {
       expect(v).toBeTruthy();
       expect(checkDist(dist({ "client/assets/x.js": `"${v}"` }), false, r.markers)).toHaveLength(1);
     }
+    const all = Object.values(r.markers).map((v) => `"${v}"`);
+    expect(checkDist(dist({ "client/assets/x.js": all.join() }), true, r.markers)).toEqual([]);
+    for (let i = 0; i < all.length; i++) expect(checkDist(dist({ "client/assets/x.js": all.filter((_, k) => k !== i).join() }), true, r.markers)).toHaveLength(1);
   });
   it("catalog.ts の公開の印は、どれも見張りが見ている（話を足したときの足し忘れ）", () => {
     const keys = [...readFileSync("src/reading/catalog.ts", "utf8").matchAll(/export const (\w+)_PUBLISHED/g)].map((m) => m[1]);
