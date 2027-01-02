@@ -49,3 +49,8 @@ export const GESHI_MINUTES = 6;
 export const RISSHU_PUBLISHED = false;
 export const RISSHU_TITLE = "半分来て、まだ三分の一";
 export const RISSHU_MINUTES = 6;
+
+/** 秋分の回（第 7 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const SHUBUN_PUBLISHED = false;
+export const SHUBUN_TITLE = "同じ昼の、ちがう時刻";
+export const SHUBUN_MINUTES = 7;

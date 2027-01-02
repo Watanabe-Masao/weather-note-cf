@@ -35,6 +35,7 @@ export const STORIES = [
   { ja: "立夏", key: "RIKKA", file: "src/reading/rikka.ts", sheet: "RikkaSheet", body: "立夏から始まるのは、光の夏でした。" },
   { ja: "夏至", key: "GESHI", file: "src/reading/geshi.ts", sheet: "GeshiSheet", body: "離れているのは、朝の端。札幌の長い昼は、朝のほうへ延びています。" },
   { ja: "立秋", key: "RISSHU", file: "src/reading/risshu.ts", sheet: "RisshuSheet", body: "歌集の夏は、風で終わり、秋は、風で始まります。" },
+  { ja: "秋分", key: "SHUBUN", file: "src/reading/shubun.ts", sheet: "ShubunSheet", body: "西へのびるあの道で、垣根の杭の影が、道をまっすぐ横切るとき。" },
 ];
 
 /** その話の印と目印。入口は節気の扉（SekkiLightPart）。本文の目印が記事に無ければ null（文を直したら、ここも直す）。 */

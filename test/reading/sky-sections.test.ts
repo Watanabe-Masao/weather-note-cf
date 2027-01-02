@@ -5,6 +5,7 @@ import { GESHI } from "../../src/reading/geshi";
 import { RIKKA } from "../../src/reading/rikka";
 import { RISSHU } from "../../src/reading/risshu";
 import { RISSHUN } from "../../src/reading/risshun";
+import { SHUBUN } from "../../src/reading/shubun";
 import { SHUNBUN } from "../../src/reading/shunbun";
 import { TOJI } from "../../src/reading/toji";
 
@@ -13,7 +14,7 @@ const SKY = ["science", "season", "culture", "life"];
 const order = (a: { sections: readonly { id: string }[] }) => a.sections.map((s) => s.id).filter((x) => SKY.includes(x));
 
 it("どの話も、地の空の色が移る節が、順にそろう", () => {
-  for (const a of [TOJI, RISSHUN, RIKKA, GESHI, RISSHU]) expect(order(a), a.term).toEqual(SKY);
+  for (const a of [TOJI, RISSHUN, RIKKA, GESHI, RISSHU, SHUBUN]) expect(order(a), a.term).toEqual(SKY);
   expect(order(SHUNBUN)).toEqual(SKY.slice(0, 3));
   expect(SHUNBUN.sections.at(-1)!.id).toBe("culture");
 });
