@@ -1,10 +1,2 @@
-/* 立夏の図（rikkaFigs）：九十日の帯、町を選ぶ札、立夏と立秋の比べと補足の表。 */
+/* 立夏の図（rikkaFigs）：九十日の帯。 */
 .rd-door-mini .rd-rk-band { fill: currentColor; stroke: none; }
-.rd-rk-picks { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--space-3); }
-.rd-rk-table { width: 100%; margin-top: var(--space-5); border-collapse: collapse; font-size: var(--size-xs); font-variant-numeric: tabular-nums; }
-.rd-rk-table th, .rd-rk-table td { padding: var(--space-3) var(--space-1); border-top: var(--stroke-hair) solid var(--line-soft); text-align: right; font-weight: var(--weight-regular); white-space: nowrap; }
-.rd-rk-table thead th { border-top: none; color: var(--ink-tertiary); }
-.rd-rk-table th:first-child { text-align: left; }
-.rd-rk-table td { color: var(--ink-primary); }
-.rd .rd-rk-tie, .rd .rd-rk-tables p { margin: var(--space-3) 0 0; font-size: var(--size-xs); color: var(--ink-tertiary); text-align: left; }
-.rd-rk-tables { margin-bottom: var(--space-6); }

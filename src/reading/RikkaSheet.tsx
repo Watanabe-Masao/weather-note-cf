@@ -4,12 +4,14 @@ import yunomi from "./art/rikka-yunomi.webp";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { RIKKA } from "./rikka";
 import { NinetyWindowFig, RikkaTables, TwoNinetiesFig } from "./rikkaFigs";
+import { SUN_PATH_CAPTION, SunPathFig } from "./sunPath";
 import "./rikka.css";
 
 export const RIKKA_READING: Reading = {
   a: RIKKA,
   art: { "rikka-yunomi": yunomi },
   figs: {
+    sunPath: { fig: <SunPathFig term="rikka" />, caption: SUN_PATH_CAPTION },
     ninetyWindow: { fig: <NinetyWindowFig />, caption: "高知の 2027 年の計算で、観測ではありません。窓の始まりの日を動かせます" },
     twoNineties: { fig: <TwoNinetiesFig />, caption: "昼の長さは 2027 年の計算、気温は日平均の平年値（1991〜2020 年）で、その年の観測ではありません。縦の目盛りは、上と下で別々です" },
   },

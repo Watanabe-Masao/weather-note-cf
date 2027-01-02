@@ -1,7 +1,7 @@
 // 空の読みもの：触って動かす扉の図（日付のスライダーと再生）。
 // 12/21 渡辺さん「再生かスライダーで触れるようにし、静止画では伝えれない直感に響く設計を」。
 // 動かすのは日付だけ。図は模式で、時刻の数は図に書かない（記事は仕組み、数は札）。言葉は図の動きの向き（遅く・早く…）だけ。
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { solarTimes } from "../../shared/sunTimes";
 import { Button, Slider } from "../ui/kit";
 import { TOJI_FACTS as F } from "./toji";
@@ -20,17 +20,25 @@ const PLAY_STEP_MS = 64;
 /** 日付の目盛り：再生の印・スライダー・いまの日付。値は 0〜count-1 の日の番号。日付でない物を動かす図は unit に名前、per に再生の 1 回で進む数を渡す。 */
 export function Scrub({ count, value, set, label, ticks, name, unit = "日付", per = 1 }: { count: number; value: number; set: (v: number) => void; label: (i: number) => string; ticks: number[]; name: string; unit?: string; per?: number }) {
   const [playing, setPlaying] = useState(false);
+  const due = useRef(value); // 再生が次に見せるはずの所。図の側の札でほかの所へ動かされたら、そこで止める
   useEffect(() => {
     if (!playing) return;
-    if (value >= count - 1) {
+    if (value >= count - 1 || value !== due.current) {
       setPlaying(false);
       return;
     }
-    const id = setTimeout(() => set(Math.min(count - 1, value + per)), PLAY_STEP_MS);
+    const id = setTimeout(() => {
+      due.current = Math.min(count - 1, value + per);
+      set(due.current);
+    }, PLAY_STEP_MS);
     return () => clearTimeout(id);
   }, [playing, value, count, set, per]);
   const toggle = () => {
-    if (!playing && value >= count - 1) set(0);
+    const from = value >= count - 1 ? 0 : value;
+    if (!playing) {
+      due.current = from;
+      if (from !== value) set(from);
+    }
     setPlaying(!playing);
   };
   return (
@@ -66,7 +74,7 @@ export function Scrub({ count, value, set, label, ticks, name, unit = "日付", 
 }
 
 /** 動きの向きの升（帯の図の結果と同じ形）。読み上げは文で。 */
-export function Says({ date, cells }: { date: string; cells: readonly (readonly [string, string])[] }) {
+export function Says({ date, cells, more = "" }: { date: string; cells: readonly (readonly [string, string])[]; more?: string }) {
   return (
     <>
       <p className="rd-band-ends rd-scrub-says" aria-hidden>
@@ -78,11 +86,39 @@ export function Says({ date, cells }: { date: string; cells: readonly (readonly 
         ))}
       </p>
       <p className="sr-only" aria-live="polite">
-        {`${date}。` + cells.map(([k, v]) => `${k}は${v}`).join("、") + "。"}
+        {`${date}。` + cells.map(([k, v]) => `${k}は${v}`).join("、") + "。" + more}
       </p>
     </>
   );
 }
+
+/** 読みものの小さな表（図の下の比べ、補足の町ごとの値）。はじめの列が行の名前。children は表の下の注。 */
+export const Table = ({ head, rows, children }: { head: readonly string[]; rows: readonly (readonly string[])[]; children?: ReactNode }) => (
+  <>
+    <table className="rd-table">
+      <thead>
+        <tr>
+          {head.map((h, k) => (
+            <th key={k} scope="col">
+              {h}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([name, ...cells]) => (
+          <tr key={name}>
+            <th scope="row">{name}</th>
+            {cells.map((x, k) => (
+              <td key={k}>{x}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+    {children}
+  </>
+);
 
 // ---- 科学の扉：昼の弧が縮みながら遅い方へずれ、夕方の端が先に折り返す ----
 
