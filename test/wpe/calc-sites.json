@@ -184,6 +184,26 @@
     "cls": "draw",
     "why": "読みものの立春の図 2（昼の長さと平年の気温の線を、図の高さに合わせる目盛り）。気象の値は変えない"
   },
+  "src/reading/rittouFigs.tsx#TwoEndsFig.range:Math.max": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1（日の出・日の入りの線を、左右の窓の幅に合わせる）。気象の値は変えない"
+  },
+  "src/reading/rittouFigs.tsx#TwoEndsFig.range:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1（日の出・日の入りの線を、左右の窓の幅に合わせる）。気象の値は変えない"
+  },
+  "src/reading/rittouFigs.tsx#edgeSeries:reduce": {
+    "n": 2,
+    "cls": "draw",
+    "why": "読みものの立冬の図 1 と補足の表の、日の入りがいちばん早い日・日の出がいちばん遅い日を選ぶ（天文の計算。札や記事の判定には使わない）"
+  },
+  "src/reading/rittouFigs.tsx#warmBack:Math.min": {
+    "n": 1,
+    "cls": "draw",
+    "why": "読みものの立冬の補足の表の、平年の気温が一年でいちばん低い値を選ぶ（表の説明のための計算。札や記事の判定には使わない）"
+  },
   "src/reading/shunbunFigs.tsx#twelveSeries:reduce": {
     "n": 1,
     "cls": "draw",

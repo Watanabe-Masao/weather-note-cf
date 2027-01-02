@@ -54,3 +54,8 @@ export const RISSHU_MINUTES = 6;
 export const SHUBUN_PUBLISHED = false;
 export const SHUBUN_TITLE = "同じ昼の、ちがう時刻";
 export const SHUBUN_MINUTES = 7;
+
+/** 立冬の回（第 8 話）を公開したか。まだ下書き。公開は、渡辺さんの OK を受けた PR で、この印と使う所の条件を一緒に変えるときだけ。 */
+export const RITTOU_PUBLISHED = false;
+export const RITTOU_TITLE = "先に暮れて、先に戻る";
+export const RITTOU_MINUTES = 6;

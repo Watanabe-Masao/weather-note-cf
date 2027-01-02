@@ -136,6 +136,8 @@ export const GeshiSheet = import.meta.env.DEV ? suspended("空の読みもの", 
 export const RisshuSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RisshuSheet").then((m) => m.RisshuSheet)) : null;
 // 第 7 話「秋分」：下書き（SHUBUN_PUBLISHED）。
 export const ShubunSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/ShubunSheet").then((m) => m.ShubunSheet)) : null;
+// 第 8 話「立冬」：下書き（RITTOU_PUBLISHED）。
+export const RittouSheet = import.meta.env.DEV ? suspended("空の読みもの", () => import("../reading/RittouSheet").then((m) => m.RittouSheet)) : null;
 // 暦のカレンダー（12/21 渡辺さん、見出しの下の暦の 1 行から）。開いたときだけ読む。
 export const KoyomiSheet = suspended("暦", () => import("../koyomi/KoyomiSheet").then((m) => m.KoyomiSheet));
 export const SeasonWalk = suspended("この季節の歩み", () => import("./SeasonWalk").then((m) => m.SeasonWalk), true);
