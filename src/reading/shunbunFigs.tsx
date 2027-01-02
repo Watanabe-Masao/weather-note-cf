@@ -6,6 +6,7 @@ import { altitudeCrossing, solarTimes, stationLatLon } from "../../shared/sunTim
 import { formatNumber } from "../../shared/numbers";
 import { Chip } from "../ui/kit";
 import { addDays, md, Says, Scrub, T } from "./playFigs";
+import { dayLength, gapWords } from "./figWords";
 import { SHUNBUN_DAYS as D } from "./shunbun";
 
 /** 太陽の半径と、地平線での浮き上がり（度）。合わせて 0.833 度＝アプリの日の出・日の入りの定義（shared/sunTimes.ts の solarTimes）。 */
@@ -137,17 +138,6 @@ export function twelveSeries(at: { lat: number; lon: number }) {
   return { list, higan: idx(D.higan), shunbun: idx(D.shunbun), near: list.reduce((b, x, k) => (Math.abs(x.now) < Math.abs(list[b]!.now) ? k : b), 0) };
 }
 
-/** 昼の長さ：丸める前の長さを、分に丸めて書く。 */
-export const dayLength = (gap: number) => {
-  const m = Math.round(720 + gap);
-  return `${Math.floor(m / 60)}時間${m % 60}分`;
-};
-/** 十二時間との差：秒に丸めて書く。 */
-export const gapWords = (gap: number) => {
-  const s = Math.round(Math.abs(gap) * 60);
-  const m = Math.floor(s / 60);
-  return `${s === 0 ? "" : gap < 0 ? "−" : "＋"}${m ? `${m}分` : ""}${s % 60}秒`;
-};
 const slash = (date: string) => `${Number(date.slice(5, 7))}/${Number(date.slice(8, 10))}`;
 
 export function TwelveHoursFig() {

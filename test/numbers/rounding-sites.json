@@ -1002,6 +1002,26 @@
   "n": 2,
   "why": "読みものの読み進んだ量（0–1、--rd-p）と、いまの節の読んだ割合（%、--rd-f）の桁。気象の値ではない"
  },
+ "src/reading/figWords.ts#dayLength:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の昼の長さ（分）。丸める前の長さを分に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
+ },
+ "src/reading/figWords.ts#dayLength:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の昼の長さを、時間と分に分ける。気象の値ではない"
+ },
+ "src/reading/figWords.ts#sizeWords:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の、長さの差（十二時間との差、九十日の合計の差、立夏と立秋の差。秒）。丸める前の差を秒に丸める（test/data/ の shunbun-facts・rikka-facts）。気象の値ではない"
+ },
+ "src/reading/figWords.ts#sizeWords:Math.floor": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの春分・立夏の図の、長さの差を分と秒に分ける。気象の値ではない"
+ },
  "src/reading/marks.tsx#pill:toFixed": {
   "kind": "geom",
   "n": 3,
@@ -1026,6 +1046,21 @@
   "kind": "geom",
   "n": 2,
   "why": "読みものの季節の扉の模式図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#idx:Math.round": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立夏の図の、日付を一年の何日目かに直す割り算の端数。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#curve:toFixed": {
+  "kind": "geom",
+  "n": 2,
+  "why": "読みものの立夏の図の、線の座標（SVG の d）の桁。気象の値ではない"
+ },
+ "src/reading/rikkaFigs.tsx#rikkaTables:toFixed": {
+  "kind": "other",
+  "n": 1,
+  "why": "読みものの立夏の補足の表の、真昼の太陽の高さ（度、0.1 度）。test/data/rikka-facts.test.ts が見る。気象の値ではない"
  },
  "src/reading/risshunFigs.tsx#SunReturnFig:toFixed": {
   "kind": "geom",
@@ -1056,26 +1091,6 @@
   "kind": "geom",
   "n": 1,
   "why": "読みものの春分の図 1 の、目印の時刻をスライダーのきざみ（0.01 分）へ寄せる。気象の値ではない"
- },
- "src/reading/shunbunFigs.tsx#dayLength:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "読みものの春分の図 2 の昼の長さ（分）。丸める前の長さを分に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
- },
- "src/reading/shunbunFigs.tsx#dayLength:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "読みものの春分の図 2 の昼の長さを、時間と分に分ける。気象の値ではない"
- },
- "src/reading/shunbunFigs.tsx#gapWords:Math.round": {
-  "kind": "other",
-  "n": 1,
-  "why": "読みものの春分の図 2 の、十二時間との差（秒）。丸める前の差を秒に丸める（test/data/shunbun-facts.test.ts）。気象の値ではない"
- },
- "src/reading/shunbunFigs.tsx#gapWords:Math.floor": {
-  "kind": "other",
-  "n": 1,
-  "why": "読みものの春分の図 2 の、十二時間との差を分と秒に分ける。気象の値ではない"
  },
  "src/reading/shunbunFigs.tsx#path:toFixed": {
   "kind": "geom",

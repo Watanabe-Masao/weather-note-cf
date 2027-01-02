@@ -32,6 +32,7 @@ export function markersOf(article, near, catalog) {
 export const STORIES = [
   { ja: "立春", key: "RISSHUN", file: "src/reading/risshun.ts", sheet: "RisshunSheet", body: "昼は、同じくらいの長さを、反対の向きに通っていきます。" },
   { ja: "春分", key: "SHUNBUN", file: "src/reading/shunbun.ts", sheet: "ShunbunSheet", body: "空気は、朝の日を少し早く届け、夕方の日を少し引きとめています。" },
+  { ja: "立夏", key: "RIKKA", file: "src/reading/rikka.ts", sheet: "RikkaSheet", body: "立夏から始まるのは、光の夏でした。" },
 ];
 
 /** その話の印と目印。入口は節気の扉（SekkiLightPart）。本文の目印が記事に無ければ null（文を直したら、ここも直す）。 */

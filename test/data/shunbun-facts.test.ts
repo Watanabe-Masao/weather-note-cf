@@ -7,7 +7,8 @@ import { termsOfYear } from "../../src/koyomi/koyomiNow";
 import { addDays } from "../../src/reading/playFigs";
 import { RISSHUN_NORMALS } from "../../src/reading/risshunNormals";
 import { SHUNBUN, SHUNBUN_DAYS as D } from "../../src/reading/shunbun";
-import { dayLength, gapWords, LIFT, SHUNBUN_TOWNS, SINK, SLIVER, SLIVER_MARKS, sliverAt, sliverWords, SUN_R, twelveSeries } from "../../src/reading/shunbunFigs";
+import { dayLength, gapWords } from "../../src/reading/figWords";
+import { LIFT, SHUNBUN_TOWNS, SINK, SLIVER, SLIVER_MARKS, sliverAt, sliverWords, SUN_R, twelveSeries } from "../../src/reading/shunbunFigs";
 import { SHUNBUN_READING } from "../../src/reading/ShunbunSheet";
 import { refsOf, sentencesOf } from "../../src/reading/toji";
 
@@ -200,6 +201,16 @@ describe("春分の読みもの：台帳と画面", () => {
     expect(blocks.flatMap((x) => (x.k === "art" ? [x.art] : [])).filter((f) => !SHUNBUN_READING.art[f])).toEqual([]);
     const i = blocks.findIndex((x) => x.k === "fig" && x.fig === "lastSliver");
     expect(blocks[i + 1]).toEqual({ k: "caption", text: "太陽は、沈むときでも、直接見つめないでください。" });
+  });
+  it("祝日の段：年・祭りの名・資料と法律の言葉は、内閣府の頁のまま（1/2 に原稿の担当が原文から写した）", () => {
+    for (const [id, words] of [
+      ["bu-02", "国立天文台が、前の年の二月に官報で"],
+      ["bu-03", "昭和23年（1948年）"],
+      ["bu-03", "「春季皇霊祭（しゅんきこうれいさい）」"],
+      ["bu-04", "「自然のあらゆる生命が若々しく盛り上がる時」"],
+      ["bu-05", "「自然をたたえ、生物をいつくしむ」日"],
+      ["bu-06", "「祖先をうやまい、なくなった人々をしのぶ」日"],
+    ] as const) expect(text(id), id).toContain(words);
   });
   it("一年のいつでも開けるので「今日・明日・昨日」を言わない。補足は 800 字まで", () => {
     const words = [...sentencesOf(SHUNBUN).map((s) => s.text), ...SHUNBUN.questions.flatMap((q) => [q.q, q.a])];
