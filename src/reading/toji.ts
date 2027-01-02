@@ -459,7 +459,7 @@ const ARTICLE: Article = {
             { id: "se-04", text: "陸や海は太陽の熱をたくわえ、ゆっくりとしか冷めません。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "land and oceans absorb heat and release it slowly")] },
             {
               id: "se-12",
-              text: "昼が長くなり始めても、手放す熱が受け取る熱より多いあいだは、寒さが深まります。",
+              text: "昼が長くなり始めても、受け取る熱より手放す熱が多いあいだ、陸や海は冷え続けます。",
               kind: "資料",
               voice: "事実",
               support: [src("S2", "考え方", "This is caused by the temperature responding to the balance of incoming and outgoing radiation.")],
@@ -563,7 +563,7 @@ const ARTICLE: Article = {
     { id: "no-02", text: "光が大気で曲がる分を、大気差といいます。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "大気差")] },
     spec("no-09", "ここでの計算は水平な地平線を仮定し、大気差を一定の値として含め、山や建物による遮りと雲は入れていません。", "計算は水平な地平線"),
     { id: "no-03", text: "日の出の前と日の入りのあとにも、空が明るい時間（薄明）があります。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "薄明")] },
-    { id: "no-10", text: `「四つの時期」の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
+    { id: "no-10", text: `「四つの時期」の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。科学の扉の図は、${F.solstice.year} 年の冬を日本の中ほどで計算しています。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
     { id: "no-05", text: `帯の中心と南中の違いは、夕方の折り返しから朝の折り返しまでの間、${F.midNoon.words}です。`, kind: "計算", support: [calc("mid_near_noon", "値")] },
     {
       id: "no-06",

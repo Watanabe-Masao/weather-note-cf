@@ -291,7 +291,7 @@ const NUMBERS_BY_SENTENCE: Record<string, number[]> = {
   "se-01": [7, 1, 2],
   "se-02": [F.normals.from, F.normals.to, 30],
   "li-02": [11, 12, 10, 1, 1],
-  "no-10": [F.years.from, F.years.to],
+  "no-10": [F.years.from, F.years.to, F.solstice.year],
 };
 const supportsOf = (t: "資料" | "計算" | "仕様") => all.flatMap((s) => (s.support ?? []).filter((x) => x.type === t).map((x) => ({ s, x })));
 
@@ -478,7 +478,7 @@ describe("本文に出る数は、照らした数か、決まった数", () => {
       { id: "li-02", chars: 8, why: "四つの時期の図と合わせて「〜から〜まで」に（1/2 の見直し 段 1）" },
       { id: "in-04・sc-30・li-03", chars: 13, why: "「日本では」2 か所と「平年の」（言える範囲。段 2）" },
       { id: "sc-29", chars: 17, why: "「入口の札」を札の名前に（どこから開いても分かる。段 3）" },
-      { id: "se-12", chars: 39, why: "冬至のあとも寒さが深まるわけ（熱の出入り。段 4）" },
+      { id: "se-12", chars: 41, why: "冬至のあとも寒さが深まるわけ（熱の出入り。段 4）" },
     ],
   };
   it("本文（前書き〜くらし）は目安 2,700 字。こえた分は文ごとのわけを書いてあり、2,800 字で止まる。季節は 400 字ほどまで（S37）", () => {
