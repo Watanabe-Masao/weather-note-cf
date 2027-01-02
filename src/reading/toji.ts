@@ -18,6 +18,14 @@
 // 文を変えるときは、科学の確かめ（守り③）を 1 回通す。
 
 import { TOJI_MINUTES, TOJI_TITLE } from "./catalog";
+import { readingTerm, type ReadingTerm } from "./readingTerm";
+
+/** 本文で見せる冬至の日時（暦のデータから。読む日からその冬の年を選ぶ。決め方は readingTerm.ts の 1 か所）。 */
+const SOLSTICE = readingTerm("toji");
+/** 図と計算の文が使う冬至の日。日時を言えない年（kind: "none"）は、暦要項にあるいちばん新しい年で描く。 */
+const SOLSTICE_DAY = SOLSTICE.kind === "none" ? SOLSTICE.yoko : SOLSTICE;
+/** 暦要項の出典（N2）：見せる年が暦要項にあればその年、無ければ、あるいちばん新しい年。 */
+const YOKO = SOLSTICE.yoko;
 
 /** 言葉が指す日付の範囲（月-日、両端を含む）。計算の最小・最大がこの中に入るかを試験が照らす。 */
 export interface WordRange {
@@ -32,18 +40,24 @@ export const TOJI_FACTS = {
   years: { from: 2024, to: 2028 },
   /** 冬至の定義（N9）。 */
   eclipticDeg: 270,
-  /** その年の冬至の日時（暦要項、N2）。本文に 1 か所だけ（S18）。 */
-  solstice: { year: 2026, date: "2026-12-22", at: "05:50" },
+  /** その年の冬至の日時（暦要項、N2）。本文に 1 か所だけ（S18）。字で書かず、暦のデータから読む。 */
+  solstice: { year: SOLSTICE_DAY.year, date: SOLSTICE_DAY.date, at: SOLSTICE_DAY.at },
   /** 冬至の前日から冬至の日までの、帯の中心（日の出と日の入りのまん中）の遅れ（秒、およそ）。どの地点でも同じとみなせる差の上限（秒）。 */
   midSpeed: { sec: 30, tolerance: 0.5, spreadMax: 1, same: "ほとんど変わりません" },
   /** 12 月 5 日 → 6 日の中心の遅れ（秒、およそ）。 */
   midEarly: { md: "12-05", sec: 25, tolerance: 1 },
   /** 冬至の日をはさむ 2、3 日（前日→冬至の日、冬至の日→翌日）の昼の長さの変化（「数秒」）の上限（秒）。計算の最大は 4.9 秒。 */
   daylightNear: { days: "2、3 日", words: "数秒", max: 6 },
-  /** 日の入りがいちばん早い日（夕方の折り返し）：南の地点と北の地点の言葉。 */
-  setTurn: { south: { words: "11 月の終わり", from: "11-21", to: "11-30" }, north: { words: "12 月 10 日", from: "12-08", to: "12-12" } },
+  /** 日の入りがいちばん早い日（夕方の折り返し）：南の地点と北の地点の言葉。all は、全地点・確かめる年（years）の計算で、いちばん早い日といちばん遅い日（四つの時期の図の帯。試験が計算と照らす）。
+   * 替える手順：years か地点の一覧を替えたら、試験の判定 turn_band_all が落ちて、計算した端（「夕方 11-28〜12-11」の形）を出す。その値を all に写し、補足 no-10 の年（years から出る）と図の写しを確かめる。 */
+  setTurn: { south: { words: "11 月の終わり", from: "11-21", to: "11-30" }, north: { words: "12 月 10 日", from: "12-08", to: "12-12" }, all: { from: "11-28", to: "12-11" } },
+  /**
+   * 折り返しの帯（setTurn.all・riseTurn.all）を計算した対象。端の値が同じでも、対象が替われば試験（turn_band_all）が落ちる。
+   * stations＝地点の数、rows＝地点 × 確かめる年の組の数、probe＝計算の条件の目印（北緯 35 度・東経 135 度の 2026-12-22 の日の入り、分。地平線の定数 −0.833 度を替えると 0.1 分ほど動く）。
+   */
+  turnBandScope: { stations: 113, rows: 565, probe: { date: "2026-12-22", lat: 35, lon: 135, setMin: 1012.44 } },
   /** 日の出がいちばん遅い日（朝の折り返し）。 */
-  riseTurn: { north: { words: "1 月の初め", from: "01-01", to: "01-10" }, south: { words: "1 月の半ば", from: "01-11", to: "01-20" } },
+  riseTurn: { north: { words: "1 月の初め", from: "01-01", to: "01-10" }, south: { words: "1 月の半ば", from: "01-11", to: "01-20" }, all: { from: "01-02", to: "01-15" } },
   /** アプリの地点の南の端と北の端（緯度）。 */
   ends: { south: "石垣島", north: "稚内" },
   /** 中心と南中の差（「数秒ほど」）の上限（秒）：夕方の折り返しから朝の折り返しまで。計算の最大は 5.6 秒。 */
@@ -123,7 +137,7 @@ export type Block =
   | { k: "verse"; s: Sentence }
   /**
    * 本文の言葉を 1 枚の模式図で見せる所（marks.tsx の図）。turns＝くらしの節の「四つの時期」（夕方の折り返し・冬至・朝の折り返し・寒さの底）。
-   * 図の帯の端は TOJI_FACTS の言葉の範囲から読み、図の字は本文にある言葉だけ。数字も出典の印も持たない。
+   * 折り返しの帯の端は全地点・確かめる年の計算のいちばん早い日と遅い日（TOJI_FACTS の setTurn.all・riseTurn.all）、寒さの帯は平年値の言葉の範囲（normals.bottom）。図の字は本文にある言葉だけ。数字も出典の印も持たない。
    */
   | { k: "fig"; fig: "turns" | "sunReturn" | "warmReturn" | "lastSliver" | "twelveHours" | "ninetyWindow" | "twoNineties" | "twoBands" | "tiltedEarth" | "bandsApart" | "sunPath" | "stickShadow" | "halfWay" | "heatTop" | "bandShift" | "noonYear" | "twoEnds" | "returnOrder" };
 
@@ -183,6 +197,11 @@ const calc = (id: string, role: Extract<Support, { type: "計算" }>["role"], no
 const src = (id: string, role: Extract<Support, { type: "資料" }>["role"], quote: string): Support => ({ type: "資料", id, role, quote });
 /** 資料の支え：言い換え（gist）。原文の行をまだ写していないもの。 */
 const gist = (id: string, role: Extract<Support, { type: "資料" }>["role"], g: string): Support => ({ type: "資料", id, role, gist: g });
+/** 冬至の日時の 1 文（hi-06）。暦要項の表にある年だけ出す。表に無い年は、推し量らずに出さない（docs/koyomi.md 立ち振る舞い 4）。 */
+export function solsticeLine(t: ReadingTerm): Sentence[] {
+  if (t.kind === "none") return [];
+  return [{ id: "hi-06", text: `${t.year} 年の冬至は、${md(t.date)}の ${at(t.at)}（日本時間）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", t.quote)] }];
+}
 const say = (id: string, text: string): Sentence => ({ id, text, kind: "説明" });
 /** 情景・問いかけの文：事実を言わない（数字も出典の印も持たない）。 */
 const scene = (id: string, text: string): Sentence => ({ id, text, kind: "情景" });
@@ -191,6 +210,12 @@ const NORMAL_STATIONS = Object.keys(F.normals.stations).join("・");
 const NORMAL_NORTH = "網走";
 const NORMAL_SOUTH = "石垣島";
 const NORMAL_COUNT = Object.keys(F.normals.stations).length;
+/** 町の数の漢数字（ほかの話の「七つの町」と同じ言い方）。町の数が替わって表に無ければ、組み立てで止まる。 */
+const NORMAL_COUNT_JA = (() => {
+  const ja = ["", "一", "二", "三", "四", "五", "六", "七", "八", "九"][NORMAL_COUNT];
+  if (!ja) throw new Error(`平年値の町の数 ${NORMAL_COUNT} を漢数字にできない`);
+  return ja;
+})();
 const M1_BOTTOM = gist("M1", "範囲", `日平均気温の日ごとの平年値がいちばん低い日（${NORMAL_STATIONS}、1・2 月の表）`);
 
 const ARTICLE: Article = {
@@ -208,7 +233,7 @@ const ARTICLE: Article = {
     [
       {
         id: "in-04",
-        text: "気のせいだけではありません。時計の上でも、日の入りがいちばん早い日（夕方の折り返し）は冬至より前に来て、もう過ぎているのです。",
+        text: "気のせいだけではありません。時計の上でも、日本では、日の入りがいちばん早い日（夕方の折り返し）は、冬至のころには、もう過ぎているのです。",
         kind: "資料",
         voice: "事実",
         support: [gist("N1", "向き", "日本では、日の入りが最も早い日は冬至より前（日の出が最も遅い日は冬至より後）")],
@@ -301,7 +326,7 @@ const ARTICLE: Article = {
           s: [
             { id: "sc-18", text: `${day(F.midEarly.md)}ごろ、中心のずれは 1 日に ${F.midEarly.sec} 秒ほどで、冬至に向けて速くなっていきます。`, kind: "計算", support: [calc("mid_speed_early", "値"), calc("mid_speed_grows", "向き")] },
             { id: "sc-19", text: "一方で縮み方は冬至に近づくほど小さくなり、その半分と中心のずれが釣り合うころに、夕方が折り返します。", kind: "計算", support: [calc("daylight_shrink_slows", "向き"), calc("set_turn_is_balance", "値")] },
-            spec("sc-29", "入口の札に「ごろ」と出る日が、あなたの地点でこれがほぼ釣り合うころです。", "入口の札の起点は夕方の折り返し"),
+            spec("sc-29", "今日のページの「日の長さ」の札に、冬至より前の日が「ごろ」と出ていたら、それが、あなたの地点でこれがほぼ釣り合うころです。", "入口の札の起点は夕方の折り返し"),
           ],
         },
         { k: "h3", text: "北と南で日が違うわけ" },
@@ -309,7 +334,7 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "sc-21", text: "帯の縮み方とのび方は、おおむね北ほど大きくなります。", kind: "計算", support: [calc("north_shrinks_more", "向き")] },
-            { id: "sc-30", text: "そのぶん釣り合う日が冬至に寄り、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、北ほど冬至に近くなります。", kind: "計算", support: [calc("north_closer", "向き")] },
+            { id: "sc-30", text: "そのぶん釣り合う日が冬至に寄り、日本では、夕方の折り返しも、日の出がいちばん遅い日（朝の折り返し）も、北ほど冬至に近くなります。", kind: "計算", support: [calc("north_closer", "向き")] },
           ],
         },
         { k: "h3", text: "冬至のあとも、朝はまだ遅れる" },
@@ -349,7 +374,7 @@ const ARTICLE: Article = {
               support: [gist("H1", "定義", "二十四節気"), gist("N9", "定義", "節気と中気")],
             },
             { id: "ko-06", text: `今の冬至は、地球から見た太陽の位置（視黄経）が ${F.eclipticDeg} 度になる瞬間です。`, kind: "資料", voice: "事実", support: [gist("N9", "定義", "冬至：太陽黄経 270°")] },
-            say("ko-07", "日本標準時でその瞬間を含む日が、冬至の日です。"),
+            say("ko-07", "日本時間でその瞬間を含む日が、冬至の日です。"),
           ],
         },
         {
@@ -407,9 +432,9 @@ const ARTICLE: Article = {
               text: `今も毎年 ${F.yokoMonth} 月の官報で、翌年の節気の日時などが「暦要項」として発表されています。`,
               kind: "資料",
               voice: "事実",
-              support: [src("N8", "日付", "前年2月の最初の官報に掲載するようになりました"), gist("N2", "値", "令和8年 暦要項（国立天文台 暦計算室）")],
+              support: [src("N8", "日付", "前年2月の最初の官報に掲載するようになりました"), gist("N2", "値", `令和${YOKO.year - 2018}年 暦要項（国立天文台 暦計算室）`)],
             },
-            { id: "hi-06", text: `${F.solstice.year} 年の冬至は、${md(F.solstice.date)}の ${at(F.solstice.at)}（日本標準時）です。`, kind: "資料", voice: "事実", support: [gist("N2", "日付", "冬至 12月22日 05:50")] },
+            ...solsticeLine(SOLSTICE),
           ],
         },
       ],
@@ -433,7 +458,7 @@ const ARTICLE: Article = {
           s: [
             {
               id: "se-01",
-              text: `それなのに、${NORMAL_NORTH}から${NORMAL_SOUTH}まで ${NORMAL_COUNT} つの地点の平年値を見ると、日平均気温がいちばん低いのは ${F.normals.bottom.words}です。`,
+              text: `それなのに、${NORMAL_NORTH}から${NORMAL_SOUTH}まで${NORMAL_COUNT_JA}つの町の平年値を見ると、日平均気温がいちばん低いのは ${F.normals.bottom.words}です。`,
               kind: "資料",
               voice: "事実",
               support: [M1_BOTTOM],
@@ -451,6 +476,13 @@ const ARTICLE: Article = {
           k: "p",
           s: [
             { id: "se-04", text: "陸や海は太陽の熱をたくわえ、ゆっくりとしか冷めません。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "land and oceans absorb heat and release it slowly")] },
+            {
+              id: "se-12",
+              text: "昼が長くなり始めても、受け取る熱より手放す熱が多いあいだ、陸や海は冷え続けます。",
+              kind: "資料",
+              voice: "事実",
+              support: [src("S2", "考え方", "This is caused by the temperature responding to the balance of incoming and outgoing radiation.")],
+            },
             { id: "se-05", text: "主にそのため、気温は日差しより遅れてついてくるのです。", kind: "資料", voice: "事実", support: [gist("S1", "考え方", "primarily（気温が日差しより遅れる主なわけ）")] },
           ],
         },
@@ -517,8 +549,8 @@ const ARTICLE: Article = {
         {
           k: "p",
           s: [
-            { id: "li-02", text: `夕方の折り返しは南で ${F.setTurn.south.words}ごろ、北で ${F.setTurn.north.words}ごろ。朝の折り返しは北で ${F.riseTurn.north.words}ごろ、南で ${F.riseTurn.south.words}ごろです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
-            { id: "li-03", text: "寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
+            { id: "li-02", text: `夕方の折り返しは、南の ${F.setTurn.south.words}ごろから北の ${F.setTurn.north.words}ごろまで。朝の折り返しは、北の ${F.riseTurn.north.words}ごろから南の ${F.riseTurn.south.words}ごろまでです。`, kind: "計算", support: [calc("set_turn_range", "範囲"), calc("rise_turn_range", "範囲"), calc("set_before_solstice", "順")] },
+            { id: "li-03", text: "平年の寒さの底は、そのあとにやってきます。", kind: "資料＋計算", voice: "事実", support: [M1_BOTTOM, calc("normals_bottom_range", "範囲"), calc("cold_after_rise_turn", "順")] },
           ],
         },
         { k: "fig", fig: "turns" },
@@ -533,7 +565,7 @@ const ARTICLE: Article = {
     { id: "q3", q: "冬至を過ぎたら、日の出はすぐ早くなる？", a: "まだです。帯ののび方の半分が、中心が遅い方へずれる速さを上回るまで、日の出は遅くなり続けます。", answers: ["sc-23"] },
     { id: "q4", q: "昔の暦の「十一月」は、今のカレンダーの月と同じ？", a: "違います。月の満ち欠けで数えた月で、冬至を含む月が十一月になるのが原則でした。", answers: ["ko-03", "ko-05"] },
     { id: "q5", q: "冬が寒いのは、太陽から遠いから？", a: "違います。地球が自転軸を傾けたまま回るため、冬至のころは太陽が低く、昼も短くなります。", answers: ["se-06", "se-07", "se-08"] },
-    { id: "q6", q: "明日の朝と夕方、空と時計を見比べてみませんか？", a: "答えは一つではありません。冬至のあとも、朝の日の出はしばらく遅れていきます。朝と夕方を見比べると、二つの折り返しの違いが見えてきます。", answers: ["sc-23", "li-06"] },
+    { id: "q6", q: "冬至のころの朝と夕方、空と時計を見比べてみませんか？", a: "答えは一つではありません。冬至のあとも、朝の日の出はしばらく遅れていきます。朝と夕方を見比べると、二つの折り返しの違いが見えてきます。", answers: ["sc-23", "li-06"] },
   ],
   notes: [
     {
@@ -550,6 +582,7 @@ const ARTICLE: Article = {
     { id: "no-02", text: "光が大気で曲がる分を、大気差といいます。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "大気差")] },
     spec("no-09", "ここでの計算は水平な地平線を仮定し、大気差を一定の値として含め、山や建物による遮りと雲は入れていません。", "計算は水平な地平線"),
     { id: "no-03", text: "日の出の前と日の入りのあとにも、空が明るい時間（薄明）があります。", kind: "資料", voice: "事実", support: [gist("N7", "定義", "薄明")] },
+    { id: "no-10", text: `くらしの節の図の折り返しの帯は、このアプリの全地点を ${F.years.from}〜${F.years.to} 年の冬について計算した、いちばん早い日から遅い日までです。科学の節の動かす図は、${F.solstice.year} 年の冬を日本の中ほどで計算しています。`, kind: "計算", support: [calc("turn_band_all", "範囲")] },
     { id: "no-05", text: `帯の中心と南中の違いは、夕方の折り返しから朝の折り返しまでの間、${F.midNoon.words}です。`, kind: "計算", support: [calc("mid_near_noon", "値")] },
     {
       id: "no-06",
@@ -563,7 +596,7 @@ const ARTICLE: Article = {
   ],
   sources: [
     { id: "N1", name: "国立天文台「1年のうちで、日の出、日の入が一番早い日（遅い日）はいつ？」", url: "https://www.nao.ac.jp/faq/a0104.html" },
-    { id: "N2", name: "国立天文台 暦計算室「令和8年（2026）暦要項 二十四節気および雑節」", url: "https://eco.mtk.nao.ac.jp/koyomi/yoko/2026/rekiyou262.html" },
+    { id: "N2", name: YOKO.sourceName, url: YOKO.sourceUrl },
     { id: "N3", name: "国立天文台 暦計算室 暦Wiki「南中時刻は変化する」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C6FCA4CEBDD0C6FEA4EAA4C8C6EEC3E62FC6EEC3E6BBFEB9EFA4CFCAD1B2BDA4B9A4EB.html" },
     { id: "N4", name: "国立天文台 暦計算室 暦Wiki「地方時」", url: "https://eco.mtk.nao.ac.jp/koyomi/wiki/C3CFCAFDBBFE.html" },
     { id: "N5", name: `Weather Note の計算（このアプリの地点、${F.years.from}〜${F.years.to} 年。地点の位置は気象台などの座標）`, url: null },
@@ -581,6 +614,7 @@ const ARTICLE: Article = {
     { id: "M1", name: `気象庁「過去の気象データ検索」。地点を選び「平年値（日ごとの値）」の 1・2 月の表（${NORMAL_STATIONS}）`, url: "https://www.data.jma.go.jp/stats/etrn/index.php" },
     { id: "M2", name: "気象庁「2020 年平年値 解説」", url: "https://www.data.jma.go.jp/stats/mdrr/normal/2020/doc/kaisetsu.pdf" },
     { id: "S1", name: "Inside Science（米国物理学協会）「Solstice, Shmolstice: Why the Coldest Days Are Still to Come」", url: "https://www.aip.org/inside-science/solstice-shmolstice-why-the-coldest-days-are-still-to-come" },
+    { id: "S2", name: "College of DuPage 気象の学習ページ「Variability of incoming solar radiation: What causes the seasons?」", url: "https://weather.cod.edu/sirvatka/seasons.html" },
     { id: "F1", name: "農林水産省「行事食について」", url: "https://www.maff.go.jp/j/syokuiku/kodomo_navi/learn/event.html" },
     { id: "F2", name: "農林水産省 北海道農政事務所「冬の行事と料理」（北海道の食ごよみ）", url: "https://www.maff.go.jp/hokkaido/suishin/shokuiku/huyu_gyoji.html" },
     { id: "F4", name: "コトバンク「一陽来復」（デジタル大辞泉・精選版 日本国語大辞典）", url: "https://kotobank.jp/word/%E4%B8%80%E9%99%BD%E6%9D%A5%E5%BE%A9-433829" },
