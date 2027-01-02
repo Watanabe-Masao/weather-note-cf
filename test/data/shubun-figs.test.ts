@@ -49,6 +49,7 @@ it("図 1：はじめは高知の秋分。夏至では、昼は長く、朝は�
   // 帯は時刻の向き（左が朝）。6 時・12 時・18 時の字も左から
   expect(w.slice(0, 3)).toEqual(["6時", "12時", "18時"]);
   const hour = [...f.svg().querySelectorAll("text")].slice(0, 3).map((t) => Number(t.getAttribute("x")));
+  expect(hour[0]! < hour[1]! && hour[1]! < hour[2]!).toBe(true);
   const band = f.svg().querySelector(".rd-band-now")!, x = (k: string) => Number(band.getAttribute(k));
   const at = (px: number) => 360 + ((px - hour[0]!) * 720) / (hour[2]! - hour[0]!);
   expect([Math.round(at(x("x1"))), Math.round(at(x("x2")))]).toEqual([Math.round(c[0]!), Math.round(c[2]!)]);
