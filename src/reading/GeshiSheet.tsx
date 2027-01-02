@@ -4,6 +4,7 @@ import madogiwa from "./art/geshi-madogiwa.webp";
 import { GESHI } from "./geshi";
 import { BandsApartFig, GeshiTables, TiltedEarthFig, TwoBandsFig } from "./geshiFigs";
 import { StickFig } from "./geshiStickFig";
+import { SoraGo } from "./ReadingGo";
 import { ReadingSheet, type Reading } from "./ReadingSheet";
 import { SUN_PATH_CAPTION, SunPathFig } from "./sunPath";
 import "./geshi.css";
@@ -18,6 +19,7 @@ export const GESHI_READING: Reading = {
     stickShadow: { fig: <StickFig />, caption: "模式図です。上の図の角は、見やすいように大きく描いています。下の輪は、伝えられている大きさの角（円の五十分の一、7.2 度）を並べた物です。二つの町が南北に並び、日差しが平行に届くと考えたときの図です" },
     bandsApart: { fig: <BandsApartFig />, caption: "上の「二本の帯」と同じ図です" },
   },
+  links: { sora: <SoraGo lead="曇り空と、町でちがう空の話は" /> },
   tables: <GeshiTables />,
   arcs: {
     label: "模式図：夏至の太陽は、一年でいちばん高い道を通る。冬至の道はそれよりずっと低い",

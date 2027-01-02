@@ -13,7 +13,7 @@ import "../reading/readEntry.css";
 import { TOJI_MINUTES, TOJI_PUBLISHED, TOJI_TITLE } from "../reading/catalog";
 import { ChevronIcon } from "../ui/icons";
 import { Button, IconButton } from "../ui/kit";
-import { ReadingSheet } from "../ui/lazyScreens";
+import { ReadingSheet, ReadingShelf } from "../ui/lazyScreens";
 import { ModalSheet } from "../ui/ModalSheet";
 import { YearBand } from "./KoyomiFigures";
 import { SEASON_VAR } from "./seasonColor";
@@ -109,7 +109,9 @@ export function KoyomiSheet({ today, station, placeName, onClose }: { today: str
           </span>
           <ChevronIcon dir="right" />
         </Button>
-        {TOJI_PUBLISHED && (
+        {/* 開発の画面では、季節の空と共通ページも並べる（下書き）。本番は冬至の 1 行だけ */}
+        {ReadingShelf && <ReadingShelf today={today} />}
+        {!ReadingShelf && TOJI_PUBLISHED && (
           <Button kind="quiet" className="nw-read koyomi-read" aria-haspopup="dialog" onClick={() => setReading(true)}>
             <img className="nw-read-thumb" src={tojiThumb} alt="" width={64} height={64} loading="lazy" decoding="async" />
             <span className="nw-read-text">
